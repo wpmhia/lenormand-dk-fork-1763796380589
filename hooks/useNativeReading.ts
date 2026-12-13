@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { buildNativeReading, buildFollowUpReading, type NativeReading } from "@/lib/interpretation/narrative";
 import type { Card as CardType, ReadingCard } from "@/lib/types";
 import type { SignificatorType } from "@/lib/spreads";
+import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
 
@@ -32,6 +33,7 @@ export function useNativeReading(
   selectedSpreadId: string,
   enabled: boolean = true,
   significatorType: SignificatorType = "none",
+  focus: { subject: QuestionSubject; intent: QuestionIntent } | null = null,
 ): UseNativeReadingReturn {
   const [reading, setReading] = useState<NativeReading | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -58,6 +60,7 @@ export function useNativeReading(
       question,
       cardIds,
       significatorPreference: significatorToPreference(significatorType),
+      focus,
     })
       .then((result) => {
         if (cancelled || runId !== runIdRef.current) return;
@@ -73,7 +76,7 @@ export function useNativeReading(
     return () => {
       cancelled = true;
     };
-  }, [enabled, drawnCards, selectedSpreadId, question, significatorType, allCards]);
+  }, [enabled, drawnCards, selectedSpreadId, question, significatorType, allCards, focus]);
 
   const reset = useCallback(() => {
     runIdRef.current += 1;
@@ -98,6 +101,7 @@ export function useNativeReading(
         originalQuestion: question,
         cardIds: drawnCards.map((card) => card.id),
         significatorPreference: significatorToPreference(significatorType),
+        focus,
       })
         .then((result) => {
           if (runId !== runIdRef.current) return;

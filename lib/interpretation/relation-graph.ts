@@ -1,8 +1,8 @@
 import Graph from "graphology";
 import { CARD_PROFILES } from "./knowledge/cards";
-import { classifyPairRelation, classifyTriple, RELATION_DIRECTION } from "./engine-relations";
+import { classifyPairRelation, classifyTriple, isAdverseCard, RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
 import type { SpreadFacts, PairFact, HouseFact } from "./structured-facts";
-import type { QuestionSubject } from "./schema";
+import type { QuestionSubject, CardProfile } from "./schema";
 import { SUBJECT_CARD_RELEVANCE } from "./question-router";
 
 /**
@@ -32,13 +32,10 @@ export interface ClassifiedEdge {
   evidence: RelationEvidence;
 }
 
-export interface ClassifiedTriple {
+export interface ClassifiedTriple extends TripleSemantics {
   cardIds: number[];
   positions: number[];
   label: string;
-  relation: string;
-  roles: string[];
-  direction: Band;
   evidence: RelationEvidence;
 }
 
@@ -136,7 +133,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
 
   const houses = facts.houses.map((house) => {
     const cardProfile = CARD_PROFILES[house.cardId];
-    const affinity = houseAffinity(cardProfile?.polarity ?? "neutral", cardProfile?.person ?? false);
+    const affinity = houseAffinity(house.house, cardProfile);
     const text = houseRelationText(house.house, cardProfile?.name ?? "", cardProfile?.concepts ?? [], affinity);
     const focal = significatorPositions.has(house.position) ? 2 : house.position === centrePos ? 1 : 0;
     const relevance = relevantCards.has(house.cardId) ? 1 : 0;
@@ -170,21 +167,83 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   return { graph, edges, triples, houses };
 }
 
-function houseAffinity(polarity: string, person: boolean): CardInHouseRelation["affinity"] {
-  if (person) return "person";
-  if (polarity === "supportive") return "favourable";
-  if (polarity === "challenging") return "adverse";
+/**
+ * How an occupying card sits in a house. The house's own theme decides this: a favourable
+ * card in the house of obstacles is not a favourable placement, and a difficult card in the
+ * house of endings may be exactly what that house is for. Card polarity alone never decides.
+ */
+function houseAffinity(house: number, cardProfile: CardProfile | undefined): CardInHouseRelation["affinity"] {
+  if (cardProfile?.person) return "person";
+  const card = cardProfile;
+  if (!card) return "neutral";
+
+  const houseConcept = HOUSE_CONCEPT[house] ?? "";
+  const cardConcept = card.concepts[0] ?? "";
+
+  // The card expresses the house's own theme: it belongs here.
+  if (houseConcept && card.concepts.includes(houseConcept)) return "favourable";
+
+  // The card works against what the house represents.
+  const againstHouse = HOUSE_OPPOSES[house]?.some((concept) => card.concepts.includes(concept));
+  if (againstHouse) return "adverse";
+
+  // The card is adverse in itself and the house does not soften it.
+  if (isAdverseCard(card)) return "adverse";
+
+  // The card supports the house's context.
+  if (card.polarity === "supportive" && HOUSE_SUPPORTS[house]?.some((concept) => card.concepts.includes(concept))) {
+    return "favourable";
+  }
+
   return "neutral";
 }
+
+/** The concept a house stands for. */
+const HOUSE_CONCEPT: Record<number, string> = {
+  1: "news", 2: "opportunity", 3: "journey", 4: "home", 5: "growth", 6: "uncertainty",
+  7: "complication", 8: "ending", 9: "affection", 10: "decision", 11: "conflict",
+  12: "conversation", 13: "beginning", 14: "work", 15: "strength", 16: "hope",
+  17: "change", 18: "loyalty", 19: "isolation", 20: "gathering", 21: "obstacle",
+  22: "choice", 23: "erosion", 24: "connection-emotional", 25: "commitment",
+  26: "knowledge", 27: "message-written", 28: "person-male", 29: "person-female",
+  30: "peace", 31: "success", 32: "recognition", 33: "certainty", 34: "money-flow",
+  35: "stability", 36: "burden",
+};
+
+/** Concepts that work against what a house represents. */
+const HOUSE_OPPOSES: Record<number, string[]> = {
+  4: ["uncertainty", "obstacle", "conflict"],
+  6: ["certainty", "hope", "success"],
+  8: ["beginning", "opportunity", "reopening"],
+  13: ["ending", "closure"],
+  16: ["uncertainty", "conflict"],
+  18: ["conflict", "complication"],
+  21: ["success", "certainty", "hope", "opportunity"],
+  24: ["conflict", "uncertainty", "erosion"],
+  25: ["conflict", "ending", "obstacle"],
+  30: ["conflict", "escalation"],
+  31: ["uncertainty", "obstacle", "erosion"],
+  33: ["uncertainty", "obstacle"],
+  36: ["success", "opportunity", "hope"],
+};
+
+/** Concepts a house amplifies when a supportive card occupies it. */
+const HOUSE_SUPPORTS: Record<number, string[]> = {
+  1: ["news"], 2: ["opportunity"], 3: ["journey"], 4: ["home"], 5: ["growth"],
+  9: ["affection"], 12: ["conversation"], 14: ["work"], 15: ["strength"], 16: ["hope"],
+  17: ["change"], 18: ["loyalty"], 20: ["gathering"], 24: ["connection-emotional"],
+  25: ["commitment"], 27: ["message-written"], 31: ["success"], 32: ["recognition"],
+  33: ["certainty"], 34: ["money-flow"], 35: ["stability"],
+};
 
 function houseRelationText(house: number, cardName: string, concepts: string[], affinity: CardInHouseRelation["affinity"]): string {
   const theme = HOUSE_THEMES[house] ?? "";
   const affinityText: Record<CardInHouseRelation["affinity"], string> = {
-    favourable: "sits comfortably here: the house gives the card room to work",
-    adverse: "works against the grain of the house: the card's theme meets resistance exactly where it lands",
-    neutral: "moves through the house without being strengthened or blocked by it",
+    favourable: "speaks the same language as this house: what the card brings is exactly what this area of life is about, and the two reinforce each other",
+    adverse: "meets the grain of this house: what the card brings works against what this area of life represents, and the friction belongs to the placement",
+    neutral: "passes through this house without being shaped by it: the card's theme is its own here, neither strengthened nor blocked by the house",
     person: "stands at the centre of this house's affairs: the person and this life area belong together in this spread",
   };
   const concept = concepts[0] ?? "its theme";
-  return `${cardName} falls in house ${house}, the house of ${theme}: ${affinityText[affinity]}. What the card brings into this area is ${concept}.`;
+  return `${cardName} falls in house ${house}, the house of ${theme}, and there ${affinityText[affinity]}. What it brings into this area is ${concept}.`;
 }

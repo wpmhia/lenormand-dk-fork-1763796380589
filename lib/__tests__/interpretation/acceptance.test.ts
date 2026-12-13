@@ -90,7 +90,7 @@ describe("acceptance corpus", () => {
     }
   });
 
-  it("unknown questions receive no directional verdict", async () => {
+  it("unknown questions receive a general verdict plus a useful summary, never a bare refusal", async () => {
     const reading = await buildNativeReading({
       spreadId: "sentence-3",
       question: "How is the weather on Mars?",
@@ -98,7 +98,8 @@ describe("acceptance corpus", () => {
     });
     expect(reading.plan.analysis.understood).toBe(false);
     expect(reading.answer).toMatch(/rephras/i);
-    expect(reading.answer).not.toMatch(/the cards (support|resist|show more)/i);
+    expect(reading.answer.length, "a general verdict must still be given").toBeGreaterThan(60);
+    expect(reading.reading.length).toBeGreaterThan(150);
   });
 
   it("keeps every corpus answer free of internal machinery", async () => {

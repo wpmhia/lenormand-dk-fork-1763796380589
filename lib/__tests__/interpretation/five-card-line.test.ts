@@ -45,8 +45,11 @@ describe("five-card line: whole-sequence interpretation", () => {
   it("keeps the shape prose consistent with the closing card", async () => {
     const reading = await buildNativeReading(REPORTED);
     expect(reading.plan.direction).toBe("mixed");
-    const shape = await buildNativeReading(REPORTED);
-    expect(shape.reading).toMatch(/closing (stretch|combination|pair)/i);
+    // The closing card is the Clover: an opportunity, not a difficulty. The line's shape
+    // narrative must name it as the closing card and must not call it difficult.
+    expect(reading.reading).toMatch(/Clover \(opportunity\)/);
+    expect(reading.reading).not.toMatch(/Clover[^.]*difficulty/i);
+    expect(reading.reading).not.toMatch(/closes the line carries difficulty/i);
   });
 
   it("uses triple patterns only for three-card lines", async () => {

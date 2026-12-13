@@ -5,15 +5,20 @@ import { pairKey } from "./structured-facts";
 import type { CardProfile, SymbolicDirection } from "./schema";
 
 /**
- * Relation-first classification: a pair's meaning comes from what the two cards do to each
- * other (obstruction, resolution, reinforcement, contradiction…), never from counting
- * positive versus negative cards.
+ * Semantic relation primitives: what two or three cards do to one another.
+ *
+ * Composition is evidence-driven. A difficulty is only described when a card in the
+ * sequence actually carries an adverse effect, and a resolution is only described when
+ * another card in the sequence actually carries one. Nothing is asserted from the
+ * favourable/adverse balance alone.
  */
 
-const ADVERSE: (CardProfile["effects"][number])[] = ["obstruction", "closure", "escalation", "diminishment", "delay", "uncertainty"];
+const ADVERSE_EFFECTS = ["obstruction", "closure", "escalation", "diminishment", "delay", "uncertainty"];
+const RESOLVING_EFFECTS = ["resolution", "reopening"];
 
-const has = (profile: CardProfile, effect: string) => profile.effects.includes(effect as never);
-const isAdverse = (profile: CardProfile) => profile.effects.some((e) => ADVERSE.includes(e as never));
+export const hasEffect = (profile: CardProfile, effect: string): boolean => profile.effects.includes(effect as never);
+export const isAdverseCard = (profile: CardProfile): boolean => profile.effects.some((e) => ADVERSE_EFFECTS.includes(e as never));
+export const isResolvingCard = (profile: CardProfile): boolean => profile.effects.some((e) => RESOLVING_EFFECTS.includes(e as never));
 
 export const RELATION_DIRECTION: Record<string, SymbolicDirection> = {
   "adverse-resolved": "favourable",
@@ -34,7 +39,7 @@ export const RELATION_DIRECTION: Record<string, SymbolicDirection> = {
   "modification": "unclear",
 };
 
-/** How decisive a relation is: lower wins when several relations are present. */
+/** How decisive a relation is when several relations are present: lower wins. */
 export const RELATION_PRIORITY: string[] = [
   "adverse-resolved",
   "closure-then-renewal",
@@ -63,49 +68,53 @@ export function classifyPairRelation(cardA: number, cardB: number): string {
   const a = CARD_PROFILES[cardA];
   const b = CARD_PROFILES[cardB];
   if (!a || !b) return "modification";
-  const resolving = (profile: CardProfile) => has(profile, "resolution") || has(profile, "reopening");
+  const resolving = (profile: CardProfile) => isResolvingCard(profile);
 
   return (
     match({ a, b })
       .returnType<string>()
       .when(
-        ({ a, b }) => isAdverse(a) && resolving(b),
+        ({ a, b }) => isAdverseCard(a) && resolving(b),
         () => "adverse-resolved",
       )
       .when(
-        ({ a, b }) => isAdverse(b) && resolving(a),
+        ({ a, b }) => isAdverseCard(b) && resolving(a),
         () => "resolution-blocked",
       )
       .when(
-        ({ a, b }) => has(a, "closure") && (has(b, "reopening") || has(b, "opportunity")),
+        ({ a, b }) => hasEffect(a, "closure") && (hasEffect(b, "reopening") || hasEffect(b, "opportunity")),
         () => "closure-then-renewal",
       )
       .when(
-        ({ a, b }) => has(a, "closure") && isAdverse(b) && !has(b, "reopening"),
+        ({ a, b }) => hasEffect(a, "closure") && isAdverseCard(b) && !hasEffect(b, "reopening"),
         () => "closure-threat",
       )
       .when(
-        ({ a, b }) => has(a, "uncertainty") && (has(b, "resolution") || has(b, "reinforcement")),
+        ({ a, b }) => hasEffect(a, "uncertainty") && (hasEffect(b, "resolution") || hasEffect(b, "reinforcement")),
         () => "clarity-after-doubt",
       )
       .when(
-        ({ a, b }) => isAdverse(a) && (has(b, "obstruction") || isAdverse(b)),
+        ({ a, b }) => isAdverseCard(a) && (hasEffect(b, "obstruction") || (isAdverseCard(b) && b.polarity === "challenging")),
         () => "escalation",
       )
       .when(
-        ({ a, b }) => isAdverse(a) && has(b, "diminishment"),
+        ({ a, b }) => isAdverseCard(a) && hasEffect(b, "diminishment"),
         () => "diminishment",
       )
       .when(
-        ({ a, b }) => isAdverse(a) && (b.polarity === "neutral" || has(b, "uncertainty")),
+        ({ a, b }) => isAdverseCard(a) && (b.polarity === "neutral" || hasEffect(b, "uncertainty")),
         () => "adverse-standing",
       )
       .when(
-        ({ a, b }) => isAdverse(b) && a.polarity === "supportive",
+        ({ a, b }) => isAdverseCard(a) && isAdverseCard(b),
+        () => "escalation",
+      )
+      .when(
+        ({ a, b }) => isAdverseCard(b) && a.polarity === "supportive",
         () => "support-under-strain",
       )
       .when(
-        ({ a, b }) => isAdverse(a) && b.polarity === "supportive",
+        ({ a, b }) => isAdverseCard(a) && b.polarity === "supportive",
         () => "adverse-mitigated",
       )
       .otherwise(() => classifyByConcept(a, b))
@@ -124,120 +133,147 @@ function classifyByConcept(a: CardProfile, b: CardProfile): string {
     });
 }
 
-/** Three-card compositional semantics: how the third card modifies the pair before it. */
-export function classifyTriple(cardIds: number[]): { relation: string; roles: string[]; direction: SymbolicDirection } {
-  if (cardIds.length !== 3) return { relation: "triple-develops", roles: [], direction: "unclear" };
+/** The concept a card expresses through a given kind of effect. */
+const ADVERSE_CONCEPT: Record<string, string> = {
+  obstruction: "obstacle",
+  closure: "ending",
+  escalation: "conflict",
+  diminishment: "erosion",
+  delay: "delay",
+  uncertainty: "doubt",
+};
+
+const RESOLVING_CONCEPT: Record<string, string> = {
+  resolution: "breakthrough",
+  reopening: "opening",
+};
+
+function conceptForEffect(profile: CardProfile, kind: "adverse" | "resolving"): string {
+  const map = kind === "adverse" ? ADVERSE_CONCEPT : RESOLVING_CONCEPT;
+  for (const effect of profile.effects) {
+    if (map[effect]) return map[effect]!;
+  }
+  return profile.concepts[0] ?? "weight";
+}
+
+export interface TripleSemantics {
+  relation: string;
+  direction: SymbolicDirection;
+  /** Which card carries the difficulty, if any (index into cardIds). */
+  difficultyAt: number | null;
+  /** Which card carries the resolution, if any (index into cardIds). */
+  resolutionAt: number | null;
+  /** The difficulty's concept, e.g. "obstacle", "doubt". */
+  difficultyConcept: string | null;
+  /** The resolution's concept, e.g. "breakthrough", "hope". */
+  resolutionConcept: string | null;
+  /** Shared concept when the cards pull the same way. */
+  sharedConcept: string | null;
+  hasDifficulty: boolean;
+  hasResolution: boolean;
+  allSupportive: boolean;
+}
+
+/**
+ * Three-card semantics: the composition of what the three cards do together. The result
+ * names what is actually present — a difficulty, a resolution, a shared theme, or plain
+ * development — instead of assuming a favourable/adverse template.
+ */
+export function classifyTriple(cardIds: number[]): TripleSemantics {
   const profiles = cardIds.map((id) => CARD_PROFILES[id]);
-  if (profiles.some((p) => !p)) return { relation: "triple-develops", roles: [], direction: "unclear" };
+  const empty: TripleSemantics = {
+    relation: "triple-develops",
+    direction: "unclear",
+    difficultyAt: null,
+    resolutionAt: null,
+    difficultyConcept: null,
+    resolutionConcept: null,
+    sharedConcept: null,
+    hasDifficulty: false,
+    hasResolution: false,
+    allSupportive: false,
+  };
+  if (cardIds.length !== 3 || profiles.some((p) => !p)) return empty;
   const [a, b, c] = profiles as [CardProfile, CardProfile, CardProfile];
 
-  const resolves = (profile: CardProfile) => has(profile, "resolution") || has(profile, "reopening");
-  const aAdverse = isAdverse(a);
-  const bAdverse = isAdverse(b);
-  const cAdverse = isAdverse(c);
-  const cResolves = resolves(c);
-  const pairAdverse = aAdverse || bAdverse;
-  const pairResolves = resolves(a) || resolves(b);
-  const pairSupportive = a.polarity === "supportive" && b.polarity === "supportive";
-  const cSupportive = c.polarity === "supportive";
+  const adverseIndexes = profiles.map((p, i) => (isAdverseCard(p) ? i : -1)).filter((i) => i !== -1);
+  const resolvingIndexes = profiles.map((p, i) => (isResolvingCard(p) ? i : -1)).filter((i) => i !== -1);
+  const sharedConcept =
+    a.concepts.find((concept) => b.concepts.includes(concept) || c.concepts.includes(concept)) ??
+    b.concepts.find((concept) => c.concepts.includes(concept)) ??
+    null;
+  // Cards can reinforce each other without sharing a single theme. The proposition then is
+  // that they strengthen one another, not that they speak of one particular thing.
+  const reinforcementConcept = sharedConcept ?? "the same direction";
+
+  const difficultyAt = adverseIndexes.length > 0 ? adverseIndexes[0]! : null;
+  const resolutionAt = resolvingIndexes.length > 0 ? resolvingIndexes[0]! : null;
+  // The concept named in the text must be the one the card's adverse or resolving effect
+  // actually expresses, not merely its first listed theme.
+  const difficultyConcept = difficultyAt !== null ? conceptForEffect(profiles[difficultyAt]!, "adverse") : null;
+  const resolutionConcept = resolutionAt !== null ? conceptForEffect(profiles[resolutionAt]!, "resolving") : null;
+
+  const hasDifficulty = difficultyAt !== null;
+  const hasResolution = resolutionAt !== null;
+  const allSupportive = profiles.every((p) => p.polarity === "supportive");
+
+  // A resolution resolves only when it follows the difficulty it answers.
+  const resolutionFollows = hasDifficulty && hasResolution && resolutionAt! > difficultyAt!;
+  const resolutionPrecedes = hasDifficulty && hasResolution && resolutionAt! < difficultyAt!;
+
+  const base = { difficultyAt, resolutionAt, difficultyConcept, resolutionConcept, sharedConcept, hasDifficulty, hasResolution, allSupportive };
 
   return (
-    match({ aAdverse, bAdverse, cAdverse, cResolves, pairAdverse, pairResolves, pairSupportive, cSupportive })
-      .returnType<{ relation: string; roles: string[]; direction: SymbolicDirection }>()
-      .with({ bAdverse: true, aAdverse: false, cSupportive: true, cResolves: false }, () => ({
-        relation: "triple-buried",
-        roles: ["the outer cards carry goodwill that the middle card weighs down"],
-        direction: "mixed",
-      }))
-      .with({ pairAdverse: true, cResolves: true }, () => ({
-        relation: "triple-resolves",
-        roles: ["the first two cards set the difficulty", "the last card works through it"],
-        direction: "favourable",
-      }))
-      .with({ pairResolves: true, cAdverse: true }, () => ({
-        relation: "triple-blocked",
-        roles: ["the first two cards find their way", "the last card closes the route behind them"],
-        direction: "mixed",
-      }))
-      .with({ pairResolves: true, bAdverse: true, cAdverse: false }, () => ({
-        relation: "triple-blocked-way",
-        roles: ["the way opens in the first pair", "the middle card blocks it", "the last card waits beyond"],
-        direction: "mixed",
-      }))
-      .with({ pairResolves: true, cAdverse: false }, () => ({
-        relation: "triple-resolves",
-        roles: ["the pair works through the difficulty", "the last card lets the resolution stand"],
-        direction: "favourable",
-      }))
-      .with({ cAdverse: true, cResolves: false, pairSupportive: false, aAdverse: false, bAdverse: false }, () => ({
-        relation: "triple-compounds",
-        roles: ["the first two cards set the tone", "the last card hardens it"],
-        direction: "unfavourable",
-      }))
-      .with({ aAdverse: true, cResolves: false, cAdverse: false }, () => ({
-        relation: "triple-compounds",
-        roles: ["the pressure builds across the three positions instead of releasing"],
-        direction: "unfavourable",
-      }))
-      .with({ cResolves: true }, () => ({
-        relation: "triple-confirms",
-        roles: ["the first two cards move the matter along", "the last card confirms the direction"],
-        direction: "favourable",
-      }))
-      .otherwise(() => {
-        const shared = a.concepts.filter((concept) => b.concepts.includes(concept) || c.concepts.includes(concept));
-        return shared.length > 0
-          ? { relation: "triple-reinforces", roles: ["the three cards pull the same way"], direction: "favourable" }
-          : { relation: "triple-develops", roles: ["each card modifies the next"], direction: "unclear" };
-      })
+    match({ resolutionFollows, resolutionPrecedes, hasDifficulty, hasResolution, sharedConcept: { }, allSupportive: { } })
+      .returnType<TripleSemantics>()
+      .with({ resolutionFollows: true }, () => ({ ...base, relation: "triple-resolves", direction: "favourable" }))
+      .with({ resolutionPrecedes: true }, () => ({ ...base, relation: "triple-blocked", direction: "mixed" }))
+      .with({ hasDifficulty: true, hasResolution: true }, () => ({ ...base, relation: "triple-blocked", direction: "mixed" }))
+      .with({ hasDifficulty: true }, () => ({ ...base, relation: "triple-compounds", direction: "unfavourable" }))
+      .with({ hasResolution: true }, () => ({ ...base, relation: "triple-confirms", direction: "favourable" }))
+      .with({ allSupportive: true }, () => ({ ...base, relation: "triple-reinforces", direction: "favourable" }))
+      .with({ sharedConcept: { } }, () => ({ ...base, relation: "triple-reinforces", direction: "favourable" }))
+      .otherwise(() => ({ ...base, relation: "triple-develops", direction: "unclear" }))
   );
 }
 
-/** Authored triple readings, with card names interpolated as factual labels. Several
- *  formulations per relation; the position sum selects one deterministically. */
-const TRIPLE_FRAMES: Record<string, string[]> = {
-  "triple-resolves": [
-    "{a} and {b} set up a difficulty that {c} actively works through: within these three positions the problem and its answer appear together, and the answer comes last.",
-    "Here the difficulty and its answer share three positions: {a} and {b} create the pressure, and {c} is what releases it.",
-  ],
-  "triple-blocked": [
-    "{a} and {b} find their way forward, but {c} closes the route behind them: what these three positions achieve, the last position takes back.",
-    "A way forward appears in {a} and {b}, and {c} takes it back: the sequence gives and then withdraws.",
-  ],
-  "triple-blocked-way": [
-    "{a} opens the way, {b} blocks it, and {c} waits beyond the blockage: the solution and the obstacle share these three positions.",
-    "Between {a} and {c} stands {b}: the way through is found, held up, and still waiting.",
-  ],
-  "triple-compounds": [
-    "{a} and {b} set a tone that {c} hardens: the pressure builds across the three positions instead of releasing.",
-    "The weight grows with each step here: {a} begins it, {b} feeds it, and {c} adds to it.",
-  ],
-  "triple-confirms": [
-    "{a} and {b} move the matter along, and {c} confirms the direction: the three positions agree.",
-    "These three positions agree with each other: {a} starts, {b} continues, {c} confirms.",
-  ],
-  "triple-reinforces": [
-    "{a}, {b} and {c} pull the same way: the three positions support one another's theme.",
-    "One theme runs through all three: {a}, {b} and {c} strengthen each other.",
-  ],
-  "triple-develops": [
-    "{a} leads into {b}, which leads into {c}: across these three positions the matter develops rather than turns.",
-    "The three positions form a chain: {a} sets the situation, {b} works within it, and {c} carries it onward.",
-    "What begins with {a} passes through {b} and arrives at {c}: a sequence of development, not a turning point.",
-  ],
-  "triple-buried": [
-    "{a} and {c} carry goodwill that {b} weighs down in the middle: the difficulty sits between two helpful positions rather than after them.",
-    "The helpful cards stand on either side here: {a} and {c} surround {b}, and the middle is where the weight lives.",
-  ],
-};
-
-export function tripleText(classification: { relation: string }, cardIds: number[], variantHint?: number): string {
+/**
+ * Authored triple readings. Every sentence names what is actually present in the sequence:
+ * the difficulty and its concept, the resolution and its concept, or the shared theme.
+ * Nothing is asserted that the cards do not carry.
+ */
+export function tripleText(semantics: TripleSemantics, cardIds: number[]): string {
   const names = cardIds.map((id) => CARD_PROFILES[id]?.name ?? "");
+  const concepts = cardIds.map((id) => CARD_PROFILES[id]?.concepts[0] ?? "");
   const [a, b, c] = names;
-  const variants = TRIPLE_FRAMES[classification.relation] ?? ["{a}, {b} and {c} sit in sequence."];
-  const variantIndex = (variantHint ?? cardIds.reduce((sum, id) => sum + id, 0)) % variants.length;
-  return variants[Math.abs(variantIndex)]
-    .replace("{a}", a)
-    .replace("{b}", b)
-    .replace("{c}", c);
+  const [ca, cb, cc] = concepts;
+  const difficultyCard = semantics.difficultyAt !== null ? names[semantics.difficultyAt]! : null;
+  const resolutionCard = semantics.resolutionAt !== null ? names[semantics.resolutionAt]! : null;
+  const difficultyConcept = semantics.difficultyConcept ?? "";
+  const resolutionConcept = semantics.resolutionConcept ?? "";
+
+  switch (semantics.relation) {
+    case "triple-resolves":
+      return difficultyCard && resolutionCard
+        ? `${difficultyCard} brings the ${difficultyConcept} into these three positions, and ${resolutionCard} answers it with ${resolutionConcept}: the two meet here, and the answer comes last.`
+        : `${a}, ${b} and ${c} move the matter toward ${resolutionConcept}, and the sequence confirms the direction.`;
+    case "triple-blocked":
+      return difficultyCard && resolutionCard
+        ? `${resolutionCard} opens a way through with ${resolutionConcept}, but ${difficultyCard} stands in it with ${difficultyConcept}: in these three positions the way forward and the thing that blocks it are the same story.`
+        : `${a}, ${b} and ${c} hold a difficulty of ${difficultyConcept} that nothing in the sequence answers.`;
+    case "triple-compounds":
+      return difficultyCard
+        ? `${difficultyCard} brings ${difficultyConcept} into these three positions, and nothing beside it answers: ${b} and ${c} carry the weight forward rather than lifting it.`
+        : `${a}, ${b} and ${c} carry ${difficultyConcept} through the sequence.`;
+    case "triple-confirms":
+      return resolutionCard
+        ? `${resolutionCard} supplies ${resolutionConcept} here, and ${a} and ${b} make room for it: the sequence agrees on the direction.`
+        : `${a}, ${b} and ${c} agree on one direction.`;
+    case "triple-reinforces":
+      return semantics.sharedConcept
+        ? `${a}, ${b} and ${c} all speak of ${semantics.sharedConcept}: the three positions strengthen one another rather than argue.`
+        : `${a}, ${b} and ${c} strengthen one another without arguing: the three positions pull in the same direction.`;
+    default:
+      return `${a} leads into ${b}, which leads into ${c}: the three positions run from ${ca} through ${cb} to ${cc}, and the matter develops across them rather than turning at any one.`;
+  }
 }

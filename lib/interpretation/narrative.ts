@@ -2,7 +2,7 @@ import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { CARD_PROFILES } from "./knowledge/cards";
 import { buildInterpretationPlan, buildRules, type PlannedUnit } from "./engine";
 import { evaluateRules, report, type Selection, type Plan } from "@/lib/nlg";
-import type { InterpretationPlan } from "./schema";
+import type { InterpretationPlan, QuestionIntent, QuestionSubject } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { SpreadFacts } from "./structured-facts";
 
@@ -12,6 +12,7 @@ export interface ReadingInput {
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
+  focus?: { subject: QuestionSubject; intent: QuestionIntent } | null;
 }
 
 export interface NativeReading {
@@ -86,8 +87,11 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   const ruleSelections = await evaluateRules(rules, factsForRules);
 
   const subject = factsForRules.subjectPhrase as string;
-  const interpolate = (text: string) => {
-    const filled = text.replaceAll("{subject}", subject);
+  const cardName = (id: number) => CARD_PROFILES[id]?.name ?? "the card";
+  const interpolate = (text: string, opening?: string, closing?: string) => {
+    let filled = text.replaceAll("{subject}", subject);
+    if (opening) filled = filled.replaceAll("{opening}", opening);
+    if (closing) filled = filled.replaceAll("{closing}", closing);
     return filled.charAt(0).toUpperCase() + filled.slice(1);
   };
   const ANSWER_ORDER: { prefix: string; rank: number }[] = [
@@ -114,25 +118,20 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
     .map((s) => interpolate(KNOWLEDGE_BANK[s.key] ?? ""))
     .filter(Boolean);
 
+  // An unrecognised question still receives the general verdict plus a useful summary; the
+  // refusal is a supplement, never a replacement for the reading.
   const answerParagraphs = unknown
-    ? [interpolate(KNOWLEDGE_BANK["question.unknown"])]
+    ? [...verdictParagraphs.filter((p) => p.length > 0), interpolate(KNOWLEDGE_BANK["question.unknown"])]
     : [...verdictParagraphs, ...contextParagraphs];
 
   const selections: Selection[] = [...unitSelections(units)];
   const body = report(selections, KNOWLEDGE_BANK, { themes: THEMES });
 
-  const core = body.sections.find((s) => s.id === "core");
-  const movement = body.sections.find((s) => s.id === "movement");
-  const tension = body.sections.find((s) => s.id === "tension");
-  const houses = body.sections.find((s) => s.id === "houses");
-
-  // The reading is always complete: recognition failure never removes sections.
-  const reading = [
-    core?.paragraphs.join("\n\n") ?? "",
-    movement?.paragraphs.join("\n\n") ?? "",
-    tension?.paragraphs.join("\n\n") ?? "",
-    houses?.paragraphs.join("\n\n") ?? "",
-  ]
+  // The reading is always complete: recognition failure never removes sections, and every
+  // section the engine selected — including the card-house relations of the Grand Tableau —
+  // is part of the reading.
+  const reading = body.sections
+    .map((section) => section.paragraphs.join("\n\n"))
     .filter(Boolean)
     .join("\n\n");
 

@@ -1,6 +1,7 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { routeQuestion, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type QuestionAnalysis } from "./question-router";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
+import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, type RelationGraph, type RelationEvidence } from "./relation-graph";
 import { classifyPairRelation, classifyTriple, tripleText, RELATION_PRIORITY } from "./engine-relations";
@@ -24,6 +25,8 @@ interface EvidenceCluster {
   direction: Band;
   weight: number;
   evidence: RelationEvidence[];
+  /** The unique semantic proposition this cluster states, for deduplication. */
+  proposition: string;
 }
 
 const isAdverseEffect = (profile: CardProfile) =>
@@ -39,11 +42,23 @@ function relationWeight(evidence: RelationEvidence): number {
   return decisiveness * (1 + evidence.focal) * (1 + evidence.relevance);
 }
 
+/**
+ * Weight of a three-card sequence as evidence. A sequence covers more of the spread than a
+ * pair, and it composes the pair it contains, so it outweighs the pairs it absorbs — but
+ * only once, which is what keeps overlapping combinations from amplifying one another.
+ */
+function sequenceWeight(evidence: RelationEvidence): number {
+  const rank = RELATION_PRIORITY.indexOf(evidence.relation);
+  const decisiveness = rank === -1 ? 4 : Math.max(4, RELATION_PRIORITY.length - rank);
+  return decisiveness * (1 + evidence.focal) * (1 + evidence.relevance) * 1.6;
+}
+
 /** Relations that genuinely resolve adversity, as opposed to merely softening it. */
 const RESCUE_RELATIONS = new Set(["adverse-resolved", "closure-then-renewal", "clarity-after-doubt", "reopening", "reinforcement", "opportunity-firming"]);
 const RESOLVING_TRIPLES = new Set(["triple-resolves"]);
-const QUALIFYING_TRIPLES = new Set(["triple-blocked", "triple-buried", "triple-blocked-way"]);
+const QUALIFYING_TRIPLES = new Set(["triple-blocked"]);
 const COMPOUNDING_TRIPLES = new Set(["triple-compounds"]);
+const CONFIRMING_TRIPLES = new Set(["triple-confirms", "triple-reinforces"]);
 
 function edgesWithin(edges: RelationGraph["edges"], positions: number[], only?: (edge: RelationGraph["edges"][number]) => boolean) {
   return edges.filter(
@@ -58,16 +73,21 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
   const edgeKey = (edge: RelationGraph["edges"][number]) => edge.evidence.positions.join("-");
 
   // 1. Whole sequences first: their classification covers the pair stories inside them.
+  //    Each sequence states one proposition; the pairs inside it are supporting evidence for
+  //    that proposition, never separate propositions of their own.
   for (const triple of rel.triples) {
     const adverseInside = edgesWithin(rel.edges, triple.positions, (edge) => edge.direction === "unfavourable");
+    const proposition = `sequence:${triple.relation}:${triple.cardIds.slice().sort((a, b) => a - b).join(".")}`;
     if (RESOLVING_TRIPLES.has(triple.relation)) {
-      for (const edge of adverseInside) consumed.add(edgeKey(edge));
+      const inside = edgesWithin(rel.edges, triple.positions);
+      for (const edge of inside) consumed.add(edgeKey(edge));
       clusters.push({
         id: `resolved-${triple.positions.join("-")}`,
         kind: "resolved-adversity",
         direction: "favourable",
-        weight: relationWeight(triple.evidence) * 1.5,
-        evidence: [triple.evidence, ...adverseInside.map((edge) => edge.evidence)],
+        weight: sequenceWeight(triple.evidence),
+        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
+        proposition,
       });
     } else if (COMPOUNDING_TRIPLES.has(triple.relation)) {
       const inside = edgesWithin(rel.edges, triple.positions);
@@ -76,17 +96,31 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
         id: `standing-${triple.positions.join("-")}`,
         kind: "standing-adversity",
         direction: "unfavourable",
-        weight: relationWeight(triple.evidence) * 1.2,
+        weight: sequenceWeight(triple.evidence),
         evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
+        proposition,
       });
     } else if (QUALIFYING_TRIPLES.has(triple.relation)) {
-      for (const edge of adverseInside) consumed.add(edgeKey(edge));
+      const inside = edgesWithin(rel.edges, triple.positions);
+      for (const edge of inside) consumed.add(edgeKey(edge));
       clusters.push({
         id: `qualified-${triple.positions.join("-")}`,
         kind: "qualified",
         direction: "mixed",
-        weight: relationWeight(triple.evidence),
-        evidence: [triple.evidence, ...adverseInside.map((edge) => edge.evidence)],
+        weight: sequenceWeight(triple.evidence),
+        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
+        proposition,
+      });
+    } else if (CONFIRMING_TRIPLES.has(triple.relation)) {
+      const inside = edgesWithin(rel.edges, triple.positions);
+      for (const edge of inside) consumed.add(edgeKey(edge));
+      clusters.push({
+        id: `support-${triple.positions.join("-")}`,
+        kind: "support",
+        direction: "favourable",
+        weight: sequenceWeight(triple.evidence),
+        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
+        proposition,
       });
     }
   }
@@ -97,22 +131,23 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
     const key = edgeKey(edge);
     if (consumed.has(key)) continue;
     const weight = relationWeight(edge.evidence);
+    const proposition = `pair:${edge.relation}:${[edge.pair.cardA, edge.pair.cardB].sort((a, b) => a - b).join(".")}`;
     if (edge.direction === "unfavourable") {
       const rescue = rel.edges.find(
         (other) => other !== edge && RESCUE_RELATIONS.has(other.relation) && other.evidence.positions.some((p) => edge.evidence.positions.includes(p)),
       );
       if (rescue) {
         consumed.add(key);
-        clusters.push({ id: `resolved-${key}`, kind: "resolved-adversity", direction: "favourable", weight: weight * 1.4, evidence: [edge.evidence, rescue.evidence] });
+        clusters.push({ id: `resolved-${key}`, kind: "resolved-adversity", direction: "favourable", weight: weight * 1.4, evidence: [edge.evidence, rescue.evidence], proposition });
       } else {
-        clusters.push({ id: `standing-${key}`, kind: "standing-adversity", direction: "unfavourable", weight: weight, evidence: [edge.evidence] });
+        clusters.push({ id: `standing-${key}`, kind: "standing-adversity", direction: "unfavourable", weight: weight, evidence: [edge.evidence], proposition });
       }
     } else if (edge.direction === "favourable") {
-      clusters.push({ id: `support-${key}`, kind: "support", direction: "favourable", weight: weight, evidence: [edge.evidence] });
+      clusters.push({ id: `support-${key}`, kind: "support", direction: "favourable", weight: weight, evidence: [edge.evidence], proposition });
     } else if (edge.direction === "mixed") {
-      clusters.push({ id: `qualified-${key}`, kind: "qualified", direction: "mixed", weight: weight, evidence: [edge.evidence] });
+      clusters.push({ id: `qualified-${key}`, kind: "qualified", direction: "mixed", weight: weight, evidence: [edge.evidence], proposition });
     } else if (edge.relation === "continuation" || edge.relation === "persons-meet") {
-      clusters.push({ id: `process-${key}`, kind: "process", direction: "unclear", weight: weight, evidence: [edge.evidence] });
+      clusters.push({ id: `process-${key}`, kind: "process", direction: "unclear", weight: weight, evidence: [edge.evidence], proposition });
     }
   }
 
@@ -121,20 +156,45 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
     if (house.affinity === "person" || (house.focal === 0 && house.relevance === 0)) continue;
     const weight = (1 + house.focal) * (1 + house.relevance);
     if (house.affinity === "favourable") {
-      clusters.push({ id: `house-${house.house}`, kind: "support", direction: "favourable", weight: weight, evidence: [house.evidence] });
+      clusters.push({ id: `house-${house.house}`, kind: "support", direction: "favourable", weight: weight, evidence: [house.evidence], proposition: `house:${house.house}:${house.affinity}` });
     } else if (house.affinity === "adverse") {
-      clusters.push({ id: `house-${house.house}`, kind: "standing-adversity", direction: "unfavourable", weight: weight, evidence: [house.evidence] });
+      clusters.push({ id: `house-${house.house}`, kind: "standing-adversity", direction: "unfavourable", weight: weight, evidence: [house.evidence], proposition: `house:${house.house}:${house.affinity}` });
     }
   }
 
   // 4. Aggregate: each pool sums the weighted pull of its clusters; mixed clusters count on
   //    both sides at half strength. A dominant pool must clearly outweigh the other.
+  // Identical propositions (the same relation about the same cards, reached through a
+  // different path) collapse into one cluster: that is reinforcement, not double counting.
+  const byProposition = new Map<string, EvidenceCluster>();
+  for (const cluster of clusters) {
+    const existing = byProposition.get(cluster.proposition);
+    if (!existing) {
+      byProposition.set(cluster.proposition, cluster);
+      continue;
+    }
+    existing.weight = Math.max(existing.weight, cluster.weight);
+    const seen = new Set(existing.evidence.map((e) => `${e.relation}@${e.positions.join("-")}`));
+    for (const evidence of cluster.evidence) {
+      const key = `${evidence.relation}@${evidence.positions.join("-")}`;
+      if (!seen.has(key)) {
+        existing.evidence.push(evidence);
+        seen.add(key);
+      }
+    }
+  }
+  const uniqueClusters = [...byProposition.values()];
+
+  // The pools compete, but a mixed cluster is evidence of a genuine conflict: it is counted
+  // on both sides and it keeps the verdict mixed whenever it carries real weight.
   let favourable = 0;
   let unfavourable = 0;
-  for (const cluster of clusters) {
+  let mixedWeight = 0;
+  for (const cluster of uniqueClusters) {
     if (cluster.direction === "favourable") favourable += cluster.weight;
     else if (cluster.direction === "unfavourable") unfavourable += cluster.weight;
     else if (cluster.direction === "mixed") {
+      mixedWeight += cluster.weight;
       favourable += cluster.weight * 0.5;
       unfavourable += cluster.weight * 0.5;
     }
@@ -143,30 +203,22 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
   let direction: Band = "unclear";
   if (total > 0) {
     const ratio = favourable / unfavourable;
-    if (ratio >= 2) direction = "favourable";
-    else if (ratio <= 0.5) direction = "unfavourable";
+    if (ratio >= 3) direction = "favourable";
+    else if (ratio <= 0.34) direction = "unfavourable";
     else direction = "mixed";
   }
-  // The most decisive relation anchors the verdict: when it reads mixed, the whole reading
-  // is mixed unless a clearly larger pure pool on one side carries the verdict alone.
-  const decisive = clusters
-    .flatMap((cluster) => cluster.evidence)
-    .filter((e) => e.relation && RELATION_PRIORITY.indexOf(e.relation) !== -1)
-    .sort((a, b) => RELATION_PRIORITY.indexOf(a.relation) - RELATION_PRIORITY.indexOf(b.relation))[0];
-  const mixedWeight = clusters.filter((c) => c.direction === "mixed").reduce((sum, c) => sum + c.weight, 0);
-  const pureMax = Math.max(favourable, unfavourable) - mixedWeight * 0.5;
-  if (decisive && decisive.relation) {
-    const decisiveBand = RELATION_BAND[decisive.relation];
-    if (decisiveBand === "mixed" && mixedWeight * 2 >= pureMax && direction !== "unclear") {
-      direction = "mixed";
-    }
-  }
+  // A genuine conflict keeps the reading mixed even when one pure pool is larger, because
+  // the conflict is itself the information the reader needs.
+  const pureFavourable = favourable - mixedWeight * 0.5;
+  const pureUnfavourable = unfavourable - mixedWeight * 0.5;
+  const conflictIsMaterial = mixedWeight >= Math.max(pureFavourable, pureUnfavourable) * 0.5 && mixedWeight > 0;
+  if (conflictIsMaterial && direction !== "unclear") direction = "mixed";
 
-  const dominant = clusters.length
-    ? clusters.reduce((best, cluster) => (cluster.weight > best.weight ? cluster : best), clusters[0])
+  const dominant = uniqueClusters.length
+    ? uniqueClusters.reduce((best, cluster) => (cluster.weight > best.weight ? cluster : best), uniqueClusters[0])
     : null;
 
-  return { direction, clusters, dominant };
+  return { direction, clusters: uniqueClusters, dominant };
 }
 
 export { classifyPairRelation, classifyTriple, tripleText, RELATION_PRIORITY, SIGNIFICATOR_CARDS };
@@ -204,6 +256,8 @@ interface EngineInput {
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
+  /** Manual focus chosen by the reader when automatic recognition could not classify. */
+  focus?: { subject: QuestionSubject; intent: QuestionIntent } | null;
 }
 
 export interface PlannedUnit {
@@ -254,7 +308,7 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
   if (facts.layout === "line") {
     const allPositions = input.cardIds.map((_, index) => index + 1);
     if (input.cardIds.length === 3) {
-      const central = facts.triples[0];
+      const central = rel.triples[0];
       const shape = sequenceShape(central.cardIds);
       const scope = `the whole three-card line at positions ${central.positions.join("-")}`;
       if (shape.pattern) {
@@ -265,12 +319,20 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
     } else {
       const shapeKey = lineShapeKey(rel);
       if (shapeKey) {
-        units.push({ key: shapeKey, cardIds: [...input.cardIds], positions: allPositions, relationType: "sequence", relation: "line-shape", role: "core", evidence: { cards: [...input.cardIds], positions: allPositions, relationType: "sequence", description: `the whole ${input.cardIds.length}-card line, read from the opening pair to the closing pair` }, weight: 10 });
+        const openingProfile = CARD_PROFILES[input.cardIds[0]];
+        const closingProfile = CARD_PROFILES[input.cardIds[input.cardIds.length - 1]];
+        const openingName = openingProfile?.name ?? "the opening card";
+        const closingName = closingProfile?.name ?? "the closing card";
+        const openingMeaning = openingProfile?.concepts[0] ?? "its theme";
+        const closingMeaning = closingProfile?.concepts[0] ?? "its theme";
+        const shapeText = (KNOWLEDGE_BANK[shapeKey] ?? "")
+          .replaceAll("{opening}", `${openingName} (${openingMeaning})`)
+          .replaceAll("{closing}", `${closingName} (${closingMeaning})`);
+        units.push({ key: shapeKey, cardIds: [...input.cardIds], positions: allPositions, relationType: "sequence", relation: "line-shape", role: "core", text: shapeText, evidence: { cards: [...input.cardIds], positions: allPositions, relationType: "sequence", description: `the whole ${input.cardIds.length}-card line, read from the opening pair to the closing pair` }, weight: 10 });
       }
-      const centralTriple = facts.triples.find((t) => t.positions[1] === Math.ceil(input.cardIds.length / 2));
+      const centralTriple = rel.triples.find((t) => t.positions[1] === Math.ceil(input.cardIds.length / 2));
       if (centralTriple) {
-        const classification = classifyTriple(centralTriple.cardIds);
-        units.push({ key: `triple.${classification.relation}`, cardIds: centralTriple.cardIds, positions: centralTriple.positions, relationType: "sequence", relation: classification.relation, role: "core", text: tripleText(classification, centralTriple.cardIds, 0), evidence: { cards: centralTriple.cardIds, positions: centralTriple.positions, relationType: "sequence", description: `the three-card sequence at positions ${centralTriple.positions.join("-")}, read as ${classification.relation}` }, weight: 9 });
+        units.push({ key: `triple.${centralTriple.relation}`, cardIds: centralTriple.cardIds, positions: centralTriple.positions, relationType: "sequence", relation: centralTriple.relation, role: "core", text: tripleText(centralTriple, centralTriple.cardIds), evidence: { cards: centralTriple.cardIds, positions: centralTriple.positions, relationType: "sequence", description: `the three-card sequence at positions ${centralTriple.positions.join("-")}, read as ${centralTriple.relation}` }, weight: 9 });
       }
     }
     for (const edge of rel.edges) {
@@ -294,15 +356,15 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
         units.push({ key: `pair.${pairKey(edge.pair.cardA, edge.pair.cardB)}`, cardIds: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", relation: edge.relation, role: edge.relation === "contradiction" || edge.relation === "escalation" ? "tension" : isSig ? "core" : "movement", evidence: { cards: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", description: `the neighbouring pair at positions ${edge.evidence.positions.join(" and ")}, read as ${edge.relation}` }, weight: relationWeight(edge.evidence) });
       }
       for (const [kind, weight] of [["row", isSig ? 10 : 6], ["column", isSig ? 8 : 5]] as const) {
-        const group = facts.groups.find((g) => g.kind === kind && g.positions.includes(anchor));
-        if (!group) continue;
-        const index = group.positions.indexOf(anchor);
-        const window = group.positions.slice(Math.max(0, index - 1), index + 2);
-        if (window.length !== 3) continue;
-        const windowCards = window.map((p) => facts.cards[p - 1].cardId);
-        const classification = classifyTriple(windowCards);
-        const prefix = kind === "row" ? `${anchorCard.name}'s line: ` : `${anchorCard.name}'s column: `;
-        units.push({ key: `triple.${classification.relation}`, cardIds: windowCards, positions: window, relationType: "sequence", relation: classification.relation, role: isSig && kind === "row" ? "core" : "movement", text: prefix + tripleText(classification, windowCards, kind === "row" ? anchor : anchor + 1), evidence: { cards: windowCards, positions: window, relationType: "sequence", description: `the ${kind} through position ${anchor}, positions ${window.join("-")}` }, weight });
+        const windows = rel.triples.filter((triple) => {
+          if (!triple.positions.includes(anchor)) return false;
+          if (kind === "row") return triple.positions[1] === triple.positions[0] + 1 && triple.positions[2] === triple.positions[0] + 2;
+          return triple.positions[1] === triple.positions[0] + facts.columns! && triple.positions[2] === triple.positions[0] + facts.columns! * 2;
+        });
+        for (const window of windows.slice(0, 2)) {
+          const prefix = kind === "row" ? `${anchorCard.name}'s line: ` : `${anchorCard.name}'s column: `;
+          units.push({ key: `triple.${window.relation}`, cardIds: window.cardIds, positions: window.positions, relationType: "sequence", relation: window.relation, role: isSig && kind === "row" ? "core" : "movement", text: prefix + tripleText(window, window.cardIds), evidence: { cards: window.cardIds, positions: window.positions, relationType: "sequence", description: `the ${kind} through position ${anchor}, positions ${window.positions.join("-")}` }, weight });
+        }
       }
     }
 
@@ -317,19 +379,23 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
   }
 
   const centrePos = facts.centre?.position ?? 5;
-  const sequencesThroughCentre = facts.groups.filter((g) => g.positions.length === 3 && g.positions.includes(centrePos));
-  const remainingSequences = facts.groups.filter((g) => g.positions.length === 3 && !g.positions.includes(centrePos));
+  // The narrative uses the same interpreted sequences the aggregation used: rel.triples.
+  const sequencesThroughCentre = rel.triples.filter((triple) => triple.positions.includes(centrePos));
+  const remainingSequences = rel.triples.filter((triple) => !triple.positions.includes(centrePos));
+  const groupOf = (positions: number[]) =>
+    facts.groups.find((g) => g.positions.length === positions.length && g.positions.every((p, i) => p === positions[i])) ?? null;
 
-  const GROUP_HINT: Record<string, number> = { row: 0, column: 1, "diagonal-main": 2, "diagonal-anti": 3, diagonal: 2 };
-  for (const group of sequencesThroughCentre) {
-    const classification = classifyTriple(group.cardIds);
-    const prefix = group.kind === "row" ? "Across the middle: " : group.kind === "column" ? "Up the middle: " : "Along the diagonal: ";
-    units.push({ key: `triple.${classification.relation}`, cardIds: group.cardIds, positions: group.positions, relationType: group.kind === "diagonal" ? "diagonal" : group.kind === "row" ? "row" : "column", relation: classification.relation, role: "core", text: prefix + tripleText(classification, group.cardIds, GROUP_HINT[group.id] ?? GROUP_HINT[group.kind]), evidence: { cards: group.cardIds, positions: group.positions, relationType: group.kind === "diagonal" ? "diagonal" : group.kind === "row" ? "row" : "column", description: `the ${group.kind} through the centre, positions ${group.positions.join("-")}, read as ${classification.relation}` }, weight: 9 });
+  for (const triple of sequencesThroughCentre) {
+    const group = groupOf(triple.positions);
+    const kind = group?.kind ?? "line";
+    const prefix = kind === "row" ? "Across the middle: " : kind === "column" ? "Up the middle: " : "Along the diagonal: ";
+    units.push({ key: `triple.${triple.relation}`, cardIds: triple.cardIds, positions: triple.positions, relationType: kind === "diagonal" ? "diagonal" : kind === "row" ? "row" : "column", relation: triple.relation, role: "core", text: prefix + tripleText(triple, triple.cardIds), evidence: { cards: triple.cardIds, positions: triple.positions, relationType: kind === "diagonal" ? "diagonal" : kind === "row" ? "row" : "column", description: `the ${kind} through the centre, positions ${triple.positions.join("-")}, read as ${triple.relation}` }, weight: 9 });
   }
-  for (const group of remainingSequences) {
-    const classification = classifyTriple(group.cardIds);
-    const prefix = group.kind === "row" ? `The ${group.label.toLowerCase()}: ` : `Down the ${group.kind}: `;
-    units.push({ key: `triple.${classification.relation}`, cardIds: group.cardIds, positions: group.positions, relationType: group.kind === "row" ? "row" : "column", relation: classification.relation, role: classification.direction === "unfavourable" ? "tension" : "movement", text: prefix + tripleText(classification, group.cardIds, (GROUP_HINT[group.id] ?? GROUP_HINT[group.kind]) + 1), evidence: { cards: group.cardIds, positions: group.positions, relationType: group.kind === "row" ? "row" : "column", description: `the ${group.kind} at positions ${group.positions.join("-")}, read as ${classification.relation}` }, weight: 5 });
+  for (const triple of remainingSequences) {
+    const group = groupOf(triple.positions);
+    const kind = group?.kind ?? "line";
+    const prefix = kind === "row" ? `The ${(group?.label ?? "row").toLowerCase()}: ` : `Down the ${kind}: `;
+    units.push({ key: `triple.${triple.relation}`, cardIds: triple.cardIds, positions: triple.positions, relationType: kind === "row" ? "row" : "column", relation: triple.relation, role: triple.direction === "unfavourable" ? "tension" : "movement", text: prefix + tripleText(triple, triple.cardIds), evidence: { cards: triple.cardIds, positions: triple.positions, relationType: kind === "row" ? "row" : "column", description: `the ${kind} at positions ${triple.positions.join("-")}, read as ${triple.relation}` }, weight: 5 });
   }
   const centreEdges = rel.edges.filter((edge) => edge.evidence.positions.includes(centrePos));
   const outerEdges = rel.edges.filter((edge) => !edge.evidence.positions.includes(centrePos));
@@ -420,7 +486,12 @@ export function buildRules(): Rule[] {
   rules.push({
     name: "unknown-question",
     conditions: { all: [{ fact: "understood", operator: "equal", value: false }] },
-    event: { type: "select", params: { key: "question.unknown", domain: "answer", priority: 0, facts: [] } },
+    event: { type: "select", params: { key: "question.unknown", domain: "answer", priority: 2, facts: [] } },
+  });
+  rules.push({
+    name: "general-verdict-for-unrecognised-question",
+    conditions: { all: [{ fact: "understood", operator: "equal", value: false }] },
+    event: { type: "select", params: { key: "answer.verdict.{direction}.general", domain: "answer", priority: 0, facts: ["direction"] } },
   });
   return rules;
 }
@@ -441,6 +512,10 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   let subject = analysis.understood ? (analysis.subject ?? "general") : null;
   let subjects = analysis.subjects;
+  if (input.focus) {
+    subject = input.focus.subject;
+    subjects = [input.focus.subject];
+  }
   if (!analysis.subject && input.originalQuestion) {
     const original = routeQuestion(input.originalQuestion);
     if (original.subject) {
@@ -496,7 +571,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
 
   const factsForRules: Facts = {
     subject: subject ?? "",
-    intent: analysis.intent ?? "general",
+    intent: input.focus?.intent ?? analysis.intent ?? "general",
     direction: aggregation.direction,
     pattern: triplePattern ?? "",
     genericPattern: genericKey ?? "",
@@ -530,13 +605,13 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     analysis: {
       subject,
       subjects,
-      intent: analysis.intent,
-      intents: analysis.intents,
+      intent: input.focus?.intent ?? analysis.intent,
+      intents: input.focus ? [input.focus.intent] : analysis.intents,
       negation: analysis.negation,
       conditional: analysis.conditional,
       assumption: analysis.assumption,
       ambiguous: analysis.ambiguous,
-      understood: analysis.understood,
+      understood: analysis.understood || Boolean(input.focus),
     },
     primaryTheme,
     dominant,

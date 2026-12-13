@@ -63,17 +63,20 @@ describe("semantic engine: obstruction, resolution and direction", () => {
     const renderedBank = Object.values(KNOWLEDGE_BANK).map((text) =>
       text
         .replace("{subjects}", "love and relationships")
-        .replace("{intent}", "a yes or no question"),
+        .replace("{intent}", "a yes or no question")
+        .replaceAll("{opening}", "Heart (connection-emotional)")
+        .replaceAll("{closing}", "Ring (commitment)")
+        .replaceAll("{subject}", "the relationship"),
     );
-    const composed: string[] = [];
-    const deck = Array.from({ length: 36 }, (_, i) => i + 1);
-    for (let a = 0; a < deck.length; a++) {
-      for (let b = 0; b < deck.length; b++) {
-        for (let c = 0; c < deck.length; c++) {
-          composed.push(tripleText(classifyTriple([deck[a], deck[b], deck[c]]), [deck[a], deck[b], deck[c]]));
-        }
-      }
-    }
+    // Every paragraph must be either a bank entry or an authored triple frame carrying the
+    // spread's own card names. The frame is reconstructed from the same relation family the
+    // engine produced, so no paragraph can originate anywhere else.
+    const compositionFor = (cardIds: number[]): string[] => {
+      const semantics = classifyTriple(cardIds);
+      const text = tripleText(semantics, cardIds);
+      const names = cardIds.map((id) => CARD_PROFILES[id]?.name ?? "");
+      return [text, `${names[0]} + ${names[1]}. ${text}`];
+    };
     const withNames = (paragraph: string): string[] => {
       const names = EXAMPLE.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "");
       return [
@@ -81,6 +84,8 @@ describe("semantic engine: obstruction, resolution and direction", () => {
         ...names.flatMap((n1) => names.filter((n2) => n2 !== n1).map((n2) => `${n1} + ${n2}. ${paragraph}`)),
       ];
     };
+    const spreadCards = EXAMPLE.cardIds;
+    const composed = spreadCards.flatMap((a) => spreadCards.flatMap((b) => spreadCards.map((c) => compositionFor([a, b, c])).flat()));
     for (const paragraph of allParagraphs) {
       const candidates = renderedBank.concat(composed).flatMap((text) => withNames(text));
       expect(candidates, paragraph.slice(0, 40)).toContain(paragraph);

@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight } from "lucide-react";
 import { SpreadSelect, Spread } from "./SpreadSelect";
 import { MethodToggle } from "./MethodToggle";
+import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 
 const SUGGESTED_QUESTIONS = [
   "What happens next?",
@@ -15,6 +16,10 @@ const SUGGESTED_QUESTIONS = [
 interface ReadingSetupProps {
   question: string;
   onQuestionChange: (question: string) => void;
+  /** Manual subject/intent override, used when automatic recognition cannot read the question. */
+  focus?: { subject: QuestionSubject; intent: QuestionIntent } | null;
+  onFocusChange?: (focus: { subject: QuestionSubject; intent: QuestionIntent } | null) => void;
+  recognition?: { subject: string | null; intent: string | null; understood: boolean } | null;
   spread: Spread;
   onSpreadChange: (spread: Spread) => void;
   method: "virtual" | "physical" | null;
@@ -24,9 +29,37 @@ interface ReadingSetupProps {
   isLoading?: boolean;
 }
 
+const FOCUS_SUBJECTS = [
+  ["love", "Love & relationships"],
+  ["marriage", "Marriage & commitment"],
+  ["career", "Work & career"],
+  ["money", "Money"],
+  ["family", "Family"],
+  ["friendship", "Friendship"],
+  ["health", "Health"],
+  ["housing", "Home & housing"],
+  ["decisions", "A decision"],
+  ["general", "Something else"],
+];
+
+const FOCUS_INTENTS = [
+  ["yes-no", "Will it happen?"],
+  ["current", "What is the situation now?"],
+  ["future", "Where is it going?"],
+  ["obstacles", "What is in the way?"],
+  ["opportunities", "Where is the opening?"],
+  ["advice", "What should I do?"],
+  ["decision", "Which way should I go?"],
+  ["timing", "When?"],
+  ["general", "A general reading"],
+];
+
 export function ReadingSetup({
   question,
   onQuestionChange,
+  focus,
+  onFocusChange,
+  recognition,
   spread,
   onSpreadChange,
   method,
@@ -39,6 +72,73 @@ export function ReadingSetup({
 
   return (
     <section className="space-y-5" aria-label="Reading setup">
+      {/* Reading focus: automatic recognition with a manual override */}
+      {onFocusChange && (
+        <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium text-foreground">Reading focus</span>
+            {focus && (
+              <button
+                type="button"
+                onClick={() => onFocusChange(null)}
+                className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              >
+                Use automatic recognition
+              </button>
+            )}
+          </div>
+          {recognition && !focus && (
+            <p className="text-xs text-muted-foreground">
+              {recognition.understood
+                ? `Detected: ${recognition.subject ?? "a general subject"}, ${recognition.intent ?? "a general question"}.`
+                : "This question could not be classified automatically. Choose the focus below, or read the general reading."}
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs text-muted-foreground">
+              Subject
+              <select
+                value={focus?.subject ?? ""}
+                onChange={(event) =>
+                  onFocusChange({
+                    subject: event.target.value as QuestionSubject,
+                    intent: focus?.intent ?? "general",
+                  })
+                }
+                className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Automatic</option>
+                {FOCUS_SUBJECTS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs text-muted-foreground">
+              Question type
+              <select
+                value={focus?.intent ?? ""}
+                onChange={(event) =>
+                  onFocusChange({
+                    subject: focus?.subject ?? "general",
+                    intent: event.target.value as QuestionIntent,
+                  })
+                }
+                className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Automatic</option>
+                {FOCUS_INTENTS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+
       {/* Question Input */}
       <div className="space-y-2">
         <label htmlFor="question" className="text-sm font-medium text-foreground">

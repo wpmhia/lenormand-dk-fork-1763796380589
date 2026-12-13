@@ -28,7 +28,7 @@ interface Pattern {
 const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   love: {
     words: [
-      "love", "loves", "loving", "romance", "romantic", "relationship", "relationships", "connection", "partner",
+      "love", "loves", "loving", "romance", "romantic", "relationship", "relationships", "connection",
       "boyfriend", "girlfriend", "dating", "date", "soulmate", "crush", "heart", "passion",
       "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation", "ex", "meet someone", "someone else", "seeing someone", "other woman", "other man", "another woman", "another man", "back to each other", "way back to each other", "back to me", "back to us",
       "reconcile", "together again", "the one", "single", "lonely",
@@ -61,11 +61,11 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   },
   family: {
     words: [
-      "family", "mother", "mom", "mum", "father", "dad", "parents", "son", "daughter", "brother",
+      "family", "mother", "mom", "mum", "father", "dad", "parents", "daughter", "brother",
       "sister", "children", "child", "kids", "baby", "pregnant", "pregnancy", "grandmother",
       "grandfather", "in-laws", "aunt", "uncle", "cousin", "household", "upbringing", "my kid",
     ],
-    stems: ["grandchild"],
+    stems: ["grandchild", "son "],
   },
   friendship: {
     words: [
@@ -145,6 +145,48 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   general: { words: [] },
 };
 
+
+/**
+ * Additional-language lexicons. Output stays English; only the recognition of a subject
+ * and an intent is multilingual. Dutch and Danish entries are matched on the same
+ * word-boundary basis as English, so recognition stays deterministic and offline.
+ */
+const MULTILINGUAL_SUBJECT_TERMS: Record<QuestionSubject, string[]> = {
+  love: ["liefde", "relatie", "relaties", "partner", "vriendin", "vriendje", "samenzijn", "gevoelens", "houdt", "houdt van", "terug", "vereniging", "verzoening", "jaloezie", "samen", "forhold", "kærlighed", "relation", "forholdet", "følelser", "tilbage", "forsoning", "sammen", "forholdet bliver", "blijven we", "bliver vi", "bliver"],
+  marriage: ["huwelijk", "trouwen", "gehuwd", "verloofd", "echtscheiding", "scheiding", "geloften", "vring", "bryllup", "gifte", "ægteskab", "skilt", "forloftelse"],
+  attraction: ["aantrekkingskracht", "aantrekkelijk", "chemie", "verlangen", "liefde", "tiltrækning", "kemi", "attraktion"],
+  communication: ["communicatie", "gesprek", "gesprekken", "praten", "schrijven", "bericht", "berichten", "antwoorden", "antwoord", "stilte", "ruzie", "echt", "leugens", "sms", "sms'en", "smsen", "kommunikation", "samtale", "skrive", "besked", "beskeder", "svar", "stilhed", "strid", "skriver", "smser"],
+  family: ["familie", "gezin", "moeder", "vader", "dochter", "zoon", "kinderen", "kind", "zwager", "oma", "grootvader", "familie", "mor", "far", "datter", "søn", "børn", "barn"],
+  friendship: ["vriendschap", "vriend", "vrienden", "vriendschappen", "venskab", "ven", "venner"],
+  career: ["werk", "baan", "carrière", "carriere", "beroep", "sollicitatie", "solliciteren", "promotie", "salaris", "chef", "collega", "jobb", "karriere", "ansøgning", "forfremelse", "kollega", "jeg får job", "får jeg job", "jobbet", "ny job"],
+  business: ["bedrijf", "zakelijk", "onderneming", "zaken", "klanten", "handel", "virksomhed", "forretning", "kunder", "handel"],
+  money: ["geld", "geldzaken", "financiën", "financiën", "schulden", "schuld", "sparen", "besparen", "inkomsten", "investering", "betaal", "penning", "økonomi", "gæld", "spare", "indkomst"],
+  housing: ["huis", "woning", "huur", "verhuizen", "verhuizing", "woonen", "adres", "hus", "leje", "flytte", "bolig"],
+  education: ["studie", "studeren", "school", "universiteit", "opleiding", "examen", "exams", "les", "cursus", "diploma", "studie", "universitet", "eksamen", "kursus", "diplom", "examens"],
+  travel: ["reis", "reizen", "reist", "vliegtuig", "vlucht", "buitenland", "vakantie", "rejse", "fly", "udland", "ferie"],
+  development: ["groei", "ontwikkeling", "doel", "doelen", "zelf", "zelfvertrouwen", "richting", "vækst", "udvikling", "mål", "selv"],
+  health: ["gezondheid", "ziekte", "ziek", "klachten", "herstel", "genezen", "doktor", "lichaam", "sundhed", "syg", "symptomer", "helbredelse", "læge", "helbred", "sundt"],
+  decisions: ["beslissing", "besluit", "kiezen", "keuze", "optie", "verlaten", "blijven", "stoppen", "beslutning", "vælge", "mulighed", "forlade", "blive"],
+  general: [],
+};
+
+const MULTILINGUAL_INTENT_TERMS: Record<QuestionIntent, string[]> = {
+  "yes-no": ["wordt", "worden", "zal", "zullen", "kan", "kunnen", "mag", "bliver", "vil", "skal", "krijg ik", "får jeg", "bliver vi", "gaat het"],
+  prediction: ["wat gaat", "gaat er", "wordt het", "toekomst", "hvad sker", "hvad kommer"],
+  current: ["nu", "op dit moment", "vandaag", "situation", "nu", "i dag", "situation"],
+  emotional: ["voelt", "gevoelens", "houdt", "føler", "følelser"],
+  intentions: ["bedoeling", "bedoelingen", "van plan", "intentie", "hensigt", "planlægger"],
+  future: ["volgende", "toekomst", "binnenkort", "over een tijd", "fremtid", "snart"],
+  obstacles: ["obstakel", "obstakels", "waarom lukt", "blokkade", "hindernis", "forhindring", "hvorfor"],
+  opportunities: ["kans", "kansen", "mogelijkheid", "mogelijkheden", "chance", "mulighed", "chancer"],
+  explanation: ["waarom", "verklaring", "hvorfor", "forklaring"],
+  timing: ["wanneer", "hoelang", "hoe lang", "hvornår", "hvor længe"],
+  advice: ["wat moet ik", "advies", "raad", "hvad skal jeg", "råd"],
+  action: ["als ik", "zou ik", "mag ik", "hvis jeg", "skal jeg"],
+  decision: ["kiezen", "keuze", "of", "vælge", "valg"],
+  general: [],
+};
+
 const ASSUMPTION_FLAGS: { flag: string; phrases: string[] }[] = [
   { flag: "deception-suspected", phrases: ["cheating", "cheat", "affair", "lying", "lies", "unfaithful", "hiding something", "deceiving", "deceive", "doubt him", "doubt her", "doubt them", "trust him", "trust her", "trust them", "trust my"] },
   { flag: "loss-feared", phrases: ["losing", "lose", "lost", "ending", "falling apart", "fall apart", "ruin", "ruined", "ruining", "wreck"] },
@@ -181,9 +223,10 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["should i", "should we", "which", "choose", "choosing", "better to", "worth it", "or", "either", "instead of", "dilemma", "decide", "decision", "weigh up"],
   },
   obstacles: {
-    words: ["obstacle", "obstacles", "block", "blocked", "blocking", "stuck", "barrier", "hindrance", "stopping me", "preventing", "holding me back", "getting in the way", "stands in the way", "in the way", "in my way", "why can't i", "why is it not", "holding back", "setback", "difficulties", "struggling", "struggle", "roadblock"],
+    words: ["obstacle", "obstacles", "block", "blocked", "blocking", "stuck", "barrier", "hindrance", "stopping me", "preventing", "holding me back", "getting in the way", "stands in the way", "stand in the way", "in the way", "in my way", "why can't i", "why is it not", "holding back", "setback", "difficulties", "struggling", "struggle", "roadblock"],
     stems: ["obstruct"],
   },
+
   opportunities: {
     words: ["opportunity", "opportunities", "chance", "chances", "opening", "possibility", "possibilities", "luck", "lucky", "window of"],
   },
@@ -221,8 +264,8 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
 };
 
 const INTENT_PRIORITY: QuestionIntent[] = [
-  "decision",
   "obstacles",
+  "decision",
   "opportunities",
   "timing",
   "advice",
@@ -284,7 +327,13 @@ export function routeQuestion(question: string): QuestionAnalysis {
   for (const subject of QUESTION_SUBJECTS) {
     if (subject === "general") continue;
     const at = firstMatch(text, SUBJECT_PATTERNS[subject]);
-    if (at !== -1) found.push({ subject, at });
+    const multilingual = MULTILINGUAL_SUBJECT_TERMS[subject];
+    const multilingualAt = firstMatch(text, {
+      words: multilingual,
+      stems: multilingual.filter((term) => term.length >= 7).map((term) => term.slice(0, Math.max(5, term.length - 2))),
+    });
+    const best = at === -1 ? multilingualAt : multilingualAt === -1 ? at : Math.min(at, multilingualAt);
+    if (best !== -1) found.push({ subject, at: best });
   }
   found.sort((a, b) => a.at - b.at || QUESTION_SUBJECTS.indexOf(a.subject) - QUESTION_SUBJECTS.indexOf(b.subject));
 
@@ -293,8 +342,13 @@ export function routeQuestion(question: string): QuestionAnalysis {
   for (const entry of found) {
     const pattern = SUBJECT_PATTERNS[entry.subject];
     const weakWords = (pattern.words ?? []).filter((w) => WEAK_SUBJECT_WORDS.includes(w));
-    const strongWords = (pattern.words ?? []).filter((w) => !WEAK_SUBJECT_WORDS.includes(w));
-    const strongStems = pattern.stems ?? [];
+    const multilingual = MULTILINGUAL_SUBJECT_TERMS[entry.subject] ?? [];
+    const strongWords = [...(pattern.words ?? []), ...multilingual].filter((w) => !WEAK_SUBJECT_WORDS.includes(w));
+    // Only long multilingual terms make reliable stems; short ones produce false matches.
+    const strongStems = [
+      ...(pattern.stems ?? []),
+      ...multilingual.filter((term) => term.length >= 7).map((term) => term.slice(0, Math.max(5, term.length - 2))),
+    ];
     let bestStrong = -1;
     for (const word of strongWords) {
       const at = indexOfWord(text, word);
@@ -318,7 +372,15 @@ export function routeQuestion(question: string): QuestionAnalysis {
       });
     if (kept) strongFound.push({ subject: entry.subject, at: weakWords.map((w) => indexOfWord(text, w)).filter((at) => at !== -1)[0] });
   }
-  strongFound.sort((a, b) => a.at - b.at);
+  // Specificity first, position second: an explicit "partnership" (business) outranks a
+  // generic "partner" (relation) even when the generic word appears first.
+  const SPECIFICITY: Partial<Record<QuestionSubject, string[]>> = {
+    business: ["partnership", "investor", "business relationship", "business", "company", "venture", "clients"],
+    love: ["romance", "marriage", "relationship"],
+  };
+  const specificityOf = (subject: QuestionSubject): number =>
+    Math.max(...(SPECIFICITY[subject] ?? []).map((word) => (firstMatch(text, { words: [word] }) !== -1 ? word.length : 0)), 0);
+  strongFound.sort((a, b) => specificityOf(b.subject) - specificityOf(a.subject) || a.at - b.at);
   const subjectList = strongFound.map((f) => f.subject);
   const relationSubjects: QuestionSubject[] = ["love", "marriage", "attraction", "friendship"];
   const primary = subjectList[0] ?? null;
@@ -330,14 +392,27 @@ export function routeQuestion(question: string): QuestionAnalysis {
   const intents: QuestionIntent[] = [];
   for (const intent of INTENT_PRIORITY) {
     if (intent === "general") continue;
-    if (firstMatch(text, INTENT_PATTERNS[intent]) !== -1) intents.push(intent);
+    if (firstMatch(text, INTENT_PATTERNS[intent]) !== -1 || firstMatch(text, { words: MULTILINGUAL_INTENT_TERMS[intent] }) !== -1) {
+      intents.push(intent);
+    }
   }
   if (intents.includes("advice") && intents.includes("decision") && text.includes(" what should i do ")) {
     const at = intents.indexOf("decision");
     intents.splice(at, 1);
   }
+  // A question that names a concrete intent keeps that intent: the opening auxiliary only
+  // signals a yes/no shape, it does not override what the question actually asks.
+  const SPECIFIC_INTENTS = INTENT_PRIORITY.filter((intent) => !["yes-no", "general"].includes(intent));
+  const hasSpecific = intents.some((intent) => SPECIFIC_INTENTS.includes(intent));
   if (startsWithStarter(question) && !intents.includes("yes-no")) {
     intents.push("yes-no");
+  }
+  if (hasSpecific) {
+    const firstSpecific = intents.findIndex((intent) => SPECIFIC_INTENTS.includes(intent));
+    const yesNoAt = intents.indexOf("yes-no");
+    if (yesNoAt !== -1 && firstSpecific !== -1 && yesNoAt < firstSpecific) {
+      intents.splice(yesNoAt, 1);
+    }
   }
   const priorityOrder = new Map(INTENT_PRIORITY.map((intent, index) => [intent, index]));
   intents.sort((a, b) => (priorityOrder.get(a) ?? 99) - (priorityOrder.get(b) ?? 99));

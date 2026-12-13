@@ -138,13 +138,6 @@ export function buildSpreadFacts(
     }
   }
 
-  const triples: SpreadFacts["triples"] = [];
-  if (geometry.kind === "line") {
-    for (let i = 0; i < cardIds.length - 2; i++) {
-      triples.push({ positions: [i + 1, i + 2, i + 3], cardIds: [cardIds[i], cardIds[i + 1], cardIds[i + 2]] });
-    }
-  }
-
   const groups: GroupFact[] = [];
   if (geometry.kind === "line") {
     groups.push({ id: "the-line", kind: "line", label: "The whole line, in draw order", positions: cardIds.map((_, i) => i + 1), cardIds });
@@ -169,6 +162,38 @@ export function buildSpreadFacts(
       groups.push({ id: "diagonal-anti", kind: "diagonal", label: "Diagonal from top right to bottom left", positions: anti, cardIds: anti.map((p) => cardIds[p - 1]) });
     }
   }
+
+  // Every methodologically valid three-card line of the spread. These same objects drive the
+  // semantic aggregation and the narrative: one interpretation process, not two.
+  const triples: SpreadFacts["triples"] = [];
+  if (geometry.kind === "line") {
+    for (let i = 0; i < cardIds.length - 2; i++) {
+      triples.push({ positions: [i + 1, i + 2, i + 3], cardIds: [cardIds[i], cardIds[i + 1], cardIds[i + 2]] });
+    }
+  } else if (isGrid) {
+    for (const group of groups) {
+      if (group.positions.length !== 3) continue;
+      triples.push({ positions: [...group.positions], cardIds: [...group.cardIds] });
+    }
+    if ("houses" in geometry && geometry.houses) {
+      // Grand Tableau: the methodologically valid sequences are the three-card windows that
+      // run along each row and each column. Diagonals are not established practice for a
+      // 36-card tableau, so they are not generated here.
+      for (let r = 0; r < geometry.rows; r++) {
+        for (let c = 0; c + 2 < geometry.columns; c++) {
+          const positions = [r * geometry.columns + c + 1, r * geometry.columns + c + 2, r * geometry.columns + c + 3];
+          triples.push({ positions, cardIds: positions.map((p) => cardIds[p - 1]) });
+        }
+      }
+      for (let c = 0; c < geometry.columns; c++) {
+        for (let r = 0; r + 2 < geometry.rows; r++) {
+          const positions = [(r + 1) * geometry.columns + c + 1, (r + 2) * geometry.columns + c + 1, (r + 3) * geometry.columns + c + 1];
+          triples.push({ positions, cardIds: positions.map((p) => cardIds[p - 1]) });
+        }
+      }
+    }
+  }
+
 
   const centreIndex = isGrid ? Math.floor((geometry.rows * geometry.columns) / 2) : geometry.kind === "line" ? Math.floor(cardIds.length / 2) : -1;
   const centre = geometry.kind === "single" ? null : cards[centreIndex] ?? null;

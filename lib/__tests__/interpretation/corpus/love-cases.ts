@@ -414,7 +414,7 @@ export const LOVE_CASES: AcceptanceCase[] = [
     question: "Why is my partner so jealous lately?",
     spreadId: "sentence-3",
     cardIds: [12, 24, 6],
-    expectedDirection: "mixed",
+    expectedDirection: "unfavourable",
     mustAddress: [/the relationship/i],
     prohibited: [/because of/i, /jealous because/i],
     answerMinWords: 25,
