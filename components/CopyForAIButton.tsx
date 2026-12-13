@@ -37,7 +37,7 @@ const COPY_FOR_AI_INFO =
 
 /**
  * Secondary action: copies a self-contained reading prompt to the clipboard, for use in any
- * external assistant. It calls no API and does not touch the DeepSeek pipeline. Only the spread
+ * external assistant. It calls no API and sends nothing anywhere. Only the spread
  * and the card count are tracked, never the question or the cards.
  */
 export function CopyForAIButton({

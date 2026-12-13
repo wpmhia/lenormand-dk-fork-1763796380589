@@ -266,7 +266,7 @@ export default function ReadingFundamentalsPage() {
         </CardContent>
       </Card>
 
-      {/* AI Reading Structure */}
+      {/* Reading structure */}
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
@@ -276,9 +276,9 @@ export default function ReadingFundamentalsPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <p className="leading-relaxed text-muted-foreground">
-            Our AI readings follow a proven 3-paragraph structure for clear, 
-            contextual interpretations. The depth scales with your spread complexity 
-            to ensure appropriate detail without overwhelming you.
+            Your readings follow a proven structure for clear, contextual
+            interpretations. The depth scales with your spread complexity to
+            ensure appropriate detail without overwhelming you.
           </p>
 
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-6">
@@ -307,7 +307,7 @@ export default function ReadingFundamentalsPage() {
               Dynamic Reading Depth
             </h3>
             <p className="text-sm text-muted-foreground">
-              The generation token budget scales with spread size (800, 1,100, 1,400, 2,000, or 2,600 tokens). These are output limits, not promised word counts or guarantees that every provider response will complete.
+              Reading depth scales with spread size: a single card gets a direct short answer, while the Petit and Grand Tableau read more combinations, rows and houses. More cards mean more detail, not padding.
             </p>
           </div>
 

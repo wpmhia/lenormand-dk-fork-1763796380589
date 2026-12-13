@@ -12,7 +12,7 @@ const whySupport = [
   {
     icon: <Code className="h-6 w-6" />,
     title: "Keep It Running",
-    description: "AI interpretations and hosting cost money. Your support helps cover these expenses.",
+    description: "Hosting and development cost money. Your support helps cover these expenses.",
   },
   {
     icon: null,
@@ -93,7 +93,7 @@ export default function SupportPage() {
                   <ul className="space-y-2 text-sm">
                     <li className="flex items-start gap-2">
                       <span className="text-green-600">✓</span>
-                      <span>Unlimited AI readings</span>
+                      <span>Unlimited readings</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-green-600">✓</span>
@@ -149,7 +149,7 @@ export default function SupportPage() {
             <div>
               <h3 className="mb-2 font-semibold">Is this really free?</h3>
               <p className="text-sm text-muted-foreground">
-                Yes! Lenormand Intelligence is completely free for everyone. All features, all spreads, unlimited AI readings - no catch.
+                Yes! Lenormand Intelligence is completely free for everyone. All features, all spreads, unlimited readings - no catch.
               </p>
             </div>
             <div>

@@ -16,19 +16,19 @@ const BRAND_STACK = "Georgia, 'Times New Roman', serif";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
-  title: "Lenormand Intelligence | Give your AI a glimpse into the future",
+  title: "Lenormand Intelligence | Ask the cards, get a real answer",
   description:
-    "Draw traditional Lenormand cards and bring a complete reading prompt into ChatGPT, Claude, Gemini, or any AI assistant. We provide the cards and the method; your AI brings the interpretation.",
+    "Draw traditional Lenormand cards and receive a complete reading instantly, interpreted on your device from traditional meanings and spread geometry. Copy the full context to any AI assistant if you like.",
   keywords: [
     "Lenormand cards",
-    "Lenormand AI prompt",
+    "Lenormand readings",
     "Lenormand readings",
     "Lenormand sentence reading",
     "practical Lenormand",
     "Lenormand 3 card spread",
     "Lenormand 9 card spread",
     "Lenormand Grand Tableau",
-    "Lenormand prompt for ChatGPT",
+    "Lenormand card meanings",
     "online Lenormand",
     "lenormand vs tarot",
     "card divination",
@@ -50,31 +50,31 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://lenormand.dk",
     siteName: "Lenormand Intelligence",
-    title: "Lenormand Intelligence | Give your AI a glimpse into the future",
+    title: "Lenormand Intelligence | Ask the cards, get a real answer",
     description:
-      "Draw traditional Lenormand cards and bring a complete reading prompt into ChatGPT, Claude, Gemini, or any AI assistant. We provide the cards and the method; your AI brings the interpretation.",
+      "Draw traditional Lenormand cards and receive a complete reading instantly. Copy the full context to any AI assistant if you like.",
     images: [
       {
         url: "https://lenormand.dk/favicon-512.png",
         width: 512,
         height: 512,
-        alt: "Lenormand Intelligence - Your cards. Your AI.",
+        alt: "Lenormand Intelligence - Your cards. Your reading.",
         type: "image/png",
       },
       {
         url: "https://lenormand.dk/images/hero-image.jpg",
         width: 1200,
         height: 800,
-        alt: "Lenormand Intelligence - Your cards. Your AI.",
+        alt: "Lenormand Intelligence - Your cards. Your reading.",
         type: "image/jpeg",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lenormand Intelligence | Give your AI a glimpse into the future",
+    title: "Lenormand Intelligence | Ask the cards, get a real answer",
     description:
-      "Draw traditional Lenormand cards and bring a complete reading prompt into your favorite AI assistant.",
+      "Draw traditional Lenormand cards and receive your reading on the spot.",
     images: ["https://lenormand.dk/favicon-512.png"],
     creator: "@LenormandAI",
   },
@@ -127,7 +127,7 @@ const structuredData = {
   "@type": "WebApplication",
   name: "Lenormand Intelligence",
   description:
-    "Draw traditional Lenormand cards, copy the complete reading prompt, and interpret it with your own AI assistant.",
+    "Draw traditional Lenormand cards and receive a complete reading instantly, interpreted on your device.",
   url: "https://lenormand.dk",
   applicationCategory: "Lifestyle",
   isAccessibleForFree: true,

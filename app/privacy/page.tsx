@@ -59,10 +59,10 @@ export default function PrivacyPage() {
                   servers.
                 </li>
                 <li>
-                  <strong>AI Interpretations:</strong> When you request AI
-                  analysis, your question and cards are sent securely to our AI
-                  processing service (DeepSeek) to generate the interpretation.
-                  Follow-up questions are sent the same way.
+                  <strong>Interpretations:</strong> Your interpretation is
+                  generated on your device. Your question and cards are not
+                  sent to any AI service. If you use Copy for AI, you choose
+                  when and where to paste the reading context yourself.
                 </li>
                 <li>
                   <strong>Analytics:</strong> We use Umami Analytics, a
@@ -130,7 +130,7 @@ export default function PrivacyPage() {
               <ul className="ml-4 list-inside list-disc space-y-2">
                 <li>
                   <strong>Limited Server Storage:</strong> Your questions and cards
-                  are sent to our servers only to generate an AI interpretation.
+                  are used to generate your interpretation.
                   Saved history is kept in your browser&apos;s local storage on
                   your device.
                 </li>
@@ -261,17 +261,17 @@ export default function PrivacyPage() {
                   under GDPR.
                 </li>
                 <li>
-                  <strong>Data Processing:</strong> AI processing is done via
-                  DeepSeek. History is stored in your browser&apos;s local
-                  storage.
+                  <strong>Data Processing:</strong> Interpretations are
+                  generated on your device. History is stored in your
+                  browser&apos;s local storage.
                 </li>
                 <li>
                   <strong>Right to be Forgotten:</strong> You can delete saved
                   readings from your history at any time.
                 </li>
                 <li>
-                  <strong>International Transfers:</strong> Our service providers
-                  (DeepSeek, Umami) may process data outside the EU. We ensure
+                  <strong>International Transfers:</strong> Our analytics
+                  provider (Umami) may process data outside the EU. We ensure
                   appropriate safeguards are in place.
                 </li>
               </ul>

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Lenormand Readings | Bring Your Reading to Your AI Assistant",
+  title: "Lenormand Readings | Lenormand Intelligence",
   description:
-    "Draw traditional Lenormand cards, copy the complete reading prompt, and interpret it with ChatGPT, Claude, Gemini, or any AI assistant. Or get an interpretation directly on the site.",
+    "Draw traditional Lenormand cards and receive your reading instantly, interpreted on your device. Or copy the complete context to ChatGPT, Claude, Gemini, or any assistant.",
   openGraph: {
-    title: "Lenormand Readings | Your Cards. Your AI.",
+    title: "Lenormand Readings | Your Cards. Your Reading.",
     description:
-      "We provide the cards and the Lenormand method. Your AI assistant brings the interpretation of your story.",
+      "We provide the cards, the Lenormand method and the interpretation of your story.",
     type: "website",
     url: "https://lenormand.dk/read",
   },

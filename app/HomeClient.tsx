@@ -48,13 +48,13 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
               Lenormand Intelligence
             </p>
             <h1 className="hero-title logo-font relative mb-4 pb-2 font-bold leading-tight text-foreground">
-              <span className="block">Give your AI a</span>
+              <span className="block">Ask the cards,</span>
               <span className="block bg-gradient-to-r from-primary via-primary/80 to-primary/60 bg-clip-text text-transparent">
-                glimpse into the future.
+                get a real answer.
               </span>
             </h1>
             <p className="lead mx-auto mb-8 max-w-[70ch] text-muted-foreground md:mx-0">
-              Bring traditional Lenormand readings into conversations with your personal AI. We provide the cards and the interpretation method. Your AI brings the understanding of your story.
+              Ask a question, draw your cards, and receive a complete reading instantly — interpreted on your device from traditional card meanings and spread geometry. Optionally copy the full reading to any AI assistant.
             </p>
 
             <div className="flex flex-col items-center gap-5 md:items-start">
@@ -225,11 +225,11 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground">
                   3
                 </span>
-                <span>Interpret With Your AI</span>
+                <span>Read the Answer</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="text-muted-foreground">
-              Copy the complete reading prompt, including your question, cards, positions and combinations, and paste it into your own AI assistant. Or get a direct interpretation on this site.
+              The reading appears the moment your cards are placed: an answer first, the full interpretation below, and the technical details one tap away. Copy the complete context to your own AI assistant whenever you like.
             </CardContent>
           </Card>
         </div>

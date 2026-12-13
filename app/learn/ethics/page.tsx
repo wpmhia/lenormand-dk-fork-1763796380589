@@ -82,7 +82,7 @@ export default function EthicsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-muted-foreground">
-              Lenormand readings and the AI interpretations provided on this platform are for 
+              Lenormand readings and the interpretations provided on this platform are for 
               <strong> entertainment, spiritual exploration, and self-reflection purposes only</strong>. 
               They should not be considered as:
             </p>

@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ReadingSetup,
 } from "@/components/reading";
+import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
 
 const PhysicalCardInput = dynamic(() =>
   import("@/components/reading").then((mod) => ({ default: mod.PhysicalCardInput })),
@@ -405,6 +406,15 @@ function NewReadingPageContent() {
                   completionId={completionId}
                 />
               </ErrorBoundary>
+
+              {/* Traditional meanings and geometry, collapsed by default. */}
+              {classicAnalysis && (
+                <ErrorBoundary>
+                  <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                    <ClassicAnalysisDisclosure analysis={classicAnalysis} />
+                  </div>
+                </ErrorBoundary>
+              )}
 
                {/* Start New Reading */}
                 <div className="flex justify-center pt-2">

@@ -15,11 +15,11 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "About Lenormand Intelligence",
   description:
-    "Lenormand Intelligence turns traditional Lenormand readings into complete interpretation prompts for your own AI assistant. Built by Willem Gielen, cardiologist and physician-builder.",
+    "Lenormand Intelligence turns traditional Lenormand cards into complete, instant readings. Built by Willem Gielen, cardiologist and physician-builder.",
   openGraph: {
     title: "About Lenormand Intelligence",
     description:
-      "Your cards. Your AI. Learn how Lenormand Intelligence prepares structured Lenormand readings for the AI assistant you already use.",
+      "Your cards. Your reading. Learn how Lenormand Intelligence interprets structured Lenormand spreads on your device.",
     type: "website",
   },
   alternates: {
@@ -39,12 +39,12 @@ export default function AboutPage() {
             </h1>
           </div>
           <p className="mb-5 text-xl font-medium text-primary">
-            Your cards. Your AI. A glimpse into the future.
+            Your cards. Your reading. A glimpse into the future.
           </p>
           <p className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-muted-foreground">
             We prepare a complete, traditional Lenormand reading prompt: your
             question, the cards, their positions, combinations and spread
-            geometry. You take it to the AI assistant you already use, which
+            geometry. The reading appears on your device, and you can take the full context to the AI assistant you already use, which
             interprets it with the context it knows about your story.
           </p>
           <p className="mx-auto max-w-2xl text-sm leading-relaxed text-muted-foreground">

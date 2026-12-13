@@ -188,7 +188,7 @@ function ReadingItem({
           <div className="space-y-3">
             <div>
               <h4 className="mb-1 text-sm font-semibold text-foreground">
-                {reading.interpretationFull ? "AI interpretation" : "Classic analysis"}
+                {reading.interpretationFull ? "Interpretation" : "Card details"}
               </h4>
               {reading.interpretationFull ? (
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
@@ -196,7 +196,7 @@ function ReadingItem({
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Saved without an AI interpretation. The question and cards are shown above.
+                  Saved without an interpretation. The question and cards are shown above.
                 </p>
               )}
             </div>

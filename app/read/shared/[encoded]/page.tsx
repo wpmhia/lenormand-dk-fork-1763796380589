@@ -53,6 +53,43 @@ export default function SharedReadingPage({ params }: PageProps) {
   const [nativeError, setNativeError] = useState<string | null>(null);
   const [nativeAttempted, setNativeAttempted] = useState(false);
 
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const decodedData = await decodeReadingFromUrl(params.encoded);
+
+        if (!decodedData || !decodedData.cards || !decodedData.layoutType) {
+          setError("This shared reading link is invalid or has expired.");
+          setLoading(false);
+          return;
+        }
+
+        // Create a complete reading object
+        const reading: Reading = {
+          id: "shared",
+          title: decodedData.title || "Shared Reading",
+          question: decodedData.question,
+          layoutType: decodedData.layoutType,
+          cards: decodedData.cards,
+          slug: "shared",
+          isPublic: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        setReading(reading);
+      } catch (error) {
+        setError("This shared reading link is invalid or has expired.");
+        setLoading(false);
+        return;
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, [params.encoded]);
+
   // The native interpretation runs on this device from the shared cards; nothing is fetched.
   const startSharedReading = useCallback(async () => {
     if (!reading?.cards?.length) return;

@@ -133,11 +133,20 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   const tension = body.sections.find((s) => s.id === "tension");
   const answer = body.sections.find((s) => s.id === "answer");
 
+  const answerSectionParas = answer
+    ? answer.paragraphs.filter((paragraph, index) => {
+        const key = answer.keys[index] ?? "";
+        if (key.startsWith("answer.")) return false;
+        if (patternAnswer && paragraph === patternAnswer) return false;
+        return !paragraph.startsWith("The reading reads this as");
+      })
+    : [];
+
   const reading = [
     core?.paragraphs.join("\n\n") ?? "",
     movement?.paragraphs.join("\n\n") ?? "",
     tension?.paragraphs.join("\n\n") ?? "",
-    answer?.paragraphs.filter((p) => !p.startsWith("The reading reads this as")).join("\n\n") ?? "",
+    answerSectionParas.join("\n\n"),
   ]
     .filter(Boolean)
     .join("\n\n");
