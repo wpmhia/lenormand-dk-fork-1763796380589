@@ -16,9 +16,9 @@ const BRAND_STACK = "Georgia, 'Times New Roman', serif";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
-  title: "Lenormand Intelligence | Ask the cards, get a real answer",
+  title: "Lenormand Intelligence | The art of reading the cards",
   description:
-    "Draw traditional Lenormand cards and receive a complete reading instantly, interpreted on your device from traditional meanings and spread geometry. Copy the full context to any AI assistant if you like.",
+    "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
   keywords: [
     "Lenormand cards",
     "Lenormand readings",
@@ -50,9 +50,9 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://lenormand.dk",
     siteName: "Lenormand Intelligence",
-    title: "Lenormand Intelligence | Ask the cards, get a real answer",
+    title: "Lenormand Intelligence | The art of reading the cards",
     description:
-      "Draw traditional Lenormand cards and receive a complete reading instantly. Copy the full context to any AI assistant if you like.",
+      "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.",
     images: [
       {
         url: "https://lenormand.dk/favicon-512.png",
@@ -72,9 +72,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lenormand Intelligence | Ask the cards, get a real answer",
+    title: "Lenormand Intelligence | The art of reading the cards",
     description:
-      "Draw traditional Lenormand cards and receive your reading on the spot.",
+      "Discover traditional Lenormand through thoughtful interpretations of your cards.",
     images: ["https://lenormand.dk/favicon-512.png"],
     creator: "@LenormandAI",
   },
@@ -127,7 +127,7 @@ const structuredData = {
   "@type": "WebApplication",
   name: "Lenormand Intelligence",
   description:
-    "Draw traditional Lenormand cards and receive a complete reading instantly, interpreted on your device.",
+    "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
   url: "https://lenormand.dk",
   applicationCategory: "Lifestyle",
   isAccessibleForFree: true,

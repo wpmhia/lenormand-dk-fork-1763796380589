@@ -113,7 +113,11 @@
     line-height: 1.1;
   }
   .hero-title {
-    font-size: clamp(2.75rem, 6vw, 5rem);
+    font-size: clamp(1.875rem, 3.4vw, 3rem);
+    line-height: 1.22;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
   }
   h2 {
     font-size: clamp(1.625rem, 3vw, 2.25rem);
@@ -141,8 +145,8 @@
   }
 
   .lead {
-    font-size: 1.125rem;
-    line-height: 1.7;
+    font-size: 1.0625rem;
+    line-height: 1.75;
   }
 
   .state-page {
@@ -187,6 +191,11 @@
     font-weight: 700;
   }
 
+  /* The hero sets its own restrained weight so the display face stays quiet. */
+  .hero-title.logo-font {
+    font-weight: 500;
+  }
+
   .gt-significator {
     color: hsl(var(--gt-significator));
     border-color: hsl(var(--gt-significator) / 0.5);
@@ -221,7 +230,7 @@
   }
 
   .container-hero {
-    @apply container py-12 md:py-16 lg:py-20;
+    @apply container py-10 md:py-14 lg:py-16;
     max-width: 1280px;
   }
 

@@ -75,30 +75,21 @@ export function ReadingCounter({
   if (count <= 0) return null;
 
   return (
-    <div 
+    <div
       ref={counterRef}
-      className="relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 px-4 py-2"
+      className="relative inline-flex items-center gap-1.5 text-sm text-muted-foreground"
     >
-      {/* Animated sparkles */}
-      <div className="relative">
-        <Diamond className="h-4 w-4 animate-pulse text-primary" />
-        <div className="absolute inset-0 animate-ping opacity-30">
-          <Diamond className="h-4 w-4 text-primary" />
-        </div>
-      </div>
-      
-      {/* Counter text */}
-      <div className="flex items-baseline gap-1">
-        <span className="text-lg font-bold tabular-nums tracking-tight">
+      <Diamond className="h-3 w-3 text-primary/70" aria-hidden="true" />
+
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-sm tabular-nums tracking-tight text-foreground/75">
           {displayFormatted}
         </span>
-        <span className="text-sm text-muted-foreground">
-          spreads generated
+        <span className="text-sm text-muted-foreground/85">
+          spreads read
         </span>
       </div>
 
-      {/* Glow effect */}
-      <div className="absolute inset-0 -z-10 rounded-full bg-primary/5 blur-md" />
     </div>
   );
 }

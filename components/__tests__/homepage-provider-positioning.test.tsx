@@ -1,20 +1,70 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import React from "react";
 import { AI_PROVIDER_ASSETS } from "@/components/AIProviderMark";
 
 const root = resolve(__dirname, "..", "..");
 const home = readFileSync(resolve(root, "app/HomeClient.tsx"), "utf8");
+const globals = readFileSync(resolve(root, "app/globals.css"), "utf8");
+const heroBlock = home.slice(home.indexOf("{/* Hero Section */}"), home.indexOf("{/* Choose a Spread */}"));
 
-describe("homepage: provider logos are informational, safe and offline-capable", () => {
-  it("keeps the provider list free of links, buttons and click handlers", () => {
-    const start = home.indexOf("Works with your preferred AI");
-    const block = home.slice(start, home.indexOf("Or get an AI interpretation directly", start));
-    expect(block).not.toMatch(/<a\s|<Link|<button|<Button|onClick/);
+describe("homepage hero: understated historical identity", () => {
+  it("carries the intended headline and description", () => {
+    expect(heroBlock).toContain("The art of");
+    expect(heroBlock).toContain("reading the cards.");
+    expect(heroBlock).toContain("Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.");
   });
 
-  it("serves every provider mark as a local, non-empty, script-free SVG with no external reference", () => {
+  it("offers the two calls to action and the supporting line", () => {
+    expect(heroBlock).toContain("Start a reading");
+    expect(heroBlock).toContain("Daily card");
+    expect(heroBlock).toContain("Free to use · Private · No account required");
+  });
+
+  it("drops the redundant uppercase brand label above the headline", () => {
+    const label = /<p[^>]*className="[^"]*uppercase[^"]*"[^>]*>\s*Lenormand Intelligence\s*<\/p>/;
+    expect(heroBlock).not.toMatch(label);
+  });
+
+  it("shows no provider logos in the hero: Copy for AI is a secondary feature", () => {
+    expect(heroBlock).not.toMatch(/AIProviderMark|AI_PROVIDER_KEYS|ChatGPT|Claude|Gemini/);
+  });
+
+  it("keeps the hero free of tracking and marketing language", () => {
+    expect(heroBlock).not.toMatch(/trackEvent/);
+    expect(heroBlock).not.toMatch(/free forever|sign up|get started now|limited time|act now|unlock|amazing|powerful/i);
+  });
+
+  it("uses a restrained serif headline that is materially smaller than the previous scale", () => {
+    const heroTitle = globals.slice(globals.indexOf(".hero-title {"), globals.indexOf("}", globals.indexOf(".hero-title {")));
+    expect(heroTitle).toMatch(/font-size/);
+    expect(heroTitle).toMatch(/font-weight:\s*500/);
+    // The previous scale was clamp(2.75rem, 6vw, 5rem); the new maximum is materially smaller.
+    expect(heroTitle).not.toMatch(/clamp\(2\.75rem/);
+    expect(heroTitle).toMatch(/clamp\(1\.875rem/);
+  });
+
+  it("keeps the portrait and the warm palette", () => {
+    expect(heroBlock).toContain("heroImage");
+    expect(heroBlock).not.toMatch(/rounded-(lg|xl|2xl|3xl) object-cover/);
+  });
+});
+
+describe("homepage: the technical note about local interpretation sits below the hero", () => {
+  it("does not describe local interpretation inside the hero", () => {
+    expect(heroBlock).not.toMatch(/on your device|nothing is sent to a model|Copy for AI/i);
+  });
+
+  it("explains local interpretation and Copy for AI further down the page", () => {
+    const below = home.slice(home.indexOf("{/* Choose a Spread */}"));
+    expect(below).toMatch(/interpreted on your own device/i);
+    expect(below).toMatch(/Copy for AI/i);
+    expect(below).toMatch(/Nothing is sent to a model/i);
+  });
+});
+
+describe("homepage: provider assets remain safe wherever they are used", () => {
+  it("serves every provider mark as a local, non-empty, script-free SVG", () => {
     for (const path of Object.values(AI_PROVIDER_ASSETS)) {
       expect(path).toMatch(/^\/brand\/[a-z]+\.svg$/);
       const file = resolve(root, "public", path.slice(1));
@@ -29,11 +79,5 @@ describe("homepage: provider logos are informational, safe and offline-capable",
 
   it("claims no partnerships or endorsements", () => {
     expect(home).not.toMatch(/partner|endorse|official partner|sponsored|in partnership/i);
-  });
-
-  it("adds no tracking to the homepage hero", () => {
-    const start = home.indexOf("Give your AI a");
-    const hero = home.slice(start, home.indexOf("Choose a Spread", start));
-    expect(hero).not.toMatch(/trackEvent/);
   });
 });

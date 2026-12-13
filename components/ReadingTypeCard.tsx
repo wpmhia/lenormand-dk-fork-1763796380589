@@ -31,7 +31,7 @@ export function ReadingTypeCard({
         <CardHeader className="relative z-10 p-4 pb-3 md:p-5 md:pb-3">
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="line-clamp-2 flex items-center gap-2 text-lg font-semibold text-card-foreground">
+              <CardTitle className="line-clamp-2 flex items-center gap-2 text-base font-medium text-card-foreground">
                 {icon}
                 <span>{title}</span>
               </CardTitle>
@@ -51,7 +51,7 @@ export function ReadingTypeCard({
             {description}
           </p>
           <div className="mt-4 flex items-center text-sm font-medium">
-            <span className="bg-primary/12 inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-semibold text-primary ring-1 ring-primary/10 dark:bg-primary dark:text-primary-foreground dark:ring-primary/30">
+            <span className="bg-primary/12 inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-normal text-primary ring-1 ring-primary/10 dark:bg-primary dark:text-primary-foreground dark:ring-primary/30">
               {cardCount} Card{cardCount !== 1 ? "s" : ""}
             </span>
             <ArrowRight className="ml-2 h-4 w-4 text-primary/60" />

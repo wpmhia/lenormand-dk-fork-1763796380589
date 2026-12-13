@@ -13,7 +13,7 @@ export function Footer() {
               </h3>
             </Link>
             <p className="mt-3 max-w-[18rem] text-xs leading-5 text-muted-foreground">
-              Your cards. Your reading. Draw traditional Lenormand cards and receive your reading on the spot. Copy the full context to your own AI assistant whenever you like.
+              Your cards. Your reading. Traditional Lenormand, interpreted on your own device.
             </p>
           </div>
 
