@@ -121,7 +121,7 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   const body = report(selections, KNOWLEDGE_BANK, { themes: THEMES });
 
   const answerText = ruleSelections
-    .filter((s) => s.key.startsWith("answer."))
+    .filter((s) => s.key.startsWith("answer.") || s.key === "question.unknown")
     .map((s) => KNOWLEDGE_BANK[s.key])
     .filter(Boolean);
   const patternAnswer = plan.conclusion.key ? KNOWLEDGE_BANK[plan.conclusion.key] : null;

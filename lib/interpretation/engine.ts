@@ -240,7 +240,7 @@ function lineDirection(facts: SpreadFacts): { direction: SymbolicDirection; patt
   const central = facts.triples.find((t) => t.positions[1] === centreIndex) ?? facts.triples[0] ?? null;
   const base = central ? sequenceDirection(central.cardIds) : { direction: "unclear" as SymbolicDirection, pattern: null, genericKey: null };
   let closingShift = 0;
-  if (length >= 5) {
+  if (length >= 3) {
     const closing = facts.pairs.filter((p) => p.positionB === length);
     const last = closing[0];
     if (last) {

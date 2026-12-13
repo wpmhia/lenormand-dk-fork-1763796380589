@@ -29,7 +29,7 @@ export const PAIR_TEXTS_E = pairBankSchema.parse({
   "30.32": "Peace felt deeply. Calm and emotion reinforce each other, and the harmony is genuine.",
   "30.33": "Peace as the answer. The solution is calm acceptance, and certainty comes with serenity.",
   "30.34": "Peace of provision. Harmony and abundance reinforce each other, and sufficiency is calm.",
-  "30.35": "Peace anchored. Harmony is stable, and the calm endures.",
+  "30.35": "Peace anchored. Harmony holds steady here, and the calm endures without strain.",
   "30.36": "Peace carried through hardship. Calm persists under weight, and maturity bears the cross gracefully.",
   "31.32": "Success recognised. Achievement and honour reinforce each other, and the standing is bright.",
   "31.33": "Success confirmed. Achievement and certainty align, and the bright outcome is the answer.",

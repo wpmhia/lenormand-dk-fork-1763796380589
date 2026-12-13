@@ -28,7 +28,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
     words: [
       "love", "loves", "loving", "romance", "romantic", "relationship", "relationships", "partner",
       "boyfriend", "girlfriend", "dating", "date", "soulmate", "crush", "heart", "passion",
-      "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation",
+      "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation", "ex", "meet someone",
       "reconcile", "together again", "the one", "single", "lonely",
     ],
     stems: ["romanc", "reconcil"],
@@ -51,10 +51,11 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   communication: {
     words: [
       "communication", "communicate", "talk", "talking", "talk to", "conversation", "conversation",
-      "text", "texting", "message", "call", "calling", "argument", "arguments", "arguing", "fight",
+      "text", "texting", "call", "calling", "argument", "arguments", "arguing", "fight",
       "fighting", "honest", "honesty", "lying", "lies", "truth", "apology", "apologize", "apologise",
-      "discuss", "contact", "hear from", "response", "reply", "say", "silence",
+      "discuss", "contact", "hear from", "response", "say", "silence", "answering", "answer me",
     ],
+    stems: ["messag", "repli", "respond", "convers", "argu"],
   },
   family: {
     words: [
@@ -66,7 +67,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   },
   friendship: {
     words: [
-      "friend", "friends", "friendship", "best friend", "mate", "mates", "buddy", "buddies",
+      "friend", "friends", "friendship", "best friend", "mate", "mates", "buddy", "buddies", "neighbour", "neighbor",
       "social circle", "falling out", "my group",
     ],
   },
@@ -133,9 +134,9 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   },
   decisions: {
     words: [
-      "decision", "decide", "deciding", "choice", "choose", "choosing", "should i", "should we",
+      "decision", "decide", "deciding", "choice", "choose", "choosing",
       "whether", "option", "options", "dilemma", "change", "quit", "leave", "stay", "give up",
-      "ending", "end", "start", "new beginning", "take the plunge", "or",
+      "ending", "end", "start", "new beginning", "take the plunge",
     ],
   },
   general: { words: [] },
@@ -154,6 +155,9 @@ const NEGATION_WORDS = [" not ", "n't", "never", "no longer", "doesn't", "don't"
 
 const AMBIGUOUS_REFERENCES = [" it ", " it?", " it,", " them ", " this ", " that ", " him ", " her ", " they "];
 
+/** Subject words that name a concrete life area; a question whose only subjects are these stays ambiguous when it also uses a bare pronoun. */
+const WEAK_SUBJECT_WORDS = ["work", "move", "moving", "change", "end", "ending", "start", "chance", "choice", "stay", "leave", "quit"];
+
 const YES_NO_STARTERS = [
   "will", "is", "are", "does", "do", "did", "can", "could", "would", "should", "am", "was",
   "has", "have", "had", "shall", "might", "may", "is it", "are they",
@@ -164,14 +168,14 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["should i", "should we", "which", "choose", "choosing", "better to", "worth it", "or", "either", "instead of", "dilemma", "decide", "decision", "weigh up"],
   },
   obstacles: {
-    words: ["obstacle", "obstacles", "block", "blocked", "blocking", "stuck", "barrier", "hindrance", "stopping me", "preventing", "holding me back", "getting in the way", "why can't i", "why is it not", "holding back", "setback", "difficulties", "struggling", "struggle", "roadblock"],
+    words: ["obstacle", "obstacles", "block", "blocked", "blocking", "stuck", "barrier", "hindrance", "stopping me", "preventing", "holding me back", "getting in the way", "stands in the way", "in the way", "in my way", "why can't i", "why is it not", "holding back", "setback", "difficulties", "struggling", "struggle", "roadblock"],
     stems: ["obstruct"],
   },
   opportunities: {
     words: ["opportunity", "opportunities", "chance", "chances", "opening", "possibility", "possibilities", "luck", "lucky", "window of"],
   },
   timing: {
-    words: ["when", "how long", "how soon", "by when", "which date", "what date", "timing", "how much longer", "how fast", "soon"],
+    words: ["when", "how long", "how soon", "by when", "which date", "what date", "timing", "how much longer", "how fast"],
   },
   advice: {
     words: ["what should i do", "advice", "what to do", "how do i", "how can i", "what would you", "help me", "guidance", "recommend", "best way", "any way"],
@@ -180,7 +184,7 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["if i", "what happens if", "is it a good idea", "good idea to", "worth doing", "apply", "ask them", "ask him", "ask her", "confront", "move to", "send", "propose", "take the job", "take it", "go ahead", "making a move", "make a move", "reach out"],
   },
   "yes-no": {
-    words: ["will", "does", "is", "are", "can", "could", "would", "did", "do", "shall", "might", "or not", "yes or no"],
+    words: ["or not", "yes or no"],
   },
   emotional: {
     words: ["feel", "feels", "feeling", "feelings", "loves me", "loves", "care", "cares", "caring", "happier", "emotion", "emotions", "miss me", "miss", "missing", "heart", "lonely", "connected", "bond"],
@@ -189,16 +193,16 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["intentions", "intends", "intend", "plans", "planning", "wants", "want", "willing", "going to", "about to", "thinks of me", "thinking of me", "planning to"],
   },
   prediction: {
-    words: ["what will happen", "going to happen", "will happen", "outcome", "how will", "turn out", "unfold", "develop", "evolve", "what's next", "whats next", "expect", "expectation", "foresee"],
+    words: ["what will happen", "going to happen", "will happen", "outcome", "how will", "turn out", "unfold", "develop", "evolve", "what's next", "whats next", "expect", "expectation", "foresee", "future hold", "future holds", "holds for"],
   },
   future: {
-    words: ["next", "soon", "coming weeks", "coming months", "this year", "coming year", "in the future", "future", "later", "eventually", "tomorrow", "next week", "next month", "next year", "going forward", "long term", "long-term", "one day", "someday", "down the line"],
+    words: ["next", "soon", "coming weeks", "coming months", "this year", "coming year", "in the future", "future", "later", "eventually", "tomorrow", "next week", "next month", "next year", "going forward", "long term", "long-term", "one day", "someday", "down the line", "where is this going", "where is it going", "where are we going", "where is she going", "where is he going", "is this going", "relationship going", "friendship going", "career going", "situation going"],
   },
   current: {
     words: ["now", "currently", "at the moment", "right now", "present", "today", "how is", "how are", "these days", "lately", "at present", "situation", "state of", "where do we stand", "where i stand"],
   },
   explanation: {
-    words: ["why", "how come", "what does it mean", "meaning", "reason", "explain", "explanation", "what caused", "what's behind", "whats behind", "because of what", "what is going on", "whats going on"],
+    words: ["why", "how come", "what does it mean", "meaning", "reason", "explain", "explanation", "what caused", "what's behind", "whats behind", "because of what", "what is going on", "whats going on", "purpose", "life purpose"],
   },
   general: { words: [] },
 };
@@ -284,9 +288,15 @@ export function routeQuestion(question: string): QuestionAnalysis {
     if (intent === "general") continue;
     if (firstMatch(text, INTENT_PATTERNS[intent]) !== -1) intents.push(intent);
   }
-  if (startsWithStarter(question) && !intents.includes("yes-no")) {
-    intents.splice(1, 0, "yes-no");
+  if (intents.includes("advice") && intents.includes("decision") && text.includes(" what should i do ")) {
+    const at = intents.indexOf("decision");
+    intents.splice(at, 1);
   }
+  if (startsWithStarter(question) && !intents.includes("yes-no")) {
+    intents.push("yes-no");
+  }
+  const priorityOrder = new Map(INTENT_PRIORITY.map((intent, index) => [intent, index]));
+  intents.sort((a, b) => (priorityOrder.get(a) ?? 99) - (priorityOrder.get(b) ?? 99));
   if (!intents.length) intents.push("general");
 
   const negation = NEGATION_WORDS.some((w) => text.includes(w));
@@ -300,10 +310,33 @@ export function routeQuestion(question: string): QuestionAnalysis {
     }
   }
 
+  const hasStrongSubject = found.some((f) =>
+    !(SUBJECT_PATTERNS[f.subject].words ?? []).some((word) => WEAK_SUBJECT_WORDS.includes(word) && indexOfWord(text, word) === f.at),
+  );
   const ambiguous =
-    AMBIGUOUS_REFERENCES.some((ref) => text.includes(ref)) && subjectList.length === 0;
+    AMBIGUOUS_REFERENCES.some((ref) => text.includes(ref)) && !hasStrongSubject;
 
-  const understood = subjects.length > 0 || intents.some((i) => i !== "general");
+  const selfWords = ["i", "my", "me", "mine", "we", "our", "us", "myself", "reading", "cards", "horoscope"];
+  const personal = selfWords.some((w) => indexOfWord(text, w) !== -1);
+
+  if (!subjects.length) {
+    const pronoun = ["he", "she", "him", "her", "his", "hers", "they", "them", "their"].some((w) => indexOfWord(text, w) !== -1);
+    if (pronoun) {
+      const referral: Partial<Record<QuestionIntent, QuestionSubject>> = {
+        emotional: "love",
+        intentions: "love",
+      };
+      for (const intent of intents) {
+        const subject = referral[intent];
+        if (subject) {
+          subjects.push(subject);
+          break;
+        }
+      }
+    }
+  }
+  const concreteIntent = intents.some((i) => ["decision", "obstacles", "opportunities", "timing", "advice", "action", "intentions", "prediction"].includes(i));
+  const understood = subjects.length > 0 || concreteIntent || personal;
 
   return {
     question,
