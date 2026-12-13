@@ -1,18 +1,20 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Classic analysis flow. The model route is mocked, so no DeepSeek call is made. The test proves
- * that opening a reading never calls the interpret route, and that only the explicit button does.
+ * Native interpretation flow. The engine runs on the device, so no request to any model route
+ * is ever made: the test proves that a completed spread is interpreted automatically and that
+ * no interpretation endpoint exists to call.
  */
-test("@smoke classic analysis shows first; AI runs only after the button is pressed", async ({ page }) => {
+test("@smoke the native interpretation appears automatically after the cards are drawn", async ({ page }) => {
   let interpretCalls = 0;
-  await page.route("**/api/readings/interpret", async (route) => {
-    interpretCalls += 1;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ reading: "## Answer\nMocked answer.\n\n## Reading\nMocked reading.", source: "deepseek" }),
-    });
+  await page.route("**/api/readings/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes("interpret") || url.pathname.includes("followup")) {
+      interpretCalls += 1;
+      await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+      return;
+    }
+    await route.continue();
   });
 
   await page.goto("/read/new");
@@ -24,32 +26,25 @@ test("@smoke classic analysis shows first; AI runs only after the button is pres
   await page.getByRole("button", { name: "Draw the Cards" }).click();
   await page.getByRole("button", { name: "Draw 3 Cards", exact: true }).click();
 
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("native-reading-body")).toBeVisible();
   await expect(page.getByText("Full traditional card meanings")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Get AI Interpretation", exact: true })).toBeVisible();
   expect(interpretCalls).toBe(0);
-
-  await page.getByRole("button", { name: "Get AI Interpretation", exact: true }).click();
-  await expect(page.getByText("Mocked answer.")).toBeVisible();
-  expect(interpretCalls).toBe(1);
-  // The classic analysis is still available after the AI result.
-  await expect(page.getByText("Full traditional card meanings")).toBeVisible();
-  expect(interpretCalls).toBe(1);
 });
 
-test("@smoke shared link opens without a model call and offers the same AI button", async ({ page }) => {
+test("@smoke shared link interprets locally and shows the answer first", async ({ page }) => {
   let interpretCalls = 0;
-  await page.route("**/api/readings/interpret", async (route) => {
-    interpretCalls += 1;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ reading: "## Answer\nShared mocked answer.", source: "deepseek" }),
-    });
+  await page.route("**/api/readings/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes("interpret") || url.pathname.includes("followup")) {
+      interpretCalls += 1;
+      await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+      return;
+    }
+    await route.continue();
   });
 
-  // Build a real share link through the existing share endpoint, then open it.
   const share = await page.request.post("/api/readings/share", {
-    // The same compact payload the app's share button sends (see buildSharePayload).
     data: {
       t: "Lenormand Reading",
       q: "Will this situation move forward?",
@@ -68,10 +63,7 @@ test("@smoke shared link opens without a model call and offers the same AI butto
 
   await page.goto(`/read/shared/${encodeURIComponent(encoded)}`);
   await expect(page.getByText("Full traditional card meanings")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Get AI Interpretation", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Interpret these cards", exact: true }).click();
+  await expect(page.getByText("Your reading")).toBeVisible({ timeout: 15_000 });
   expect(interpretCalls).toBe(0);
-
-  await page.getByRole("button", { name: "Get AI Interpretation", exact: true }).click();
-  await expect(page.getByText("Shared mocked answer.")).toBeVisible();
-  expect(interpretCalls).toBe(1);
 });

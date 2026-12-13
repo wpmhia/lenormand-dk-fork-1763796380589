@@ -20,7 +20,9 @@
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test --project=chromium --grep @smoke --workers=1",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "editorial-review": "tsx scripts/editorial-review.ts",
+    "check-language": "tsx scripts/check-language.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

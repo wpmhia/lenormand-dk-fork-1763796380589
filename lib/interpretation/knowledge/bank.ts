@@ -309,7 +309,7 @@ const ANSWER_TEXTS: Record<string, string> = {
   "answer.mixed.action": "The step in view meets divided forces as drawn: part help, part resistance.",
   "answer.mixed.decision": "The paths before you carry different kinds of support, and neither dominates cleanly.",
   "answer.favourable.general": "The spread supports the matter as drawn: help outweighs resistance.",
-  "answer.mixed.general": "The spread is divided: support and resistance both present in the drawn cards.",
+  "answer.mixed.general": "The drawn cards pull in two directions at once, and neither side is merely noise.",
   "answer.unfavourable.general": "The spread resists the matter as drawn: resistance outweighs help.",
   "answer.unclear.general": "The spread does not yet settle the matter in either direction.",
   "answer.unfavourable.yes-no": "The direction the cards support is unfavourable at present: resistance outweighs help in this spread.",
@@ -342,10 +342,10 @@ const ANSWER_TEXTS: Record<string, string> = {
 
 const LEAD_TEXTS: Record<string, string> = {
   "lead.recognised": "The reading reads this as {subjects}, with the focus on {intent}.",
-  "lead.recognised.no-intent": "The reading reads this as {subjects}.",
+  "lead.recognised.no-intent": "The reading picks up {subjects} in the question.",
   "lead.followup": "The same cards are now read from the new question. The positions, the geometry and the drawn cards are unchanged; only the question's focus moves.",
   "lead.single": "A single card is read directly against the question.",
-  "lead.daily": "The daily card is read directly against the question.",
+  "lead.daily": "The card of the day speaks directly to the question.",
 };
 
 const CLOSING_TEXTS: Record<string, string> = {
