@@ -23,7 +23,7 @@ const GOLDEN: GoldenCase[] = [
   { question: "Will we have children soon?", subject: "family", intent: "yes-no" },
   { question: "Is my friendship with her falling apart?", subject: "friendship", intent: "yes-no" },
   { question: "Will I get the job?", subject: "career", intent: "yes-no" },
-  { question: "Should I quit my job?", subject: "decisions", intent: "decision" },
+  { question: "Should I quit my job?", subject: "career", intent: "decision" },
   { question: "Will my business succeed?", subject: "business", intent: "yes-no" },
   { question: "Will money come to me this year?", subject: "money", intent: "yes-no" },
   { question: "Should I move house?", subject: "housing", intent: "decision" },

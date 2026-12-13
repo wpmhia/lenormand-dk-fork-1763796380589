@@ -105,51 +105,55 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   const rules = buildRules();
   const ruleSelections = await evaluateRules(rules, factsForRules);
 
-  const leadKey = plan.analysis.understood ? "lead.recognised" : "lead.recognised";
-  const leadSelection: Selection = {
-    key: leadKey,
-    domain: "answer",
-    priority: 0,
-    group: null,
-    facts: [],
-    text: KNOWLEDGE_BANK["lead.recognised"]
-      .replace("{subjects}", factsForRules.subjectsLabel as string)
-      .replace("{intent}", factsForRules.intentLabel as string),
+  const subject = factsForRules.subjectPhrase as string;
+  const interpolate = (text: string) => {
+    const filled = text.replaceAll("{subject}", subject);
+    return filled.charAt(0).toUpperCase() + filled.slice(1);
   };
+  const ANSWER_ORDER: { prefix: string; rank: number }[] = [
+    { prefix: "answer.verdict.", rank: 0 },
+    { prefix: "answer.story.", rank: 1 },
+    { prefix: "question.assumption.", rank: 2 },
+    { prefix: "question.negated", rank: 3 },
+    { prefix: "question.conditional", rank: 3 },
+    { prefix: "question.ambiguous", rank: 3 },
+    { prefix: "stakes.", rank: 4 },
+    { prefix: "daily.", rank: 1 },
+  ];
+  const answerRank = (key: string) => ANSWER_ORDER.find((entry) => key.startsWith(entry.prefix))?.rank ?? 5;
 
-  const selections: Selection[] = [leadSelection, ...ruleSelections, ...sequenceSelections(plan), ...houseSelections(facts, plan)];
+  const selections: Selection[] = [...ruleSelections, ...sequenceSelections(plan), ...houseSelections(facts, plan)];
   const body = report(selections, KNOWLEDGE_BANK, { themes: THEMES });
 
-  const answerText = ruleSelections
-    .filter((s) => s.key.startsWith("answer.") || s.key === "question.unknown")
-    .map((s) => KNOWLEDGE_BANK[s.key])
+  const unknown = !plan.analysis.understood;
+  const verdictParagraphs = ruleSelections
+    .filter((s) => s.key.startsWith("answer.verdict.") || s.key === "question.unknown" || s.key.startsWith("answer.story.") || s.key.startsWith("stakes.") || s.key.startsWith("daily."))
+    .sort((a, b) => answerRank(a.key) - answerRank(b.key))
+    .map((s) => interpolate(KNOWLEDGE_BANK[s.key] ?? ""))
     .filter(Boolean);
-  const patternAnswer = plan.conclusion.key ? KNOWLEDGE_BANK[plan.conclusion.key] : null;
+  const contextParagraphs = ruleSelections
+    .filter((s) => s.key.startsWith("question.assumption.") || s.key === "question.negated" || s.key === "question.conditional" || s.key === "question.ambiguous")
+    .sort((a, b) => answerRank(a.key) - answerRank(b.key))
+    .map((s) => interpolate(KNOWLEDGE_BANK[s.key] ?? ""))
+    .filter(Boolean);
 
-  const answerParagraphs = [...answerText, ...(patternAnswer && !answerText.includes(patternAnswer) ? [patternAnswer] : [])];
+  const answerParagraphs = unknown
+    ? [interpolate(KNOWLEDGE_BANK["question.unknown"])]
+    : [...verdictParagraphs, ...contextParagraphs];
 
   const core = body.sections.find((s) => s.id === "core");
   const movement = body.sections.find((s) => s.id === "movement");
   const tension = body.sections.find((s) => s.id === "tension");
-  const answer = body.sections.find((s) => s.id === "answer");
 
-  const answerSectionParas = answer
-    ? answer.paragraphs.filter((paragraph, index) => {
-        const key = answer.keys[index] ?? "";
-        if (key.startsWith("answer.")) return false;
-        if (patternAnswer && paragraph === patternAnswer) return false;
-        return !paragraph.startsWith("The reading reads this as");
-      })
-    : [];
-
-  const reading = [
-    core?.paragraphs.join("\n\n") ?? "",
-    movement?.paragraphs.join("\n\n") ?? "",
-    tension?.paragraphs.join("\n\n") ?? "",
-    answerSectionParas.join("\n\n"),
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const reading = unknown
+    ? [core?.paragraphs.join("\n\n") ?? ""].filter(Boolean).join("\n\n")
+    : [
+        core?.paragraphs.join("\n\n") ?? "",
+        movement?.paragraphs.join("\n\n") ?? "",
+        tension?.paragraphs.join("\n\n") ?? "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
 
   const fullAnswer = answerParagraphs.join(" ");
 
@@ -187,21 +191,10 @@ function buildTechnicalDetails(facts: SpreadFacts, plan: InterpretationPlan): st
 export async function buildFollowUpReading(input: ReadingInput & { originalQuestion: string }): Promise<NativeReading> {
   const reading = await buildNativeReading(input);
   const lead = KNOWLEDGE_BANK["lead.followup"];
-  const sections = reading.sections.map((section) =>
-    section.id === "answer"
-      ? { ...section, paragraphs: [lead, ...section.paragraphs.filter((p) => !p.startsWith("The reading reads this as"))] }
-      : section,
-  );
-  const answer = sections.find((s) => s.id === "answer");
   return {
     ...reading,
-    sections,
-    reading: sections
-      .filter((s) => s.id !== "answer")
-      .map((s) => s.paragraphs.join("\n\n"))
-      .filter(Boolean)
-      .join("\n\n"),
-    answer: [...(answer?.paragraphs ?? [])].join("\n\n"),
+    answer: `${lead}\n\n${reading.answer}`,
+    technical: [...reading.technical, "Follow-up on the original spread; no new cards were drawn."],
   };
 }
 

@@ -1,11 +1,11 @@
 EDITORIAL REVIEW
 ================
 
-Bank entries reviewed: 1027
-Readings generated: 8
+Bank entries reviewed: 853
+Readings generated: 100
 
 Findings by category:
-  template-parallel-accepted: 444
+  template-parallel-accepted: 14
 
 [template-parallel-accepted] pair.1.28 <-> pair.1.29 — 90% overlap
 [template-parallel-accepted] pair.2.28 <-> pair.2.29 — 90% overlap
@@ -21,112 +21,5 @@ Findings by category:
 [template-parallel-accepted] pair.28.31 <-> pair.29.31 — 88% overlap
 [template-parallel-accepted] pair.28.34 <-> pair.29.34 — 87% overlap
 [template-parallel-accepted] house.28 <-> house.29 — 88% overlap
-[template-parallel-accepted] question.love.explanation <-> question.attraction.explanation — 92% overlap
-[template-parallel-accepted] question.love.explanation <-> question.communication.explanation — 87% overlap
-[template-parallel-accepted] question.love.explanation <-> question.friendship.explanation — 87% overlap
-[template-parallel-accepted] question.love.explanation <-> question.career.explanation — 100% overlap
-[template-parallel-accepted] question.love.explanation <-> question.business.explanation — 93% overlap
-[template-parallel-accepted] question.love.explanation <-> question.housing.explanation — 87% overlap
-[template-parallel-accepted] question.love.explanation <-> question.education.explanation — 93% overlap
-[template-parallel-accepted] question.love.explanation <-> question.travel.explanation — 87% overlap
-[template-parallel-accepted] question.love.explanation <-> question.development.explanation — 100% overlap
-[template-parallel-accepted] question.love.explanation <-> question.health.explanation — 93% overlap
-[template-parallel-accepted] question.love.explanation <-> question.decisions.explanation — 88% overlap
-[template-parallel-accepted] question.love.explanation <-> question.general.explanation — 93% overlap
-[template-parallel-accepted] question.love.action <-> question.money.action — 87% overlap
-[template-parallel-accepted] question.love.action <-> question.education.action — 88% overlap
-[template-parallel-accepted] question.love.decision <-> question.general.decision — 90% overlap
-[template-parallel-accepted] question.love.general <-> question.general.general — 94% overlap
-[template-parallel-accepted] question.marriage.future <-> question.communication.future — 90% overlap
-[template-parallel-accepted] question.marriage.future <-> question.friendship.future — 90% overlap
-[template-parallel-accepted] question.marriage.future <-> question.business.future — 90% overlap
-[template-parallel-accepted] question.marriage.future <-> question.education.future — 90% overlap
-[template-parallel-accepted] question.marriage.future <-> question.travel.future — 90% overlap
-[template-parallel-accepted] question.marriage.future <-> question.development.future — 90% overlap
-[template-parallel-accepted] question.marriage.future <-> question.general.future — 90% overlap
-[template-parallel-accepted] question.marriage.obstacles <-> question.family.obstacles — 92% overlap
-[template-parallel-accepted] question.marriage.opportunities <-> question.friendship.opportunities — 91% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.attraction.explanation — 92% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.communication.explanation — 87% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.friendship.explanation — 93% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.career.explanation — 87% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.business.explanation — 93% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.housing.explanation — 87% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.education.explanation — 93% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.travel.explanation — 87% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.development.explanation — 93% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.health.explanation — 93% overlap
-[template-parallel-accepted] question.marriage.explanation <-> question.general.explanation — 93% overlap
-[template-parallel-accepted] question.marriage.advice <-> question.family.advice — 93% overlap
-[template-parallel-accepted] question.marriage.advice <-> question.friendship.advice — 87% overlap
-[template-parallel-accepted] question.marriage.action <-> question.attraction.action — 88% overlap
-[template-parallel-accepted] question.marriage.action <-> question.communication.action — 87% overlap
-[template-parallel-accepted] question.marriage.action <-> question.family.action — 94% overlap
-[template-parallel-accepted] question.marriage.action <-> question.friendship.action — 88% overlap
-[template-parallel-accepted] question.marriage.action <-> question.career.action — 88% overlap
-[template-parallel-accepted] question.marriage.action <-> question.business.action — 94% overlap
-[template-parallel-accepted] question.marriage.action <-> question.money.action — 93% overlap
-[template-parallel-accepted] question.marriage.action <-> question.housing.action — 88% overlap
-[template-parallel-accepted] question.marriage.action <-> question.education.action — 88% overlap
-[template-parallel-accepted] question.marriage.action <-> question.travel.action — 93% overlap
-[template-parallel-accepted] question.marriage.action <-> question.development.action — 94% overlap
-[template-parallel-accepted] question.marriage.action <-> question.health.action — 94% overlap
-[template-parallel-accepted] question.marriage.decision <-> question.friendship.decision — 91% overlap
-[template-parallel-accepted] question.marriage.decision <-> question.education.decision — 91% overlap
-[template-parallel-accepted] question.marriage.decision <-> question.travel.decision — 91% overlap
-[template-parallel-accepted] question.marriage.decision <-> question.development.decision — 91% overlap
-[template-parallel-accepted] question.marriage.general <-> question.attraction.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.communication.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.family.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.friendship.general — 94% overlap
-[template-parallel-accepted] question.marriage.general <-> question.career.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.business.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.money.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.housing.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.education.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.travel.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.development.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.health.general — 88% overlap
-[template-parallel-accepted] question.marriage.general <-> question.decisions.general — 88% overlap
-[template-parallel-accepted] question.attraction.future <-> question.decisions.future — 90% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.communication.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.family.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.friendship.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.career.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.business.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.housing.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.education.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.travel.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.development.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.health.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.decisions.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.explanation <-> question.general.explanation — 92% overlap
-[template-parallel-accepted] question.attraction.action <-> question.communication.action — 87% overlap
-[template-parallel-accepted] question.attraction.action <-> question.family.action — 88% overlap
-[template-parallel-accepted] question.attraction.action <-> question.friendship.action — 94% overlap
-[template-parallel-accepted] question.attraction.action <-> question.career.action — 88% overlap
-[template-parallel-accepted] question.attraction.action <-> question.business.action — 88% overlap
-[template-parallel-accepted] question.attraction.action <-> question.money.action — 93% overlap
-[template-parallel-accepted] question.attraction.action <-> question.housing.action — 88% overlap
-[template-parallel-accepted] question.attraction.action <-> question.education.action — 88% overlap
-[template-parallel-accepted] question.attraction.action <-> question.travel.action — 93% overlap
-[template-parallel-accepted] question.attraction.action <-> question.development.action — 88% overlap
-[template-parallel-accepted] question.attraction.action <-> question.health.action — 88% overlap
-[template-parallel-accepted] question.attraction.decision <-> question.general.decision — 90% overlap
-[template-parallel-accepted] question.attraction.general <-> question.communication.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.family.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.friendship.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.career.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.business.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.money.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.housing.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.education.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.travel.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.development.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.health.general — 88% overlap
-[template-parallel-accepted] question.attraction.general <-> question.decisions.general — 88% overlap
-[template-parallel-accepted] question.communication.future <-> question.family.future — 90% overlap
-[template-parallel-accepted] question.communication.future <-> question.friendship.future — 90% overlap
-… and 324 more
 
 === Representative readings (read these as complete texts) ===

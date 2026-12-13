@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { CardImage } from "@/components/CardImage";
 import Link from "next/link";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -29,6 +30,7 @@ export function DailyCardModal({
 }: DailyCardModalProps) {
   const [viewState, setViewState] = useState<ViewState>("draw");
   const [card, setCard] = useState<CardType | null>(null);
+  const [dailyReading, setDailyReading] = useState<{ answer: string; reading: string } | null>(null);
   const drawTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawTokenRef = useRef<symbol | null>(null);
 
@@ -82,6 +84,14 @@ export function DailyCardModal({
     setCard(drawnCard);
     setDailyCardCache(cardId);
     setViewState("result");
+
+    buildNativeReading({
+      spreadId: "daily-card",
+      question: "What does today hold for me?",
+      cardIds: [cardId],
+    })
+      .then((result) => setDailyReading({ answer: result.answer, reading: result.reading }))
+      .catch(() => setDailyReading(null));
   };
 
   const handleClose = () => {
@@ -181,6 +191,15 @@ export function DailyCardModal({
         <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm leading-relaxed text-foreground/90">
           {card.meaning?.general}
         </div>
+
+        {dailyReading && (
+          <div className="space-y-2" data-testid="daily-reading">
+            <h4 className="text-sm font-semibold text-foreground">Today&apos;s reading</h4>
+            <div className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-sm leading-relaxed text-foreground/90">
+              {dailyReading.reading || dailyReading.answer}
+            </div>
+          </div>
+        )}
 
         <Link href="/read/new" onClick={handleClose}>
           <Button className="h-10 w-full gap-1.5 text-sm" size="sm">

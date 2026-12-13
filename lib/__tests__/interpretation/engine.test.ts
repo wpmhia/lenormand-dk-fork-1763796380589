@@ -16,8 +16,9 @@ describe("semantic engine: obstruction, resolution and direction", () => {
     expect(reading.plan.direction).toBe("favourable");
     expect(reading.plan.dominant!.cardIds).toContain(21);
     expect(reading.missing).toEqual([]);
-    expect(reading.answer).toMatch(/favourable/i);
-    expect(reading.answer).toMatch(/pressure|recovery|breakthrough/i);
+    expect(reading.plan.direction).toBe("favourable");
+    expect(reading.answer).toMatch(/relationship/);
+    expect(reading.answer).toMatch(/way through|support/i);
   });
 
   it("distinguishes an obstruction followed by a key from an unresolved obstruction", () => {

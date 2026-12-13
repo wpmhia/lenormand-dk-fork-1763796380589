@@ -56,16 +56,17 @@ describe("knowledge base coverage", () => {
     }
   });
 
-  it("covers every subject-intent question lead and every direction-intent answer", () => {
-    for (const subject of QUESTION_SUBJECTS) {
-      for (const intent of QUESTION_INTENTS) {
-        expect(KNOWLEDGE_BANK[`question.${subject}.${intent}`], `${subject}.${intent}`).toBeTruthy();
-      }
+  it("covers every direction-intent verdict, every assumption key and every context key", () => {
+    for (const key of ["question.unknown", "question.negated", "question.conditional", "question.ambiguous", "question.assumption.deception-suspected", "question.assumption.loss-feared", "question.assumption.reconciliation-hoped", "question.assumption.success-assumed", "stakes.medical", "stakes.legal", "stakes.financial"]) {
+      expect(KNOWLEDGE_BANK[key], key).toBeTruthy();
     }
     for (const direction of ["favourable", "mixed", "unfavourable", "unclear"] as const) {
       for (const intent of QUESTION_INTENTS) {
-        expect(KNOWLEDGE_BANK[`answer.${direction}.${intent}`], `${direction}.${intent}`).toBeTruthy();
+        expect(KNOWLEDGE_BANK[`answer.verdict.${direction}.${intent}`], `verdict ${direction}.${intent}`).toBeTruthy();
       }
+    }
+    for (const relation of ["adverse-resolved", "closure-then-renewal", "clarity-after-doubt", "resolution-blocked", "closure-threat", "contradiction", "adverse-standing", "escalation", "diminishment", "support-under-strain", "adverse-mitigated", "reinforcement", "opportunity-firming", "persons-meet", "continuation", "modification"]) {
+      expect(KNOWLEDGE_BANK[`answer.story.${relation}`], `story ${relation}`).toBeTruthy();
     }
   });
 

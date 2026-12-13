@@ -178,16 +178,58 @@ function reviewTexts(entries: Map<string, string>): Finding[] {
   return findings;
 }
 
-const REPRESENTATIVE_READINGS: { spreadId: SpreadId; question: string; cardIds: number[]; label: string }[] = [
-  { spreadId: "sentence-5", question: "Will my relationship improve?", cardIds: [24, 21, 33, 2, 25], label: "relationship-improvement" },
-  { spreadId: "sentence-3", question: "Should I take the new job?", cardIds: [14, 22, 34], label: "job-decision" },
-  { spreadId: "sentence-3", question: "Is my partner cheating on me?", cardIds: [24, 18, 25], label: "deception-suspected" },
-  { spreadId: "comprehensive", question: "What is happening in my money situation?", cardIds: [34, 23, 2, 15, 14, 19, 27, 31, 9], label: "money-overview" },
-  { spreadId: "sentence-3", question: "Why is she not answering my messages?", cardIds: [27, 6, 21], label: "communication-block" },
-  { spreadId: "sentence-5", question: "Is my illness serious?", cardIds: [5, 8, 23, 31, 33], label: "health-heavy" },
-  { spreadId: "daily-card", question: "What does today hold?", cardIds: [9], label: "daily-pleasant" },
-  { spreadId: "sentence-3", question: "How is the weather on Mars?", cardIds: [2, 31, 33], label: "unknown-question" },
+const EDITORIAL_QUESTIONS: { question: string; label: string }[] = [
+  { question: "Will my relationship improve?", label: "love-improve" },
+  { question: "Does he still love me?", label: "love-feelings" },
+  { question: "Is my partner cheating on me?", label: "love-deception" },
+  { question: "Will we get back together?", label: "love-reconcile" },
+  { question: "Should I marry him?", label: "marriage-decision" },
+  { question: "Is he attracted to me?", label: "attraction" },
+  { question: "Will he contact me again?", label: "contact" },
+  { question: "Why is she not answering my messages?", label: "messages" },
+  { question: "Will I get the job?", label: "job" },
+  { question: "Should I change careers?", label: "career-change" },
+  { question: "Will my business succeed?", label: "business" },
+  { question: "What is happening with my finances?", label: "money" },
+  { question: "Should I move house?", label: "housing" },
+  { question: "Will I pass my exams?", label: "exams" },
+  { question: "Is this trip safe?", label: "travel" },
+  { question: "Will we have children soon?", label: "family" },
+  { question: "Can this friendship be saved?", label: "friendship" },
+  { question: "Am I growing in the right direction?", label: "growth" },
+  { question: "Is my illness serious?", label: "health" },
+  { question: "Should I stay or leave?", label: "decision" },
+  { question: "What does today hold for me?", label: "daily" },
+  { question: "What do I need to know right now?", label: "general" },
+  { question: "When will I meet someone?", label: "timing" },
+  { question: "What stands in the way of my promotion?", label: "obstacles" },
+  { question: "What are his intentions?", label: "intentions" },
 ];
+
+const EDITORIAL_LAYOUTS: { spreadId: SpreadId; cardIds: number[] }[] = [
+  { spreadId: "single-card", cardIds: [16] },
+  { spreadId: "daily-card", cardIds: [9] },
+  { spreadId: "sentence-3", cardIds: [24, 21, 33] },
+  { spreadId: "sentence-3", cardIds: [21, 23, 36] },
+  { spreadId: "sentence-3", cardIds: [2, 31, 33] },
+  { spreadId: "sentence-3", cardIds: [27, 6, 21] },
+  { spreadId: "sentence-3", cardIds: [8, 33, 2] },
+  { spreadId: "sentence-5", cardIds: [24, 21, 33, 2, 25] },
+  { spreadId: "sentence-5", cardIds: [24, 12, 8, 31, 33] },
+  { spreadId: "sentence-5", cardIds: [34, 23, 2, 15, 27] },
+  { spreadId: "sentence-5", cardIds: [14, 19, 16, 35, 31] },
+  { spreadId: "comprehensive", cardIds: [4, 22, 17, 8, 33, 2, 25, 31, 35] },
+];
+
+const REPRESENTATIVE_READINGS: { spreadId: SpreadId; question: string; cardIds: number[]; label: string }[] =
+  EDITORIAL_QUESTIONS.flatMap((q, qi) =>
+    EDITORIAL_LAYOUTS.filter((_, li) => (qi + li) % 5 === 0 || li < 2).map((layout) => ({
+      spreadId: layout.spreadId,
+      question: q.question,
+      cardIds: layout.cardIds,
+      label: `${q.label}-${layout.spreadId}-${layout.cardIds.length}`,
+    })),
+  );
 
 async function main() {
   const bank = new Map(Object.entries(KNOWLEDGE_BANK));

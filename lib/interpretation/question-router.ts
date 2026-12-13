@@ -16,6 +16,8 @@ export interface QuestionAnalysis {
   assumption: string | null;
   ambiguous: boolean;
   understood: boolean;
+  /** Set when the question carries legal or critical financial consequences; health maps to "medical". */
+  stakes: "medical" | "legal" | "financial" | null;
 }
 
 interface Pattern {
@@ -26,9 +28,9 @@ interface Pattern {
 const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   love: {
     words: [
-      "love", "loves", "loving", "romance", "romantic", "relationship", "relationships", "partner",
+      "love", "loves", "loving", "romance", "romantic", "relationship", "relationships", "connection", "partner",
       "boyfriend", "girlfriend", "dating", "date", "soulmate", "crush", "heart", "passion",
-      "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation", "ex", "meet someone",
+      "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation", "ex", "meet someone", "someone else", "seeing someone", "other woman", "other man", "another woman", "another man", "back to each other", "way back to each other", "back to me", "back to us",
       "reconcile", "together again", "the one", "single", "lonely",
     ],
     stems: ["romanc", "reconcil"],
@@ -74,21 +76,21 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   career: {
     words: [
       "job", "jobs", "work", "working", "career", "employment", "employer", "boss", "colleague",
-      "coworker", "promotion", "raise", "fired", "redundancy", "interview", "applying",
-      "application", "profession", "workplace", "unemployed", "resign", "office", "contract",
+      "coworker", "promotion", "raise", "fired", "redundancy", "interview", "interviewer", "applying",
+      "profession", "workplace", "unemployed", "resign", "office", "contract",
       "shift", "manager", "salary", "position at work", "new job", "job offer",
     ],
     stems: ["employ", "sollicit"],
   },
   business: {
     words: [
-      "business", "company", "startup", "start-up", "venture", "clients", "customers", "trade",
+      "business", "company", "startup", "start-up", "venture", "clients", "customers", "trade", "investor", "partnership", "partner in business",
       "sales", "market", "launch", "entrepreneur", "self-employed", "side hustle", "turnover",
     ],
   },
   money: {
     words: [
-      "money", "finances", "financial", "income", "salary", "wage", "wages", "debt", "debts",
+      "money", "finances", "financial", "income", "salary", "wage", "wages", "debt", "debts", "bankruptcy", "bankrupt", "insolvency",
       "savings", "afford", "budget", "investment", "invest", "inheritance", "payment", "paid",
       "loan", "mortgage", "broke", "spend", "spending", "earnings", "funds", "cash", "financially",
     ],
@@ -96,9 +98,9 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   },
   housing: {
     words: [
-      "house", "home", "apartment", "flat", "move", "moving", "relocation", "relocate", "rent",
+      "house", "home", "housing", "apartment", "flat", "move", "moving", "relocation", "relocate", "rent",
       "renting", "landlord", "property", "neighbourhood", "neighborhood", "emigrate", "settle",
-      "buy a place", "new place",
+      "buy a place", "new place", "renovation", "renovating", "renovate",
     ],
     stems: ["relocat", "emigrat", "moving"],
   },
@@ -116,6 +118,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
     ],
   },
   development: {
+    stems: ["grow"],
     words: [
       "growth", "personal development", "myself", "self-esteem", "confidence", "purpose",
       "direction in life", "goals", "goal", "habits", "habit", "better myself", "inner",
@@ -149,14 +152,24 @@ const ASSUMPTION_FLAGS: { flag: string; phrases: string[] }[] = [
   { flag: "success-assumed", phrases: ["will definitely", "is definitely", "certainly will", "sure to"] },
 ];
 
+const LEGAL_WORDS = [
+  "sue", "suing", "lawsuit", "court", "custody", "lawyer", "attorney", "solicitor", "legal case",
+  "charges", "charged", "police case", "settlement", "contract dispute", "divorce lawyer", "case against",
+];
+
+const CRITICAL_FINANCIAL_WORDS = [
+  "bankruptcy", "bankrupt", "insolvency", "foreclosure", "repossession", "eviction notice",
+  "debt collectors", "bailiff", "garnish", "lawsuit money",
+];
+
+/** Subject words that can appear inside phrasal verbs ("work out", "moving in") and do not name a life area on their own. */
+const WEAK_SUBJECT_WORDS = ["work", "move", "moving", "change", "end", "ending", "start", "chance", "choice", "stay", "leave", "quit", "fit", "test"];
+
 const CONDITIONAL_WORDS = ["if", "whether", "suppose", "in case", "provided that", "assuming", "would i", "should i", "what happens if"];
 
 const NEGATION_WORDS = [" not ", "n't", "never", "no longer", "doesn't", "don't", "won't", "isn't", "aren't", "didn't", "can't", "couldn't", "wouldn't", "hasn't", "haven't", "without", "stop"];
 
 const AMBIGUOUS_REFERENCES = [" it ", " it?", " it,", " them ", " this ", " that ", " him ", " her ", " they "];
-
-/** Subject words that name a concrete life area; a question whose only subjects are these stays ambiguous when it also uses a bare pronoun. */
-const WEAK_SUBJECT_WORDS = ["work", "move", "moving", "change", "end", "ending", "start", "chance", "choice", "stay", "leave", "quit"];
 
 const YES_NO_STARTERS = [
   "will", "is", "are", "does", "do", "did", "can", "could", "would", "should", "am", "was",
@@ -275,7 +288,38 @@ export function routeQuestion(question: string): QuestionAnalysis {
   }
   found.sort((a, b) => a.at - b.at || QUESTION_SUBJECTS.indexOf(a.subject) - QUESTION_SUBJECTS.indexOf(b.subject));
 
-  const subjectList = found.map((f) => f.subject);
+  const KEEPING_WORDS = new Set(["at", "in", "on", "for", "with", "about", "to", "from", "or", "and"]);
+  const strongFound: { subject: QuestionSubject; at: number }[] = [];
+  for (const entry of found) {
+    const pattern = SUBJECT_PATTERNS[entry.subject];
+    const weakWords = (pattern.words ?? []).filter((w) => WEAK_SUBJECT_WORDS.includes(w));
+    const strongWords = (pattern.words ?? []).filter((w) => !WEAK_SUBJECT_WORDS.includes(w));
+    const strongStems = pattern.stems ?? [];
+    let bestStrong = -1;
+    for (const word of strongWords) {
+      const at = indexOfWord(text, word);
+      if (at !== -1 && (bestStrong === -1 || at < bestStrong)) bestStrong = at;
+    }
+    for (const stem of strongStems) {
+      const at = indexOfStem(text, stem);
+      if (at !== -1 && (bestStrong === -1 || at < bestStrong)) bestStrong = at;
+    }
+    if (bestStrong !== -1) {
+      strongFound.push({ subject: entry.subject, at: bestStrong });
+      continue;
+    }
+    const kept = weakWords
+      .map((w) => indexOfWord(text, w))
+      .filter((at) => at !== -1)
+      .some((at) => {
+        const before = text.slice(0, at).trim().split(/\s+/);
+        const previous = before[before.length - 1] ?? "";
+        return KEEPING_WORDS.has(previous);
+      });
+    if (kept) strongFound.push({ subject: entry.subject, at: weakWords.map((w) => indexOfWord(text, w)).filter((at) => at !== -1)[0] });
+  }
+  strongFound.sort((a, b) => a.at - b.at);
+  const subjectList = strongFound.map((f) => f.subject);
   const relationSubjects: QuestionSubject[] = ["love", "marriage", "attraction", "friendship"];
   const primary = subjectList[0] ?? null;
   const subjects =
@@ -310,11 +354,8 @@ export function routeQuestion(question: string): QuestionAnalysis {
     }
   }
 
-  const hasStrongSubject = found.some((f) =>
-    !(SUBJECT_PATTERNS[f.subject].words ?? []).some((word) => WEAK_SUBJECT_WORDS.includes(word) && indexOfWord(text, word) === f.at),
-  );
   const ambiguous =
-    AMBIGUOUS_REFERENCES.some((ref) => text.includes(ref)) && !hasStrongSubject;
+    AMBIGUOUS_REFERENCES.some((ref) => text.includes(ref)) && !strongFound.length;
 
   const selfWords = ["i", "my", "me", "mine", "we", "our", "us", "myself", "reading", "cards", "horoscope"];
   const personal = selfWords.some((w) => indexOfWord(text, w) !== -1);
@@ -325,6 +366,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
       const referral: Partial<Record<QuestionIntent, QuestionSubject>> = {
         emotional: "love",
         intentions: "love",
+        "yes-no": "love",
       };
       for (const intent of intents) {
         const subject = referral[intent];
@@ -335,8 +377,13 @@ export function routeQuestion(question: string): QuestionAnalysis {
       }
     }
   }
-  const concreteIntent = intents.some((i) => ["decision", "obstacles", "opportunities", "timing", "advice", "action", "intentions", "prediction"].includes(i));
+  const concreteIntent = intents.some((i) => ["decision", "obstacles", "opportunities", "timing", "advice", "action", "intentions", "prediction", "yes-no", "emotional", "future"].includes(i));
   const understood = subjects.length > 0 || concreteIntent || personal;
+
+  let stakes: "medical" | "legal" | "financial" | null = null;
+  if (subjects.includes("health")) stakes = "medical";
+  else if (LEGAL_WORDS.some((w) => text.includes(` ${w} `) || text.includes(` ${w}`))) stakes = "legal";
+  else if (CRITICAL_FINANCIAL_WORDS.some((w) => text.includes(` ${w} `) || text.includes(` ${w}`))) stakes = "financial";
 
   return {
     question,
@@ -349,6 +396,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
     assumption,
     ambiguous,
     understood,
+    stakes,
   };
 }
 
