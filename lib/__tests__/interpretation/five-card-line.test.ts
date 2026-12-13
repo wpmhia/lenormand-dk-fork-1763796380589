@@ -60,16 +60,22 @@ describe("five-card line: whole-sequence interpretation", () => {
     expect(threeCoreKeys.some((k) => k.startsWith("pattern."))).toBe(true);
   });
 
-  it("derives direction from every adjacent relation, with no numeric closing patch", async () => {
+  it("derives direction from the aggregated storyline, not a single winning relation", async () => {
     const engine = await import("@/lib/interpretation/engine");
     const { buildSpreadFacts } = await import("@/lib/interpretation/structured-facts");
+    const { buildRelationGraph } = await import("@/lib/interpretation/relation-graph");
     const facts = buildSpreadFacts("sentence-5", REPORTED.cardIds);
     const relations = facts.pairs.map((pair) => engine.classifyPairRelation(pair.cardA, pair.cardB));
     expect(relations).toHaveLength(4);
-    expect(engine.deriveDirection(relations)).toBe("mixed");
-    const direction = engine.buildDirectionFacts(facts);
-    expect(direction.direction).toBe("mixed");
-    expect(direction.shapeKey).toBe("shape.favourable.mixed");
+    const rel = buildRelationGraph(facts, ["love"]);
+    const aggregation = engine.aggregateEvidence(rel);
+    expect(aggregation.direction).toBe("mixed");
+    expect(aggregation.clusters.length).toBeGreaterThan(1);
+    expect(aggregation.clusters.some((c) => c.direction === "favourable")).toBe(true);
+    expect(aggregation.clusters.some((c) => c.direction === "unfavourable")).toBe(true);
+    const { buildInterpretationPlan } = await import("@/lib/interpretation/engine");
+    const { plan } = buildInterpretationPlan({ ...REPORTED });
+    expect(plan.direction).toBe("mixed");
   });
 
   it("reads a hard ending on a bright start as a fading line, with the prose scoped to the arc", async () => {

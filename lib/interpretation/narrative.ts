@@ -1,9 +1,8 @@
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { CARD_PROFILES } from "./knowledge/cards";
-import { HOUSE_DEFINITIONS } from "./knowledge/houses";
-import { buildInterpretationPlan, buildRules, pairSelectionKey } from "./engine";
+import { buildInterpretationPlan, buildRules, type PlannedUnit } from "./engine";
 import { evaluateRules, report, type Selection, type Plan } from "@/lib/nlg";
-import { SUBJECT_LABELS, INTENT_LABELS, type PlannedCombination, type InterpretationPlan, type QuestionIntent, type SymbolicDirection } from "./schema";
+import type { InterpretationPlan } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { SpreadFacts } from "./structured-facts";
 
@@ -12,6 +11,7 @@ export interface ReadingInput {
   question: string;
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
+  originalQuestion?: string;
 }
 
 export interface NativeReading {
@@ -26,82 +26,62 @@ export interface NativeReading {
   technical: string[];
 }
 
-export const ENGINE_VERSION = "lenormand-native.v1";
-
-function sequenceSelections(plan: InterpretationPlan): Selection[] {
-  const selections: Selection[] = [];
-  const push = (combination: PlannedCombination, domain: string, priority: 0 | 1 | 2) => {
-    if (combination.relationType === "single-card") {
-      selections.push({
-        key: `card.${combination.cardIds[0]}`,
-        domain,
-        priority,
-        group: null,
-        facts: combination.evidence.cards.map((card, index) => ({ name: `card${index}`, value: card })),
-      });
-      return;
-    }
-    if (combination.cardIds.length === 3) {
-      const [a, b, c] = combination.cardIds;
-      selections.push({
-        key: pairSelectionKey(a, b),
-        domain,
-        priority,
-        group: null,
-        facts: [{ name: "positions", value: combination.positions.join(", ") }],
-      });
-      const keyB = pairSelectionKey(b, c);
-      if (keyB !== pairSelectionKey(a, b)) {
-        selections.push({ key: keyB, domain, priority, group: null, facts: [{ name: "positions", value: combination.positions.join(", ") }] });
-      }
-      return;
-    }
-    selections.push({
-      key: pairSelectionKey(combination.cardIds[0], combination.cardIds[1]),
-      domain,
-      priority,
-      group: null,
-      facts: [{ name: "positions", value: combination.positions.join(", ") }],
-    });
-  };
-
-  if (plan.dominant) push(plan.dominant, "core", 0);
-  for (const combination of [...plan.combinations].sort((a, b) => a.positions[0] - b.positions[0])) {
-    if (plan.dominant && combination.key === plan.dominant.key && combination.positions.join() === plan.dominant.positions.join()) continue;
-    push(combination, "core", 0);
-  }
-  for (const combination of [...plan.supporting].sort((a, b) => a.positions[0] - b.positions[0])) push(combination, "movement", 1);
-  for (const combination of [...plan.contradicting].sort((a, b) => a.positions[0] - b.positions[0])) push(combination, "tension", 2);
-  return selections;
-}
-
-function houseSelections(reading_facts: NativeReadingFacts, plan: InterpretationPlan): Selection[] {
-  if (!reading_facts.hasHouses) return [];
-  const positions = new Set<number>();
-  if (reading_facts.significator) positions.add(reading_facts.significator.position);
-  for (const combination of [...plan.combinations, ...plan.supporting].slice(0, 4)) {
-    positions.add(combination.positions[0]);
-  }
-  return [...positions].slice(0, 5).map((position): Selection => ({
-    key: `house.${position}`,
-    domain: "movement",
-    priority: 2,
-    group: null,
-    facts: [{ name: "house", value: position }],
-  }));
-}
-
-type NativeReadingFacts = import("./structured-facts").SpreadFacts;
+export const ENGINE_VERSION = "lenormand-native.v2";
 
 const THEMES = [
   { id: "core", title: "The heart of the matter" },
   { id: "movement", title: "How the situation moves" },
   { id: "tension", title: "Frictions and counter-currents" },
-  { id: "answer", title: "The answer" },
+  { id: "houses", title: "The houses involved" },
 ] as const;
 
+const ROLE_DOMAIN: Record<PlannedUnit["role"], string> = { core: "core", movement: "movement", tension: "tension", houses: "houses" };
+const ROLE_PRIORITY: Record<PlannedUnit["role"], 0 | 1 | 2> = { core: 0, movement: 1, tension: 2, houses: 2 };
+
+/**
+ * Question recognition never truncates the reading: every unit of the spread
+ * interpretation is selected regardless of the question; the question only reorders
+ * emphasis (via the engine's relevance weights) and fills the answer. Triple and house
+ * units carry pre-composed authored text — authored frames with card names and house
+ * themes interpolated as factual labels.
+ */
+function unitSelections(units: PlannedUnit[]): Selection[] {
+  const ordered: PlannedUnit[] = [
+    ...units.filter((u) => u.role === "core").sort((a, b) => a.positions[0] - b.positions[0]),
+    ...units.filter((u) => u.role === "movement").sort((a, b) => a.positions[0] - b.positions[0]),
+    ...units.filter((u) => u.role === "tension").sort((a, b) => a.positions[0] - b.positions[0]),
+    ...units.filter((u) => u.role === "houses").sort((a, b) => a.positions[0] - b.positions[0]),
+  ];
+
+  const seen = new Set<string>();
+  const selections: Selection[] = [];
+  for (const unit of ordered) {
+    const identity = `${unit.key}#${unit.positions.join("-")}`;
+    if (seen.has(identity)) continue;
+    seen.add(identity);
+    const bankText = KNOWLEDGE_BANK[unit.key];
+    let text = unit.text ?? bankText;
+    if (!text) continue;
+    if (!unit.text && unit.key.startsWith("pair.")) {
+      const names = unit.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "");
+      text = `${names[0]} + ${names[1]}. ${text}`;
+    } else if (!unit.text && unit.key.startsWith("card.") && units.length > 1) {
+      text = text;
+    }
+    selections.push({
+      key: unit.key,
+      domain: ROLE_DOMAIN[unit.role],
+      priority: ROLE_PRIORITY[unit.role],
+      group: null,
+      facts: [{ name: "positions", value: unit.positions.join(", ") }],
+      text,
+    });
+  }
+  return selections;
+}
+
 export async function buildNativeReading(input: ReadingInput): Promise<NativeReading> {
-  const { plan, factsForRules, facts } = buildInterpretationPlan(input);
+  const { plan, factsForRules, facts, units } = buildInterpretationPlan(input);
   const rules = buildRules();
   const ruleSelections = await evaluateRules(rules, factsForRules);
 
@@ -122,9 +102,6 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   ];
   const answerRank = (key: string) => ANSWER_ORDER.find((entry) => key.startsWith(entry.prefix))?.rank ?? 5;
 
-  const selections: Selection[] = [...ruleSelections, ...sequenceSelections(plan), ...houseSelections(facts, plan)];
-  const body = report(selections, KNOWLEDGE_BANK, { themes: THEMES });
-
   const unknown = !plan.analysis.understood;
   const verdictParagraphs = ruleSelections
     .filter((s) => s.key.startsWith("answer.verdict.") || s.key === "question.unknown" || s.key.startsWith("answer.story.") || s.key.startsWith("stakes.") || s.key.startsWith("daily."))
@@ -141,26 +118,26 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
     ? [interpolate(KNOWLEDGE_BANK["question.unknown"])]
     : [...verdictParagraphs, ...contextParagraphs];
 
+  const selections: Selection[] = [...unitSelections(units)];
+  const body = report(selections, KNOWLEDGE_BANK, { themes: THEMES });
+
   const core = body.sections.find((s) => s.id === "core");
   const movement = body.sections.find((s) => s.id === "movement");
   const tension = body.sections.find((s) => s.id === "tension");
+  const houses = body.sections.find((s) => s.id === "houses");
 
-  const reading = unknown
-    ? [core?.paragraphs.join("\n\n") ?? ""].filter(Boolean).join("\n\n")
-    : [
-        core?.paragraphs.join("\n\n") ?? "",
-        movement?.paragraphs.join("\n\n") ?? "",
-        tension?.paragraphs.join("\n\n") ?? "",
-      ]
-        .filter(Boolean)
-        .join("\n\n");
-
-  const fullAnswer = answerParagraphs.join(" ");
-
-  const technical = buildTechnicalDetails(facts, plan);
+  // The reading is always complete: recognition failure never removes sections.
+  const reading = [
+    core?.paragraphs.join("\n\n") ?? "",
+    movement?.paragraphs.join("\n\n") ?? "",
+    tension?.paragraphs.join("\n\n") ?? "",
+    houses?.paragraphs.join("\n\n") ?? "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   return {
-    answer: fullAnswer,
+    answer: answerParagraphs.join(" "),
     reading,
     sections: body.sections,
     plan,
@@ -168,7 +145,7 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
     wordCount: body.wordCount,
     engineVersion: ENGINE_VERSION,
     facts,
-    technical,
+    technical: buildTechnicalDetails(facts, plan),
   };
 }
 
@@ -176,17 +153,36 @@ function buildTechnicalDetails(facts: SpreadFacts, plan: InterpretationPlan): st
   const lines: string[] = [];
   lines.push(`Spread: ${plan.spreadId} (${facts.cardCount} cards)`);
   lines.push("Positions: " + facts.cards.map((c) => `${c.position}=${c.name}`).join(", "));
+  if (facts.significators.length) {
+    lines.push("Significators: " + facts.significators.map((s) => `${s.role} at position ${s.position}`).join("; "));
+  }
   for (const pair of facts.pairs) {
     lines.push(`Positions ${pair.positionA}-${pair.positionB}: ${CARD_PROFILES[pair.cardA]?.name} + ${CARD_PROFILES[pair.cardB]?.name}${pair.direction ? ` (${pair.direction})` : ""}`);
   }
   for (const house of facts.houses.slice(0, 12)) {
-    const def = HOUSE_DEFINITIONS[house.house - 1];
-    lines.push(`House ${house.house} (${def?.theme}): ${CARD_PROFILES[house.cardId]?.name}`);
+    const def = HOUSE_THEMES_LOCAL[house.house];
+    lines.push(`House ${house.house} (${def}): ${CARD_PROFILES[house.cardId]?.name}`);
   }
   lines.push(`Symbolic direction: ${plan.direction}`);
-  lines.push(`Combinations selected: ${plan.coverage.selected}`);
+  lines.push(`Units selected: ${plan.coverage.selected}`);
+  if (plan.unresolved.length) lines.push(`Unresolved: ${plan.unresolved.join(" ")}`);
   return lines;
 }
+
+const HOUSE_THEMES_LOCAL: Record<number, string> = {
+  1: "news and movement", 2: "small luck and chance", 3: "journeys and distance",
+  4: "home and family", 5: "health and slow growth", 6: "doubt and confusion",
+  7: "complication and desire", 8: "endings and rest", 9: "gifts and pleasantness",
+  10: "sudden decisions and cuts", 11: "conflict and repetition", 12: "conversation and nerves",
+  13: "beginnings and smallness", 14: "work and self-interest", 15: "strength and resources",
+  16: "hope and direction", 17: "change and movement", 18: "friendship and loyalty",
+  19: "institutions and boundaries", 20: "public and social life", 21: "obstacles and delay",
+  22: "choices and alternatives", 23: "erosion and worry", 24: "love and feelings",
+  25: "commitment and agreements", 26: "knowledge and secrets", 27: "documents and messages",
+  28: "the man in the matter", 29: "the woman in the matter", 30: "peace and maturity",
+  31: "success and vitality", 32: "recognition and mood", 33: "solutions and importance",
+  34: "money and flow", 35: "stability and work", 36: "burdens and duty",
+};
 
 export async function buildFollowUpReading(input: ReadingInput & { originalQuestion: string }): Promise<NativeReading> {
   const reading = await buildNativeReading(input);
@@ -198,12 +194,6 @@ export async function buildFollowUpReading(input: ReadingInput & { originalQuest
   };
 }
 
-export function recognitionLine(subjects: import("./schema").QuestionSubject[], intent: QuestionIntent | null): string {
-  const subjectText = subjects.length ? subjects.map((s) => SUBJECT_LABELS[s]).join(" and ") : SUBJECT_LABELS.general;
-  const intentText = intent ? `, with the focus on ${INTENT_LABELS[intent]}` : "";
-  return `The reading reads this as ${subjectText}${intentText}.`;
-}
-
-export function directionLabel(direction: SymbolicDirection): string {
-  return direction;
+export function recognitionLine(): string {
+  return "";
 }

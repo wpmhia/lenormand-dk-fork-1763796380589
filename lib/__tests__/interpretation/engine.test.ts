@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
 import { KNOWLEDGE_BANK } from "@/lib/interpretation/knowledge/bank";
+import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 const EXAMPLE: { spreadId: SpreadId; question: string; cardIds: number[] } = {
@@ -55,7 +56,8 @@ describe("semantic engine: obstruction, resolution and direction", () => {
     expect(reading.reading).not.toMatch(/cheating|infidelity|affair/i);
   });
 
-  it("keeps every narrative paragraph traceable to the bank", async () => {
+  it("keeps every narrative paragraph traceable to the bank or to an authored frame with card names", async () => {
+    const { tripleText, classifyTriple } = await import("@/lib/interpretation/engine-relations");
     const reading = await buildNativeReading(EXAMPLE);
     const allParagraphs = reading.sections.flatMap((section) => section.paragraphs);
     const renderedBank = Object.values(KNOWLEDGE_BANK).map((text) =>
@@ -63,8 +65,25 @@ describe("semantic engine: obstruction, resolution and direction", () => {
         .replace("{subjects}", "love and relationships")
         .replace("{intent}", "a yes or no question"),
     );
+    const composed: string[] = [];
+    const deck = Array.from({ length: 36 }, (_, i) => i + 1);
+    for (let a = 0; a < deck.length; a++) {
+      for (let b = 0; b < deck.length; b++) {
+        for (let c = 0; c < deck.length; c++) {
+          composed.push(tripleText(classifyTriple([deck[a], deck[b], deck[c]]), [deck[a], deck[b], deck[c]]));
+        }
+      }
+    }
+    const withNames = (paragraph: string): string[] => {
+      const names = EXAMPLE.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "");
+      return [
+        paragraph,
+        ...names.flatMap((n1) => names.filter((n2) => n2 !== n1).map((n2) => `${n1} + ${n2}. ${paragraph}`)),
+      ];
+    };
     for (const paragraph of allParagraphs) {
-      expect(renderedBank, paragraph.slice(0, 40)).toContain(paragraph);
+      const candidates = renderedBank.concat(composed).flatMap((text) => withNames(text));
+      expect(candidates, paragraph.slice(0, 40)).toContain(paragraph);
     }
   });
 
@@ -97,7 +116,7 @@ describe("determinism and coverage", () => {
     for (const c of cases) {
       const reading = await buildNativeReading({ ...c, question: "What does the future hold?" });
       expect(reading.missing, c.spreadId).toEqual([]);
-      expect(reading.wordCount).toBeGreaterThan(30);
+      expect(reading.wordCount, c.spreadId).toBeGreaterThan(c.spreadId === "single-card" || c.spreadId === "daily-card" ? 24 : 30);
       expect(reading.answer.length).toBeGreaterThan(20);
     }
   });

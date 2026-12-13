@@ -56,6 +56,8 @@ export interface SpreadFacts {
   groups: GroupFact[];
   centre: PlacedCard | null;
   houses: HouseFact[];
+  /** Every significator present in the draw; the primary one first. */
+  significators: SignificatorFact[];
   significator: SignificatorFact | null;
 }
 
@@ -147,13 +149,17 @@ export function buildSpreadFacts(
   if (geometry.kind === "line") {
     groups.push({ id: "the-line", kind: "line", label: "The whole line, in draw order", positions: cardIds.map((_, i) => i + 1), cardIds });
   } else if (isGrid) {
+    const rowNames = ["top", "middle", "bottom", "fourth", "fifth"];
+    const columnNames = ["left", "middle", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "right"];
     for (let r = 0; r < geometry.rows; r++) {
       const positions = Array.from({ length: geometry.columns }, (_, c) => r * geometry.columns + c + 1);
-      groups.push({ id: `row-${r + 1}`, kind: "row", label: `Row ${r + 1}`, positions, cardIds: positions.map((p) => cardIds[p - 1]) });
+      const label = geometry.rows === 3 ? `${rowNames[r]} row` : `Row ${r + 1}`;
+      groups.push({ id: `row-${r + 1}`, kind: "row", label, positions, cardIds: positions.map((p) => cardIds[p - 1]) });
     }
     for (let c = 0; c < geometry.columns; c++) {
       const positions = Array.from({ length: geometry.rows }, (_, r) => r * geometry.columns + c + 1);
-      groups.push({ id: `column-${c + 1}`, kind: "column", label: `Column ${c + 1}`, positions, cardIds: positions.map((p) => cardIds[p - 1]) });
+      const label = geometry.columns === 3 ? `${columnNames[c]} column` : `Column ${c + 1}`;
+      groups.push({ id: `column-${c + 1}`, kind: "column", label, positions, cardIds: positions.map((p) => cardIds[p - 1]) });
     }
     if (geometry.rows === geometry.columns) {
       const size = geometry.rows;
@@ -181,19 +187,14 @@ export function buildSpreadFacts(
       })
     : [];
 
-  let significator: SignificatorFact | null = null;
+  const significators: SignificatorFact[] = [];
   const wantWoman = significatorPreference === "woman" || significatorPreference === "both";
   const wantMan = significatorPreference === "man" || significatorPreference === "both";
   const womanPos = wantWoman ? cardIds.indexOf(SIGNIFICATOR_CARDS.anima) + 1 : 0;
   const manPos = wantMan ? cardIds.indexOf(SIGNIFICATOR_CARDS.animus) + 1 : 0;
-  if (womanPos && manPos && significatorPreference === "both") {
-    const chosen = womanPos <= manPos ? womanPos : manPos;
-    significator = { position: chosen, cardId: cardIds[chosen - 1], role: chosen === womanPos ? "anima" : "animus" };
-  } else if (womanPos) {
-    significator = { position: womanPos, cardId: SIGNIFICATOR_CARDS.anima, role: "anima" };
-  } else if (manPos) {
-    significator = { position: manPos, cardId: SIGNIFICATOR_CARDS.animus, role: "animus" };
-  }
+  if (womanPos) significators.push({ position: womanPos, cardId: SIGNIFICATOR_CARDS.anima, role: "anima" });
+  if (manPos) significators.push({ position: manPos, cardId: SIGNIFICATOR_CARDS.animus, role: "animus" });
+  const significator = significators[0] ?? null;
 
   return {
     spreadId,
@@ -208,6 +209,7 @@ export function buildSpreadFacts(
     groups,
     centre,
     houses,
+    significators,
     significator,
   };
 }

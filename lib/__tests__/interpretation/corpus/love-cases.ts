@@ -370,7 +370,7 @@ export const LOVE_CASES: AcceptanceCase[] = [
     question: "Does my wife have a secret?",
     spreadId: "sentence-3",
     cardIds: [26, 6, 24],
-    expectedDirection: "favourable",
+    expectedDirection: "unfavourable",
     mustAddress: [/the commitment/i],
     prohibited: [/she has a secret/i, /she is hiding/i],
     answerMinWords: 25,

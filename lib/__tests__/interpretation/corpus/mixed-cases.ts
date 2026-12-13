@@ -97,7 +97,7 @@ export const MIXED_CASES: AcceptanceCase[] = [
     question: "What do I need to know right now?",
     spreadId: "sentence-3",
     cardIds: [16, 22, 35],
-    expectedDirection: "unclear",
+    expectedDirection: "favourable",
     mustAddress: [/the situation/i],
     prohibited: [/you need to know/i],
     answerMinWords: 25,

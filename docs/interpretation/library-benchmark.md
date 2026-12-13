@@ -24,6 +24,20 @@ from the specification, plus negation, conditionals, assumptions, ambiguity and 
 | fast-check (dev) | dev-only | yes | n/a | yes | Adopted — property sweeps |
 | LanguageTool public API | none (HTTP, dev-only) | n/a | n/a | n/a | Adopted as dev script only |
 
+## Phase 3 — graph layer evaluation
+
+The relational layer (cards as nodes, valid geometric relationships as typed edges, houses as
+typed relations) was evaluated against two maintained graph libraries:
+
+| Candidate | Verdict | Reason |
+| --- | --- | --- |
+| Graphology | **Adopted** | Maintained (rothschild/graphology), MIT, TypeScript types included, browser-safe, no native deps. MultiGraph carries parallel typed edges (adjacency + card-in-house between the same nodes), attribute-based traversal gives uniform handling of relation evidence. ~30 kB. |
+| Graphlib (dagre) | Rejected | Maintenance has slowed; directed-graph focus (DAGs/flow) does not match an undirected relational tableau; fewer typed-edge ergonomics than Graphology. |
+| graphology-components | Not adopted | Connected-components traversal implemented directly (deterministic, ~20 lines); the extra dependency buys nothing yet. |
+
+The graph does not interpret — it is the data structure that guarantees every semantic claim
+downstream is attached to a real edge with real attributes (`lib/interpretation/relation-graph.ts`).
+
 ## Decision
 
 The deterministic router wins on every axis that matters here: bundle size, determinism,
