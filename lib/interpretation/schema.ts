@@ -1,0 +1,251 @@
+import { z } from "zod";
+
+export const QUESTION_SUBJECTS = [
+  "love",
+  "marriage",
+  "attraction",
+  "communication",
+  "family",
+  "friendship",
+  "career",
+  "business",
+  "money",
+  "housing",
+  "education",
+  "travel",
+  "development",
+  "health",
+  "decisions",
+  "general",
+] as const;
+
+export type QuestionSubject = (typeof QUESTION_SUBJECTS)[number];
+
+export const SUBJECT_LABELS: Record<QuestionSubject, string> = {
+  love: "love and relationships",
+  marriage: "marriage and commitment",
+  attraction: "attraction and intimacy",
+  communication: "communication",
+  family: "family and children",
+  friendship: "friendship",
+  career: "career and employment",
+  business: "business",
+  money: "money and finances",
+  housing: "housing and relocation",
+  education: "education",
+  travel: "travel",
+  development: "personal development",
+  health: "health and well-being",
+  decisions: "decisions and changes",
+  general: "general questions",
+};
+
+export const QUESTION_INTENTS = [
+  "yes-no",
+  "prediction",
+  "current",
+  "emotional",
+  "intentions",
+  "future",
+  "obstacles",
+  "opportunities",
+  "explanation",
+  "timing",
+  "advice",
+  "action",
+  "decision",
+  "general",
+] as const;
+
+export type QuestionIntent = (typeof QUESTION_INTENTS)[number];
+
+export const INTENT_LABELS: Record<QuestionIntent, string> = {
+  "yes-no": "a yes or no question",
+  prediction: "what is coming",
+  current: "the current situation",
+  emotional: "feelings in the situation",
+  intentions: "someone's intentions",
+  future: "future development",
+  obstacles: "what stands in the way",
+  opportunities: "what openings exist",
+  explanation: "why things are as they are",
+  timing: "when something happens",
+  advice: "what to do",
+  action: "a proposed course of action",
+  decision: "a choice between alternatives",
+  general: "a general reading",
+};
+
+export const SEMANTIC_EFFECTS = [
+  "reinforcement",
+  "modification",
+  "obstruction",
+  "delay",
+  "resolution",
+  "continuation",
+  "stabilisation",
+  "transformation",
+  "opportunity",
+  "uncertainty",
+  "contradiction",
+  "escalation",
+  "diminishment",
+  "closure",
+  "reopening",
+] as const;
+
+export type SemanticEffect = (typeof SEMANTIC_EFFECTS)[number];
+
+export const reviewStatusSchema = z.enum([
+  "source-compared",
+  "source-reviewed",
+  "tradition-dependent",
+  "original-contextual",
+  "unreviewed",
+]);
+export type ReviewStatus = z.infer<typeof reviewStatusSchema>;
+
+export const relationTypeSchema = z.enum([
+  "single-card",
+  "adjacent-pair",
+  "directed-pair",
+  "sequence",
+  "row",
+  "column",
+  "diagonal",
+  "centre",
+  "house-relation",
+  "significator-relation",
+]);
+export type RelationType = z.infer<typeof relationTypeSchema>;
+
+export const semanticConceptSchema = z.string().min(2);
+export type SemanticConcept = z.infer<typeof semanticConceptSchema>;
+
+export const entrySchema = z.object({
+  id: z.string().min(1),
+  cardIds: z.array(z.number().int().min(1).max(36)),
+  relationType: relationTypeSchema,
+  subjects: z.array(z.enum(QUESTION_SUBJECTS)).default([]),
+  concepts: z.array(semanticConceptSchema).default([]),
+  effects: z.array(z.enum(SEMANTIC_EFFECTS)).default([]),
+  applicableIntents: z.array(z.enum(QUESTION_INTENTS)).default([]),
+  conditions: z.record(z.string(), z.unknown()).optional(),
+  exclusions: z.record(z.string(), z.unknown()).optional(),
+  sourceIds: z.array(z.string()).default([]),
+  reviewStatus: reviewStatusSchema,
+  textKeys: z.array(z.string()).default([]),
+});
+export type InterpretationEntry = z.infer<typeof entrySchema>;
+
+export interface CardProfile {
+  id: number;
+  name: string;
+  concepts: string[];
+  effects: SemanticEffect[];
+  polarity: "supportive" | "neutral" | "challenging" | "mixed";
+  /** Subject the card speaks to most directly, used for question relevance. */
+  subjects: QuestionSubject[];
+  tempo: "fast" | "moderate" | "slow";
+  person: boolean;
+  sourceIds: string[];
+}
+
+export interface PairOverride {
+  cards: [number, number];
+  concepts: string[];
+  effects: SemanticEffect[];
+  subjects: QuestionSubject[];
+  /** The relation class this pair carries when it is not derivable from the cards. */
+  relation?: string;
+  sourceIds: string[];
+  reviewStatus: ReviewStatus;
+}
+
+export const pairTextSchema = z.string().min(40);
+export const pairBankSchema = z.record(z.string().min(3), pairTextSchema);
+
+export type SymbolicDirection = "favourable" | "mixed" | "unfavourable" | "unclear";
+
+export interface EvidenceRef {
+  cards: number[];
+  positions: number[];
+  relationType: RelationType;
+  description: string;
+}
+
+export interface PlannedCombination {
+  key: string;
+  cardIds: number[];
+  positions: number[];
+  relationType: RelationType;
+  relation: string;
+  priority: 0 | 1 | 2;
+  group: string | null;
+  domain: string;
+  evidence: EvidenceRef;
+}
+
+export interface InterpretationPlan {
+  question: string;
+  spreadId: string;
+  analysis: {
+    subject: QuestionSubject | null;
+    subjects: QuestionSubject[];
+    intent: QuestionIntent | null;
+    intents: QuestionIntent[];
+    negation: boolean;
+    conditional: boolean;
+    assumption: string | null;
+    ambiguous: boolean;
+    understood: boolean;
+  };
+  primaryTheme: { concept: string; label: string };
+  dominant: PlannedCombination | null;
+  combinations: PlannedCombination[];
+  supporting: PlannedCombination[];
+  contradicting: PlannedCombination[];
+  secondary: PlannedCombination[];
+  unresolved: string[];
+  direction: SymbolicDirection;
+  conclusion: { key: string; evidence: EvidenceRef[] };
+  coverage: { selected: number; missingKeys: string[] };
+}
+
+export const interpretationPlanSchema = z.object({
+  question: z.string(),
+  spreadId: z.string(),
+  analysis: z.object({
+    subject: z.enum(QUESTION_SUBJECTS).nullable(),
+    subjects: z.array(z.enum(QUESTION_SUBJECTS)),
+    intent: z.enum(QUESTION_INTENTS).nullable(),
+    intents: z.array(z.enum(QUESTION_INTENTS)),
+    negation: z.boolean(),
+    conditional: z.boolean(),
+    assumption: z.string().nullable(),
+    ambiguous: z.boolean(),
+    understood: z.boolean(),
+  }),
+  primaryTheme: z.object({ concept: z.string(), label: z.string() }),
+  dominant: z
+    .object({
+      key: z.string(),
+      cardIds: z.array(z.number()),
+      positions: z.array(z.number()),
+      relationType: relationTypeSchema,
+      relation: z.string(),
+      priority: z.number(),
+      group: z.string().nullable(),
+      domain: z.string(),
+      evidence: z.unknown(),
+    })
+    .nullable(),
+  combinations: z.array(z.unknown()),
+  supporting: z.array(z.unknown()),
+  contradicting: z.array(z.unknown()),
+  secondary: z.array(z.unknown()),
+  unresolved: z.array(z.string()),
+  direction: z.enum(["favourable", "mixed", "unfavourable", "unclear"]),
+  conclusion: z.object({ key: z.string(), evidence: z.array(z.unknown()) }),
+  coverage: z.object({ selected: z.number(), missingKeys: z.array(z.string()) }),
+});

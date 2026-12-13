@@ -1,0 +1,342 @@
+import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
+
+export type {
+  QuestionSubject,
+  QuestionIntent,
+} from "./schema";
+
+export interface QuestionAnalysis {
+  question: string;
+  subjects: QuestionSubject[];
+  subject: QuestionSubject | null;
+  intent: QuestionIntent | null;
+  intents: QuestionIntent[];
+  negation: boolean;
+  conditional: boolean;
+  assumption: string | null;
+  ambiguous: boolean;
+  understood: boolean;
+}
+
+interface Pattern {
+  words?: string[];
+  stems?: string[];
+}
+
+const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
+  love: {
+    words: [
+      "love", "loves", "loving", "romance", "romantic", "relationship", "relationships", "partner",
+      "boyfriend", "girlfriend", "dating", "date", "soulmate", "crush", "heart", "passion",
+      "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation",
+      "reconcile", "together again", "the one", "single", "lonely",
+    ],
+    stems: ["romanc", "reconcil"],
+  },
+  marriage: {
+    words: [
+      "marriage", "marry", "married", "marrying", "wedding", "husband", "wife", "spouse",
+      "engagement", "engaged", "divorce", "vows", "commitment", "committed", "settle down",
+      "proposal", "propose",
+    ],
+    stems: ["marri", "engag"],
+  },
+  attraction: {
+    words: [
+      "attraction", "attracted", "attractive", "intimacy", "intimate", "chemistry", "fancy",
+      "likes me", "like me", "fancies me", "feelings for me", "has feelings for", "secretly",
+      "wants me", "interested in me", "into me",
+    ],
+  },
+  communication: {
+    words: [
+      "communication", "communicate", "talk", "talking", "talk to", "conversation", "conversation",
+      "text", "texting", "message", "call", "calling", "argument", "arguments", "arguing", "fight",
+      "fighting", "honest", "honesty", "lying", "lies", "truth", "apology", "apologize", "apologise",
+      "discuss", "contact", "hear from", "response", "reply", "say", "silence",
+    ],
+  },
+  family: {
+    words: [
+      "family", "mother", "mom", "mum", "father", "dad", "parents", "son", "daughter", "brother",
+      "sister", "children", "child", "kids", "baby", "pregnant", "pregnancy", "grandmother",
+      "grandfather", "in-laws", "aunt", "uncle", "cousin", "household", "upbringing", "my kid",
+    ],
+    stems: ["grandchild"],
+  },
+  friendship: {
+    words: [
+      "friend", "friends", "friendship", "best friend", "mate", "mates", "buddy", "buddies",
+      "social circle", "falling out", "my group",
+    ],
+  },
+  career: {
+    words: [
+      "job", "jobs", "work", "working", "career", "employment", "employer", "boss", "colleague",
+      "coworker", "promotion", "raise", "fired", "redundancy", "interview", "applying",
+      "application", "profession", "workplace", "unemployed", "resign", "office", "contract",
+      "shift", "manager", "salary", "position at work", "new job", "job offer",
+    ],
+    stems: ["employ", "sollicit"],
+  },
+  business: {
+    words: [
+      "business", "company", "startup", "start-up", "venture", "clients", "customers", "trade",
+      "sales", "market", "launch", "entrepreneur", "self-employed", "side hustle", "turnover",
+    ],
+  },
+  money: {
+    words: [
+      "money", "finances", "financial", "income", "salary", "wage", "wages", "debt", "debts",
+      "savings", "afford", "budget", "investment", "invest", "inheritance", "payment", "paid",
+      "loan", "mortgage", "broke", "spend", "spending", "earnings", "funds", "cash", "financially",
+    ],
+    stems: ["financ"],
+  },
+  housing: {
+    words: [
+      "house", "home", "apartment", "flat", "move", "moving", "relocation", "relocate", "rent",
+      "renting", "landlord", "property", "neighbourhood", "neighborhood", "emigrate", "settle",
+      "buy a place", "new place",
+    ],
+    stems: ["relocat", "emigrat", "moving"],
+  },
+  education: {
+    words: [
+      "study", "studies", "studying", "school", "university", "college", "exam", "exams", "test",
+      "course", "degree", "thesis", "learn", "learning", "teacher", "training", "qualification",
+      "grades", "pass", "diploma", "class", "lecture", "education",
+    ],
+  },
+  travel: {
+    words: [
+      "travel", "travelling", "traveling", "trip", "journey", "vacation", "holiday", "flight",
+      "abroad", "destination", "visit", "tour", "overseas",
+    ],
+  },
+  development: {
+    words: [
+      "growth", "personal development", "myself", "self-esteem", "confidence", "purpose",
+      "direction in life", "goals", "goal", "habits", "habit", "better myself", "inner",
+      "mindfulness", "potential", "happiness", "happy", "growth", "change myself", "spiritual",
+      "self-improvement", "my future self", "life purpose",
+    ],
+  },
+  health: {
+    words: [
+      "health", "healthy", "ill", "illness", "sick", "sickness", "disease", "recovery", "recover",
+      "healing", "heal", "energy", "tired", "exhausted", "sleep", "insomnia", "stress", "anxious",
+      "anxiety", "depression", "wellbeing", "well-being", "body", "diet", "surgery", "treatment",
+      "diagnosis", "pain", "symptoms",
+    ],
+    stems: ["therap"],
+  },
+  decisions: {
+    words: [
+      "decision", "decide", "deciding", "choice", "choose", "choosing", "should i", "should we",
+      "whether", "option", "options", "dilemma", "change", "quit", "leave", "stay", "give up",
+      "ending", "end", "start", "new beginning", "take the plunge", "or",
+    ],
+  },
+  general: { words: [] },
+};
+
+const ASSUMPTION_FLAGS: { flag: string; phrases: string[] }[] = [
+  { flag: "deception-suspected", phrases: ["cheating", "cheat", "affair", "lying", "lies", "unfaithful", "hiding something", "deceiving", "deceive", "doubt him", "doubt her", "doubt them", "trust him", "trust her", "trust them", "trust my"] },
+  { flag: "loss-feared", phrases: ["losing", "lose", "lost", "ending", "falling apart", "fall apart", "ruin", "ruined", "ruining", "wreck"] },
+  { flag: "reconciliation-hoped", phrases: ["get back together", "back together", "come back", "comes back", "coming back", "return", "returns", "reconcile", "rekindle"] },
+  { flag: "success-assumed", phrases: ["will definitely", "is definitely", "certainly will", "sure to"] },
+];
+
+const CONDITIONAL_WORDS = ["if", "whether", "suppose", "in case", "provided that", "assuming", "would i", "should i", "what happens if"];
+
+const NEGATION_WORDS = [" not ", "n't", "never", "no longer", "doesn't", "don't", "won't", "isn't", "aren't", "didn't", "can't", "couldn't", "wouldn't", "hasn't", "haven't", "without", "stop"];
+
+const AMBIGUOUS_REFERENCES = [" it ", " it?", " it,", " them ", " this ", " that ", " him ", " her ", " they "];
+
+const YES_NO_STARTERS = [
+  "will", "is", "are", "does", "do", "did", "can", "could", "would", "should", "am", "was",
+  "has", "have", "had", "shall", "might", "may", "is it", "are they",
+];
+
+const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
+  decision: {
+    words: ["should i", "should we", "which", "choose", "choosing", "better to", "worth it", "or", "either", "instead of", "dilemma", "decide", "decision", "weigh up"],
+  },
+  obstacles: {
+    words: ["obstacle", "obstacles", "block", "blocked", "blocking", "stuck", "barrier", "hindrance", "stopping me", "preventing", "holding me back", "getting in the way", "why can't i", "why is it not", "holding back", "setback", "difficulties", "struggling", "struggle", "roadblock"],
+    stems: ["obstruct"],
+  },
+  opportunities: {
+    words: ["opportunity", "opportunities", "chance", "chances", "opening", "possibility", "possibilities", "luck", "lucky", "window of"],
+  },
+  timing: {
+    words: ["when", "how long", "how soon", "by when", "which date", "what date", "timing", "how much longer", "how fast", "soon"],
+  },
+  advice: {
+    words: ["what should i do", "advice", "what to do", "how do i", "how can i", "what would you", "help me", "guidance", "recommend", "best way", "any way"],
+  },
+  action: {
+    words: ["if i", "what happens if", "is it a good idea", "good idea to", "worth doing", "apply", "ask them", "ask him", "ask her", "confront", "move to", "send", "propose", "take the job", "take it", "go ahead", "making a move", "make a move", "reach out"],
+  },
+  "yes-no": {
+    words: ["will", "does", "is", "are", "can", "could", "would", "did", "do", "shall", "might", "or not", "yes or no"],
+  },
+  emotional: {
+    words: ["feel", "feels", "feeling", "feelings", "loves me", "loves", "care", "cares", "caring", "happier", "emotion", "emotions", "miss me", "miss", "missing", "heart", "lonely", "connected", "bond"],
+  },
+  intentions: {
+    words: ["intentions", "intends", "intend", "plans", "planning", "wants", "want", "willing", "going to", "about to", "thinks of me", "thinking of me", "planning to"],
+  },
+  prediction: {
+    words: ["what will happen", "going to happen", "will happen", "outcome", "how will", "turn out", "unfold", "develop", "evolve", "what's next", "whats next", "expect", "expectation", "foresee"],
+  },
+  future: {
+    words: ["next", "soon", "coming weeks", "coming months", "this year", "coming year", "in the future", "future", "later", "eventually", "tomorrow", "next week", "next month", "next year", "going forward", "long term", "long-term", "one day", "someday", "down the line"],
+  },
+  current: {
+    words: ["now", "currently", "at the moment", "right now", "present", "today", "how is", "how are", "these days", "lately", "at present", "situation", "state of", "where do we stand", "where i stand"],
+  },
+  explanation: {
+    words: ["why", "how come", "what does it mean", "meaning", "reason", "explain", "explanation", "what caused", "what's behind", "whats behind", "because of what", "what is going on", "whats going on"],
+  },
+  general: { words: [] },
+};
+
+const INTENT_PRIORITY: QuestionIntent[] = [
+  "decision",
+  "obstacles",
+  "opportunities",
+  "timing",
+  "advice",
+  "action",
+  "yes-no",
+  "emotional",
+  "intentions",
+  "prediction",
+  "future",
+  "current",
+  "explanation",
+  "general",
+];
+
+function normalize(text: string): string {
+  return ` ${text.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, " ").replace(/\s+/g, " ").trim()} `;
+}
+
+function escape(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function indexOfWord(text: string, word: string): number {
+  const needle = ` ${word.toLowerCase()} `;
+  const at = text.indexOf(needle);
+  if (at !== -1) return at + 1;
+  const padded = text.toLowerCase();
+  const exact = new RegExp(`(^| )${escape(word.toLowerCase())}( |$|\\?|!|,|\\.)`).exec(padded);
+  return exact ? exact.index + 1 : -1;
+}
+
+function indexOfStem(text: string, stem: string): number {
+  const match = new RegExp(`(^| )${escape(stem.toLowerCase())}[\\p{L}]*`, "u").exec(text);
+  return match ? match.index + 1 : -1;
+}
+
+function firstMatch(text: string, pattern: Pattern): number {
+  let best = -1;
+  for (const word of pattern.words ?? []) {
+    const at = indexOfWord(text, word);
+    if (at !== -1 && (best === -1 || at < best)) best = at;
+  }
+  for (const stem of pattern.stems ?? []) {
+    const at = indexOfStem(text, stem);
+    if (at !== -1 && (best === -1 || at < best)) best = at;
+  }
+  return best;
+}
+
+function startsWithStarter(text: string): boolean {
+  const first = text.trim().toLowerCase().split(/\s+/)[0] ?? "";
+  return YES_NO_STARTERS.includes(first);
+}
+
+export function routeQuestion(question: string): QuestionAnalysis {
+  const text = normalize(question);
+
+  const found: { subject: QuestionSubject; at: number }[] = [];
+  for (const subject of QUESTION_SUBJECTS) {
+    if (subject === "general") continue;
+    const at = firstMatch(text, SUBJECT_PATTERNS[subject]);
+    if (at !== -1) found.push({ subject, at });
+  }
+  found.sort((a, b) => a.at - b.at || QUESTION_SUBJECTS.indexOf(a.subject) - QUESTION_SUBJECTS.indexOf(b.subject));
+
+  const subjectList = found.map((f) => f.subject);
+  const relationSubjects: QuestionSubject[] = ["love", "marriage", "attraction", "friendship"];
+  const primary = subjectList[0] ?? null;
+  const subjects =
+    primary && relationSubjects.includes(primary)
+      ? [primary, ...subjectList.filter((s) => s !== primary && !relationSubjects.includes(s))]
+      : subjectList;
+
+  const intents: QuestionIntent[] = [];
+  for (const intent of INTENT_PRIORITY) {
+    if (intent === "general") continue;
+    if (firstMatch(text, INTENT_PATTERNS[intent]) !== -1) intents.push(intent);
+  }
+  if (startsWithStarter(question) && !intents.includes("yes-no")) {
+    intents.splice(1, 0, "yes-no");
+  }
+  if (!intents.length) intents.push("general");
+
+  const negation = NEGATION_WORDS.some((w) => text.includes(w));
+  const conditional = CONDITIONAL_WORDS.some((w) => indexOfWord(text, w) !== -1 || text.includes(` ${w} `));
+
+  let assumption: string | null = null;
+  for (const candidate of ASSUMPTION_FLAGS) {
+    if (candidate.phrases.some((phrase) => text.includes(` ${phrase} `) || text.includes(`${phrase} `) || text.includes(` ${phrase}`))) {
+      assumption = candidate.flag;
+      break;
+    }
+  }
+
+  const ambiguous =
+    AMBIGUOUS_REFERENCES.some((ref) => text.includes(ref)) && subjectList.length === 0;
+
+  const understood = subjects.length > 0 || intents.some((i) => i !== "general");
+
+  return {
+    question,
+    subjects,
+    subject: subjects[0] ?? null,
+    intent: understood ? intents[0] : null,
+    intents,
+    negation,
+    conditional,
+    assumption,
+    ambiguous,
+    understood,
+  };
+}
+
+/** Cards whose traditional themes connect a question subject to the spread. */
+export const SUBJECT_CARD_RELEVANCE: Record<QuestionSubject, number[]> = {
+  love: [24, 28, 29, 12],
+  marriage: [25, 24, 28, 29],
+  attraction: [24, 9, 32, 28, 29],
+  communication: [27, 12, 11, 26],
+  family: [4, 13, 15, 30],
+  friendship: [18, 20, 12],
+  career: [35, 14, 15, 16, 19],
+  business: [34, 3, 15, 14, 22],
+  money: [34, 2, 23, 15, 14],
+  housing: [4, 17, 22],
+  education: [26, 16, 13, 5],
+  travel: [3, 22, 1, 27],
+  development: [5, 16, 13, 31, 32],
+  health: [5, 8, 23, 6, 36, 31],
+  decisions: [22, 2, 33, 8, 10, 17],
+  general: [],
+};
+
+export const SIGNIFICATOR_CARDS = { anima: 29, animus: 28 };

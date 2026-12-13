@@ -1,0 +1,218 @@
+import { gridRelations, SPREAD_GEOMETRY, type Direction } from "@/lib/grid-relations";
+import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
+import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
+import { SIGNIFICATOR_CARDS } from "@/lib/interpretation/question-router";
+import type { RelationType } from "@/lib/interpretation/schema";
+
+export interface PlacedCard {
+  position: number;
+  cardId: number;
+  name: string;
+  row: number | null;
+  column: number | null;
+}
+
+export interface PairFact {
+  cardA: number;
+  cardB: number;
+  positionA: number;
+  positionB: number;
+  direction: string | null;
+  relationType: RelationType;
+}
+
+export interface GroupFact {
+  id: string;
+  kind: "line" | "row" | "column" | "diagonal";
+  label: string;
+  positions: number[];
+  cardIds: number[];
+}
+
+export interface HouseFact {
+  position: number;
+  cardId: number;
+  house: number;
+  houseConcepts: string[];
+  houseEffects: string[];
+}
+
+export interface SignificatorFact {
+  position: number;
+  cardId: number;
+  role: "anima" | "animus";
+}
+
+export interface SpreadFacts {
+  spreadId: SpreadId;
+  cardCount: number;
+  layout: "single" | "line" | "grid";
+  rows: number | null;
+  columns: number | null;
+  hasHouses: boolean;
+  cards: PlacedCard[];
+  pairs: PairFact[];
+  triples: { positions: number[]; cardIds: number[] }[];
+  groups: GroupFact[];
+  centre: PlacedCard | null;
+  houses: HouseFact[];
+  significator: SignificatorFact | null;
+}
+
+function nameOf(cardId: number): string {
+  return CARD_PROFILES[cardId]?.name ?? `Card ${cardId}`;
+}
+
+export function buildSpreadFacts(
+  spreadId: SpreadId,
+  cardIds: number[],
+  significatorPreference: "woman" | "man" | "both" = "both",
+): SpreadFacts {
+  const def = getDefinition(spreadId);
+  if (!def) throw new Error(`Unknown spread: ${spreadId}`);
+  const geometry = SPREAD_GEOMETRY[cardIds.length as keyof typeof SPREAD_GEOMETRY];
+  if (!geometry || cardIds.length !== def.cardCount) {
+    throw new Error(`Spread ${spreadId} requires ${def.cardCount} cards, got ${cardIds.length}`);
+  }
+
+  const isGrid = geometry.kind === "grid";
+  const rows = isGrid ? geometry.rows : geometry.kind === "line" ? 1 : null;
+  const columns = isGrid ? geometry.columns : geometry.kind === "line" ? geometry.length : null;
+
+  const relations = isGrid ? gridRelations(cardIds.map((id) => nameOf(id)), geometry.rows, geometry.columns) : [];
+
+  const cards: PlacedCard[] = cardIds.map((cardId, index) => ({
+    position: index + 1,
+    cardId,
+    name: nameOf(cardId),
+    row: relations[index]?.row ?? (geometry.kind === "line" ? 1 : null),
+    column: relations[index]?.column ?? (geometry.kind === "line" ? index + 1 : null),
+  }));
+
+  const pairs: PairFact[] = [];
+  const addPair = (a: number, b: number, relationType: RelationType, direction: string | null) => {
+    pairs.push({
+      cardA: cardIds[a - 1],
+      cardB: cardIds[b - 1],
+      positionA: a,
+      positionB: b,
+      direction,
+      relationType,
+    });
+  };
+
+  if (geometry.kind === "line") {
+    for (let i = 0; i < cardIds.length - 1; i++) {
+      addPair(i + 1, i + 2, "adjacent-pair", "forward");
+    }
+  } else if (isGrid) {
+    for (const cell of relations) {
+      for (const direction of Object.keys(cell.neighbours) as Direction[]) {
+        const neighbour = cell.neighbours[direction];
+        if (!neighbour) continue;
+        if (neighbour.position < cell.position) continue;
+        const reverse: Record<Direction, string> = {
+          left: "to the left of",
+          right: "to the right of",
+          above: "above",
+          below: "below",
+          upperLeft: "lower right of",
+          upperRight: "lower left of",
+          lowerLeft: "upper right of",
+          lowerRight: "upper left of",
+        };
+        const forward: Record<Direction, string> = {
+          left: "has to its left",
+          right: "has to its right",
+          above: "has above it",
+          below: "has below it",
+          upperLeft: "has upper left",
+          upperRight: "has upper right",
+          lowerLeft: "has lower left",
+          lowerRight: "has lower right",
+        };
+        addPair(cell.position, neighbour.position, "adjacent-pair", `${forward[direction]} / ${reverse[direction]}`);
+      }
+    }
+  }
+
+  const triples: SpreadFacts["triples"] = [];
+  if (geometry.kind === "line") {
+    for (let i = 0; i < cardIds.length - 2; i++) {
+      triples.push({ positions: [i + 1, i + 2, i + 3], cardIds: [cardIds[i], cardIds[i + 1], cardIds[i + 2]] });
+    }
+  }
+
+  const groups: GroupFact[] = [];
+  if (geometry.kind === "line") {
+    groups.push({ id: "the-line", kind: "line", label: "The whole line, in draw order", positions: cardIds.map((_, i) => i + 1), cardIds });
+  } else if (isGrid) {
+    for (let r = 0; r < geometry.rows; r++) {
+      const positions = Array.from({ length: geometry.columns }, (_, c) => r * geometry.columns + c + 1);
+      groups.push({ id: `row-${r + 1}`, kind: "row", label: `Row ${r + 1}`, positions, cardIds: positions.map((p) => cardIds[p - 1]) });
+    }
+    for (let c = 0; c < geometry.columns; c++) {
+      const positions = Array.from({ length: geometry.rows }, (_, r) => r * geometry.columns + c + 1);
+      groups.push({ id: `column-${c + 1}`, kind: "column", label: `Column ${c + 1}`, positions, cardIds: positions.map((p) => cardIds[p - 1]) });
+    }
+    if (geometry.rows === geometry.columns) {
+      const size = geometry.rows;
+      const main = Array.from({ length: size }, (_, i) => i * size + i + 1);
+      const anti = Array.from({ length: size }, (_, i) => i * size + (size - i));
+      groups.push({ id: "diagonal-main", kind: "diagonal", label: "Diagonal from top left to bottom right", positions: main, cardIds: main.map((p) => cardIds[p - 1]) });
+      groups.push({ id: "diagonal-anti", kind: "diagonal", label: "Diagonal from top right to bottom left", positions: anti, cardIds: anti.map((p) => cardIds[p - 1]) });
+    }
+  }
+
+  const centreIndex = isGrid ? Math.floor((geometry.rows * geometry.columns) / 2) : geometry.kind === "line" ? Math.floor(cardIds.length / 2) : -1;
+  const centre = geometry.kind === "single" ? null : cards[centreIndex] ?? null;
+
+  const houses: HouseFact[] = "houses" in geometry && geometry.houses
+    ? cardIds.map((cardId, index) => {
+        const houseCard = index + 1;
+        const profile = CARD_PROFILES[houseCard];
+        return {
+          position: index + 1,
+          cardId,
+          house: houseCard,
+          houseConcepts: profile?.concepts ?? [],
+          houseEffects: profile?.effects ?? [],
+        };
+      })
+    : [];
+
+  let significator: SignificatorFact | null = null;
+  const wantWoman = significatorPreference === "woman" || significatorPreference === "both";
+  const wantMan = significatorPreference === "man" || significatorPreference === "both";
+  const womanPos = wantWoman ? cardIds.indexOf(SIGNIFICATOR_CARDS.anima) + 1 : 0;
+  const manPos = wantMan ? cardIds.indexOf(SIGNIFICATOR_CARDS.animus) + 1 : 0;
+  if (womanPos && manPos && significatorPreference === "both") {
+    const chosen = womanPos <= manPos ? womanPos : manPos;
+    significator = { position: chosen, cardId: cardIds[chosen - 1], role: chosen === womanPos ? "anima" : "animus" };
+  } else if (womanPos) {
+    significator = { position: womanPos, cardId: SIGNIFICATOR_CARDS.anima, role: "anima" };
+  } else if (manPos) {
+    significator = { position: manPos, cardId: SIGNIFICATOR_CARDS.animus, role: "animus" };
+  }
+
+  return {
+    spreadId,
+    cardCount: cardIds.length,
+    layout: geometry.kind,
+    rows,
+    columns,
+    hasHouses: "houses" in geometry && Boolean(geometry.houses),
+    cards,
+    pairs,
+    triples,
+    groups,
+    centre,
+    houses,
+    significator,
+  };
+}
+
+/** Canonical key of an unordered pair, lower card id first. */
+export function pairKey(a: number, b: number): string {
+  return a < b ? `${a}.${b}` : `${b}.${a}`;
+}
