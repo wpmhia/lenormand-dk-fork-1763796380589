@@ -7,6 +7,7 @@ import { HOUSE_TEXTS } from "./houses";
 import { PATTERN_TEXTS, PATTERN_ANSWERS, GENERIC_PATTERN_TEXTS } from "./patterns";
 import { VERDICT_TEXTS, STORY_TEXTS, STAKES_TEXTS } from "./answers";
 import { DAILY_TEXTS } from "./daily";
+import { LINE_SHAPE_TEXTS } from "./answers";
 import type { KnowledgeBank } from "@/lib/nlg/schema";
 
 const CARD_TEXTS: Record<string, string> = {
@@ -80,5 +81,6 @@ export const KNOWLEDGE_BANK: KnowledgeBank = {
   ...STORY_TEXTS,
   ...STAKES_TEXTS,
   ...DAILY_TEXTS,
+  ...LINE_SHAPE_TEXTS,
   ...LEAD_TEXTS,
 };

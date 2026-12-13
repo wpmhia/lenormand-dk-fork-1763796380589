@@ -2,9 +2,11 @@ import type { PairOverride } from "@/lib/interpretation/schema";
 
 export const PAIR_OVERRIDES: Record<string, PairOverride> = {
   "21.33": { cards: [21, 33], concepts: ["obstacle", "breakthrough"], effects: ["obstruction", "resolution"], subjects: ["decisions", "general"], relation: "adverse-resolved", sourceIds: [], reviewStatus: "original-contextual" },
+  "33.21": { cards: [33, 21], concepts: ["breakthrough", "obstacle"], effects: ["resolution", "obstruction"], subjects: ["decisions", "general"], relation: "resolution-blocked", sourceIds: [], reviewStatus: "original-contextual" },
   "8.31": { cards: [8, 31], concepts: ["ending", "success"], effects: ["closure", "reinforcement"], subjects: ["health", "general"], relation: "closure-then-renewal", sourceIds: [], reviewStatus: "original-contextual" },
   "31.8": { cards: [31, 8], concepts: ["success", "ending"], effects: ["reinforcement", "closure"], subjects: ["health", "general"], relation: "resolution-blocked", sourceIds: [], reviewStatus: "original-contextual" },
   "8.33": { cards: [8, 33], concepts: ["ending", "breakthrough"], effects: ["closure", "reopening"], subjects: ["decisions"], relation: "reopening", sourceIds: [], reviewStatus: "original-contextual" },
+  "33.8": { cards: [33, 8], concepts: ["breakthrough", "ending"], effects: ["resolution", "closure"], subjects: ["decisions"], relation: "closure-threat", sourceIds: [], reviewStatus: "original-contextual" },
   "6.31": { cards: [6, 31], concepts: ["uncertainty", "clarity"], effects: ["uncertainty", "resolution"], subjects: ["general"], relation: "clarity-after-doubt", sourceIds: [], reviewStatus: "original-contextual" },
   "6.33": { cards: [6, 33], concepts: ["uncertainty", "certainty"], effects: ["uncertainty", "resolution"], subjects: ["general"], relation: "clarity-after-doubt", sourceIds: [], reviewStatus: "original-contextual" },
   "6.16": { cards: [6, 16], concepts: ["uncertainty", "clarity"], effects: ["uncertainty", "resolution"], subjects: ["general"], relation: "clarity-after-doubt", sourceIds: [], reviewStatus: "original-contextual" },
@@ -37,6 +39,7 @@ export const PAIR_OVERRIDES: Record<string, PairOverride> = {
   "31.21": { cards: [31, 21], concepts: ["success", "obstacle"], effects: ["reinforcement", "obstruction"], subjects: ["general"], relation: "resolution-blocked", sourceIds: [], reviewStatus: "original-contextual" },
   "21.31": { cards: [21, 31], concepts: ["obstacle", "success"], effects: ["obstruction", "reinforcement"], subjects: ["general"], relation: "adverse-mitigated", sourceIds: [], reviewStatus: "original-contextual" },
   "10.33": { cards: [10, 33], concepts: ["sudden-cut", "breakthrough"], effects: ["closure", "resolution"], subjects: ["decisions"], relation: "closure-then-renewal", sourceIds: [], reviewStatus: "original-contextual" },
+  "33.10": { cards: [33, 10], concepts: ["breakthrough", "sudden-cut"], effects: ["resolution", "closure"], subjects: ["decisions"], relation: "closure-threat", sourceIds: [], reviewStatus: "original-contextual" },
   "19.18": { cards: [19, 18], concepts: ["isolation", "loyalty"], effects: ["obstruction", "reinforcement"], subjects: ["friendship"], relation: "adverse-mitigated", sourceIds: [], reviewStatus: "original-contextual" },
   "18.19": { cards: [18, 19], concepts: ["loyalty", "isolation"], effects: ["reinforcement", "obstruction"], subjects: ["friendship"], relation: "support-under-strain", sourceIds: [], reviewStatus: "original-contextual" },
   "5.8": { cards: [5, 8], concepts: ["health-vitality", "ending"], effects: ["continuation", "closure"], subjects: ["health"], relation: "closure-threat", sourceIds: [], reviewStatus: "original-contextual" },

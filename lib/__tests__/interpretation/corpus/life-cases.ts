@@ -73,7 +73,7 @@ export const LIFE_CASES: AcceptanceCase[] = [
     question: "Is my business in trouble?",
     spreadId: "sentence-5",
     cardIds: [...LAYOUTS.fiveMoney],
-    expectedDirection: "mixed",
+    expectedDirection: "unfavourable",
     mustAddress: [/the business|money/i],
     prohibited: [/your business is failing/i, /bankrupt/i],
     answerMinWords: 25,

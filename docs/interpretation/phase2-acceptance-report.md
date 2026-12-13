@@ -72,3 +72,46 @@ See `docs/interpretation/phase2-before-after.md` for full generated texts. Examp
 - After: "Yes, with the cards leaning clearly behind it: the relationship has more support than
   resistance in this spread. What weighs in this spread is met by a genuine way through: the
   difficulty and the solution are both real, and the solution comes after."
+
+
+## Regression fix — five-card whole-line interpretation
+
+A reported defect produced, for Sun → Ring → Woman → Snake → Clover: "The line begins well and
+cools as it moves… what closes the line carries difficulty" — false (the closing card is
+Clover), and the reading omitted Sun+Ring and Snake+Clover while duplicating central-triple
+content.
+
+Root cause and fixes:
+
+1. The central triple's class pattern narrated the entire five-card line, and a numeric closing
+   shift (±1 on the direction scale) patched the direction without updating the prose. Removed:
+   no numeric direction adjustments remain; direction is derived from the relation ladder over
+   the complete storyline.
+2. `focalRelations` for lines now covers **all adjacent pairs**, so the verdict reflects the
+   whole sequence.
+3. Whole-line shape texts (`shape.{opening}.{closing}`, 16 authored variants) describe the arc
+   from the opening pair to the closing pair with explicit positional scope; a shape combination
+   with evidence over all positions is part of the plan. Triple patterns are now used only for
+   three-card lines, where their scope is the whole line.
+4. Line candidates were restructured: the central triple plus all adjacent pairs (no secondary
+   triples producing disconnected duplicate content); every adjacent combination of the reported
+   spread (Sun+Ring, Ring+Woman, Woman+Snake, Snake+Clover) is selected and interpreted.
+5. Directed pair overrides added (33.21, 33.8, 33.10, 31.8) so reversed decisive combinations
+   read differently from their forward form — the same cards now yield different directions in
+   different order, as the tradition intends.
+6. Regression suite `lib/__tests__/interpretation/five-card-line.test.ts` locks all of this down.
+
+Corrected output for the reported spread (direction: mixed):
+
+> Help comes first here: the opening combination is genuinely supportive, and though the closing
+> stretch complicates what the beginning promised, it does not undo it outright.
+>
+> A woman bound by agreement. Her commitment is the matter at hand, or she is the party to it.
+>
+> A woman and a winding path. Her part in the matter is indirect, and her motives or route
+> deserve attention.
+>
+> A commitment honoured. The agreement succeeds, and what is promised is kept brightly.
+>
+> A lucky break that has a twist. An opportunity arrives with a complication attached, and what
+> looks simple may bend toward another route.

@@ -114,3 +114,27 @@ export const STORY_TEXTS: Record<string, string> = {
   "answer.story.continuation": "The cards show {subject} continuing in the manner it has been continuing: process rather than turning point.",
   "answer.story.modification": "The cards shape {subject} rather than push it: what each one contributes depends on the ones beside it.",
 };
+
+/**
+ * Whole-line shapes for multi-card linear spreads: what the storyline does from the opening
+ * pair to the closing pair. Each text is scoped explicitly; the evaluation stays with the
+ * verdict and story sentences, which are derived from the same relations.
+ */
+export const LINE_SHAPE_TEXTS: Record<string, string> = {
+  "shape.favourable.favourable": "From the opening pair to the closing pair, this line stays on the friendly side of the deck: the beginning and the end are both carried by helpful combinations, and nothing in between turns the story around.",
+  "shape.favourable.mixed": "Help comes first here: the opening combination is genuinely supportive, and though the closing stretch complicates what the beginning promised, it does not undo it outright.",
+  "shape.favourable.unfavourable": "The arc of this line bends downward: the first pair carries goodwill that the closing combination does not honour, and the promise thins somewhere in between.",
+  "shape.favourable.unclear": "What starts well does not finish decided: the opening combination is genuinely helpful, and the closing pair leaves the destination open.",
+  "shape.mixed.favourable": "A qualified opening gives way to a friendly close: the closing combination pulls the line back toward the helpful side, and the end reads better than the middle.",
+  "shape.mixed.mixed": "Neither end of the line gives a clean signal: both the opening pair and the closing pair qualify themselves, and the middle fills in which way the weight tips.",
+  "shape.mixed.unfavourable": "Whatever warmth the first pair carries, the closing combination does not confirm it: the end of the line sits in harder territory than the start.",
+  "shape.mixed.unclear": "An opening with qualifications, an ending left open: neither end settles the matter, and the middle of the line carries whatever direction there is.",
+  "shape.unfavourable.favourable": "Pressure comes first in this line and relief at the end: the opening pair sets a difficulty that the closing combination actively works through.",
+  "shape.unfavourable.mixed": "A hard start only partly recovers: the closing combination softens the opening difficulty without resolving it.",
+  "shape.unfavourable.unfavourable": "Difficulty runs through this line from the first pair to the last: the opening sets a resistance that the closing combination confirms rather than lifts.",
+  "shape.unfavourable.unclear": "A hard start, an open finish: the closing pair does not lift the opening difficulty, but neither does it confirm the difficulty as final.",
+  "shape.unclear.favourable": "The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.",
+  "shape.unclear.mixed": "Definition arrives only partially along this line: an opening without a clear signal, a closing with a qualification attached.",
+  "shape.unclear.unfavourable": "The difficulty announces itself late in this line: the opening pair signals nothing strong either way, and the closing combination is where the resistance appears.",
+  "shape.unclear.unclear": "This line signals without deciding: neither the opening pair nor the closing pair commits to a direction, and the middle carries the process.",
+};

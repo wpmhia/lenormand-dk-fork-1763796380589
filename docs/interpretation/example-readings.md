@@ -51,18 +51,20 @@ TECHNICAL:
 
 ## love-improve-sentence-5-5 — Will my relationship improve?
 Cards: Fox, Tower, Stars, Anchor, Sun
-Direction: favourable · words: 116
+Direction: favourable · words: 125
 
 ANSWER: Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint.
 
 A vision anchored. Hope is stable rather than flighty, and the goal is built to last.
 
 Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted.
+
+Success anchored. Achievement is stable, and the bright position endures.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -72,7 +74,7 @@ TECHNICAL:
 - Positions 3-4: Stars + Anchor (forward)
 - Positions 4-5: Anchor + Sun (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## love-feelings-single-card-1 — Does he still love me?
 Cards: Stars
@@ -127,18 +129,20 @@ TECHNICAL:
 
 ## love-feelings-sentence-5-5 — Does he still love me?
 Cards: Fish, Mice, Clover, Bear, Letter
-Direction: mixed · words: 147
+Direction: unfavourable · words: 130
 
-ANSWER: The cards give a divided answer on the relationship: real support and real resistance both present, and the outcome depends on how the difficulty is handled. The difficulty in this spread is softened rather than solved: what surrounds it makes it bearable.
+ANSWER: The honest answer is no for now: the relationship meets more resistance than help in this spread. Something in the relationship is being slowly worn down, and the spread shows the erosion rather than a turning point.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+A hard start, an open finish: the closing pair does not lift the opening difficulty, but neither does it confirm the difficulty as final.
 
 A small relief that erosion threatens to eat. A modest gain appears while something is also quietly being used up, and the net effect depends on attention.
 
 A small gain through strength or backing. Luck finds support from a resourceful or powerful quarter, though the boost remains modest.
 
 Money draining. Resources erode steadily, and the flow has a leak.
+
+Official documents. Authority speaks in writing, and the papers carry real weight.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -147,8 +151,8 @@ TECHNICAL:
 - Positions 2-3: Mice + Clover (forward)
 - Positions 3-4: Clover + Bear (forward)
 - Positions 4-5: Bear + Letter (forward)
-- Symbolic direction: mixed
-- Combinations selected: 4
+- Symbolic direction: unfavourable
+- Combinations selected: 5
 
 ## love-deception-single-card-1 — Is my partner cheating on me?
 Cards: Stars
@@ -203,18 +207,20 @@ TECHNICAL:
 
 ## love-deception-sentence-5-5 — Is my partner cheating on me?
 Cards: Heart, Birds, Coffin, Sun, Key
-Direction: favourable · words: 171
+Direction: favourable · words: 195
 
 ANSWER: Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread. A chapter is ending in this spread, but the ending clears the ground for a fresh start rather than closing the whole story. The question carries a suspicion of deceit. The cards here are read on their own terms: nothing in a spread is evidence about another person's honesty, and this reading does not investigate the suspicion, only the situation as the cards show it.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+From the opening pair to the closing pair, this line stays on the friendly side of the deck: the beginning and the end are both carried by helpful combinations, and nothing in between turns the story around.
 
 Talk of love. Conversation carries affection or anxiety about the heart, and what is said and felt are intertwined.
 
-Anxious talk about an ending. The closure is discussed with nervousness, and the conversation around it is harder than the fact of it.
-
 Light returns after the dark chapter. Rest and closure give way to vitality, and the ending has done its clearing work.
+
+Success confirmed. Achievement and certainty align, and the bright outcome is the answer.
+
+Anxious talk about an ending. The closure is discussed with nervousness, and the conversation around it is harder than the fact of it.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -279,18 +285,20 @@ TECHNICAL:
 
 ## love-reconcile-sentence-5-5 — Will we get back together?
 Cards: Heart, Mountain, Key, Clover, Ring
-Direction: favourable · words: 166
+Direction: favourable · words: 170
 
 ANSWER: Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after. The question hopes for a return. The cards are read on what they show, and a hoped-for reunion is never added to the spread by the reading.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.
 
 The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.
 
 Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.
+
+A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -300,7 +308,7 @@ TECHNICAL:
 - Positions 3-4: Key + Clover (forward)
 - Positions 4-5: Clover + Ring (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## marriage-decision-single-card-1 — Should I marry him?
 Cards: Stars
@@ -394,7 +402,7 @@ TECHNICAL:
 - Positions 7-8: Ring + Sun (has to its right / to the right of)
 - Positions 8-9: Sun + Anchor (has to its right / to the right of)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## attraction-single-card-1 — Is he attracted to me?
 Cards: Stars
@@ -449,18 +457,20 @@ TECHNICAL:
 
 ## attraction-sentence-5-5 — Is he attracted to me?
 Cards: Fox, Tower, Stars, Anchor, Sun
-Direction: favourable · words: 116
+Direction: favourable · words: 125
 
 ANSWER: Yes, with the cards leaning clearly behind it: the attraction between you has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint.
 
 A vision anchored. Hope is stable rather than flighty, and the goal is built to last.
 
 Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted.
+
+Success anchored. Achievement is stable, and the bright position endures.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -470,7 +480,7 @@ TECHNICAL:
 - Positions 3-4: Stars + Anchor (forward)
 - Positions 4-5: Anchor + Sun (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## contact-single-card-1 — Will he contact me again?
 Cards: Stars
@@ -525,18 +535,20 @@ TECHNICAL:
 
 ## contact-sentence-5-5 — Will he contact me again?
 Cards: Fish, Mice, Clover, Bear, Letter
-Direction: mixed · words: 148
+Direction: unfavourable · words: 130
 
-ANSWER: The cards give a divided answer on the conversation: real support and real resistance both present, and the outcome depends on how the difficulty is handled. The difficulty in this spread is softened rather than solved: what surrounds it makes it bearable.
+ANSWER: The honest answer is no for now: the conversation meets more resistance than help in this spread. Something in the conversation is being slowly worn down, and the spread shows the erosion rather than a turning point.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+A hard start, an open finish: the closing pair does not lift the opening difficulty, but neither does it confirm the difficulty as final.
+
+Official documents. Authority speaks in writing, and the papers carry real weight.
+
+Money draining. Resources erode steadily, and the flow has a leak.
 
 A small relief that erosion threatens to eat. A modest gain appears while something is also quietly being used up, and the net effect depends on attention.
 
 A small gain through strength or backing. Luck finds support from a resourceful or powerful quarter, though the boost remains modest.
-
-Official documents. Authority speaks in writing, and the papers carry real weight.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -545,8 +557,8 @@ TECHNICAL:
 - Positions 2-3: Mice + Clover (forward)
 - Positions 3-4: Clover + Bear (forward)
 - Positions 4-5: Bear + Letter (forward)
-- Symbolic direction: mixed
-- Combinations selected: 4
+- Symbolic direction: unfavourable
+- Combinations selected: 5
 
 ## messages-single-card-1 — Why is she not answering my messages?
 Cards: Stars
@@ -601,18 +613,20 @@ TECHNICAL:
 
 ## messages-sentence-5-5 — Why is she not answering my messages?
 Cards: Heart, Birds, Coffin, Sun, Key
-Direction: favourable · words: 145
+Direction: favourable · words: 169
 
 ANSWER: The cards show the conversation supported by forces that are currently aligned in its favour. A chapter is ending in this spread, but the ending clears the ground for a fresh start rather than closing the whole story. The question is phrased around something not happening. The reading answers the underlying question rather than the negation itself.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+From the opening pair to the closing pair, this line stays on the friendly side of the deck: the beginning and the end are both carried by helpful combinations, and nothing in between turns the story around.
 
 Anxious talk about an ending. The closure is discussed with nervousness, and the conversation around it is harder than the fact of it.
 
 Light returns after the dark chapter. Rest and closure give way to vitality, and the ending has done its clearing work.
 
 Talk of love. Conversation carries affection or anxiety about the heart, and what is said and felt are intertwined.
+
+Success confirmed. Achievement and certainty align, and the bright outcome is the answer.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -677,18 +691,20 @@ TECHNICAL:
 
 ## job-sentence-5-5 — Will I get the job?
 Cards: Heart, Mountain, Key, Clover, Ring
-Direction: favourable · words: 139
+Direction: favourable · words: 143
 
 ANSWER: Yes, with the cards leaning clearly behind it: the work matter has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.
 
 Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.
 
 An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.
+
+A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -698,7 +714,7 @@ TECHNICAL:
 - Positions 3-4: Key + Clover (forward)
 - Positions 4-5: Clover + Ring (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## career-change-single-card-1 — Should I change careers?
 Cards: Stars
@@ -753,7 +769,7 @@ TECHNICAL:
 
 ## career-change-comprehensive-9 — Should I change careers?
 Cards: House, Paths, Stork, Coffin, Key, Clover, Ring, Sun, Anchor
-Direction: favourable · words: 177
+Direction: favourable · words: 192
 
 ANSWER: For the decision about the situation, one of the paths carries clearly more support in the spread than the other. What was closed in this spread is opening again: the stillness turns out not to be the final word. The question is conditional: it asks about a path that depends on something else happening. The cards are read as the forces that would meet that path, which is the extent of what a spread can hold about it.
 
@@ -767,6 +783,8 @@ A choice with a clear answer. One path is decisively the right one, and certaint
 A change that solves. Movement unlocks the matter, and the shift is the answer waited for.
 
 The key to what is closed. A solution reopens or resolves the ended matter, and stillness turns out not to be final.
+
+Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.
 
 TECHNICAL:
 - Spread: comprehensive (9 cards)
@@ -792,7 +810,7 @@ TECHNICAL:
 - Positions 7-8: Ring + Sun (has to its right / to the right of)
 - Positions 8-9: Sun + Anchor (has to its right / to the right of)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## business-single-card-1 — Will my business succeed?
 Cards: Stars
@@ -847,18 +865,20 @@ TECHNICAL:
 
 ## business-sentence-5-5 — Will my business succeed?
 Cards: Fox, Tower, Stars, Anchor, Sun
-Direction: favourable · words: 116
+Direction: favourable · words: 125
 
 ANSWER: Yes, with the cards leaning clearly behind it: the business has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted.
 
 Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint.
 
 A vision anchored. Hope is stable rather than flighty, and the goal is built to last.
+
+Success anchored. Achievement is stable, and the bright position endures.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -868,7 +888,7 @@ TECHNICAL:
 - Positions 3-4: Stars + Anchor (forward)
 - Positions 4-5: Anchor + Sun (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## money-single-card-1 — What is happening with my finances?
 Cards: Stars
@@ -923,18 +943,20 @@ TECHNICAL:
 
 ## money-sentence-5-5 — What is happening with my finances?
 Cards: Fish, Mice, Clover, Bear, Letter
-Direction: mixed · words: 139
+Direction: unfavourable · words: 130
 
-ANSWER: The money matter sits between pull and push in this spread: neither the help nor the resistance is decorative. The difficulty in this spread is softened rather than solved: what surrounds it makes it bearable.
+ANSWER: Looking at the money matter as a whole, resistance currently has the upper hand over the help available. Something in the money matter is being slowly worn down, and the spread shows the erosion rather than a turning point.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+A hard start, an open finish: the closing pair does not lift the opening difficulty, but neither does it confirm the difficulty as final.
 
 A small relief that erosion threatens to eat. A modest gain appears while something is also quietly being used up, and the net effect depends on attention.
 
 A small gain through strength or backing. Luck finds support from a resourceful or powerful quarter, though the boost remains modest.
 
 Money draining. Resources erode steadily, and the flow has a leak.
+
+Official documents. Authority speaks in writing, and the papers carry real weight.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -943,8 +965,8 @@ TECHNICAL:
 - Positions 2-3: Mice + Clover (forward)
 - Positions 3-4: Clover + Bear (forward)
 - Positions 4-5: Bear + Letter (forward)
-- Symbolic direction: mixed
-- Combinations selected: 4
+- Symbolic direction: unfavourable
+- Combinations selected: 5
 
 ## housing-single-card-1 — Should I move house?
 Cards: Stars
@@ -999,12 +1021,12 @@ TECHNICAL:
 
 ## housing-sentence-5-5 — Should I move house?
 Cards: Heart, Birds, Coffin, Sun, Key
-Direction: favourable · words: 183
+Direction: favourable · words: 194
 
 ANSWER: For the decision about the housing matter, one of the paths carries clearly more support in the spread than the other. A chapter is ending in this spread, but the ending clears the ground for a fresh start rather than closing the whole story. The question is conditional: it asks about a path that depends on something else happening. The cards are read as the forces that would meet that path, which is the extent of what a spread can hold about it.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+From the opening pair to the closing pair, this line stays on the friendly side of the deck: the beginning and the end are both carried by helpful combinations, and nothing in between turns the story around.
 
 Anxious talk about an ending. The closure is discussed with nervousness, and the conversation around it is harder than the fact of it.
 
@@ -1077,18 +1099,20 @@ TECHNICAL:
 
 ## exams-sentence-5-5 — Will I pass my exams?
 Cards: Heart, Mountain, Key, Clover, Ring
-Direction: favourable · words: 139
+Direction: favourable · words: 143
 
 ANSWER: Yes, with the cards leaning clearly behind it: the studies has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.
 
 Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.
 
 An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.
+
+A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1098,7 +1122,7 @@ TECHNICAL:
 - Positions 3-4: Key + Clover (forward)
 - Positions 4-5: Clover + Ring (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## travel-single-card-1 — Is this trip safe?
 Cards: Stars
@@ -1153,7 +1177,7 @@ TECHNICAL:
 
 ## travel-comprehensive-9 — Is this trip safe?
 Cards: House, Paths, Stork, Coffin, Key, Clover, Ring, Sun, Anchor
-Direction: favourable · words: 127
+Direction: favourable · words: 149
 
 ANSWER: Yes, with the cards leaning clearly behind it: the journey has more support than resistance in this spread. What was closed in this spread is opening again: the stillness turns out not to be the final word.
 
@@ -1167,6 +1191,8 @@ Success confirmed. Achievement and certainty align, and the bright outcome is th
 A solution for home matters. The answer the household needed arrives, and what was blocking family plans gives way.
 
 A change that solves. Movement unlocks the matter, and the shift is the answer waited for.
+
+The key to what is closed. A solution reopens or resolves the ended matter, and stillness turns out not to be final.
 
 TECHNICAL:
 - Spread: comprehensive (9 cards)
@@ -1192,7 +1218,7 @@ TECHNICAL:
 - Positions 7-8: Ring + Sun (has to its right / to the right of)
 - Positions 8-9: Sun + Anchor (has to its right / to the right of)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## family-single-card-1 — Will we have children soon?
 Cards: Stars
@@ -1247,18 +1273,20 @@ TECHNICAL:
 
 ## family-sentence-5-5 — Will we have children soon?
 Cards: Fox, Tower, Stars, Anchor, Sun
-Direction: favourable · words: 116
+Direction: favourable · words: 125
 
 ANSWER: Yes, with the cards leaning clearly behind it: the family matter has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint.
 
 A vision anchored. Hope is stable rather than flighty, and the goal is built to last.
 
 Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted.
+
+Success anchored. Achievement is stable, and the bright position endures.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1268,7 +1296,7 @@ TECHNICAL:
 - Positions 3-4: Stars + Anchor (forward)
 - Positions 4-5: Anchor + Sun (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## friendship-single-card-1 — Can this friendship be saved?
 Cards: Stars
@@ -1323,18 +1351,20 @@ TECHNICAL:
 
 ## friendship-sentence-5-5 — Can this friendship be saved?
 Cards: Fish, Mice, Clover, Bear, Letter
-Direction: mixed · words: 147
+Direction: unfavourable · words: 130
 
-ANSWER: The cards give a divided answer on the friendship: real support and real resistance both present, and the outcome depends on how the difficulty is handled. The difficulty in this spread is softened rather than solved: what surrounds it makes it bearable.
+ANSWER: The honest answer is no for now: the friendship meets more resistance than help in this spread. Something in the friendship is being slowly worn down, and the spread shows the erosion rather than a turning point.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+A hard start, an open finish: the closing pair does not lift the opening difficulty, but neither does it confirm the difficulty as final.
 
 A small relief that erosion threatens to eat. A modest gain appears while something is also quietly being used up, and the net effect depends on attention.
 
 A small gain through strength or backing. Luck finds support from a resourceful or powerful quarter, though the boost remains modest.
 
 Money draining. Resources erode steadily, and the flow has a leak.
+
+Official documents. Authority speaks in writing, and the papers carry real weight.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1343,8 +1373,8 @@ TECHNICAL:
 - Positions 2-3: Mice + Clover (forward)
 - Positions 3-4: Clover + Bear (forward)
 - Positions 4-5: Bear + Letter (forward)
-- Symbolic direction: mixed
-- Combinations selected: 4
+- Symbolic direction: unfavourable
+- Combinations selected: 5
 
 ## growth-single-card-1 — Am I growing in the right direction?
 Cards: Stars
@@ -1399,16 +1429,18 @@ TECHNICAL:
 
 ## growth-sentence-5-5 — Am I growing in the right direction?
 Cards: Heart, Birds, Coffin, Sun, Key
-Direction: favourable · words: 123
+Direction: favourable · words: 153
 
 ANSWER: Yes, with the cards leaning clearly behind it: the path you are on has more support than resistance in this spread. A chapter is ending in this spread, but the ending clears the ground for a fresh start rather than closing the whole story.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+From the opening pair to the closing pair, this line stays on the friendly side of the deck: the beginning and the end are both carried by helpful combinations, and nothing in between turns the story around.
 
 Anxious talk about an ending. The closure is discussed with nervousness, and the conversation around it is harder than the fact of it.
 
 Light returns after the dark chapter. Rest and closure give way to vitality, and the ending has done its clearing work.
+
+Talk of love. Conversation carries affection or anxiety about the heart, and what is said and felt are intertwined.
 
 Success confirmed. Achievement and certainty align, and the bright outcome is the answer.
 
@@ -1420,7 +1452,7 @@ TECHNICAL:
 - Positions 3-4: Coffin + Sun (forward)
 - Positions 4-5: Sun + Key (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## health-single-card-1 — Is my illness serious?
 Cards: Stars
@@ -1475,18 +1507,20 @@ TECHNICAL:
 
 ## health-sentence-5-5 — Is my illness serious?
 Cards: Heart, Mountain, Key, Clover, Ring
-Direction: favourable · words: 185
+Direction: favourable · words: 189
 
 ANSWER: Yes, with the cards leaning clearly behind it: the health matter has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after. One limit belongs in the answer itself: this is a symbolic reading of cards, and it is not an assessment of anyone's actual health. Questions that touch the body belong with a doctor, and the reading should not be the reason to seek or postpone care.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.
 
 Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.
 
 An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.
+
+A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1496,7 +1530,7 @@ TECHNICAL:
 - Positions 3-4: Key + Clover (forward)
 - Positions 4-5: Clover + Ring (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## decision-single-card-1 — Should I stay or leave?
 Cards: Stars
@@ -1590,7 +1624,7 @@ TECHNICAL:
 - Positions 7-8: Ring + Sun (has to its right / to the right of)
 - Positions 8-9: Sun + Anchor (has to its right / to the right of)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## daily-single-card-1 — What does today hold for me?
 Cards: Stars
@@ -1645,18 +1679,20 @@ TECHNICAL:
 
 ## daily-sentence-5-5 — What does today hold for me?
 Cards: Fox, Tower, Stars, Anchor, Sun
-Direction: favourable · words: 112
+Direction: favourable · words: 121
 
 ANSWER: The situation stands well right now: the ground under it is friendlier than not. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint.
 
 A vision anchored. Hope is stable rather than flighty, and the goal is built to last.
 
 Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted.
+
+Success anchored. Achievement is stable, and the bright position endures.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1666,7 +1702,7 @@ TECHNICAL:
 - Positions 3-4: Stars + Anchor (forward)
 - Positions 4-5: Anchor + Sun (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## general-single-card-1 — What do I need to know right now?
 Cards: Stars
@@ -1721,18 +1757,20 @@ TECHNICAL:
 
 ## general-sentence-5-5 — What do I need to know right now?
 Cards: Fish, Mice, Clover, Bear, Letter
-Direction: mixed · words: 133
+Direction: unfavourable · words: 125
 
-ANSWER: The situation stands divided in this spread: part supported, part under strain. The difficulty in this spread is softened rather than solved: what surrounds it makes it bearable.
+ANSWER: The situation stands under strain in this spread: resistance currently outweighs support. Something in the situation is being slowly worn down, and the spread shows the erosion rather than a turning point.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+A hard start, an open finish: the closing pair does not lift the opening difficulty, but neither does it confirm the difficulty as final.
 
 A small relief that erosion threatens to eat. A modest gain appears while something is also quietly being used up, and the net effect depends on attention.
 
 A small gain through strength or backing. Luck finds support from a resourceful or powerful quarter, though the boost remains modest.
 
 Money draining. Resources erode steadily, and the flow has a leak.
+
+Official documents. Authority speaks in writing, and the papers carry real weight.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1741,8 +1779,8 @@ TECHNICAL:
 - Positions 2-3: Mice + Clover (forward)
 - Positions 3-4: Clover + Bear (forward)
 - Positions 4-5: Bear + Letter (forward)
-- Symbolic direction: mixed
-- Combinations selected: 4
+- Symbolic direction: unfavourable
+- Combinations selected: 5
 
 ## timing-single-card-1 — When will I meet someone?
 Cards: Stars
@@ -1797,18 +1835,20 @@ TECHNICAL:
 
 ## timing-sentence-5-5 — When will I meet someone?
 Cards: Heart, Birds, Coffin, Sun, Key
-Direction: favourable · words: 130
+Direction: favourable · words: 154
 
 ANSWER: The cards show the relationship quickening: the movement you ask about has already started, and it is not stalled. A chapter is ending in this spread, but the ending clears the ground for a fresh start rather than closing the whole story.
 
 READING:
-More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.
+From the opening pair to the closing pair, this line stays on the friendly side of the deck: the beginning and the end are both carried by helpful combinations, and nothing in between turns the story around.
 
 Talk of love. Conversation carries affection or anxiety about the heart, and what is said and felt are intertwined.
 
-Anxious talk about an ending. The closure is discussed with nervousness, and the conversation around it is harder than the fact of it.
-
 Light returns after the dark chapter. Rest and closure give way to vitality, and the ending has done its clearing work.
+
+Success confirmed. Achievement and certainty align, and the bright outcome is the answer.
+
+Anxious talk about an ending. The closure is discussed with nervousness, and the conversation around it is harder than the fact of it.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1873,18 +1913,20 @@ TECHNICAL:
 
 ## obstacles-sentence-5-5 — What stands in the way of my promotion?
 Cards: Heart, Mountain, Key, Clover, Ring
-Direction: favourable · words: 139
+Direction: favourable · words: 143
 
 ANSWER: The obstacles in front of the work matter are real but outmatched: the cards carry more help than resistance. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.
 
 READING:
-The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.
+The most definite thing in this line is its ending: the opening pair signals without committing, and the closing combination lands on the friendly side.
 
 The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.
 
 Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.
 
 An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.
+
+A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended.
 
 TECHNICAL:
 - Spread: sentence-5 (5 cards)
@@ -1894,7 +1936,7 @@ TECHNICAL:
 - Positions 3-4: Key + Clover (forward)
 - Positions 4-5: Clover + Ring (forward)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5
 
 ## intentions-single-card-1 — What are his intentions?
 Cards: Stars
@@ -1949,7 +1991,7 @@ TECHNICAL:
 
 ## intentions-comprehensive-9 — What are his intentions?
 Cards: House, Paths, Stork, Coffin, Key, Clover, Ring, Sun, Anchor
-Direction: favourable · words: 138
+Direction: favourable · words: 153
 
 ANSWER: The direction of the forces around the relationship suggests willingness: what the cards show leans toward yes rather than no. What was closed in this spread is opening again: the stillness turns out not to be the final word.
 
@@ -1963,6 +2005,8 @@ A choice with a clear answer. One path is decisively the right one, and certaint
 A change that solves. Movement unlocks the matter, and the shift is the answer waited for.
 
 The key to what is closed. A solution reopens or resolves the ended matter, and stillness turns out not to be final.
+
+Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.
 
 TECHNICAL:
 - Spread: comprehensive (9 cards)
@@ -1988,4 +2032,4 @@ TECHNICAL:
 - Positions 7-8: Ring + Sun (has to its right / to the right of)
 - Positions 8-9: Sun + Anchor (has to its right / to the right of)
 - Symbolic direction: favourable
-- Combinations selected: 4
+- Combinations selected: 5

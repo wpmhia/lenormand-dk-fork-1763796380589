@@ -66,12 +66,12 @@ function sequenceSelections(plan: InterpretationPlan): Selection[] {
   };
 
   if (plan.dominant) push(plan.dominant, "core", 0);
-  for (const combination of plan.combinations) {
+  for (const combination of [...plan.combinations].sort((a, b) => a.positions[0] - b.positions[0])) {
     if (plan.dominant && combination.key === plan.dominant.key && combination.positions.join() === plan.dominant.positions.join()) continue;
     push(combination, "core", 0);
   }
-  for (const combination of plan.supporting) push(combination, "movement", 1);
-  for (const combination of plan.contradicting) push(combination, "tension", 2);
+  for (const combination of [...plan.supporting].sort((a, b) => a.positions[0] - b.positions[0])) push(combination, "movement", 1);
+  for (const combination of [...plan.contradicting].sort((a, b) => a.positions[0] - b.positions[0])) push(combination, "tension", 2);
   return selections;
 }
 

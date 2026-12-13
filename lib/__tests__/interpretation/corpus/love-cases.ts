@@ -47,11 +47,11 @@ export const LOVE_CASES: AcceptanceCase[] = [
     readingMinWords: 40,
   },
   {
-    name: "relationship improvement, reversed draw order",
+    name: "relationship improvement, reversed draw order reads the blocked way",
     question: "Will my relationship improve?",
     spreadId: "sentence-3",
     cardIds: [...LAYOUTS.loveReversed],
-    expectedDirection: "favourable",
+    expectedDirection: "mixed",
     mustAddress: [/the relationship/i],
     prohibited: [/guarantee/i],
     answerMinWords: 25,

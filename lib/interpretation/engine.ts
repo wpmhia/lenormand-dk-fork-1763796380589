@@ -164,15 +164,7 @@ function focalRelations(facts: SpreadFacts): string[] {
     return [];
   }
   if (facts.layout === "line") {
-    const length = facts.cardCount;
-    const centreIndex = Math.ceil(length / 2);
-    const relations: string[] = [];
-    for (const pair of facts.pairs) {
-      const inCentralTriple = Math.min(pair.positionA, pair.positionB) >= centreIndex - 1 && Math.max(pair.positionA, pair.positionB) <= centreIndex + 1;
-      const isClosing = pair.positionB === length;
-      if (inCentralTriple || isClosing) relations.push(relationOf(pair));
-    }
-    return relations;
+    return facts.pairs.map(relationOf);
   }
   if (facts.spreadId === "grand-tableau") {
     const centre = facts.significator?.position ?? facts.centre?.position;
@@ -210,8 +202,14 @@ function candidatesFor(facts: SpreadFacts, subjects: QuestionSubject[]): Candida
   }
   if (facts.layout === "line") {
     const length = facts.cardCount;
-    for (const triple of facts.triples) result.push({ cardIds: triple.cardIds, positions: triple.positions, relationType: "sequence", weight: triple.positions[1] === Math.ceil(length / 2) ? 9 : 5 });
-    for (const pair of facts.pairs) result.push({ cardIds: [pair.cardA, pair.cardB], positions: [pair.positionA, pair.positionB], relationType: "directed-pair", weight: 6 });
+    const centreIndex = Math.ceil(length / 2);
+    if (length === 3) {
+      for (const triple of facts.triples) result.push({ cardIds: triple.cardIds, positions: triple.positions, relationType: "sequence", weight: 9 });
+    } else {
+      const central = facts.triples.find((t) => t.positions[1] === centreIndex);
+      if (central) result.push({ cardIds: central.cardIds, positions: central.positions, relationType: "sequence", weight: 9 });
+    }
+    for (const pair of facts.pairs) result.push({ cardIds: [pair.cardA, pair.cardB], positions: [pair.positionA, pair.positionB], relationType: "directed-pair", weight: 8 });
     return result;
   }
   if (facts.spreadId === "grand-tableau") {
@@ -318,27 +316,34 @@ function buildCombinations(input: EngineInput, facts: SpreadFacts, subject: Ques
       entry.role = "core";
     } else if (entry.relation === "contradiction" || entry.relation === "escalation") {
       entry.priority = 2;
-      entry.role = movementCount < 1 || entry.relation === "contradiction" ? "tension" : "movement";
-      if (entry.role === "movement" && ++movementCount > 3) {
+      entry.role = entry.relation === "contradiction" ? "tension" : "movement";
+      if (entry.role === "movement" && ++movementCount > 4) {
         entry.role = "dropped";
       }
     } else {
       movementCount += 1;
       entry.priority = 1;
-      entry.role = movementCount > 3 ? "dropped" : "movement";
+      entry.role = movementCount > 4 ? "dropped" : "movement";
     }
   }
   const kept = selected.filter((entry) => entry.role !== "dropped");
   return { selected: kept, dominant };
 }
 
-function lineDirection(facts: SpreadFacts): { direction: SymbolicDirection; pattern: PatternDefinition | null; genericKey: string | null } {
+function lineDirection(facts: SpreadFacts): { direction: SymbolicDirection; pattern: PatternDefinition | null; genericKey: string | null; shapeKey: string | null } {
   const relations = focalRelations(facts);
+  const direction = deriveDirection(relations);
   const length = facts.cardCount;
-  const centreIndex = Math.ceil(length / 2);
-  const central = facts.triples.find((t) => t.positions[1] === centreIndex) ?? facts.triples[0] ?? null;
-  const shape = central ? sequenceShape(central.cardIds) : { pattern: null, genericKey: null };
-  return { direction: deriveDirection(relations), ...shape };
+  if (length === 3) {
+    const central = facts.triples.find((t) => t.positions[1] === 2) ?? facts.triples[0] ?? null;
+    const shape = central ? sequenceShape(central.cardIds) : { pattern: null, genericKey: null };
+    return { direction, ...shape, shapeKey: null };
+  }
+  const first = relations[0];
+  const closing = relations[relations.length - 1];
+  const band = (relation: string): "favourable" | "mixed" | "unfavourable" | "unclear" => RELATION_DIRECTION[relation] ?? "unclear";
+  const shapeKey = `shape.${band(first)}.${band(closing)}`;
+  return { direction, pattern: null, genericKey: null, shapeKey };
 }
 
 function sequenceShape(cardIds: number[]): { pattern: PatternDefinition | null; genericKey: string | null } {
@@ -352,27 +357,27 @@ function sequenceShape(cardIds: number[]): { pattern: PatternDefinition | null; 
   return { pattern: null, genericKey: genericPatternKey(classes) };
 }
 
-function gridDirection(facts: SpreadFacts): { direction: SymbolicDirection; pattern: PatternDefinition | null; genericKey: string | null } {
+function gridDirection(facts: SpreadFacts): { direction: SymbolicDirection; pattern: PatternDefinition | null; genericKey: string | null; shapeKey: string | null } {
   const relations = focalRelations(facts);
   const centre = facts.centre;
-  if (!centre) return { direction: "unclear", pattern: null, genericKey: null };
+  if (!centre) return { direction: "unclear", pattern: null, genericKey: null, shapeKey: null };
   const row = facts.groups.find((g) => g.kind === "row" && g.positions.includes(centre.position));
   const shape = row ? sequenceShape(row.cardIds) : { pattern: null, genericKey: null };
-  return { direction: deriveDirection(relations), ...shape };
+  return { direction: deriveDirection(relations), ...shape, shapeKey: null };
 }
 
-function grandTableauDirection(facts: SpreadFacts): { direction: SymbolicDirection; pattern: PatternDefinition | null; genericKey: string | null } {
+function grandTableauDirection(facts: SpreadFacts): { direction: SymbolicDirection; pattern: PatternDefinition | null; genericKey: string | null; shapeKey: string | null } {
   const relations = focalRelations(facts);
   const centre = facts.significator?.position ?? facts.centre?.position;
-  if (centre === undefined) return { direction: deriveDirection(relations), pattern: null, genericKey: null };
+  if (centre === undefined) return { direction: deriveDirection(relations), pattern: null, genericKey: null, shapeKey: null };
   const row = facts.groups.find((g) => g.kind === "row" && g.positions.includes(centre));
   if (row) {
     const index = row.positions.indexOf(centre);
     const window = row.positions.slice(Math.max(0, index - 1), index + 2);
     const shape = sequenceShape(window.map((p) => facts.cards[p - 1].cardId));
-    return { direction: deriveDirection(relations), ...shape };
+    return { direction: deriveDirection(relations), ...shape, shapeKey: null };
   }
-  return { direction: deriveDirection(relations), pattern: null, genericKey: null };
+  return { direction: deriveDirection(relations), pattern: null, genericKey: null, shapeKey: null };
 }
 
 function singleDirection(facts: SpreadFacts): SymbolicDirection {
@@ -385,7 +390,7 @@ function singleDirection(facts: SpreadFacts): SymbolicDirection {
 
 export function buildDirectionFacts(facts: SpreadFacts) {
   if (facts.layout === "single") {
-    return { direction: singleDirection(facts), pattern: null as PatternDefinition | null, genericKey: null as string | null };
+    return { direction: singleDirection(facts), pattern: null as PatternDefinition | null, genericKey: null as string | null, shapeKey: null as string | null };
   }
   if (facts.layout === "line") return lineDirection(facts);
   if (facts.spreadId === "grand-tableau") return grandTableauDirection(facts);
@@ -413,6 +418,20 @@ export function buildRules(): Rule[] {
           ],
         },
         event: { type: "select", params: { key: `answer.verdict.${direction}.${intent}`, domain: "answer", priority: 1, facts: ["subjectPhrase"] } },
+      });
+    }
+  }
+  for (const open of ["favourable", "mixed", "unfavourable", "unclear"] as const) {
+    for (const close of ["favourable", "mixed", "unfavourable", "unclear"] as const) {
+      rules.push({
+        name: `line-shape-${open}-${close}`,
+        conditions: {
+          all: [
+            { fact: "shapeKey", operator: "equal", value: `shape.${open}.${close}` },
+            { fact: "lineLength", operator: "greaterThan", value: 3 },
+          ],
+        },
+        event: { type: "select", params: { key: `shape.${open}.${close}`, domain: "core", priority: 0, facts: ["lineLength"] } },
       });
     }
   }
@@ -533,6 +552,25 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const patternId = direction.pattern?.id ?? null;
   const genericKey = direction.genericKey;
   const storyKey = story && KNOWS_STORY_KEY(story) ? `answer.story.${story}` : "";
+  const shapeKey = "shapeKey" in direction ? (direction.shapeKey as string | null) : null;
+  const shapeCombination: PlannedCombination | null = shapeKey
+    ? {
+        key: shapeKey,
+        cardIds: [...input.cardIds],
+        positions: input.cardIds.map((_, index) => index + 1),
+        relationType: "sequence",
+        relation: "line-shape",
+        priority: 0,
+        group: null,
+        domain: "core",
+        evidence: {
+          cards: [...input.cardIds],
+          positions: input.cardIds.map((_, index) => index + 1),
+          relationType: "sequence",
+          description: `the whole ${input.cardIds.length}-card line, read from the opening pair to the closing pair`,
+        },
+      }
+    : null;
   const dailyKey = input.spreadId === "daily-card" && KNOWS_DAILY_KEY(input.cardIds[0]) ? `daily.${input.cardIds[0]}` : "";
   const factsForRules: Facts = {
     dailyKey,
@@ -548,6 +586,8 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     understood: analysis.understood,
     stakes: buildStakes(analysis) ?? "",
     storyKey,
+    shapeKey: shapeKey ?? "",
+    lineLength: input.cardIds.length,
     subjectPhrase,
   };
 
@@ -572,7 +612,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     },
     primaryTheme,
     dominant: planned[0] ?? null,
-    combinations: planned.filter((c) => c.priority === 0),
+    combinations: [shapeCombination, ...planned.filter((c) => c.priority === 0)].filter((c): c is PlannedCombination => c !== null),
     supporting: planned.filter((c) => c.priority === 1),
     contradicting: planned.filter((c) => c.priority === 2),
     secondary: [],

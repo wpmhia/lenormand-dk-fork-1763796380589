@@ -1,7 +1,7 @@
 EDITORIAL REVIEW
 ================
 
-Bank entries reviewed: 853
+Bank entries reviewed: 869
 Readings generated: 100
 
 Findings by category:
