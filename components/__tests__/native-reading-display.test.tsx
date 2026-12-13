@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import React from "react";
+
+globalThis.React = React;
+
+vi.mock("next/link", () => ({ default: ({ children }: { children: unknown }) => children }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: () => {} }));
+vi.mock("@/lib/spread-completion", () => ({ reportCompletion: () => {} }));
+vi.mock("@/components/CopyForAIButton", () => ({ CopyForAIButton: () => null }));
+
+import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
+
+const QUESTION = "Will my project advance this year?";
+const READING = {
+  answer: "The cards favour the project.",
+  reading: "The project paragraph. The road paragraph.",
+  sections: [],
+  plan: {
+    question: QUESTION,
+    spreadId: "sentence-3",
+    analysis: { subject: "career", subjects: ["career"], intent: "yes-no", intents: ["yes-no"], negation: false, conditional: false, assumption: null, ambiguous: false, understood: true },
+    primaryTheme: { concept: "work", label: "Fox" },
+    dominant: null,
+    combinations: [],
+    supporting: [],
+    contradicting: [],
+    secondary: [],
+    unresolved: [],
+    direction: "favourable" as const,
+    conclusion: { key: "answer.favourable.yes-no", evidence: [] },
+    coverage: { selected: 1, missingKeys: [] },
+  },
+  missing: [],
+  wordCount: 10,
+  engineVersion: "lenormand-native.v1",
+  facts: {
+    spreadId: "sentence-3" as const,
+    cardCount: 3,
+    layout: "line" as const,
+    rows: 1,
+    columns: 3,
+    hasHouses: false,
+    cards: [],
+    pairs: [],
+    triples: [],
+    groups: [],
+    centre: null,
+    houses: [],
+    significator: null,
+  },
+  technical: ["Spread: sentence-3 (3 cards)"],
+};
+
+const base = {
+  reading: null,
+  isPending: false,
+  error: null,
+  followUpReading: null,
+  followUpPending: false,
+  followUpError: null,
+  followUpHistory: [],
+  onFollowUp: () => {},
+  spreadId: "sentence-3" as const,
+  question: QUESTION,
+  drawnCards: [1, 2, 3].map((id, position) => ({ id, position })),
+  significatorPreference: "both" as const,
+  completionId: null,
+};
+
+function render(props: Partial<typeof base> & Record<string, unknown>) {
+  return renderToStaticMarkup(
+    React.createElement(NativeReadingDisplay, { ...base, ...props } as never),
+  );
+}
+
+describe("NativeReadingDisplay: answer first, reading below, states honest", () => {
+  it("shows the pending state while the engine runs", () => {
+    const html = render({ isPending: true, reading: null });
+    expect(html).toContain("Reading your cards");
+  });
+
+  it("shows the error state with the given message", () => {
+    const html = render({ error: "boom", reading: null });
+    expect(html).toContain("boom");
+  });
+
+  it("renders the Answer above Your reading", () => {
+    const html = render({ reading: READING });
+    const answerAt = html.indexOf("The cards favour the project.");
+    const titleAt = html.indexOf("Your reading");
+    const readingAt = html.indexOf("The project paragraph.");
+    expect(answerAt).toBeGreaterThan(-1);
+    expect(titleAt).toBeGreaterThan(-1);
+    expect(answerAt).toBeLessThan(titleAt);
+    expect(titleAt).toBeLessThan(readingAt);
+  });
+
+  it("offers Reading details as a secondary view", () => {
+    const html = render({ reading: READING });
+    expect(html).toContain("Reading details");
+    expect(html).toContain("Spread: sentence-3 (3 cards)");
+  });
+
+  it("offers the follow-up block", () => {
+    const html = render({ reading: READING });
+    expect(html).toContain("Ask a follow-up question");
+    expect(html).toContain("No new cards are drawn");
+  });
+
+  it("renders the follow-up answer when one exists", () => {
+    const html = render({
+      reading: READING,
+      followUpReading: { ...READING, answer: "The follow-up answer." },
+      followUpHistory: [{ role: "user", content: "And later?" }],
+    });
+    expect(html).toContain("Follow-up answer");
+    expect(html).toContain("The follow-up answer.");
+    expect(html).toContain("And later?");
+  });
+});

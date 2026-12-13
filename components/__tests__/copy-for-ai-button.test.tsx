@@ -10,7 +10,6 @@ globalThis.React = React;
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { CopyForAIButton } from "@/components/CopyForAIButton";
-import { CARD_CATALOG } from "@/lib/card-catalog";
 
 const drawn = [1, 2, 3].map((id, i) => ({ id, position: i }));
 const rendered = () =>
@@ -19,7 +18,6 @@ const rendered = () =>
       spreadId: "sentence-3",
       question: "Private question about my health",
       drawn,
-      allCards: CARD_CATALOG,
     })),
   );
 
@@ -41,7 +39,7 @@ describe("Copy for AI button: privacy and independence", () => {
   });
 
   it("shows success, failure and the clipboard-blocked manual-copy fallback", () => {
-    expect(source).toContain('"Prompt Copied"');
+    expect(source).toContain('"Copied for AI"');
     expect(source).toContain('"Copy failed"');
     expect(source).toContain("Your browser blocked clipboard access");
     expect(source).toContain("Copy the reading manually");

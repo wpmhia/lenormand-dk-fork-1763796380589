@@ -76,7 +76,7 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
               </div>
 
               <p className="-mt-3 text-xs text-muted-foreground">
-                No account required. Works with your preferred AI.
+                No account required. Interpreted on your device.
               </p>
 
               <div className="flex flex-col items-center gap-3 md:items-start">
@@ -89,7 +89,7 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
                   ))}
                 </ul>
                 <p className="text-xs text-muted-foreground/80">
-                  Or get an AI interpretation directly on Lenormand Intelligence.
+                  Or copy the full reading to your preferred AI assistant with one tap.
                 </p>
               </div>
 

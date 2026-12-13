@@ -110,7 +110,7 @@ interface Candidate {
   weight: number;
 }
 
-function candidatesFor(facts: SpreadFacts, subject: QuestionSubject | null): Candidate[] {
+function candidatesFor(facts: SpreadFacts, subjects: QuestionSubject[]): Candidate[] {
   const result: Candidate[] = [];
   if (facts.layout === "single") {
     result.push({ cardIds: [facts.cards[0].cardId], positions: [1], relationType: "single-card", weight: 10 });
@@ -124,38 +124,38 @@ function candidatesFor(facts: SpreadFacts, subject: QuestionSubject | null): Can
   }
   if (facts.spreadId === "grand-tableau") {
     const sigPos = facts.significator?.position ?? null;
-    const centrePositions = sigPos ? [sigPos] : [];
-    if (!sigPos) {
-      const relevantCards = subject ? SUBJECT_CARD_RELEVANCE[subject] : [];
-      const relevant = facts.cards.filter((c) => relevantCards.includes(c.cardId)).map((c) => c.position);
-      centrePositions.push(...relevant.slice(0, 1));
-    }
+    const relevantCards = new Set<number>();
+    for (const s of subjects.length ? subjects : (["general"] as QuestionSubject[])) for (const id of SUBJECT_CARD_RELEVANCE[s]) relevantCards.add(id);
+    const relevantPositions = facts.cards
+      .filter((c) => relevantCards.has(c.cardId))
+      .map((c) => c.position)
+      .slice(0, 4);
+    const centrePositions = sigPos ? [sigPos, ...relevantPositions.filter((p) => p !== sigPos)] : relevantPositions.slice(0, 3);
     for (const centre of centrePositions) {
+      const isSignificatorCentre = centre === sigPos;
       const neighbours = facts.pairs.filter((p) => p.positionA === centre || p.positionB === centre);
       for (const pair of neighbours) {
-        result.push({ cardIds: [pair.cardA, pair.cardB], positions: [pair.positionA, pair.positionB], relationType: "adjacent-pair", weight: 9 });
+        result.push({ cardIds: [pair.cardA, pair.cardB], positions: [pair.positionA, pair.positionB], relationType: "adjacent-pair", weight: isSignificatorCentre ? 9 : 6 });
       }
       const row = facts.groups.find((g) => g.kind === "row" && g.positions.includes(centre));
       if (row) {
         const index = row.positions.indexOf(centre);
         const window = row.positions.slice(Math.max(0, index - 1), index + 2);
-        result.push({ cardIds: window.map((p) => facts.cards[p - 1].cardId), positions: window, relationType: "sequence", weight: 10 });
+        result.push({ cardIds: window.map((p) => facts.cards[p - 1].cardId), positions: window, relationType: "sequence", weight: isSignificatorCentre ? 10 : 7 });
       }
       const column = facts.groups.find((g) => g.kind === "column" && g.positions.includes(centre));
       if (column) {
         const index = column.positions.indexOf(centre);
         const window = column.positions.slice(Math.max(0, index - 1), index + 2);
-        result.push({ cardIds: window.map((p) => facts.cards[p - 1].cardId), positions: window, relationType: "sequence", weight: 8 });
+        result.push({ cardIds: window.map((p) => facts.cards[p - 1].cardId), positions: window, relationType: "sequence", weight: isSignificatorCentre ? 8 : 5 });
       }
     }
-    if (!sigPos) {
-      const relevantCards = subject ? SUBJECT_CARD_RELEVANCE[subject] : [];
-      const relevant = facts.cards.filter((c) => relevantCards.includes(c.cardId)).map((c) => c.position).slice(0, 5);
-      for (const position of relevant) {
-        const neighbours = facts.pairs.filter((p) => p.positionA === position || p.positionB === position);
-        for (const pair of neighbours) {
-          result.push({ cardIds: [pair.cardA, pair.cardB], positions: [pair.positionA, pair.positionB], relationType: "adjacent-pair", weight: 6 });
-        }
+    if (!centrePositions.length) {
+      centrePositions.push(facts.centre?.position ?? 18);
+      const centre = centrePositions[0];
+      const neighbours = facts.pairs.filter((p) => p.positionA === centre || p.positionB === centre);
+      for (const pair of neighbours) {
+        result.push({ cardIds: [pair.cardA, pair.cardB], positions: [pair.positionA, pair.positionB], relationType: "adjacent-pair", weight: 6 });
       }
     }
     return result;
@@ -174,11 +174,13 @@ function candidatesFor(facts: SpreadFacts, subject: QuestionSubject | null): Can
   return result;
 }
 
-function relevanceOf(candidate: Candidate, subject: QuestionSubject | null, facts: SpreadFacts): number {
-  const relevantCards = subject ? SUBJECT_CARD_RELEVANCE[subject] : [];
+function relevanceOf(candidate: Candidate, subject: QuestionSubject | null, subjects: QuestionSubject[], facts: SpreadFacts): number {
+  const relevantCards = new Set<number>();
+  const subjectList = subject ? (subjects.length ? subjects : [subject]) : [];
+  for (const s of subjectList) for (const id of SUBJECT_CARD_RELEVANCE[s]) relevantCards.add(id);
   let score = candidate.weight;
-  const hits = candidate.cardIds.filter((id) => relevantCards.includes(id)).length;
-  if (subject && relevantCards.length > 0) score += hits * 4;
+  const hits = candidate.cardIds.filter((id) => relevantCards.has(id)).length;
+  if (subjectList.length > 0 && relevantCards.size > 0) score += hits * 4;
   if (facts.significator && candidate.positions.includes(facts.significator.position)) score += 3;
   if (facts.centre && candidate.positions.includes(facts.centre.position)) score += 2;
   return score;
@@ -199,9 +201,9 @@ function evidenceFor(candidate: Candidate, facts: SpreadFacts, relation: string)
   };
 }
 
-function buildCombinations(input: EngineInput, facts: SpreadFacts, subject: QuestionSubject | null) {
-  const candidates = candidatesFor(facts, subject)
-    .map((candidate) => ({ candidate, score: relevanceOf(candidate, subject, facts) }))
+function buildCombinations(input: EngineInput, facts: SpreadFacts, subject: QuestionSubject | null, subjects: QuestionSubject[]) {
+  const candidates = candidatesFor(facts, subjects)
+    .map((candidate) => ({ candidate, score: relevanceOf(candidate, subject, subjects, facts) }))
     .sort((a, b) => b.score - a.score || a.candidate.positions[0] - b.candidate.positions[0]);
 
   const seen = new Set<string>();
@@ -394,7 +396,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const analysis = routeQuestion(input.question);
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const subject = analysis.understood ? (analysis.subject ?? "general") : null;
-  const { selected, dominant } = buildCombinations(input, facts, subject);
+  const { selected, dominant } = buildCombinations(input, facts, subject, analysis.subjects);
   const direction = buildDirectionFacts(facts);
 
   const planned: PlannedCombination[] = selected.map((entry) => ({

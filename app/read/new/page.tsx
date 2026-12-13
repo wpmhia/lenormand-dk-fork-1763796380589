@@ -17,7 +17,7 @@ import {
   Spread,
   SignificatorType,
 } from "@/lib/spreads";
-import { useAIAnalysis } from "@/hooks/useAIAnalysis";
+import { useNativeReading } from "@/hooks/useNativeReading";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -35,8 +35,8 @@ const ReadingViewer = dynamic(() =>
   import("@/components/ReadingViewer").then((mod) => ({ default: mod.ReadingViewer })),
   { ssr: false }
 );
-const AIReadingDisplay = dynamic(() =>
-  import("@/components/AIReadingDisplay").then((mod) => ({ default: mod.AIReadingDisplay })),
+const NativeReadingDisplay = dynamic(() =>
+  import("@/components/NativeReadingDisplay").then((mod) => ({ default: mod.NativeReadingDisplay })),
   { ssr: false }
 );
 
@@ -70,22 +70,19 @@ function NewReadingPageContent() {
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
   const [readingSaved, setReadingSaved] = useState(false);
   const [significatorType, setSignificatorType] = useState<SignificatorType>("none");
-  // The user decides on AI after the classic analysis. No model call happens until they press it.
-  const [aiRequested, setAiRequested] = useState(false);
 
-  // AI Analysis
+  // Native reading: deterministic, generated on this device as soon as the cards are placed.
   const {
-    aiReading,
-    isLoading: aiLoading,
-    error: aiError,
-    startAnalysis,
-    resetAnalysis,
-    followUpResponse,
-    followUpLoading,
-    followUpStreaming,
+    reading: nativeReading,
+    isPending: nativePending,
+    error: nativeError,
+    reset: resetNativeReading,
+    followUpReading,
+    followUpPending,
+    followUpError,
     followUpHistory,
     submitFollowUp,
-  } = useAIAnalysis(
+  } = useNativeReading(
     question,
     drawnCards,
     allCards,
@@ -93,7 +90,6 @@ function NewReadingPageContent() {
     step === "results",
     significatorType,
   );
-  const aiStreaming = aiLoading && !aiReading;
 
   // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
   const classicAnalysis = useMemo(() => {
@@ -121,17 +117,12 @@ function NewReadingPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, drawnCards]);
 
-  const startAI = useCallback(() => {
-    setAiRequested(true);
-    startAnalysis();
-  }, [startAnalysis]);
-
   // Reading history
   const { saveReading } = useReadingHistory();
   const { toast } = useToast();
   const { showInstallPrompt } = useInstallPrompt();
 
-  useAutoSaveReading(aiReading, aiLoading, step, drawnCardTypes, readingSaved, question, selectedSpread.label, setReadingSaved);
+  useAutoSaveReading(nativeReading, nativePending, step, drawnCardTypes, readingSaved, question, selectedSpread.label, setReadingSaved);
 
   // Ask about installing only after a completed reading, once per session, never during
   // the first seconds of page load or before cards exist.
@@ -155,9 +146,8 @@ function NewReadingPageContent() {
       setError("");
       setReadingSaved(false);
       setSignificatorType("none");
-      setAiRequested(false);
 
-      resetAnalysis();
+      resetNativeReading();
 
       if (!keepUrlParams) {
         const newUrl = new URL(window.location.href);
@@ -165,7 +155,7 @@ function NewReadingPageContent() {
         router.replace(newUrl.toString(), { scroll: false });
       }
     },
-    [router, resetAnalysis],
+    [router, resetNativeReading],
   );
 
   const cards = useMemo(() => getCards(), []);
@@ -211,9 +201,6 @@ function NewReadingPageContent() {
     updatedAt: new Date(),
   }), [question, selectedSpread.cards, drawnCards]);
 
-  // AI is never started by reaching the results. It runs only after the user presses the AI
-  // button, so the classic analysis is shown first and no model call happens unasked.
-
   // Handle back navigation. Going back to card entry keeps the drawn cards so a manual
   // Grand Tableau or a virtual draw is not thrown away; only an explicit new reading or
   // redraw clears them.
@@ -223,10 +210,9 @@ function NewReadingPageContent() {
       setMethod("virtual");
     } else if (step === "results") {
       setStep("drawing");
-      resetAnalysis();
-      setAiRequested(false);
+      resetNativeReading();
     }
-  }, [step, resetAnalysis]);
+  }, [step, resetNativeReading]);
 
   // Handle virtual deck draw - simplified, no complex animations
   const handleVirtualDraw = useCallback((cards: CardType[]) => {
@@ -401,29 +387,22 @@ function NewReadingPageContent() {
                 </div>
               )}
 
-              {/* AI Analysis */}
+              {/* Native interpretation */}
               <ErrorBoundary>
-                <AIReadingDisplay
-                  aiReading={aiReading}
-                  isLoading={aiLoading}
-                  isStreaming={aiStreaming}
-                  error={aiError}
-                  onRetry={startAnalysis}
-                  onFollowUp={submitFollowUp}
-                  followUpLoading={followUpLoading}
-                  followUpStreaming={followUpStreaming}
-                  followUpResponse={followUpResponse}
+                <NativeReadingDisplay
+                  reading={nativeReading}
+                  isPending={nativePending}
+                  error={nativeError}
+                  followUpReading={followUpReading}
+                  followUpPending={followUpPending}
+                  followUpError={followUpError}
                   followUpHistory={followUpHistory}
-                  spreadId={selectedSpread.id}
-                  cardCount={selectedSpread.cards}
+                  onFollowUp={submitFollowUp}
+                  spreadId={selectedSpread.id as never}
                   question={question}
-                  drawnCards={drawnCardTypes.map((c) => ({ id: c.id, name: c.name }))}
-                  allCards={allCards}
-                  classicAnalysis={classicAnalysis}
-                  completionId={completionId}
-                  onStartAI={startAI}
-                  aiRequested={aiRequested}
+                  drawnCards={drawnCards}
                   significatorPreference={significatorToPreference(significatorType)}
+                  completionId={completionId}
                 />
               </ErrorBoundary>
 

@@ -1,28 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { gridRelations, describeRelations } from "@/lib/grid-relations";
-import { buildReadingContext } from "@/lib/reading-context";
-import { buildSimpleReadingPrompt } from "@/lib/prompt-builder";
+import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { getGrandTableauAdjacentCards } from "@/lib/data";
-import { CARD_CATALOG, getCardCatalogMap } from "@/lib/card-catalog";
+import { CARD_CATALOG } from "@/lib/card-catalog";
 
 /** Correct spread geometry: coordinates, neighbours, houses and grid boundaries. */
-
-const cardsMap = getCardCatalogMap();
-const deck = [...CARD_CATALOG].sort((a, b) => a.id - b.id);
-
-function draw(count: number, offset = 0) {
-  return Array.from({ length: count }, (_, i) => {
-    const card = deck[(i + offset) % deck.length];
-    return { id: card.id, name: card.name, keywords: card.keywords, coreMeaning: card.meaning.general };
-  });
-}
-
-function drawIds(ids: number[]) {
-  return ids.map((id) => {
-    const card = cardsMap.get(id)!;
-    return { id, name: card.name, keywords: card.keywords, coreMeaning: card.meaning.general };
-  });
-}
 
 const ids36 = Array.from({ length: 36 }, (_, i) => i + 1);
 
@@ -87,51 +69,59 @@ describe("grid relations: the model-facing text is literal", () => {
   });
 });
 
-describe("Grand Tableau prompt geometry: 4x9 rows and houses", () => {
-  const prompt = buildSimpleReadingPrompt(
-    buildReadingContext("grand-tableau", "Full picture?", draw(36, 13), cardsMap),
-  );
+describe("Grand Tableau structured facts: 4x9 rows and houses", () => {
+  const ids36 = Array.from({ length: 36 }, (_, i) => i + 1);
+  const facts = buildSpreadFacts("grand-tableau", ids36);
 
-  it("prints four rows of nine cards", () => {
-    const rows = prompt.split("\n").filter((line) => /^Row \d+: /.test(line));
+  it("has four rows of nine cards", () => {
+    const rows = facts.groups.filter((g) => g.kind === "row");
     expect(rows).toHaveLength(4);
     for (const row of rows) {
-      expect(row.split(": ")[1].split(" | ")).toHaveLength(9);
+      expect(row.positions).toHaveLength(9);
     }
   });
 
-  it("lists all 36 houses: position N carries the card with deck number N, marked not spatial", () => {
-    const houseLines = prompt.split("\n").filter((line) => /^\d+: .+ — .+ house$/.test(line));
-    expect(houseLines).toHaveLength(36);
-    expect(prompt).toContain("House facts (not spatial)");
-    houseLines.forEach((line, index) => {
-      const [, position, house] = line.match(/^(\d+): .+ — (.+) house$/)!;
-      expect(Number(position)).toBe(index + 1);
-      expect(house).toBe(deck[index].name);
+  it("lists all 36 houses: position N carries the card with deck number N", () => {
+    expect(facts.hasHouses).toBe(true);
+    facts.houses.forEach((house, index) => {
+      expect(house.house).toBe(index + 1);
+      expect(house.cardId).toBe(index + 1);
     });
   });
 
   it("keeps a card in its drawn cell regardless of the house it occupies", () => {
-    const cards = drawIds([22, 16, 2, 29, 15, 4, 23, 27, 9, 24, 19, 10, 7, 32, 33, 6, 3, 1, 13, 8, 21, 34, 20, 30, 5, 36, 25, 31, 11, 26, 35, 14, 12, 18, 17, 28]);
-    const shuffled = buildSimpleReadingPrompt(buildReadingContext("grand-tableau", "Outlook?", cards, cardsMap, "both"));
-    expect(shuffled).toContain("28: Sun — Man house");
+    const shuffled = buildSpreadFacts("grand-tableau", [22, 16, 2, 29, 15, 4, 23, 27, 9, 24, 19, 10, 7, 32, 33, 6, 3, 1, 13, 8, 21, 34, 20, 30, 5, 36, 25, 31, 11, 26, 35, 14, 12, 18, 17, 28]);
+    expect(shuffled.houses[27].cardId).toBe(31);
+    expect(shuffled.houses[27].house).toBe(28);
   });
 
   it("reports the significator positions from the drawn order", () => {
-    const womanAt = draw(36, 13).findIndex((card) => card.id === 29) + 1;
-    expect(prompt).toContain(`Woman (significator) is at position ${womanAt}, row`);
+    const offset = Array.from({ length: 36 }, (_, i) => (i + 13) % 36 + 1);
+    const womanAt = offset.findIndex((id) => id === 29) + 1;
+    const withSig = buildSpreadFacts("grand-tableau", offset, "woman");
+    expect(withSig.significator?.position).toBe(womanAt);
   });
 });
 
-describe("Petit Tableau prompt geometry: 3x3 grid", () => {
+describe("Petit Tableau structured facts: 3x3 grid", () => {
   it("prints three rows of three and places the centre at row 2, column 2", () => {
-    const cards = draw(9, 5);
-    const prompt = buildSimpleReadingPrompt(
-      buildReadingContext("comprehensive", "What will the month bring?", cards, cardsMap),
-    );
-    const rows = prompt.split("\n").filter((line) => /^Row \d+: /.test(line));
-    expect(rows).toHaveLength(3);
-    expect(prompt).toContain(`Row 2: ${cards[3].name} | ${cards[4].name} | ${cards[5].name}`);
+    const facts = buildSpreadFacts("comprehensive", [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(facts.centre?.position).toBe(5);
+    expect(facts.centre?.row).toBe(2);
+    expect(facts.centre?.column).toBe(2);
+    const rows = facts.groups.filter((g) => g.kind === "row");
+    expect(rows[1].cardIds).toEqual([4, 5, 6]);
+    expect(facts.groups.filter((g) => g.kind === "diagonal")).toHaveLength(2);
+  });
+
+  it("never creates pairs across row boundaries", () => {
+    const facts = buildSpreadFacts("comprehensive", [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    for (const pair of facts.pairs) {
+      const rowA = Math.ceil(pair.positionA / 3);
+      const rowB = Math.ceil(pair.positionB / 3);
+      expect(Math.abs(rowA - rowB)).toBeLessThanOrEqual(1);
+    }
+    expect(facts.pairs.some((p) => [p.positionA, p.positionB].includes(3) && [p.positionA, p.positionB].includes(4))).toBe(false);
   });
 });
 
@@ -141,11 +131,22 @@ describe("Linear spreads: drawn order", () => {
     ["sentence-3", 3],
     ["sentence-5", 5],
   ] as const)("%s keeps the drawn card order", (spreadId, count) => {
-    const cards = draw(count, 0);
-    const prompt = buildSimpleReadingPrompt(buildReadingContext(spreadId, "Will I move?", cards, cardsMap));
-    cards.forEach((card, index) => {
-      expect(prompt).toContain(`${index + 1}. ${card.name}`);
+    const facts = buildSpreadFacts(spreadId, Array.from({ length: count }, (_, i) => i + 1));
+    facts.cards.forEach((card, index) => {
+      expect(card.position).toBe(index + 1);
+      expect(card.cardId).toBe(index + 1);
     });
+    if (count > 1) {
+      expect(facts.pairs.map((p) => [p.positionA, p.positionB])).toEqual(
+        Array.from({ length: count - 1 }, (_, i) => [i + 1, i + 2]),
+      );
+    }
+  });
+
+  it("keeps directional pairs in draw order for lines", () => {
+    const facts = buildSpreadFacts("sentence-3", [24, 21, 33]);
+    expect(facts.pairs[0]).toMatchObject({ positionA: 1, positionB: 2, direction: "forward" });
+    expect(facts.pairs[1]).toMatchObject({ positionA: 2, positionB: 3, direction: "forward" });
   });
 });
 

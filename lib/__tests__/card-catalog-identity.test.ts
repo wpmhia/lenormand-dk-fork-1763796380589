@@ -1,8 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CARD_CATALOG, CARD_NAME_TO_ID, getCardCatalogMap } from "@/lib/card-catalog";
 import { CARD_TIMING_KNOWLEDGE, TIMING_CARDS } from "@/lib/timing";
-import { buildReadingContext } from "@/lib/reading-context";
-import { buildSpreadFacts } from "@/lib/prompt-builder";
+import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { getCanonicalPairMeaning } from "@/lib/data";
 
 /**
@@ -74,25 +73,16 @@ describe("card catalog: downstream registries use canonical names", () => {
     expect(driftedCards).toEqual([]);
   });
 
-  it("announces Grand Tableau houses under the canonical deck names, also for a shuffled deck", () => {
-    const cardsMap = getCardCatalogMap();
+  it("assigns Grand Tableau houses by position, also for a shuffled deck", () => {
     const shuffled = [...CARD_CATALOG].sort((a, b) => (b.id * 7) % 36 - (a.id * 7) % 36);
-    const drawn = shuffled.map((card) => ({
-      id: card.id,
-      name: card.name,
-      keywords: card.keywords,
-      coreMeaning: card.meaning.general,
-      secondaryMeanings: card.meaning.secondaryMeanings,
-    }));
-    const facts = buildSpreadFacts(buildReadingContext("grand-tableau", "Full picture?", drawn, cardsMap));
+    const facts = buildSpreadFacts("grand-tableau", shuffled.map((card) => card.id));
 
-    const houseNames = facts
-      .split("\n")
-      .map((line) => line.match(/ — ([\w ]+) house$/))
-      .filter((match): match is RegExpMatchArray => match !== null)
-      .map((match) => match[1]);
-
-    expect(houseNames).toEqual(CARD_CATALOG.map((card) => card.name));
-    expect(facts).not.toContain("Crossroads house");
+    expect(facts.hasHouses).toBe(true);
+    expect(facts.houses).toHaveLength(36);
+    facts.houses.forEach((house, index) => {
+      expect(house.house).toBe(index + 1);
+      expect(house.cardId).toBe(shuffled[index].id);
+      expect(house.houseConcepts.length).toBeGreaterThan(0);
+    });
   });
 });

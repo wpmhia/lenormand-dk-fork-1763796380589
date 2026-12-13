@@ -197,9 +197,10 @@ describe("the client helper reports a completion without ever leaking reading co
   });
 
   it("the results panel reports once and the share page never double-counts", () => {
-    expect(read("components/AIReadingDisplay.tsx")).toContain("reportCompletion(completionId)");
-    const posts = read("components/AIReadingDisplay.tsx").match(/reportCompletion\(/g) ?? [];
+    expect(read("components/NativeReadingDisplay.tsx")).toContain("void reportCompletion(completionId);");
+    const posts = read("components/NativeReadingDisplay.tsx").match(/reportCompletion\(/g) ?? [];
     expect(posts.length).toBe(1);
+    expect(read("components/ClassicAnalysisPanel.tsx")).toContain("void reportCompletion(completionId);");
     expect(read("app/read/shared/[encoded]/page.tsx")).toContain("countCompletion={false}");
   });
 });

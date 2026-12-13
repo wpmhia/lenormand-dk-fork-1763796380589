@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AIReadingResponse } from "@/lib/prompt-builder";
 import { Card } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import { isReadingComplete } from "@/lib/simple-answer";
+import type { NativeReading } from "@/lib/interpretation/narrative";
 import { addReading, attachAIInterpretation } from "@/lib/reading-storage";
 
+/** Renders a native reading in the same Markdown sections the saved history uses. */
+export function renderNativeReadingForStorage(reading: NativeReading): string {
+  return `## Answer\n${reading.answer}\n\n## Reading\n${reading.reading}`;
+}
+
 /**
- * Saves the legging when the results are shown, without AI, and attaches the AI interpretation to
- * that same entry when the user asks for it. One entry per legging: the AI result updates the
- * classic entry by id instead of creating a second one.
+ * Saves the legging when the results are shown, and attaches the native interpretation to
+ * that same entry. One entry per legging: the interpretation updates the classic entry by id
+ * instead of creating a second one.
  */
 export function useAutoSaveReading(
-  aiReading: AIReadingResponse | null,
-  aiInProgress: boolean,
+  reading: NativeReading | null,
+  readingPending: boolean,
   step: string,
   drawnCardTypes: Card[],
   readingSaved: boolean,
@@ -25,7 +29,7 @@ export function useAutoSaveReading(
   const { toast } = useToast();
   const entryIdRef = useRef<string | null>(null);
   const attachedRef = useRef(false);
-  const previousAiReadingRef = useRef<AIReadingResponse | null>(null);
+  const previousReadingRef = useRef<NativeReading | null>(null);
 
   // A new legging starts a new entry; leaving the results resets the link.
   useEffect(() => {
@@ -36,11 +40,11 @@ export function useAutoSaveReading(
   }, [step]);
 
   useEffect(() => {
-    if (previousAiReadingRef.current && !aiReading) {
+    if (previousReadingRef.current && !reading) {
       attachedRef.current = false;
     }
-    previousAiReadingRef.current = aiReading;
-  }, [aiReading]);
+    previousReadingRef.current = reading;
+  }, [reading]);
 
   // Step 1: the classic entry, saved once when the results are shown.
   useEffect(() => {
@@ -74,24 +78,24 @@ export function useAutoSaveReading(
     })();
   }, [step, drawnCardTypes, readingSaved, question, spreadLabel, toast, setReadingSaved]);
 
-  // Step 2: when AI finishes, attach the interpretation to the same entry.
+  // Step 2: once the native reading exists, attach it to the same entry.
   useEffect(() => {
     const id = entryIdRef.current;
-    if (!aiReading || aiInProgress || step !== "results" || !id || attachedRef.current) return;
-    const interpretationText = aiReading.reading || "";
-    if (!isReadingComplete(interpretationText)) return;
+    if (!reading || readingPending || step !== "results" || !id || attachedRef.current) return;
+    const interpretationText = renderNativeReadingForStorage(reading);
+    if (interpretationText.trim().length === 0) return;
 
     attachedRef.current = true;
     (async () => {
       try {
         await attachAIInterpretation(id, {
-          preview: interpretationText.substring(0, 150),
+          preview: reading.answer.substring(0, 150),
           full: interpretationText,
         });
       } catch (error) {
-        console.error("Failed to attach AI interpretation:", error);
+        console.error("Failed to attach interpretation:", error);
         attachedRef.current = false;
       }
     })();
-  }, [aiReading, aiInProgress, step]);
+  }, [reading, readingPending, step]);
 }

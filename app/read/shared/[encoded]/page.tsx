@@ -2,15 +2,16 @@
 
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { ReadingViewer } from "@/components/ReadingViewer";
-import { AIReadingDisplay, ClassicAnalysisWithAI } from "@/components/AIReadingDisplay";
+import { ClassicAnalysisWithInterpretation } from "@/components/ClassicAnalysisPanel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { XCircle } from "lucide-react";
 import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
-import { AIReadingResponse } from "@/lib/prompt-builder";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
+import { buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
+import { ReadingMarkdown } from "@/lib/reading-parser";
 import { AIThinkingIndicator } from "@/components/ui/loading";
 
 interface PageProps {
@@ -45,177 +46,34 @@ export default function SharedReadingPage({ params }: PageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestRef = useRef<AbortController | null>(null);
 
-  // AI-related state
-  const [aiReading, setAiReading] = useState<AIReadingResponse | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [aiErrorDetails, setAiErrorDetails] = useState<{
-    type?: string;
-    helpUrl?: string;
-    action?: string;
-    waitTime?: number;
-    fields?: string[];
-  } | null>(null);
-  const [aiAttempted, setAiAttempted] = useState(false);
+  // Native interpretation state: the engine runs on this device, so "loading" is one tick.
+  const [nativeReading, setNativeReading] = useState<NativeReading | null>(null);
+  const [nativePending, setNativePending] = useState(false);
+  const [nativeError, setNativeError] = useState<string | null>(null);
+  const [nativeAttempted, setNativeAttempted] = useState(false);
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const decodedData = await decodeReadingFromUrl(params.encoded);
-
-        if (!decodedData || !decodedData.cards || !decodedData.layoutType) {
-          setError("This shared reading link is invalid or has expired.");
-          setLoading(false);
-          return;
-        }
-
-        // Create a complete reading object
-        const reading: Reading = {
-          id: "shared",
-          title: decodedData.title || "Shared Reading",
-          question: decodedData.question,
-          layoutType: decodedData.layoutType,
-          cards: decodedData.cards,
-          slug: "shared",
-          isPublic: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        };
-
-        setReading(reading);
-      } catch (error) {
-        setError("This shared reading link is invalid or has expired.");
-        setLoading(false);
-        return;
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [params.encoded]);
-
-  // AI analysis function
-  const performAIAnalysis = useCallback(
-    async (readingCards: ReadingCard[]) => {
-      if (!mountedRef.current || !reading) return;
-
-      // Cancel any request still in flight, so a late answer cannot overwrite the current state.
-      requestRef.current?.abort();
-      const controller = new AbortController();
-      requestRef.current = controller;
-
-      setAiLoading(true);
-      setAiError(null);
-      setAiErrorDetails(null);
-      setAiAttempted(true);
-
-      // Clear any existing timeout
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-
-      // The client timeout is below the route's 60s maxDuration. On timeout the request is aborted,
-      // so a response that arrives later cannot appear after the timeout message.
-      timeoutRef.current = setTimeout(() => {
-        controller.abort();
-        if (mountedRef.current && requestRef.current === controller) {
-          setAiLoading(false);
-          setAiError("AI analysis timed out. The reading is still available.");
-        }
-        timeoutRef.current = null;
-      }, 59000);
-
-      try {
-        const aiRequest = {
-          question:
-            reading.question || "What guidance do these cards have for me?",
-          cards: readingCards.map((card) => ({
-            id: card.id,
-            name: getCardById(allCards, card.id)?.name || "Unknown",
-            position: card.position,
-          })),
-          spreadId: getSpreadIdFromLayoutType(reading.layoutType) ?? "",
-        };
-
-        const response = await fetch("/api/readings/interpret", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(aiRequest),
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          let errorMessage = "Server error";
-          try {
-            const data = await response.json();
-            errorMessage = data.error || data.reading || errorMessage;
-          } catch {
-            // fall through with default
-          }
-          throw new Error(errorMessage);
-        }
-
-        const data = await response.json();
-        if (mountedRef.current && requestRef.current === controller) {
-          if (data?.reading) {
-            setAiReading(data);
-          } else {
-            setAiError("AI service returned no analysis. The reading is still available.");
-          }
-        }
-      } catch (error) {
-        // An aborted request was superseded or timed out; its outcome is already handled.
-        if (controller.signal.aborted) return;
-        if (mountedRef.current && requestRef.current === controller) {
-          const errorMessage =
-            error instanceof Error ? error.message : "AI analysis failed";
-          setAiError(errorMessage);
-
-          if (errorMessage.includes("rate_limit")) {
-            setAiErrorDetails({
-              type: "rate_limit",
-              action: "Wait 2 seconds before retrying",
-              waitTime: 2000,
-            });
-          } else if (errorMessage.includes("API key")) {
-            setAiErrorDetails({
-              type: "configuration_needed",
-              helpUrl: "https://platform.deepseek.com/",
-              action: "Configure API key",
-            });
-          } else if (errorMessage.includes("temporarily unavailable")) {
-            setAiErrorDetails({
-              type: "service_unavailable",
-              action: "Try again later",
-            });
-          } else {
-            setAiErrorDetails({
-              type: "service_error",
-              action: "The reading is still available",
-            });
-          }
-        }
-      } finally {
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current);
-          timeoutRef.current = null;
-        }
-        if (mountedRef.current) {
-          setAiLoading(false);
-        }
-      }
-    },
-    [reading, allCards, mountedRef],
-  );
-
-  // Opening a shared link never calls the model. AI runs only when the visitor presses the button.
-  const startSharedAI = useCallback(() => {
-    if (reading?.cards) performAIAnalysis(reading.cards);
-  }, [reading, performAIAnalysis]);
+  // The native interpretation runs on this device from the shared cards; nothing is fetched.
+  const startSharedReading = useCallback(async () => {
+    if (!reading?.cards?.length) return;
+    const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
+    if (!spreadId) return;
+    setNativeAttempted(true);
+    setNativePending(true);
+    setNativeError(null);
+    try {
+      const result = await buildNativeReading({
+        spreadId: spreadId as never,
+        question: reading.question ?? "",
+        cardIds: reading.cards.map((card) => card.id),
+      });
+      setNativeReading(result);
+    } catch {
+      setNativeError("The reading could not be interpreted. Please try again.");
+    } finally {
+      setNativePending(false);
+    }
+  }, [reading]);
 
   // The classic analysis for the shared spread: deterministic, no model call.
   const sharedClassicAnalysis = useMemo(() => {
@@ -231,9 +89,6 @@ export default function SharedReadingPage({ params }: PageProps) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
     };
   }, []);
 
@@ -299,12 +154,12 @@ export default function SharedReadingPage({ params }: PageProps) {
 
         {/* Classic analysis and optional AI: AI starts only on the visitor's explicit press */}
         <div className="mt-6">
-          {!aiAttempted && sharedClassicAnalysis && (
+          {!nativeAttempted && sharedClassicAnalysis && (
             <Card>
               <CardContent className="space-y-6 p-6">
-                <ClassicAnalysisWithAI
+                <ClassicAnalysisWithInterpretation
                   analysis={sharedClassicAnalysis}
-                  onStartAI={startSharedAI}
+                  onInterpret={startSharedReading}
                   // Reopening an existing spread must never count it again.
                   countCompletion={false}
                 />
@@ -312,30 +167,35 @@ export default function SharedReadingPage({ params }: PageProps) {
             </Card>
           )}
 
-          {aiLoading && (
+          {nativePending && (
             <AIThinkingIndicator
-              message="Consulting the cards..."
-              subtext="The sibyl is weaving your cards' deeper meanings"
+              message="Reading the cards..."
+              subtext="The spread is being interpreted on your device"
             />
           )}
 
-          {aiReading && (
-            <AIReadingDisplay
-              aiReading={aiReading}
-              isLoading={false}
-              isStreaming={aiLoading && !aiReading}
-              error={null}
-              onRetry={() => performAIAnalysis(reading.cards)}
-            />
+          {nativeReading && (
+            <Card>
+              <CardContent className="space-y-6 p-6">
+                <section aria-label="Answer">
+                  <h2 className="mb-2 text-lg font-semibold text-foreground">Answer</h2>
+                  <ReadingMarkdown>{nativeReading.answer}</ReadingMarkdown>
+                </section>
+                <section aria-label="Your reading">
+                  <h2 className="mb-2 text-lg font-semibold text-foreground">Your reading</h2>
+                  <ReadingMarkdown>{nativeReading.reading}</ReadingMarkdown>
+                </section>
+              </CardContent>
+            </Card>
           )}
 
-          {aiError && !aiLoading && (
+          {nativeError && !nativePending && (
             <div className="space-y-4 rounded-lg border border-border bg-card p-6 text-center">
               <div className="font-medium text-foreground">
-                We couldn&apos;t generate this interpretation
+                We couldn&apos;t interpret this spread
               </div>
-              <div className="text-sm text-muted-foreground">{aiError}</div>
-              <Button onClick={() => reading?.cards && performAIAnalysis(reading.cards)}>
+              <div className="text-sm text-muted-foreground">{nativeError}</div>
+              <Button onClick={() => reading?.cards && startSharedReading()}>
                 Try Again
               </Button>
             </div>

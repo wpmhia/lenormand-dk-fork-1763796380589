@@ -4,16 +4,16 @@ import { resolve } from "node:path";
 import { buildCopyForAIText } from "@/lib/copy-for-ai";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 
-const picker = readFileSync(resolve(__dirname, "../AIProviderPicker.tsx"), "utf8");
+const copyButton = readFileSync(resolve(__dirname, "../CopyForAIButton.tsx"), "utf8");
 const drawn = (n: number) => CARD_CATALOG.slice(0, n).map((c, i) => ({ id: c.id, position: i }));
 const QUESTION = "Will this situation move forward in the coming weeks?";
 
-describe("handoff: the full prompt is copied, never truncated, never put in a URL", () => {
+describe("handoff: the full context is copied, never truncated, never put in a URL", () => {
   it.each([
     ["short 3-card", "sentence-3", 3],
     ["medium 9-card", "comprehensive", 9],
     ["long 36-card", "grand-tableau", 36],
-  ] as const)("%s prompt keeps the question and every card, with no truncation marker", (_label, spread, n) => {
+  ] as const)("%s context keeps the question and every card, with no truncation marker", (_label, spread, n) => {
     const text = buildCopyForAIText(spread, QUESTION, drawn(n));
     expect(text).toContain(QUESTION);
     expect(text).not.toMatch(/\.\.\.|…|\[truncated\]|\[cut\]/i);
@@ -22,8 +22,34 @@ describe("handoff: the full prompt is copied, never truncated, never put in a UR
     }
   });
 
-  it("a failed clipboard keeps the user on the page and shows the full prompt to copy", () => {
-    expect(picker).toContain('id="manual-prompt"');
-    expect(picker).toContain("readOnly");
+  it("the copied context carries the interpretation instructions and the version marker", () => {
+    const text = buildCopyForAIText("sentence-3", QUESTION, drawn(3));
+    expect(text).toContain("Interpretation instructions");
+    expect(text).toContain("lenormand.ai-context");
+  });
+
+  it("a failed clipboard keeps the user on the page and shows the manual-copy fallback", () => {
+    expect(copyButton).toContain("Your browser blocked clipboard access");
+    expect(copyButton).toContain("Copy the reading manually");
+  });
+
+  it("the copied context is self-contained: geometry, houses and native reading all travel", () => {
+    const drawn36 = CARD_CATALOG.map((c, i) => ({ id: c.id, position: i }));
+    const text = buildCopyForAIText("grand-tableau", "Full picture?", drawn36, "both", {
+      nativeReading: { answer: "Native answer text.", reading: "Native reading text." },
+    });
+    expect(text).toContain("Geometrical relationships");
+    expect(text).toContain("Houses (Grand Tableau)");
+    expect(text).toContain("The application's own interpretation");
+    expect(text).toContain("Native answer text.");
+    expect(text).toContain("Native reading text.");
+  });
+
+  it("a follow-up question travels in the context when present", () => {
+    const text = buildCopyForAIText("sentence-3", QUESTION, drawn(3), "both", {
+      followUpQuestion: "What about next month?",
+    });
+    expect(text).toContain("Follow-up question");
+    expect(text).toContain("What about next month?");
   });
 });

@@ -75,6 +75,24 @@ function sequenceSelections(plan: InterpretationPlan): Selection[] {
   return selections;
 }
 
+function houseSelections(reading_facts: NativeReadingFacts, plan: InterpretationPlan): Selection[] {
+  if (!reading_facts.hasHouses) return [];
+  const positions = new Set<number>();
+  if (reading_facts.significator) positions.add(reading_facts.significator.position);
+  for (const combination of [...plan.combinations, ...plan.supporting].slice(0, 4)) {
+    positions.add(combination.positions[0]);
+  }
+  return [...positions].slice(0, 5).map((position): Selection => ({
+    key: `house.${position}`,
+    domain: "movement",
+    priority: 2,
+    group: null,
+    facts: [{ name: "house", value: position }],
+  }));
+}
+
+type NativeReadingFacts = import("./structured-facts").SpreadFacts;
+
 const THEMES = [
   { id: "core", title: "The heart of the matter" },
   { id: "movement", title: "How the situation moves" },
@@ -99,7 +117,7 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
       .replace("{intent}", factsForRules.intentLabel as string),
   };
 
-  const selections: Selection[] = [leadSelection, ...ruleSelections, ...sequenceSelections(plan)];
+  const selections: Selection[] = [leadSelection, ...ruleSelections, ...sequenceSelections(plan), ...houseSelections(facts, plan)];
   const body = report(selections, KNOWLEDGE_BANK, { themes: THEMES });
 
   const answerText = ruleSelections

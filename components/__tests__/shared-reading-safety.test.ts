@@ -10,16 +10,13 @@ describe("shared reading: safety", () => {
     expect(shared).not.toContain("Premium Spread");
     expect(shared).not.toContain("Unlock with Support Code");
     expect(shared).not.toMatch(/window\.location\.href = "\/support"/);
-    expect(shared).toContain("We couldn&apos;t generate this interpretation");
+    expect(shared).toContain("We couldn&apos;t interpret this spread");
   });
 
-  it("a timed-out or superseded request cannot apply late", () => {
-    expect(shared).toContain("const controller = new AbortController();");
-    expect(shared).toMatch(/fetch\("\/api\/readings\/interpret"[\s\S]*?signal: controller\.signal/);
-    const timeout = shared.slice(shared.indexOf("timeoutRef.current = setTimeout"), shared.indexOf("}, 59000);"));
-    expect(timeout).toContain("controller.abort();");
-    expect(shared).toMatch(/if \(mountedRef\.current && requestRef\.current === controller\)/);
-    expect(shared).toMatch(/if \(controller\.signal\.aborted\) return;/);
+  it("the shared interpretation runs locally, with no server request and no timeout aborts to leak", () => {
+    expect(shared).not.toMatch(/fetch\("\/api\/readings\/interpret"|AbortController/);
+    expect(shared).toContain("buildNativeReading(");
+    expect(shared).toMatch(/setNativePending\(false\);\s*\}\s*finally|finally \{[\s\S]*?setNativePending\(false\)/);
   });
 
   it("maps only the supported layouts 1, 3, 5, 9 and 36, with no silent reinterpretation", () => {
@@ -27,12 +24,11 @@ describe("shared reading: safety", () => {
     for (const layout of [1, 3, 5, 9, 36]) expect(mapping).toContain(`case ${layout}:`);
     expect(mapping).not.toContain("case 7:");
     expect(mapping).toMatch(/default:\s*return null;/);
-    expect(shared).toMatch(/const spreadId = getSpreadIdFromLayoutType\(reading\.layoutType\);\s*if \(!spreadId\) return null;/);
   });
 
-  it("going back on the new-reading page resets the AI request state", () => {
+  it("going back on the new-reading page resets the reading state", () => {
     const back = newPage.slice(newPage.indexOf("const handleBack"), newPage.indexOf("// Handle virtual deck draw"));
-    expect(back).toContain("resetAnalysis();");
-    expect(back).toContain("setAiRequested(false);");
+    expect(back).toContain("resetNativeReading();");
+    expect(back).not.toMatch(/fetch\(|\/api\//);
   });
 });
