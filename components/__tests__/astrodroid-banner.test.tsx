@@ -10,13 +10,13 @@ const ALT =
   "Discover Astrodroid, your free personal astrology companion, from the creators of Lenormand.dk.";
 
 describe("homepage Astrodroid banner", () => {
-  it("sits below the primary features and above the educational content", () => {
-    const howItWorks = home.indexOf("{/* How It Works */}");
+  it("sits directly below the hero and before the spread selection", () => {
+    const hero = home.indexOf("{/* Hero Section */}");
     const bannerUsage = home.indexOf("<AstrodroidBanner />");
-    const learn = home.indexOf("{/* Learn Section */}");
-    expect(howItWorks).toBeGreaterThan(-1);
-    expect(bannerUsage).toBeGreaterThan(howItWorks);
-    expect(learn).toBeGreaterThan(bannerUsage);
+    const chooseSpread = home.indexOf("{/* Choose a Spread */}");
+    expect(hero).toBeGreaterThan(-1);
+    expect(bannerUsage).toBeGreaterThan(hero);
+    expect(chooseSpread).toBeGreaterThan(bannerUsage);
   });
 
   it("links to Astrodroid in a new tab with the correct brand and alt text", () => {

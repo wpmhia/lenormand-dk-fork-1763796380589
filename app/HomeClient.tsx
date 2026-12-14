@@ -110,6 +110,11 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
         </div>
       </div>
 
+      {/* Astrodroid Banner */}
+      <div className="container-section !py-0">
+        <AstrodroidBanner />
+      </div>
+
       {/* Choose a Spread */}
       <div className="container-section">
         <div className="rounded-3xl bg-gradient-to-r from-primary/5 via-transparent to-primary/5 p-6 md:p-10 lg:p-12">
@@ -226,11 +231,6 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
             Lenormand offers a symbolic view of what may come next, not a proven forecast.
           </p>
         </div>
-      </div>
-
-      {/* Astrodroid Banner */}
-      <div className="container-section !py-0">
-        <AstrodroidBanner />
       </div>
 
       {/* Learn Section */}
