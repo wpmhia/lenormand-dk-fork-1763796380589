@@ -1,3 +1,5 @@
+> Historical migration audit (pre-native engine). It records what was removed when DeepSeek was replaced; current runtime architecture is described in `architecture-decisions.md` and `quality-report.md`.
+
 # Phase 1 technical audit — Lenormand Intelligence → native deterministic interpretation
 
 Audit date: 2026-12-13. Reference repository: AstroDroid, commit `f0dd0cff2792235597fd8cf48b0a33d8ba991325` (master), inspected in full (docs, `src/lib/nlg`, `src/lib/interpretation`, `src/lib/ai-context`, editorial scripts, tests, package.json).

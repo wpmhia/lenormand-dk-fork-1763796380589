@@ -4,7 +4,7 @@
 
 Each generation is independent. Its only interpretive inputs are the current question, the cards actually drawn, their order/positions/spread geometry, and an explicitly selected reading focus. The primary request has no situation-context field. Reading history remains a user-facing feature but is not sent to generation. Follow-ups receive the fixed spread, original question, and active follow-up question; previous turns remain client-side display state only.
 
-Generated readings are written in the user's language, as the system prompt prescribes. Reference meanings and prompt card names stay in canonical English.
+Generated readings are written in English only. The app has no translation layer or non-English UI/output.
 
 Do not infer that two readings concern the same person or event. Do not use prior predictions, outcomes, notes, profiles, or relationship history. No individual outcome is learned back into the system.
 
@@ -44,17 +44,15 @@ For line spreads, preserve order and read left-to-right; do not assume a pair is
 
 The primary output is `{ reading, answer }`, generated in that order: the reading is worked out from the spread first, and the answer is drawn from it. The interface renders Answer above Reading. Request normalization enforces canonical drawn-card labels; output validation only requires that `answer` and `reading` are non-empty. It does not prove the prose spatially or semantically correct. The source-reviewed geometry tests and independent quality review are therefore separate. No second interpretation engine or regex-based relationship/affair detector is used.
 
-Primary readings and follow-ups run through one shared model service: the same provider settings, thinking mode (enabled, reasoning effort low), timeout handling and empty-output diagnostics. Only the accepted output format differs — a JSON answer object for readings, plain prose for follow-ups.
+Primary readings and follow-ups run through the same local deterministic pipeline. Question understanding is a lazy-loaded, locally trained English NLP.js model with explicit rules for negation, conditionality, assumptions, stakes and ambiguous references. Contextual card and pair semantics feed a whole-spread planner and English prose realiser. No external model, API key or network inference is used.
 
-The model variant is resolved once from `DEEPSEEK_MODEL`, defaulting to `deepseek-flash`, and the resolved id is logged at every deployment start.
+Exact actions, people, temporal context and whether a yes/no answer was requested are kept as independent dimensions. The question influences which contextual meaning is selected for each card and combination; it never invents evidence not present in the spread.
 
-## Manual acceptance check
+## Editorial and quality review
 
-A small hand-maintained check replaces any automated quality benchmark. On a few representative questions (love, work, money, moving), a human reader judges:
+`scripts/reading-quality-review.ts` generates complete readings across every spread and life domain, controlled comparisons (same cards with different questions, same question with different cards, reversed sequences, different centres, positive/negative formulations, ambiguous/unseen-name questions and follow-ups), before/after examples from the pre-rewrite baseline, held-out English NLU validation metrics and the editorial limitations. See `docs/interpretation/quality-report.md`, `quality-corpus.md`, `controlled-comparisons.md` and `before-after-readings.md`.
 
-- **Directness:** the answer takes the direction the cards favour instead of explaining why no answer is possible.
-- **Card fidelity:** the interpretation is grounded in the drawn cards and their combinations; nothing is invented.
-- **Coherence:** the reading holds together as one argument and meets conflicting indications head-on.
+Editorial checks cover banned generic phrases, internal machinery terms, undrawn cards, duplicate readings and template variation. Technical tests grepping prose are necessary but not sufficient; the generated corpus is read as complete readings for directness, card fidelity, contextual relevance, coherence and natural language.
 
 ## Source ledger
 

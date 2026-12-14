@@ -6,6 +6,11 @@
       "name": "lenormand-dk",
       "dependencies": {
         "@hookform/resolvers": "^5.2.2",
+        "@nlpjs/core": "4.26.1",
+        "@nlpjs/lang-en": "4.26.1",
+        "@nlpjs/neural": "4.25.0",
+        "@nlpjs/nlu": "4.26.1",
+        "@nlpjs/similarity": "4.26.1",
         "@radix-ui/react-dialog": "^1.1.1",
         "@radix-ui/react-label": "^2.1.0",
         "@radix-ui/react-progress": "^1.1.0",
@@ -225,6 +230,20 @@
     "@next/swc-win32-ia32-msvc": ["@next/swc-win32-ia32-msvc@14.2.31", "", { "os": "win32", "cpu": "ia32" }, "sha512-pk9Bu4K0015anTS1OS9d/SpS0UtRObC+xe93fwnm7Gvqbv/W1ZbzhK4nvc96RURIQOux3P/bBH316xz8wjGSsA=="],
 
     "@next/swc-win32-x64-msvc": ["@next/swc-win32-x64-msvc@14.2.31", "", { "os": "win32", "cpu": "x64" }, "sha512-LwFZd4JFnMHGceItR9+jtlMm8lGLU/IPkgjBBgYmdYSfalbHCiDpjMYtgDQ2wtwiAOSJOCyFI4m8PikrsDyA6Q=="],
+
+    "@nlpjs/core": ["@nlpjs/core@4.26.1", "", {}, "sha512-M/PeFddsi3y7Z1piFJxsLGm5/xdMhcrpOsml7s6CTEgYo8iduaT30HDd61tZxDyvvJseU6uFqlXSn7XKkAcC1g=="],
+
+    "@nlpjs/lang-en": ["@nlpjs/lang-en@4.26.1", "", { "dependencies": { "@nlpjs/core": "^4.26.1", "@nlpjs/lang-en-min": "^4.26.1" } }, "sha512-GVoJpOjyk5TtBAqo/fxsiuuH7jXycyakGT0gw5f01u9lOmUnpJegvXyGff/Nb0j14pXcGHXOhmpWrcTrG2B0LQ=="],
+
+    "@nlpjs/lang-en-min": ["@nlpjs/lang-en-min@4.26.1", "", { "dependencies": { "@nlpjs/core": "^4.26.1" } }, "sha512-1sJZ7dy7ysqzbsB8IklguvB88J8EPIv4XGVkZCcwecKtOw+fp5LAsZ3TJVmEf18iK1gD4cEGr7qZg5fpPxTpWQ=="],
+
+    "@nlpjs/language-min": ["@nlpjs/language-min@4.25.0", "", {}, "sha512-g8jtbDbqtRm+dlD/1Vnb4VWfKbKteApEGVTqIMxYkk6N/HMhvLZ5J2svrxzrB98a/HZ0fb//YBfFgymnz9Oukg=="],
+
+    "@nlpjs/neural": ["@nlpjs/neural@4.25.0", "", {}, "sha512-Oz20denGiBe0DlQsS7lN4TNrATN1nXlHKc/HB6jJPegjVmgJVCugDaHwIGoV7qOWyA6F2fRRwOgD+quNT2gVpg=="],
+
+    "@nlpjs/nlu": ["@nlpjs/nlu@4.26.1", "", { "dependencies": { "@nlpjs/core": "^4.26.1", "@nlpjs/language-min": "^4.25.0", "@nlpjs/neural": "^4.25.0", "@nlpjs/similarity": "^4.26.1" } }, "sha512-RfEuIz7HzqMA5sBPSeVUsSPUlDboUsKzauRD0CHp37Gx5l2I5EQcQxliEgtxEWA0Q2pKnRQerZvEufnKtyF0mQ=="],
+
+    "@nlpjs/similarity": ["@nlpjs/similarity@4.26.1", "", {}, "sha512-QutSBFGo/huNuz60PgqCjub0oBd9S8MLrjme33U5GzxuSvToQzXtn9/ynIia8qDm009D09VXV+LPeNE4h7yuSg=="],
 
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, ""],
 

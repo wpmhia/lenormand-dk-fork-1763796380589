@@ -1,4 +1,5 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
+import { normalizeDomainSpelling } from "../nlu/spelling";
 
 export type {
   QuestionSubject,
@@ -25,6 +26,34 @@ export interface EffectiveQuestionOptions {
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
 }
 
+export interface NluClassificationHint {
+  intent: string | null;
+  score: number;
+  classifications: { intent: string; score: number }[];
+  firstMention: Record<string, number>;
+}
+
+export interface NluHint {
+  subject: NluClassificationHint;
+  intent: NluClassificationHint;
+  personNames: string[];
+}
+
+const OUT_OF_DOMAIN = /\b(weather|forecast|football|soccer|basketball|match score|election|capital of|washing machine|stock price|share price|price of gold|recipe|cook|cooking|bake|baking|bread|sourdough|repair|bicycle|train to|flight to|bus to|temperature|president|prime minister|king of|queen of|movie|film|song|album|planet|mars|jupiter|saturn|bitcoin|lottery number|homework|password|website|programming|javascript)\b/i;
+const LENORMAND_CUE = /\b(cards?|spread|reading|oracle|lenormand|question|situation)\b/i;
+
+export function isClearlyOutOfDomain(question: string): boolean {
+  return OUT_OF_DOMAIN.test(question) && !LENORMAND_CUE.test(question);
+}
+
+function isSubject(value: string | null): value is QuestionSubject {
+  return Boolean(value) && (QUESTION_SUBJECTS as readonly string[]).includes(value as string);
+}
+
+function isIntent(value: string | null): value is QuestionIntent {
+  return Boolean(value) && (QUESTION_INTENTS as readonly string[]).includes(value as string);
+}
+
 /**
  * One authoritative analysis for every downstream consumer.
  *
@@ -35,9 +64,9 @@ export interface EffectiveQuestionOptions {
 export function resolveQuestionAnalysis(
   question: string,
   options: EffectiveQuestionOptions = {},
+  nlu?: NluHint | null,
 ): QuestionAnalysis {
-  const current = routeQuestion(question);
-  let effective: QuestionAnalysis = current;
+  let effective = routeQuestion(question);
 
   if (options.originalQuestion) {
     const original = routeQuestion(options.originalQuestion);
@@ -51,6 +80,121 @@ export function resolveQuestionAnalysis(
         ambiguous: false,
       };
     }
+  }
+
+  if (
+    /\bmove on\b/i.test(question) &&
+    !/\b(house|home|move house|moving house|property|relocat|rent|landlord|tenant|buyer|purchase)\b/i.test(question) &&
+    effective.subject === "housing"
+  ) {
+    effective = { ...effective, subject: null, subjects: [], ambiguous: false };
+  }
+  if (
+    /\bwork out\b/i.test(question) &&
+    !/\b(job|career|workplace|boss|colleague|employment|profession|business)\b/i.test(question) &&
+    effective.subject === "career"
+  ) {
+    effective = { ...effective, subject: null, subjects: [], ambiguous: true };
+  }
+
+  const ood = isClearlyOutOfDomain(question);
+  if (ood && !effective.subject) {
+    effective = {
+      ...effective,
+      subject: null,
+      subjects: [],
+      intent: null,
+      intents: [],
+      understood: false,
+      ambiguous: false,
+    };
+  }
+
+  if (!effective.subject && /\b(cards?|spread|reading)\b/i.test(question) && !nlu) {
+    effective = { ...effective, intent: "general", intents: ["general"], understood: true };
+  }
+
+  if (nlu && !ood) {
+    const vagueReference =
+      (/\b(it|them)\b/i.test(question) ||
+        /\b(this|that)\b(?!\s+(?:week|month|year|time|morning|evening|day|situation|relationship|job|house|move|decision|question|period|coming|summer|winter|spring|autumn))\b/i.test(question)) &&
+      !effective.subject;
+    const nluSubject = isSubject(nlu.subject.intent) ? nlu.subject.intent : null;
+    const nluSubjectScore = nlu.subject.score;
+    const nluIntent = isIntent(nlu.intent.intent) ? nlu.intent.intent : null;
+    const nluIntentScore = nlu.intent.score;
+
+    const subjects = [...effective.subjects];
+    let primary = effective.subject;
+    if (
+      /\b(cards?|spread|reading)\b/i.test(question) &&
+      nluSubject === "general" &&
+      nluSubjectScore >= 0.85 &&
+      effective.subject === "communication"
+    ) {
+      effective = { ...effective, subject: null, subjects: [] };
+    }
+    const allowNluSubject =
+      !(effective.stakes === "legal" && !effective.subject) &&
+      !(effective.stakes === "medical" && effective.subject === null);
+    if (
+      allowNluSubject &&
+      !primary &&
+      nluSubject &&
+      nluSubject !== "general" &&
+      nluSubjectScore >= 0.45 &&
+      !effective.ambiguous &&
+      !vagueReference
+    ) {
+      primary = nluSubject;
+      if (!subjects.includes(nluSubject)) subjects.unshift(nluSubject);
+    }
+    if (primary && !subjects.includes(primary)) subjects.unshift(primary);
+    for (const scored of nlu.subject.classifications) {
+      if (!isSubject(scored.intent) || scored.intent === "general" || scored.score < 0.3) continue;
+      if (!subjects.includes(scored.intent) && !vagueReference) subjects.push(scored.intent);
+    }
+    const ordered =
+      primary && subjects.includes(primary)
+        ? [primary, ...subjects.filter((subject) => subject !== primary)]
+        : subjects;
+
+    const intents = [...effective.intents];
+    if (nluIntent && nluIntent !== "general" && nluIntentScore >= 0.3 && !intents.includes(nluIntent)) {
+      intents.push(nluIntent);
+    }
+    let intent = effective.intent;
+    if ((!intent || intent === "general") && nluIntent && nluIntent !== "general" && nluIntentScore >= 0.3) {
+      intent = nluIntent;
+    }
+    const startsAuxiliary = /^(is|are|does|do|did|will|would|can|could|has|have|had)\b/i.test(question.trim());
+    if (startsAuxiliary && !/^should\b/i.test(question.trim()) && ["action", "future", "prediction", "current", "obstacles"].includes(intent ?? "")) {
+      intent = "yes-no";
+      if (!intents.includes("yes-no")) intents.unshift("yes-no");
+    }
+    if (
+      intent === "decision" &&
+      nluIntent === "action" &&
+      !/\bor\b/i.test(question) &&
+      /\b(send|message|text|write|call|ask|tell|lend|apply|book|sign|confront|apologise|apologize|answer|pursue|respond|reply|contact)\b/i.test(question)
+    ) {
+      intent = "action";
+      if (!intents.includes("action")) intents.unshift("action");
+    }
+    if (!primary && /\b(cards?|spread|reading)\b/i.test(question)) {
+      intent = "general";
+    }
+    const orderedIntents = intent ? [intent, ...intents.filter((item) => item !== intent)] : intents;
+
+    effective = {
+      ...effective,
+      subject: primary,
+      subjects: ordered,
+      intent,
+      intents: orderedIntents,
+      ambiguous: effective.ambiguous && !primary,
+      understood: Boolean(primary) || Boolean(intent && intent !== "general") || effective.understood,
+    };
   }
 
   if (options.focus) {
@@ -84,9 +228,10 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   love: {
     words: [
       "love", "loves", "loving", "romance", "romantic", "relationship", "relationships", "connection",
-      "boyfriend", "girlfriend", "dating", "date", "soulmate", "crush", "heart", "passion",
+      "boyfriend", "girlfriend", "partner", "partners", "dating", "date", "soulmate", "crush", "heart", "passion",
       "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation", "ex", "meet someone", "someone else", "seeing someone", "other woman", "other man", "another woman", "another man", "back to each other", "way back to each other", "back to me", "back to us",
-      "reconcile", "together again", "the one", "single", "lonely",
+      "reconcile", "together again", "the one", "single", "lonely", "feel about me", "feelings for me",
+      "growing apart", "drifting apart", "drift apart", "intentions",
     ],
     stems: ["romanc", "reconcil"],
   },
@@ -110,14 +255,17 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
       "communication", "communicate", "talk", "talking", "talk to", "conversation", "conversation",
       "text", "texting", "call", "calling", "argument", "arguments", "arguing", "fight",
       "fighting", "honest", "honesty", "lying", "lies", "truth", "apology", "apologize", "apologise",
-      "discuss", "contact", "hear from", "response", "say", "silence", "answering", "answer me",
+      "discuss", "contact", "hear from", "hear back", "hear nothing", "response", "say", "silence",
+      "answering", "answer me", "message", "messages", "texts", "texted", "send", "sent", "sending",
+      "reply", "replying", "replied", "gone quiet", "stopped replying", "no reply", "get in touch",
+      "write back", "hear back", "hear nothing",
     ],
     stems: ["messag", "repli", "respond", "convers", "argu"],
   },
   family: {
     words: [
-      "family", "mother", "mom", "mum", "father", "dad", "parents", "daughter", "brother",
-      "sister", "children", "child", "kids", "baby", "pregnant", "pregnancy", "grandmother",
+      "family", "relatives", "relative", "parents", "mother", "mom", "mum", "father", "dad", "daughter", "brother",
+      "sister", "siblings", "children", "child", "kids", "baby", "pregnant", "pregnancy", "grandmother",
       "grandfather", "in-laws", "aunt", "uncle", "cousin", "household", "upbringing", "my kid",
     ],
     stems: ["grandchild", "son "],
@@ -125,7 +273,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   friendship: {
     words: [
       "friend", "friends", "friendship", "best friend", "mate", "mates", "buddy", "buddies", "neighbour", "neighbor",
-      "social circle", "falling out", "my group",
+      "social circle", "falling out", "my group", "forgive", "forgiveness", "forgiving",
     ],
   },
   career: {
@@ -133,7 +281,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
       "job", "jobs", "work", "working", "career", "employment", "employer", "boss", "colleague",
       "coworker", "promotion", "raise", "fired", "redundancy", "interview", "interviewer", "applying",
       "profession", "workplace", "unemployed", "resign", "office", "contract",
-      "shift", "manager", "salary", "position at work", "new job", "job offer",
+      "shift", "manager", "salary", "position at work", "new job", "job offer", "job opening", "vacancy", "opening",
     ],
     stems: ["employ", "sollicit"],
   },
@@ -154,8 +302,9 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   housing: {
     words: [
       "house", "home", "housing", "apartment", "flat", "move", "moving", "relocation", "relocate", "rent",
-      "renting", "landlord", "property", "neighbourhood", "neighborhood", "emigrate", "settle",
-      "buy a place", "new place", "renovation", "renovating", "renovate",
+      "renting", "landlord", "tenant", "buyer", "purchaser", "seller", "estate agent", "mortgage",
+      "property", "neighbourhood", "neighborhood", "emigrate", "settle", "buy a place", "new place",
+      "renovation", "renovating", "renovate", "viewing", "sale",
     ],
     stems: ["relocat", "emigrat", "moving"],
   },
@@ -184,7 +333,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   health: {
     words: [
       "health", "healthy", "ill", "illness", "sick", "sickness", "disease", "recovery", "recover",
-      "healing", "heal", "energy", "tired", "exhausted", "sleep", "insomnia", "stress", "anxious",
+      "healing", "heal", "energy", "stamina", "vitality", "tired", "exhausted", "sleep", "insomnia", "stress", "anxious",
       "anxiety", "depression", "wellbeing", "well-being", "body", "diet", "surgery", "treatment",
       "diagnosis", "pain", "symptoms",
     ],
@@ -200,47 +349,6 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   general: { words: [] },
 };
 
-
-/**
- * Additional-language lexicons. Output stays English; only the recognition of a subject
- * and an intent is multilingual. Dutch and Danish entries are matched on the same
- * word-boundary basis as English, so recognition stays deterministic and offline.
- */
-const MULTILINGUAL_SUBJECT_TERMS: Record<QuestionSubject, string[]> = {
-  love: ["liefde", "relatie", "relaties", "partner", "vriendin", "vriendje", "samenzijn", "gevoelens", "houdt", "houdt van", "terug", "vereniging", "verzoening", "jaloezie", "samen", "tegenover", "gevoel", "gevoelens", "relatie", "forhold", "kærlighed", "relation", "forholdet", "følelser", "tilbage", "forsoning", "sammen", "forholdet bliver", "blijven we", "bliver vi", "bliver"],
-  marriage: ["huwelijk", "trouwen", "gehuwd", "verloofd", "echtscheiding", "scheiding", "geloften", "vring", "bryllup", "gifte", "ægteskab", "skilt", "forloftelse"],
-  attraction: ["aantrekkingskracht", "aantrekkelijk", "chemie", "verlangen", "liefde", "tiltrækning", "kemi", "attraktion"],
-  communication: ["communicatie", "gesprek", "gesprekken", "praten", "schrijven", "bericht", "berichten", "antwoorden", "antwoord", "stilte", "ruzie", "echt", "leugens", "sms", "sms'en", "smsen", "kommunikation", "samtale", "skrive", "besked", "beskeder", "svar", "stilhed", "strid", "skriver", "smser"],
-  family: ["familie", "gezin", "moeder", "vader", "dochter", "zoon", "kinderen", "kind", "zwager", "oma", "grootvader", "familie", "mor", "far", "datter", "søn", "børn", "barn"],
-  friendship: ["vriendschap", "vriend", "vrienden", "vriendschappen", "venskab", "ven", "venner"],
-  career: ["werk", "baan", "carrière", "carriere", "beroep", "sollicitatie", "solliciteren", "promotie", "salaris", "chef", "collega", "jobb", "karriere", "ansøgning", "forfremelse", "kollega", "jeg får job", "får jeg job", "jobbet", "ny job"],
-  business: ["bedrijf", "zakelijk", "onderneming", "zaken", "klanten", "handel", "virksomhed", "forretning", "kunder", "handel"],
-  money: ["geld", "geldzaken", "financiën", "financiën", "schulden", "schuld", "sparen", "besparen", "inkomsten", "investering", "betaal", "penning", "økonomi", "gæld", "spare", "indkomst"],
-  housing: ["huis", "woning", "huur", "verhuizen", "verhuizing", "woonen", "adres", "hus", "leje", "flytte", "bolig"],
-  education: ["studie", "studeren", "school", "universiteit", "opleiding", "examen", "exams", "les", "cursus", "diploma", "studie", "universitet", "eksamen", "kursus", "diplom", "examens"],
-  travel: ["reis", "reizen", "reist", "vliegtuig", "vlucht", "buitenland", "vakantie", "rejse", "fly", "udland", "ferie"],
-  development: ["groei", "ontwikkeling", "doel", "doelen", "zelf", "zelfvertrouwen", "richting", "vækst", "udvikling", "mål", "selv"],
-  health: ["gezondheid", "ziekte", "ziek", "klachten", "herstel", "genezen", "doktor", "lichaam", "sundhed", "syg", "symptomer", "helbredelse", "læge", "helbred", "sundt"],
-  decisions: ["beslissing", "besluit", "kiezen", "keuze", "optie", "verlaten", "blijven", "stoppen", "beslutning", "vælge", "mulighed", "forlade", "blive"],
-  general: [],
-};
-
-const MULTILINGUAL_INTENT_TERMS: Record<QuestionIntent, string[]> = {
-  "yes-no": ["wordt", "worden", "zal", "zullen", "kan", "kunnen", "mag", "gaan", "gaat", "blijven", "blijft", "krijg", "krijgen", "komt", "komen", "moet", "moeten", "skal", "vil", "bliver", "får", "går", "kommer", "er", "har"],
-  prediction: ["wat gaat", "gaat er", "wordt het", "toekomst", "hvad sker", "hvad kommer"],
-  current: ["nu", "op dit moment", "vandaag", "situation", "nu", "i dag", "situation"],
-  emotional: ["voelt", "gevoelens", "houdt", "føler", "følelser"],
-  intentions: ["bedoeling", "bedoelingen", "van plan", "intentie", "hensigt", "planlægger"],
-  future: ["volgende", "toekomst", "binnenkort", "over een tijd", "fremtid", "snart"],
-  obstacles: ["obstakel", "obstakels", "waarom lukt", "blokkade", "hindernis", "forhindring", "hvorfor"],
-  opportunities: ["kans", "kansen", "mogelijkheid", "mogelijkheden", "chance", "mulighed", "chancer"],
-  explanation: ["waarom", "verklaring", "hvorfor", "forklaring"],
-  timing: ["wanneer", "hoelang", "hoe lang", "hvornår", "hvor længe"],
-  advice: ["wat moet ik", "advies", "raad", "hvad skal jeg", "råd"],
-  action: ["als ik", "zou ik", "mag ik", "hvis jeg", "skal jeg"],
-  decision: ["kiezen", "keuze", "of", "vælge", "valg"],
-  general: [],
-};
 
 const ASSUMPTION_FLAGS: { flag: string; phrases: string[] }[] = [
   { flag: "deception-suspected", phrases: ["cheating", "cheat", "affair", "lying", "lies", "unfaithful", "hiding something", "deceiving", "deceive", "doubt him", "doubt her", "doubt them", "trust him", "trust her", "trust them", "trust my"] },
@@ -262,7 +370,7 @@ const CRITICAL_FINANCIAL_WORDS = [
 /** Subject words that can appear inside phrasal verbs ("work out", "moving in") and do not name a life area on their own. */
 const WEAK_SUBJECT_WORDS = ["work", "move", "moving", "change", "end", "ending", "start", "chance", "choice", "stay", "leave", "quit", "fit", "test"];
 
-const CONDITIONAL_WORDS = ["if", "whether", "suppose", "in case", "provided that", "assuming", "would i", "should i", "what happens if"];
+const CONDITIONAL_WORDS = ["if", "whether", "suppose", "in case", "provided that", "assuming", "what happens if"];
 
 const NEGATION_WORDS = [" not ", "n't", "never", "no longer", "doesn't", "don't", "won't", "isn't", "aren't", "didn't", "can't", "couldn't", "wouldn't", "hasn't", "haven't", "without", "stop"];
 
@@ -271,9 +379,6 @@ const AMBIGUOUS_REFERENCES = [" it ", " it?", " it,", " them ", " this ", " that
 const YES_NO_STARTERS = [
   "will", "is", "are", "does", "do", "did", "can", "could", "would", "should", "am", "was",
   "has", "have", "had", "shall", "might", "may", "is it", "are they",
-  "gaan", "gaat", "ga", "zal", "zullen", "wordt", "worden", "blijft", "blijven", "kan",
-  "kunnen", "mag", "moet", "moeten", "krijg", "krijgen", "komt", "komen", "heeft", "hebben",
-  "zijn", "skal", "vil", "bliver", "får", "går", "kan", "kommer", "er", "har", "blev",
 ];
 
 const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
@@ -333,8 +438,8 @@ const INTENT_PRIORITY: QuestionIntent[] = [
   "intentions",
   "prediction",
   "future",
-  "current",
   "explanation",
+  "current",
   "general",
 ];
 
@@ -379,19 +484,13 @@ function startsWithStarter(text: string): boolean {
 }
 
 export function routeQuestion(question: string): QuestionAnalysis {
-  const text = normalize(question);
+  const text = normalize(normalizeDomainSpelling(question));
 
   const found: { subject: QuestionSubject; at: number }[] = [];
   for (const subject of QUESTION_SUBJECTS) {
     if (subject === "general") continue;
     const at = firstMatch(text, SUBJECT_PATTERNS[subject]);
-    const multilingual = MULTILINGUAL_SUBJECT_TERMS[subject];
-    const multilingualAt = firstMatch(text, {
-      words: multilingual,
-      stems: multilingual.filter((term) => term.length >= 7).map((term) => term.slice(0, Math.max(5, term.length - 2))),
-    });
-    const best = at === -1 ? multilingualAt : multilingualAt === -1 ? at : Math.min(at, multilingualAt);
-    if (best !== -1) found.push({ subject, at: best });
+    if (at !== -1) found.push({ subject, at });
   }
   found.sort((a, b) => a.at - b.at || QUESTION_SUBJECTS.indexOf(a.subject) - QUESTION_SUBJECTS.indexOf(b.subject));
 
@@ -400,13 +499,8 @@ export function routeQuestion(question: string): QuestionAnalysis {
   for (const entry of found) {
     const pattern = SUBJECT_PATTERNS[entry.subject];
     const weakWords = (pattern.words ?? []).filter((w) => WEAK_SUBJECT_WORDS.includes(w));
-    const multilingual = MULTILINGUAL_SUBJECT_TERMS[entry.subject] ?? [];
-    const strongWords = [...(pattern.words ?? []), ...multilingual].filter((w) => !WEAK_SUBJECT_WORDS.includes(w));
-    // Only long multilingual terms make reliable stems; short ones produce false matches.
-    const strongStems = [
-      ...(pattern.stems ?? []),
-      ...multilingual.filter((term) => term.length >= 7).map((term) => term.slice(0, Math.max(5, term.length - 2))),
-    ];
+    const strongWords = (pattern.words ?? []).filter((w) => !WEAK_SUBJECT_WORDS.includes(w));
+    const strongStems = [...(pattern.stems ?? [])];
     let bestStrong = -1;
     for (const word of strongWords) {
       const at = indexOfWord(text, word);
@@ -450,7 +544,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
   const intents: QuestionIntent[] = [];
   for (const intent of INTENT_PRIORITY) {
     if (intent === "general") continue;
-    if (firstMatch(text, INTENT_PATTERNS[intent]) !== -1 || firstMatch(text, { words: MULTILINGUAL_INTENT_TERMS[intent] }) !== -1) {
+    if (firstMatch(text, INTENT_PATTERNS[intent]) !== -1) {
       intents.push(intent);
     }
   }

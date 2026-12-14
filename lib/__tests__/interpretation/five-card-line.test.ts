@@ -19,13 +19,17 @@ describe("five-card line: whole-sequence interpretation", () => {
     expect(reading.reading).not.toMatch(/begins well and cools/i);
   });
 
-  it("selects and interprets all four adjacent combinations", async () => {
+  it("interprets all four adjacent combinations in context", async () => {
     const reading = await buildNativeReading(REPORTED);
     const readingText = reading.reading;
-    expect(readingText).toMatch(/agreement succeeds|commitment honoured/i);
-    expect(readingText).toMatch(/bound by agreement/i);
-    expect(readingText).toMatch(/winding path/i);
-    expect(readingText).toMatch(/twist/i);
+    for (const pair of ["Sun", "Ring", "Woman", "Snake", "Clover"]) {
+      expect(readingText).toContain(pair);
+    }
+    const transitions = reading.sections.find((section) => section.id === "movement")?.keys.filter((key) => key.startsWith("line.transition.")) ?? [];
+    expect(transitions.length).toBe(4);
+    expect(readingText).toMatch(/commitment/i);
+    expect(readingText).toMatch(/complication|winding desire/i);
+    expect(readingText).toMatch(/opportunity/i);
     expect(reading.plan.combinations.length + reading.plan.supporting.length).toBeGreaterThanOrEqual(4);
   });
 
@@ -45,22 +49,21 @@ describe("five-card line: whole-sequence interpretation", () => {
   it("keeps the shape prose consistent with the closing card", async () => {
     const reading = await buildNativeReading(REPORTED);
     expect(reading.plan.direction).toBe("mixed");
-    // The closing card is the Clover: an opportunity, not a difficulty. The line's shape
-    // narrative must name it as the closing card and must not call it difficult.
-    expect(reading.reading).toMatch(/Clover \(opportunity\)/);
+    // The closing card is the Clover: an opportunity, not a difficulty. The line's
+    // synthesis must name it as the closing card and must not call it difficult.
+    expect(reading.reading).toMatch(/Clover[^.]*opportunity/i);
     expect(reading.reading).not.toMatch(/Clover[^.]*difficulty/i);
     expect(reading.reading).not.toMatch(/closes the line carries difficulty/i);
   });
 
-  it("uses triple patterns only for three-card lines", async () => {
+  it("builds line transitions for each adjacent pair rather than a single triple", async () => {
     const five = await buildNativeReading(REPORTED);
-    const fiveCoreKeys = five.sections.find((s) => s.id === "core")?.keys ?? [];
-    expect(fiveCoreKeys.filter((k) => k.startsWith("pattern.")).length).toBe(0);
-    expect(fiveCoreKeys.some((k) => k.startsWith("shape."))).toBe(true);
+    const fiveMovementKeys = five.sections.find((s) => s.id === "movement")?.keys ?? [];
+    expect(fiveMovementKeys.filter((k) => k.startsWith("line.transition."))).toHaveLength(4);
 
     const three = await buildNativeReading({ spreadId: "sentence-3", question: "Will this work out?", cardIds: [21, 23, 36] });
-    const threeCoreKeys = three.sections.find((s) => s.id === "core")?.keys ?? [];
-    expect(threeCoreKeys.some((k) => k.startsWith("pattern."))).toBe(true);
+    const threeMovementKeys = three.sections.find((s) => s.id === "movement")?.keys ?? [];
+    expect(threeMovementKeys.filter((k) => k.startsWith("line.transition."))).toHaveLength(2);
   });
 
   it("derives direction from the aggregated storyline, not a single winning relation", async () => {
@@ -81,10 +84,12 @@ describe("five-card line: whole-sequence interpretation", () => {
     expect(plan.direction).toBe("mixed");
   });
 
-  it("reads a hard ending on a bright start as a fading line, with the prose scoped to the arc", async () => {
+  it("reads a hard ending on a bright start as a mixed line with the closing card stated honestly", async () => {
     const reading = await buildNativeReading({ spreadId: "sentence-5", question: "Will this work out?", cardIds: [2, 31, 33, 21, 8] });
     expect(reading.plan.direction).toBe("mixed");
-    expect(reading.reading).toMatch(/lands hard|closes in harder territory|ends hard|does not honour/i);
+    expect(reading.reading).toMatch(/Coffin[^.]*(ending|withdrawal|pause)/i);
+    expect(reading.reading).toMatch(/Mountain[^.]*(obstacle|delay|blocked)/i);
+    expect(reading.reading).not.toMatch(/Clover[^.]*difficulty/i);
   });
 
   it("covers all sixteen whole-line shape keys in the bank", () => {

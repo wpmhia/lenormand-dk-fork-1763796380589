@@ -256,7 +256,7 @@ export function tripleText(semantics: TripleSemantics, cardIds: number[]): strin
     case "triple-resolves":
       return difficultyCard && resolutionCard
         ? `${difficultyCard} brings the ${difficultyConcept} into these three positions, and ${resolutionCard} answers it with ${resolutionConcept}: the two meet here, and the answer comes last.`
-        : `${a}, ${b} and ${c} move the matter toward ${resolutionConcept}, and the sequence confirms the direction.`;
+        : `${a}, ${b} and ${c} move the situation toward ${resolutionConcept}, and the sequence confirms the direction.`;
     case "triple-blocked":
       return difficultyCard && resolutionCard
         ? `${resolutionCard} opens a way through with ${resolutionConcept}, but ${difficultyCard} stands in it with ${difficultyConcept}: in these three positions the way forward and the thing that blocks it are the same story.`
@@ -274,6 +274,6 @@ export function tripleText(semantics: TripleSemantics, cardIds: number[]): strin
         ? `${a}, ${b} and ${c} all speak of ${semantics.sharedConcept}: the three positions strengthen one another rather than argue.`
         : `${a}, ${b} and ${c} strengthen one another without arguing: the three positions pull in the same direction.`;
     default:
-      return `${a} leads into ${b}, which leads into ${c}: the three positions run from ${ca} through ${cb} to ${cc}, and the matter develops across them rather than turning at any one.`;
+      return `${a} leads into ${b}, which leads into ${c}: the three positions run from ${ca} through ${cb} to ${cc}, and the situation develops across them rather than turning at any one.`;
   }
 }

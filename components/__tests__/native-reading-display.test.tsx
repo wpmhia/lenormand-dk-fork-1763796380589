@@ -96,6 +96,19 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(titleAt).toBeLessThan(readingAt);
   });
 
+  it("keeps manual correction optional after the reading", () => {
+    const without = render({ reading: READING });
+    expect(without).not.toContain("correct reading focus");
+    const withCorrection = render({
+      reading: READING,
+      focus: null,
+      onFocusChange: () => {},
+    });
+    expect(withCorrection).toContain("Advanced: correct reading focus");
+    expect(withCorrection).toContain("Life area");
+    expect(withCorrection).toContain("Question type");
+  });
+
   it("offers Reading details as a secondary view", () => {
     const html = render({ reading: READING });
     expect(html).toContain("Reading details");

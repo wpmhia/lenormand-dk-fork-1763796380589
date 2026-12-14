@@ -12,6 +12,7 @@ import type { Card as CardType, ReadingCard } from "@/lib/types";
 import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { SpreadId } from "@/lib/spread-definitions";
+import { SUBJECT_LABELS, INTENT_LABELS, QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionIntent, type QuestionSubject } from "@/lib/interpretation/schema";
 
 interface NativeReadingDisplayProps {
   reading: NativeReading | null;
@@ -27,6 +28,8 @@ interface NativeReadingDisplayProps {
   drawnCards: ReadingCard[];
   significatorPreference: SignificatorPreference;
   completionId?: string | null;
+  focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
+  onFocusChange?: (focus: { subject?: QuestionSubject; intent?: QuestionIntent } | null) => void;
 }
 
 function FollowUpBlock({
@@ -111,6 +114,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   drawnCards,
   significatorPreference,
   completionId,
+  focus,
+  onFocusChange,
 }: NativeReadingDisplayProps) {
   const [completionReported, setCompletionReported] = useState(false);
 
@@ -176,6 +181,63 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
         significatorPreference={significatorPreference}
         nativeReading={{ answer: reading.answer, reading: reading.reading }}
       />
+
+      {onFocusChange && (
+        <details className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">
+            Advanced: correct reading focus
+          </summary>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Automatic understanding is used by default. If the question was read in the wrong area, adjust it here; the same cards are re-read without drawing again.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs text-muted-foreground">
+              Life area
+              <select
+                value={focus?.subject ?? ""}
+                onChange={(event) =>
+                  onFocusChange({
+                    ...focus,
+                    subject: event.target.value
+                      ? (event.target.value as QuestionSubject)
+                      : undefined,
+                  })
+                }
+                className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Automatic</option>
+                {QUESTION_SUBJECTS.filter((subject) => subject !== "general").map((subject) => (
+                  <option key={subject} value={subject}>
+                    {SUBJECT_LABELS[subject]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs text-muted-foreground">
+              Question type
+              <select
+                value={focus?.intent ?? ""}
+                onChange={(event) =>
+                  onFocusChange({
+                    ...focus,
+                    intent: event.target.value
+                      ? (event.target.value as QuestionIntent)
+                      : undefined,
+                  })
+                }
+                className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Automatic</option>
+                {QUESTION_INTENTS.filter((intent) => intent !== "general").map((intent) => (
+                  <option key={intent} value={intent}>
+                    {INTENT_LABELS[intent]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </details>
+      )}
 
       <details className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
         <summary className="flex cursor-pointer items-center gap-1 text-sm font-semibold text-foreground">

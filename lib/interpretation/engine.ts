@@ -1,5 +1,5 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type QuestionAnalysis } from "./question-router";
+import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type NluHint, type QuestionAnalysis } from "./question-router";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
@@ -257,7 +257,7 @@ interface EngineInput {
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
   /** Manual focus chosen by the reader when automatic recognition could not classify. */
-  focus?: { subject: QuestionSubject; intent: QuestionIntent } | null;
+  focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
 }
 
 export interface PlannedUnit {
@@ -511,11 +511,12 @@ export interface PlanResult {
 const KNOWS_STORY_KEY = (story: string): boolean => `answer.story.${story}` in STORY_TEXTS;
 const KNOWS_DAILY_KEY = (cardId: number): boolean => cardId >= 1 && cardId <= 36;
 
-export function buildInterpretationPlan(input: EngineInput): PlanResult {
-  const analysis = resolveQuestionAnalysis(input.question, {
-    originalQuestion: input.originalQuestion,
-    focus: input.focus,
-  });
+export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null): PlanResult {
+  const analysis = resolveQuestionAnalysis(
+    input.question,
+    { originalQuestion: input.originalQuestion, focus: input.focus },
+    nlu ?? null,
+  );
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const subject = analysis.understood ? (analysis.subject ?? "general") : null;
   const subjects =

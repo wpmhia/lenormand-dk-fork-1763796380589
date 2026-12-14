@@ -1,0 +1,373 @@
+[
+  {
+    "id": "fox-tower-love",
+    "spreadId": "sentence-5",
+    "question": "Will my relationship improve?",
+    "cardIds": [
+      14,
+      19,
+      16,
+      35,
+      31
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.",
+    "reading": "The most definite thing in this line is its ending: Fox (work) signals without committing, and Sun (success) lands on the friendly side.\n\nTower brings the obstacle into these three positions, and Stars answers it with breakthrough: the two meet here, and the answer comes last.\n\nFox + Tower. Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted.\n\nTower + Stars. Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint.\n\nStars + Anchor. A vision anchored. Hope is stable rather than flighty, and the goal is built to last.\n\nAnchor + Sun. Success anchored. Achievement is stable, and the bright position endures.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "fox-tower-career",
+    "spreadId": "sentence-5",
+    "question": "Will my career improve?",
+    "cardIds": [
+      14,
+      19,
+      16,
+      35,
+      31
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the work matter has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.",
+    "reading": "The most definite thing in this line is its ending: Fox (work) signals without committing, and Sun (success) lands on the friendly side.\n\nTower brings the obstacle into these three positions, and Stars answers it with breakthrough: the two meet here, and the answer comes last.\n\nFox + Tower. Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted.\n\nTower + Stars. Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint.\n\nStars + Anchor. A vision anchored. Hope is stable rather than flighty, and the goal is built to last.\n\nAnchor + Sun. Success anchored. Achievement is stable, and the bright position endures.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "career",
+      "subjects": [
+        "career"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "positive-love",
+    "spreadId": "sentence-3",
+    "question": "Will my relationship improve?",
+    "cardIds": [
+      24,
+      21,
+      33
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.",
+    "reading": "Something genuinely good stands on either side of a real difficulty. The helpful cards are not hypothetical: they are strong presences in this spread. But between them sits an obstruction or uncertainty that must be dealt with directly, and the good things cannot simply route around it.\n\nHeart + Mountain. An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.\n\nMountain + Key. The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "positive-career",
+    "spreadId": "sentence-3",
+    "question": "Will I get the job?",
+    "cardIds": [
+      2,
+      31,
+      33
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the work matter has more support than resistance in this spread. The chance in this spread is small but solidifying: it grows more real the longer it holds.",
+    "reading": "The cards agree with each other. Support, stability and goodwill appear in different forms across the line, and none of the voices contradicts the rest. This is the picture of a situation carried by its own momentum, where the main work is not fighting obstacles but receiving what is offered well.\n\nClover + Sun. A small success rides on a larger one. Luck and brightness multiply briefly, and the day, or the matter, goes better than planned.\n\nSun + Key. Success confirmed. Achievement and certainty align, and the bright outcome is the answer.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "career",
+      "subjects": [
+        "career"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "positive-housing",
+    "spreadId": "sentence-3",
+    "question": "Will we sell this house now?",
+    "cardIds": [
+      4,
+      17,
+      25
+    ],
+    "answer": "The housing matter stands well right now: the ground under it is friendlier than not. The cards shape the housing matter rather than push it: what each one contributes depends on the ones beside it.",
+    "reading": "More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.\n\nHouse + Stork. A move or a change in the household. The home situation shifts, whether by relocation or by family circumstances taking a new turn.\n\nStork + Ring. A change to a commitment. The agreement or bond is renewed or redirected, and what was promised takes a new form.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "housing",
+      "subjects": [
+        "housing"
+      ],
+      "intent": "current",
+      "intents": [
+        "current"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "reversed",
+    "spreadId": "sentence-3",
+    "question": "Will my relationship improve?",
+    "cardIds": [
+      33,
+      21,
+      24
+    ],
+    "answer": "The cards give a divided answer on the relationship: real support and real resistance both present, and the outcome depends on how the difficulty is handled. A way forward exists, but something stands between it and the relationship: the solution is real and currently out of reach.",
+    "reading": "Something genuinely good stands on either side of a real difficulty. The helpful cards are not hypothetical: they are strong presences in this spread. But between them sits an obstruction or uncertainty that must be dealt with directly, and the good things cannot simply route around it.\n\nKey + Mountain. The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.\n\nMountain + Heart. An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.",
+    "direction": "mixed",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "different-centre",
+    "spreadId": "sentence-3",
+    "question": "Will my relationship improve?",
+    "cardIds": [
+      24,
+      12,
+      33
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.",
+    "reading": "More cards help than hinder here. The difficulty that appears is outnumbered, and the balance of the sequence sits on the favourable side without being unanimous.\n\nHeart + Birds. Talk of love. Conversation carries affection or anxiety about the heart, and what is said and felt are intertwined.\n\nBirds + Key. The right words unlock the matter. Conversation finds its key, and the answer arrives through talking it through.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "negative-formulation",
+    "spreadId": "sentence-3",
+    "question": "Will I fail my exams?",
+    "cardIds": [
+      21,
+      23,
+      36
+    ],
+    "answer": "The honest answer is no for now: the studies meets more resistance than help in this spread. The difficulty in this spread outweighs the help around it: whatever relief the other cards offer, it does not turn the weight of this story.",
+    "reading": "The line carries difficulty from one end to the other. What obstructs is followed by more obstruction rather than relief, and the weight is not being lifted within this spread. This is a picture of an unresolved situation: honest to name, and not the same as a final verdict, but nothing here is currently helping.\n\nMountain + Mice. An obstacle that drains. Blockage and erosion reinforce each other, and the delay is costing steadily.\n\nMice + Cross. Erosion under weight. Worry and hardship compound, and the burden is made heavier by the drain.",
+    "direction": "unfavourable",
+    "analysis": {
+      "subject": "education",
+      "subjects": [
+        "education"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "ambiguous",
+    "spreadId": "sentence-3",
+    "question": "Will it work out?",
+    "cardIds": [
+      2,
+      31,
+      33
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the situation has more support than resistance in this spread. The chance in this spread is small but solidifying: it grows more real the longer it holds. Parts of the question refer to something the spread cannot identify. The reading works with what the cards and the question clearly name, and the rest is left open rather than guessed.",
+    "reading": "The cards agree with each other. Support, stability and goodwill appear in different forms across the line, and none of the voices contradicts the rest. This is the picture of a situation carried by its own momentum, where the main work is not fighting obstacles but receiving what is offered well.\n\nClover + Sun. A small success rides on a larger one. Luck and brightness multiply briefly, and the day, or the matter, goes better than planned.\n\nSun + Key. Success confirmed. Achievement and certainty align, and the bright outcome is the answer.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "general",
+      "subjects": [],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": true,
+      "understood": true
+    }
+  },
+  {
+    "id": "unseen-name",
+    "spreadId": "sentence-3",
+    "question": "How does Anna feel about me?",
+    "cardIds": [
+      24,
+      18,
+      25
+    ],
+    "answer": "Looking at the situation as a whole, the cards lean in your favour. This question does not name a subject or an intent the reader can work with, and no classification is forced onto it. Rephrasing the question around a concrete life area will let the cards answer it. The drawn cards remain valid, and the full context can be copied for an assistant of your choosing. This question does not name a subject or an intent the reader can work with, and no classification is forced onto it. Rephrasing the question around a concrete life area will let the cards answer it. The drawn cards remain valid, and the full context can be copied for an assistant of your choosing.",
+    "reading": "The cards agree with each other. Support, stability and goodwill appear in different forms across the line, and none of the voices contradicts the rest. This is the picture of a situation carried by its own momentum, where the main work is not fighting obstacles but receiving what is offered well.\n\nHeart + Dog. Loyal love. Affection and friendship reinforce each other, and the emotional bond is dependable.\n\nDog + Ring. A loyal commitment. The agreement is backed by friendship, and what is promised is trustworthy.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": null,
+      "subjects": [],
+      "intent": null,
+      "intents": [
+        "current"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": false
+    }
+  },
+  {
+    "id": "single",
+    "spreadId": "single-card",
+    "question": "Does he still love me?",
+    "cardIds": [
+      16
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread.",
+    "reading": "The Stars point upward. Hope, goals, guidance and clarity belong to it. Where it stands, direction is visible and the matter connects to something larger than the present moment.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "petit",
+    "spreadId": "comprehensive",
+    "question": "Will my relationship improve?",
+    "cardIds": [
+      6,
+      29,
+      16,
+      2,
+      5,
+      28,
+      27,
+      34,
+      11
+    ],
+    "answer": "Yes, with the cards leaning clearly behind it: the relationship has more support than resistance in this spread. The cards shape the relationship rather than push it: what each one contributes depends on the ones beside it.",
+    "reading": "Along the diagonal: Clouds brings doubt into these three positions, and nothing beside it answers: Tree and Whip carry the weight forward rather than lifting it.\n\nUp the middle: Woman, Tree and Fish strengthen one another without arguing: the three positions pull in the same direction.\n\nAlong the diagonal: Stars supplies breakthrough here, and Stars and Tree make room for it: the sequence agrees on the direction.\n\nAcross the middle: Clover, Tree and Man strengthen one another without arguing: the three positions pull in the same direction.\n\nThe top row: Clouds brings the doubt into these three positions, and Stars answers it with breakthrough: the two meet here, and the answer comes last.\n\nClouds + Tree. Growth is clouded by doubt. Health or a developing matter is uncertain, and the fog around it is part of the condition, not a verdict on it.\n\nClouds + Woman. Uncertainty around a woman. Her side of the matter is clouded, and her intentions or position are hard to read.\n\nClouds + Clover. A flicker of luck inside uncertainty. Something small goes right even while the larger picture remains cloudy, and it is worth noticing without over-trusting it.\n\nWoman + Tree. A woman in a slow process. Her health, growth or long-term development is the matter at hand.\n\nWoman + Stars. A woman guided by a vision. Her direction is clear, and hope organises her part of the matter.\n\nWoman + Clover. A small lucky moment involving a woman. She brings or benefits from a modest chance, and the exchange is light rather than heavy.\n\nDown the column: Stars opens a way through with breakthrough, but Whip stands in it with conflict: in these three positions the way forward and the thing that blocks it are the same story.\n\nStars + Tree. Clear direction for something growing. Hope and guidance shape development, and the long game here is a positive one.\n\nClover + Tree. A small improvement in health or a slowly growing chance. Whatever brightens here does so gently and needs patience to amount to anything.\n\nTree + Man. A man in a slow process. His health, growth or long-term development is the matter at hand.\n\nTree + Fish. Flow supports growth. Money, business or abundance nourishes development, and resources keep the process alive.\n\nTree + Letter. Written matters concern health or development. A document or message touches something growing, and its record matters.\n\nTree + Whip. Effort applied to growth. Health or development asks for discipline and repetition, and steady work shapes the outcome.\n\nDown the column: Clouds brings doubt into these three positions, and nothing beside it answers: Clover and Letter carry the weight forward rather than lifting it.\n\nThe bottom row: Whip brings conflict into these three positions, and nothing beside it answers: Fish and Whip carry the weight forward rather than lifting it.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love"
+      ],
+      "intent": "yes-no",
+      "intents": [
+        "yes-no"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  },
+  {
+    "id": "follow-up",
+    "spreadId": "sentence-5",
+    "question": "What stands in the way?",
+    "originalQuestion": "Will my relationship improve?",
+    "cardIds": [
+      24,
+      21,
+      33,
+      2,
+      25
+    ],
+    "answer": "The same cards are now read from the new question. The positions, the geometry and the drawn cards are unchanged; only the question's focus moves.\n\nThe obstacles in front of the relationship are real but outmatched: the cards carry more help than resistance. What weighs in this spread is met by a genuine way through: the difficulty and the solution are both real, and the solution comes after.",
+    "reading": "The most definite thing in this line is its ending: Heart (connection-emotional) signals without committing, and Ring (commitment) lands on the friendly side.\n\nMountain brings the obstacle into these three positions, and Key answers it with breakthrough: the two meet here, and the answer comes last.\n\nHeart + Mountain. An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.\n\nMountain + Key. The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable.\n\nKey + Clover. Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds.\n\nClover + Ring. A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended.",
+    "direction": "favourable",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love"
+      ],
+      "intent": "obstacles",
+      "intents": [
+        "obstacles"
+      ],
+      "negation": false,
+      "conditional": false,
+      "assumption": null,
+      "ambiguous": false,
+      "understood": true
+    }
+  }
+]

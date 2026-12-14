@@ -15,7 +15,7 @@ from the specification, plus negation, conditionals, assumptions, ambiguity and 
 | Candidate | Bundle (rough) | TS types | Browser | Deterministic | Result on the benchmark |
 | --- | --- | --- | --- | --- | --- |
 | Ported AstroDroid router (word-boundary + stem matching, positional disambiguation) | ~4 kB | native | yes | yes | 30/30 after iteration; transparent failure modes; refusal case handled |
-| NLP.js (+ `@nlpjs/lang-en`) | 1–2 MB with tokenizer/classifier | partial | heavy | classifier probabilities shift between training runs | Same accuracy requires building training corpus per intent; nondeterministic tie-breaking; far heavier |
+| NLP.js (+ `@nlpjs/lang-en`) | ~104 kB fixed model + lazy chunk | strong | lazy-loaded | fixed trained weights; deterministic local inference | Adopted for English subject and intent readers after held-out comparison |
 | compromise | ~90 kB | partial | yes | yes | No native notion of subject/intent; would still need the authored lexicon, so no gain |
 | wink-nlp | ~200 kB | partial (build step for model) | yes | yes | Same as compromise: tokenisation adds nothing to a closed lexicon task |
 | json-rules-engine | ~40 kB | yes | yes | yes | Adopted — declarative rule firing (not classification) |
@@ -40,13 +40,22 @@ downstream is attached to a real edge with real attributes (`lib/interpretation/
 
 ## Decision
 
-The deterministic router wins on every axis that matters here: bundle size, determinism,
-transparency of failure, and offline behaviour. The lexicon is the actual work — and the lexicon
-is authored content either way. NLP.js was rejected because its statistical classifier would make
-the same question route differently across versions, which violates the determinism requirement,
-and its language packages add megabytes to the client bundle for no measured accuracy gain on
-this task set.
+The current runtime uses a hybrid:
 
-Multilingual question recognition: the router is structured so additional language lexicons can
-be added (AstroDroid's Dutch router proved the pattern). English-only is a product requirement
-for now; output is always English regardless of question language.
+- **NLP.js classifiers** (English-only, separately trained for life domain and question intent)
+  are the primary recogniser for natural phrasing, paraphrase, spelling slips and unseen names.
+  The fixed model is 104 kB and lazy-loaded; trained weights make runtime inference deterministic.
+- **The deterministic rule layer** remains for linguistic structure the classifier should not
+  decide alone: negation, conditionals, presuppositions, sensitive stakes, ambiguous references,
+  out-of-domain rejection, multi-subject order and yes/no question shape.
+- **No external inference service** is used. The historical DeepSeek API path, environment
+  variables and provider SDKs have been removed.
+
+English-only scope: the application does not port Astrodroid's Dutch/Danish infrastructure or
+translation dependencies. Output is always English.
+
+## Held-out outcome
+
+See `quality-report.md` for the current held-out English validation comparison between the
+keyword-router baseline, NLP.js alone and the hybrid runtime pipeline, together with model size,
+runtime timing and known limitations.

@@ -29,6 +29,11 @@ const COACHING = [
   "you are becoming", "your higher self", "align with your truth",
 ];
 
+const BANNED_NARRATIVE = [
+  "the matter", "the forces at work", "more support than resistance",
+  "the friendly side", "the weight of the story", "within these three positions",
+];
+
 const ASSUMPTION_PHRASES = [
   "you have learned", "as you know", "you remember when", "back when you",
   "you always", "you never", "as usual", "you are the kind of person",
@@ -106,6 +111,12 @@ function reviewTexts(entries: Map<string, string>): Finding[] {
     for (const phrase of COACHING) {
       if (lower.includes(phrase)) {
         findings.push({ category: "coaching-language", key, detail: phrase });
+      }
+    }
+
+    for (const phrase of BANNED_NARRATIVE) {
+      if (lower.includes(phrase)) {
+        findings.push({ category: "banned-generic-phrase", key, detail: phrase });
       }
     }
 

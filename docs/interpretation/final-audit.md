@@ -1,91 +1,83 @@
-# Final architectural audit — Lenormand Intelligence native interpretation
+# Final architectural audit — Lenormand Intelligence
 
-Date: 2026-12-13. This document closes the transformation and records the final state.
+Date: 2026-12-14. Status: current native interpretation pipeline.
 
 ## What the application is now
 
-A fully autonomous Lenormand reading application. Interpretation is deterministic, runs on the
-user's device, uses no language model, no external inference service, and requires no API key.
-The intelligence lives in the software: an authored knowledge base (630 pair paragraphs, 36 card
-profiles, 36 house themes, 10 curated sequence patterns plus 5 generic sequence readings, 16
-subjects × 14 intents question leads, 4 directions × 14 intents answer patterns), a semantic
-engine that reads obstruction, resolution, reinforcement and contradiction from the actual
-geometry, and a narrative planner that selects authored paragraphs.
+A local, deterministic Lenormand reading application. Interpretation runs in the browser with
+no external LLM, API key, inference service or per-reading cost. The intelligence is split into
+explicit, inspectable layers:
 
-## Pipeline (as implemented)
+1. **English question understanding** — lazy local NLP.js neural classifiers for life domain
+   and question intent, a fixed trained `lib/nlu/model.json` (104 kB), deterministic spelling
+   repair and unseen-name masking, plus explicit rules for negation, conditionality,
+   presuppositions, sensitive stakes, ambiguous references and out-of-domain rejection.
+2. **Authoritative analysis** — one `resolveQuestionAnalysis` object shared by the engine,
+   narrative, follow-up and manual correction. Correcting one dimension does not reset another.
+3. **Contextual card semantics** — all 36 cards with domain-neutral cores and expressions for
+   relationships, marriage, friendship, family, communication, career, business, money,
+   housing, education, travel, wellbeing and decisions.
+4. **Contextual combination semantics** — all 630 pairs interpreted from the two cards'
+   domain meanings and their traditional relation class, with directional notes where
+   documented.
+5. **Whole-spread reasoning** — geometry facts, relation graph, semantic aggregation, opening /
+   centre / closing roles for lines, centre / rows / columns / diagonals for the Petit Tableau,
+   and centre / significators / houses / focal lines for the Grand Tableau.
+6. **Narrative planning and realisation** — an answer tied to the actual question, a connected
+   reading with discourse connectors, and expandable Reading details containing traditional
+   meanings, contextual meanings, geometry and supporting evidence.
 
-```
-Question + cards + spread + focus            (app/read/new, ReadingSetup)
-  → useNativeReading (hooks/useNativeReading.ts)
-    → routeQuestion                          (lib/interpretation/question-router.ts)
-    → buildSpreadFacts                       (lib/interpretation/structured-facts.ts, from lib/grid-relations.ts)
-    → buildInterpretationPlan                (lib/interpretation/engine.ts, ts-pattern + relevance)
-    → evaluateRules                          (lib/nlg/rules.ts, json-rules-engine)
-    → report                                 (lib/nlg/planner.ts, dedup + priorities + missing keys)
-  → NativeReadingDisplay (components/NativeReadingDisplay.tsx)
-      Answer first · Your reading · Follow-up · Copy for AI · Reading details
-      + ClassicAnalysisDisclosure (traditional meanings, secondary view)
-```
+## Question understanding and UI
 
-Layer separation is enforced: the narrative layer never recalculates geometry (it consumes
-`SpreadFacts`), and the engine never writes prose (it produces `InterpretationPlan` with keys and
-evidence).
+The standard setup flow asks only for the question, spread, card-entry method and draw. The
+former pre-reading Subject/Question Type controls and technical recognition messages were
+removed. An optional "Advanced: correct reading focus" panel inside the result re-reads the same
+cards without redrawing; editing the question clears any stale manual correction.
 
 ## What was removed
 
-- `@ai-sdk/deepseek`, the `ai` package, `lib/ai-model.ts`, `lib/reading-service.ts`,
-  `lib/ai-access.ts`, `lib/prompt-builder.ts`, `lib/followup-prompt.ts`, `lib/simple-answer.ts`,
-  `lib/lenormand-context.ts`, `lib/reading-context.ts`, `scripts/interpretation-eval.ts`,
-  `/api/readings/interpret`, `/api/readings/followup`, `hooks/useAIAnalysis.ts`,
-  `components/AIReadingDisplay.tsx`, `components/AIProviderPicker.tsx`.
-- `DEEPSEEK_API` / `DEEPSEEK_MODEL` environment variables (source, `.env`, `.env.example`).
-- Lockfile regenerated; verified by dependency inspection, source grep (zero matches for
-  ai-sdk/deepseek/generateText in app source), and the architecture guard test
-  (`lib/__tests__/no-automatic-ai.test.ts`) which fails the build if a model import or
-  interpretation fetch is reintroduced.
+- `@ai-sdk/deepseek`, the `ai` package and all DeepSeek API routes, prompts, environment
+  variables, provider pickers and legacy AI display components.
+- The fixed-paragraph reading composition for primary output (the legacy bank remains as
+  compatible reference data for tests and classic analysis).
+- Dutch/Danish recognition lexicons and tests; the app is English-only.
+- The pre-reading classification UI and the old contradictory manual-focus/facts state.
 
 ## What was preserved
 
-- All six spreads and their validated geometry (`lib/grid-relations.ts`, `lib/spread-definitions.ts`).
-- Physical and virtual card entry, reading history, saved readings, sharing (HMAC links),
-  counters, rate limits, analytics, educational content, visual identity.
-- `docs/lenormand-methodology.md` remains the epistemic contract; the engine follows it (no
-  timing dates, no invented persons, question presuppositions are not facts, GT houses are not
-  neighbours, no mirroring or knighting).
+- All six spreads and validated geometry (`lib/grid-relations.ts`, `lib/spread-definitions.ts`).
+- The 36 card profiles, 630-pair reference bank, 36 houses, sequence patterns, relation graph,
+  semantic aggregation, spread restrictions, reading history, physical/virtual entry, shared
+  links, analytics and Copy for AI.
+- The traditional-meaning provenance contract and high-stakes / private-thought safeguards.
+- The automated guard against external AI inference (`lib/__tests__/no-automatic-ai.test.ts`).
 
-## Ported from AstroDroid (commit f0dd0cff2792235597fd8cf48b0a33d8ba991325)
+## Reused from current Astrodroid master
 
-- The generic NLG layer (`lib/nlg/` ← `src/lib/nlg/`): zod schemas, json-rules-engine wrapper,
-  planner with groups/priorities/dedup/missing-keys.
-- The question router pattern (positional word-boundary matching, intent priority, honest
-  refusal), reimplemented for English with Lenormand subjects/intents.
-- Copy-for-AI export shape (versioned, self-contained, provenance-labelled).
-- Editorial QA scripts (`scripts/editorial-review.ts`, `scripts/check-language.ts`), the NLG
-  philosophy (`docs/NLG-LESSONS.md` → applied throughout), and the test patterns (golden tables,
-  invariant sweeps, key↔fact correspondence).
+- Locally trained NLP.js subject/intent classifiers, fixed model artefacts, lazy loading and
+  confidence-aware routing principles.
+- Proper separation of question understanding, semantic interpretation and narrative output.
+- Editorial QA discipline and held-out acceptance testing. Only English-language pieces were
+  adapted; Astrodroid's multilingual infrastructure and astrological corpus/taxonomy were not
+  ported.
 
-## Quality assurance state
+## Verification
 
-- 215 unit/integration tests (Vitest), including 630-pair coverage, all subject×intent leads,
-  direction×intent answers, determinism, negation, assumptions, ambiguity, follow-up, Copy for AI,
-  reading-history compatibility, and fast-check property sweeps over random valid spreads.
-- 13 Playwright E2E tests (Chromium) covering the native flow, shared links, drawing, responsive
-  layout; the architecture guard asserts no interpretation network call occurs.
-- Acceptance corpus (`lib/__tests__/interpretation/acceptance.test.ts`): 12 curated cases with
-  expected direction, prohibited unsupported claims, minimum narrative requirements.
-- Editorial review (scripts/editorial-review.ts): zero open findings over the bank and eight
-  representative readings; 444 template parallels documented as intentional (person-card symmetry
-  and subject-factored leads that never co-occur in one reading). Generated example readings are
-  committed under `docs/interpretation/example-readings.md` and read as complete texts.
-- LanguageTool runs as a development-only script (`scripts/check-language.ts`) over the knowledge
-  bank; it never receives user readings.
+- `bun run test -- --run`: full Vitest suite including coverage of all cards/pairs/domains,
+  contextual reading comparisons, NLU held-out separation, determinism, property sweeps,
+  acceptance corpus and external-AI guard.
+- `bun run scripts/train-nlu.ts`: retrains and writes the fixed model.
+- `bun run scripts/reading-quality-review.ts`: writes the quality corpus, controlled
+  comparisons, before/after readings and metrics report.
+- `bun run editorial-review`: regenerates the editorial report.
+- Playwright smoke and responsive suites plus manual desktop/mobile browser verification of
+  setup, drawing, results and post-reading focus correction.
 
-## Known limits (honest)
+## Known limitations
 
-- The Grand Tableau reading foregrounds the significator area and question-relevant houses; it
-  does not enumerate all 1,296 card-house relations in prose. Coverage is via the 36 house
-  definitions and the engine's selection rules, and the full house table travels in Copy for AI.
-- Pair direction: the bank holds the unordered traditional meaning; direction-sensitivity is
-  carried by overrides and sequence patterns where documented. Where tradition gives one meaning,
-  order does not invent a second.
-- Non-English questions are not classified (refused honestly); output is always English.
+- Deterministic NLG is template-mediated: it is contextual and coherent, but cannot produce
+  every rhetorical variation of a large language model.
+- Unusual idioms, irony and arbitrary typos outside the small domain vocabulary remain hard.
+- Non-English input is not supported by design.
+- Symbolic readings avoid claiming private thoughts, medical facts, legal outcomes or
+  guaranteed events; ambiguous questions stay general rather than inventing a subject.

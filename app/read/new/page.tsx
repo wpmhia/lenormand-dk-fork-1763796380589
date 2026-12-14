@@ -18,9 +18,6 @@ import {
   SignificatorType,
 } from "@/lib/spreads";
 import { useNativeReading } from "@/hooks/useNativeReading";
-import { routeQuestion } from "@/lib/interpretation/question-router";
-import { SUBJECT_LABELS, INTENT_LABELS } from "@/lib/interpretation/schema";
-import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -74,8 +71,8 @@ function NewReadingPageContent() {
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
   const [readingSaved, setReadingSaved] = useState(false);
   const [significatorType, setSignificatorType] = useState<SignificatorType>("none");
-  // Manual reading focus, used when the question cannot be classified automatically.
-  const [focus, setFocus] = useState<{ subject: QuestionSubject; intent: QuestionIntent } | null>(null);
+  // Optional manual correction available after the reading; never a prerequisite.
+  const [focus, setFocus] = useState<{ subject?: import("@/lib/interpretation/schema").QuestionSubject; intent?: import("@/lib/interpretation/schema").QuestionIntent } | null>(null);
 
   // Native reading: deterministic, generated on this device as soon as the cards are placed.
   const {
@@ -97,16 +94,6 @@ function NewReadingPageContent() {
     significatorType,
     focus,
   );
-
-  // What the engine could recognise in the question, shown next to the manual override.
-  const recognition = useMemo(() => {
-    const analysis = routeQuestion(question);
-    return {
-      subject: analysis.subject ? SUBJECT_LABELS[analysis.subject] : null,
-      intent: analysis.intent ? INTENT_LABELS[analysis.intent] : null,
-      understood: analysis.understood,
-    };
-  }, [question]);
 
   // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
   const classicAnalysis = useMemo(() => {
@@ -163,6 +150,7 @@ function NewReadingPageContent() {
       setError("");
       setReadingSaved(false);
       setSignificatorType("none");
+      setFocus(null);
 
       resetNativeReading();
 
@@ -329,10 +317,10 @@ function NewReadingPageContent() {
             <div className="step-enter">
               <ReadingSetup
                 question={question}
-                onQuestionChange={setQuestion}
-                focus={focus}
-                onFocusChange={setFocus}
-                recognition={recognition}
+                onQuestionChange={(value) => {
+                  setQuestion(value);
+                  setFocus(null);
+                }}
                 spread={selectedSpread}
                 onSpreadChange={setSelectedSpread}
                 method={method}
@@ -423,6 +411,8 @@ function NewReadingPageContent() {
                   drawnCards={drawnCards}
                   significatorPreference={significatorToPreference(significatorType)}
                   completionId={completionId}
+                  focus={focus}
+                  onFocusChange={setFocus}
                 />
               </ErrorBoundary>
 

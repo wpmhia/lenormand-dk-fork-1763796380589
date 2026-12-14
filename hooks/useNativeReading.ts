@@ -33,7 +33,7 @@ export function useNativeReading(
   selectedSpreadId: string,
   enabled: boolean = true,
   significatorType: SignificatorType = "none",
-  focus: { subject: QuestionSubject; intent: QuestionIntent } | null = null,
+  focus: { subject?: QuestionSubject; intent?: QuestionIntent } | null = null,
 ): UseNativeReadingReturn {
   const [reading, setReading] = useState<NativeReading | null>(null);
   const [isPending, setIsPending] = useState(false);

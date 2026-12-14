@@ -12,6 +12,8 @@ test("@smoke new reading fits a 360px viewport", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/read/new");
   await expect(page.getByLabel("Your Question")).toBeVisible();
+  await expect(page.getByText("Reading focus", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Question type", { exact: false })).toHaveCount(0);
 
   const layout = await page.evaluate(() => {
     const viewport = document.documentElement.clientWidth;

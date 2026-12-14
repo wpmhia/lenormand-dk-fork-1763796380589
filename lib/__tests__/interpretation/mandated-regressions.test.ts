@@ -66,7 +66,8 @@ describe("mandated regression: five-card sentence", () => {
 
   it("the concluding Clover reads as an opportunity beside the complication", async () => {
     const reading = await buildNativeReading({ spreadId: FIVE.spreadId, question: "Will my relationship improve?", cardIds: [...FIVE.cardIds] });
-    expect(reading.reading).toMatch(/twist/i);
+    expect(reading.reading).toMatch(/Clover[^.]*opportunity/i);
+    expect(reading.reading).toMatch(/Snake[^.]*(complication|winding)/i);
   });
 });
 
@@ -98,7 +99,9 @@ describe("mandated regression: petit tableau", () => {
   it("is never reduced to a single pair", async () => {
     const reading = await buildNativeReading({ spreadId: PETIT.spreadId, question: "Will my relationship improve?", cardIds: [...PETIT.cardIds] });
     const paragraphs = reading.reading.split(/\n\n/).filter(Boolean);
-    expect(paragraphs.length).toBeGreaterThanOrEqual(5);
+    expect(paragraphs.length).toBeGreaterThanOrEqual(4);
+    const lineKeys = reading.sections.find((section) => section.id === "movement")?.keys ?? [];
+    expect(lineKeys.filter((key) => key.startsWith("grid.line.")).length).toBeGreaterThanOrEqual(4);
   });
 
   it("renders the same card coverage for a recognised and an unrecognised question", async () => {

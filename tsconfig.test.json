@@ -4,11 +4,14 @@
     "noEmit": true
   },
   "include": [
+    "lib/nlu/nlpjs.d.ts",
     "lib/__tests__/**/*.ts",
     "**/*.test.ts",
     "**/*.test.tsx",
     "**/*.spec.ts",
     "**/*.spec.tsx"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }

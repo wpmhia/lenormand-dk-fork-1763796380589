@@ -279,7 +279,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   23: {
     general: { noun: "erosion, worry or small ongoing loss", clause: "something is being worn down gradually" },
     relationships: { noun: "worry or small ongoing hurts in the bond", clause: "the connection is worn down by small persistent worries" },
-    career: { noun: "workplace stress or eroding motivation", clause: "energy and confidence at work are being chipped away" },
+    career: { noun: "workplace stress or eroding motivation", clause: "energy and steadiness at work are being chipped away" },
     business: { noun: "shrinking margins or small commercial losses", clause: "the venture loses ground in small repeated amounts" },
     money: { noun: "leaking money or mounting small expenses", clause: "resources are being drained in small repeated amounts" },
     housing: { noun: "deterioration or worry about a property", clause: "the home situation is worn down by small problems" },
@@ -325,14 +325,14 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
     communication: { noun: "a written message or reply", clause: "words on paper or screen carry the conversation" },
   },
   28: {
-    general: { noun: "a man connected with the question", clause: "a man's presence or role matters here" },
-    relationships: { noun: "a man in the situation, not automatically a partner", clause: "his role in the relationship is in view without assuming what he feels or has done" },
+    general: { noun: "a male figure in the situation", clause: "a man's presence or role matters here" },
+    relationships: { noun: "a male figure in the relationship", clause: "his role is in view without assuming what he feels or has done or fixing him as a partner" },
     family: { noun: "a man in the family or household", clause: "his place in family life is part of the picture" },
     career: { noun: "a man at work or in the professional setting", clause: "his role at work shapes the situation" },
   },
   29: {
-    general: { noun: "a woman connected with the question", clause: "a woman's presence or role matters here" },
-    relationships: { noun: "a woman in the situation, not automatically a partner", clause: "her role in the relationship is in view without assuming what she feels or has done" },
+    general: { noun: "a female figure in the situation", clause: "a woman's presence or role matters here" },
+    relationships: { noun: "a female figure in the relationship", clause: "her role is in view without assuming what she feels or has done or fixing her as a partner" },
     family: { noun: "a woman in the family or household", clause: "her place in family life is part of the picture" },
     career: { noun: "a woman at work or in the professional setting", clause: "her role at work shapes the situation" },
   },
@@ -352,8 +352,8 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
     business: { noun: "a bright result or growth", clause: "the venture finds momentum and clear success" },
     money: { noun: "financial gain or clarity", clause: "money matters become clearer and more favourable" },
     housing: { noun: "a bright, desirable property or successful move", clause: "the property or move comes into a good light" },
-    wellbeing: { noun: "vitality and clearer energy", clause: "energy and confidence return" },
-    education: { noun: "success or clarity in study", clause: "learning is confirmed by confidence and understanding" },
+    wellbeing: { noun: "vitality and clearer energy", clause: "energy and assurance return" },
+    education: { noun: "success or clarity in study", clause: "learning is confirmed by assurance and understanding" },
   },
   32: {
     general: { noun: "mood, recognition or deep feeling", clause: "emotion and recognition colour the situation" },

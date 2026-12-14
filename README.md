@@ -1,21 +1,23 @@
 # Lenormand Intelligence
 
-A Lenormand card reading web application built with Next.js 14 and TypeScript.
+A Lenormand card reading web application built with Next.js 14 and TypeScript. Readings are generated locally in the browser: no external language model, no API key and no per-reading inference cost.
 
 ## Features
 
-- 36 Lenormand cards with detailed meanings
-- Multiple reading spreads (3-card, 9-card, Grand Tableau)
-- AI-powered interpretations with DeepSeek
-- Learning modules and card combinations
-- Responsive design with dark/light theme
+- 36 Lenormand cards with traditional meanings and a 630-pair knowledge bank
+- Single card, daily card, three-card and five-card lines, Petit Tableau and Grand Tableau
+- Locally trained English NLP.js question understanding (life domain + intent)
+- Context-sensitive card and combination semantics across life domains
+- Whole-spread narrative planner and natural-language realisation
+- Follow-up questions on the same cards and optional Copy for AI
+- Learning modules and responsive light/dark themes
 
 ## Tech Stack
 
 - Next.js 14 (App Router)
 - TypeScript
 - Tailwind CSS + shadcn/ui
-- Lucide React
+- NLP.js (local, fixed model artefact), Zod, graphology, json-rules-engine
 
 ## Getting Started
 
@@ -29,14 +31,7 @@ A Lenormand card reading web application built with Next.js 14 and TypeScript.
 npm install
 ```
 
-### Environment Variables
-
-Create `.env` with:
-
-```bash
-DEEPSEEK_API=sk-your-key
-DEEPSEEK_MODEL=deepseek-flash   # optional; this is the default
-```
+No API keys or model-provider environment variables are required for interpretation.
 
 ### Development
 
@@ -48,14 +43,18 @@ Open http://localhost:4000
 
 ## Scripts
 
-- `npm run dev` - Start dev server
-- `npm run build` - Build for production
-- `npm run lint` - Run ESLint
-- `npm run format` - Format with Prettier
+- `npm run dev` — start the dev server
+- `npm run build` — production build
+- `npm run lint` — ESLint
+- `npm run test -- --run` — unit and integration tests
+- `npm run test:typecheck` — test TypeScript check
+- `bun run scripts/train-nlu.ts` — retrain the fixed English NLU model after corpus changes
+- `bun run scripts/reading-quality-review.ts` — regenerate reading corpus and quality report
+- `npm run editorial-review` — editorial heuristics over the knowledge bank and representative readings
 
-## Deployment
+## Architecture
 
-Push to GitHub and deploy with Railway (see `railway.toml`). Set the environment variables in the deployment dashboard; each deploy logs the resolved reading model id.
+Question understanding, contextual card/combination semantics, whole-spread synthesis and narrative realisation live under `lib/nlu/` and `lib/interpretation/`. The trained model is stored in `lib/nlu/model.json` and loaded lazily. Runtime execution is deterministic, offline and free of external inference services. See `docs/lenormand-methodology.md` and `docs/interpretation/` for the methodology, editorial comparisons and quality report.
 
 ## License
 

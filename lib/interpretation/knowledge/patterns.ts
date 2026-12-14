@@ -36,7 +36,7 @@ export const PATTERNS: PatternDefinition[] = [
   {
     id: "obstruction-then-resolution",
     signature: ["challenging", "challenging", "supportive"],
-    text: "The matter carries real weight in its middle stretch: what blocks or burdens is itself surrounded by difficulty. Yet the way the cards settle matters more than the weight itself. The closing card is a genuinely helpful one, and that changes the story: the difficulty is being worked through, not merely endured, and a way forward is part of the same spread.",
+    text: "The situation carries real weight in its middle stretch: what blocks or burdens is itself surrounded by difficulty. Yet the way the cards settle matters more than the weight itself. The closing card is a genuinely helpful one, and that changes the story: the difficulty is being worked through, not merely endured, and a way forward is part of the same spread.",
     answer: "The situation is difficult but not stuck: the spread shows pressure giving way to genuine help.",
     priority: 0,
     direction: "mixed",
@@ -61,7 +61,7 @@ export const PATTERNS: PatternDefinition[] = [
     id: "supportive-run",
     signature: ["supportive", "supportive", "supportive"],
     text: "The cards agree with each other. Support, stability and goodwill appear in different forms across the line, and none of the voices contradicts the rest. This is the picture of a situation carried by its own momentum, where the main work is not fighting obstacles but receiving what is offered well.",
-    answer: "The spread is clearly favourable: the cards support rather than resist the matter.",
+    answer: "The spread is clearly favourable: the cards support rather than resist the situation.",
     priority: 0,
     direction: "favourable",
   },
@@ -85,14 +85,14 @@ export const PATTERNS: PatternDefinition[] = [
     id: "start-hard-open",
     signature: ["challenging", "neutral", "supportive"],
     text: "The line opens with weight and lightens as it moves. Whatever difficulty belongs to this matter comes first; what follows is process, and what ends the line is helpful. The direction of travel is the encouraging part: things are moving from worse to better, not the reverse.",
-    answer: "The matter starts hard but the direction of travel is clearly toward the better.",
+    answer: "The situation starts hard but the direction of travel is clearly toward the better.",
     priority: 0,
     direction: "mixed",
   },
   {
     id: "false-start",
     signature: ["supportive", "supportive", "challenging"],
-    text: "Two helpful cards are followed by a hard one. The goodwill at the start is real, but the closing card contradicts it, and the matter as drawn does not end where it began. Either the promise is interrupted, or the difficulty at the end is the price of what came before.",
+    text: "Two helpful cards are followed by a hard one. The goodwill at the start is real, but the closing card contradicts it, and the situation as drawn does not end where it began. Either the promise is interrupted, or the difficulty at the end is the price of what came before.",
     answer: "The spread starts favourably but closes against it, so early promise is under threat.",
     priority: 0,
     direction: "mixed",
@@ -101,7 +101,7 @@ export const PATTERNS: PatternDefinition[] = [
     id: "turnaround",
     signature: ["challenging", "supportive", "supportive"],
     text: "The line opens under pressure and recovers with force. What is difficult here comes first, and both remaining cards are actively helpful. The recovery is not marginal: two supportive voices against one hard one, in that order, describe a matter that is being rescued rather than lost.",
-    answer: "The matter opens under pressure but the spread shows a strong recovery after it.",
+    answer: "The situation opens under pressure but the spread shows a strong recovery after it.",
     priority: 0,
     direction: "mixed",
   },
@@ -137,13 +137,13 @@ export function genericPatternKey(classes: ("supportive" | "challenging" | "neut
 
 export const GENERIC_PATTERN_TEXTS: Record<string, { text: string; answer: string; direction: "favourable" | "mixed" | "unfavourable" | "unclear" }> = {
   "pattern.generic.all-supportive": {
-    text: "Nothing in this sequence obstructs or burdens. Each card carries the matter forward in its own register, and the reading is one of an unfolding rather than a struggle.",
-    answer: "The spread carries the matter forward without obstruction.",
+    text: "Nothing in this sequence obstructs or burdens. Each card carries the situation forward in its own register, and the reading is one of an unfolding rather than a struggle.",
+    answer: "The spread carries the situation forward without obstruction.",
     direction: "favourable",
   },
   "pattern.generic.all-challenging": {
-    text: "Each card in this sequence adds weight rather than relief. The matter as drawn is under pressure from start to finish, and no card in the line is currently acting as help.",
-    answer: "The spread is weighted against the matter at present.",
+    text: "Each card in this sequence adds weight rather than relief. The situation as drawn is under pressure from start to finish, and no card in the line is currently acting as help.",
+    answer: "The spread is weighted against the situation at present.",
     direction: "unfavourable",
   },
   "pattern.generic.supportive-leaning": {
@@ -152,7 +152,7 @@ export const GENERIC_PATTERN_TEXTS: Record<string, { text: string; answer: strin
     direction: "favourable",
   },
   "pattern.generic.challenging-leaning": {
-    text: "More cards weigh than help here. Support exists in the sequence, but it is outnumbered by difficulty, and the matter as drawn carries the harder tone.",
+    text: "More cards weigh than help here. Support exists in the sequence, but it is outnumbered by difficulty, and the situation as drawn carries the harder tone.",
     answer: "The spread leans unfavourable, though help is present.",
     direction: "unfavourable",
   },

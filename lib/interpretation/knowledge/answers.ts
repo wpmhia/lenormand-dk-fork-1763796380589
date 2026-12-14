@@ -33,8 +33,8 @@ export const STAKES_TEXTS: Record<string, string> = {
  * complete authored sentence; {subject} is filled with the question's life area.
  */
 export const VERDICT_TEXTS: Record<string, string> = {
-  "answer.verdict.favourable.yes-no": "Yes, with the cards leaning clearly behind it: {subject} has more support than resistance in this spread.",
-  "answer.verdict.favourable.prediction": "The development the cards show for {subject} is a positive one: the forces at work carry it toward a good outcome.",
+  "answer.verdict.favourable.yes-no": "Yes, with the cards leaning clearly behind it: {subject} has clear support in this spread.",
+  "answer.verdict.favourable.prediction": "The development the cards show for {subject} is a positive one: the movement of events carry it toward a good outcome.",
   "answer.verdict.favourable.current": "{subject} stands well right now: the ground under it is friendlier than not.",
   "answer.verdict.favourable.emotional": "The feelings the cards show around {subject} are warm and mutual: emotion here is being met, not blocked.",
   "answer.verdict.favourable.intentions": "The direction of the forces around {subject} suggests willingness: what the cards show leans toward yes rather than no.",
@@ -121,19 +121,19 @@ export const STORY_TEXTS: Record<string, string> = {
  * verdict and story sentences, which are derived from the same relations.
  */
 export const LINE_SHAPE_TEXTS: Record<string, string> = {
-  "shape.favourable.favourable": "{opening} opens the line well and {closing} carries it, and both sit on the friendly side of the deck: the beginning and the end agree, and nothing in between turns the story around.",
+  "shape.favourable.favourable": "{opening} opens the line well and {closing} carries it, and both sit on the favourable side of the deck: the beginning and the end agree, and nothing in between turns the story around.",
   "shape.favourable.mixed": "{opening} opens the line well, but {closing} complicates what the beginning promised: the beginning is sound, the ending is qualified, and the arc between them is where the promise thins.",
   "shape.favourable.unfavourable": "The arc of this line bends downward: {opening} carries goodwill that {closing} does not honour, and the promise thins somewhere in between.",
   "shape.favourable.unclear": "What starts well does not finish decided: {opening} is genuinely supportive, and {closing} leaves the destination open.",
   "shape.mixed.favourable": "A qualified opening gives way to a friendly close: {closing} pulls the line back toward the helpful side, and the end reads better than the middle.",
   "shape.mixed.mixed": "Neither end of the line gives a clean signal: {opening} and {closing} both qualify themselves, and the middle fills in which way the weight tips.",
   "shape.mixed.unfavourable": "Whatever warmth {opening} carries, {closing} does not confirm it: the end of the line sits in harder territory than the start.",
-  "shape.mixed.unclear": "An opening with qualifications, an ending left open: {opening} and {closing} neither settle the matter, and the middle of the line carries whatever direction there is.",
+  "shape.mixed.unclear": "An opening with qualifications, an ending left open: {opening} and {closing} neither settle the situation, and the middle of the line carries whatever direction there is.",
   "shape.unfavourable.favourable": "Pressure comes first in this line and relief at the end: {opening} sets a difficulty that {closing} actively works through.",
   "shape.unfavourable.mixed": "A hard start only partly recovers: {closing} softens the difficulty {opening} sets.",
   "shape.unfavourable.unfavourable": "Difficulty runs through this line from the first pair to the last: {opening} sets a resistance that {closing} confirms rather than lifts.",
   "shape.unfavourable.unclear": "A hard start, an open finish: {closing} does not lift the difficulty {opening} sets, but neither does it confirm the difficulty as final.",
-  "shape.unclear.favourable": "The most definite thing in this line is its ending: {opening} signals without committing, and {closing} lands on the friendly side.",
+  "shape.unclear.favourable": "The most definite thing in this line is its ending: {opening} signals without committing, and {closing} lands on the favourable side.",
   "shape.unclear.mixed": "Definition arrives only partially along this line: {opening} signals without committing, and {closing} carries a qualification attached.",
   "shape.unclear.unfavourable": "The difficulty announces itself late in this line: {opening} signals nothing strong either way, and {closing} is where the resistance appears.",
   "shape.unclear.unclear": "This line signals without deciding: {opening} and {closing} neither commit to a direction, and the middle carries the process.",

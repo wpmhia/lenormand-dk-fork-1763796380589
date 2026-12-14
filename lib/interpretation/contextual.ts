@@ -39,11 +39,13 @@ type PairFrame = (t: PairTokens) => string;
 const PAIR_FRAMES: Record<string, PairFrame[]> = {
   "adverse-resolved": [
     ({ A, B, a, b }) => `${A} puts ${a} in the way, and ${B} answers with ${b}. The obstacle and the way through belong to the same line, and because ${B} comes later, the difficulty is not the final word.`,
-    ({ A, B, a, b }) => `The movement from ${A} to ${B} turns a difficulty into an opening: ${a} meets ${b}, and the later card supplies the way forward.`,
+    ({ A, B, a, b }) => `${A} meets ${B} at a turning point: ${a} is real, but ${b} follows and opens a path the first card could not provide on its own.`,
+    ({ A, B, a, b }) => `${A} brings ${a} into the foreground, and ${B} supplies ${b} as the counterweight. What begins as obstruction is answered later in the line.`,
   ],
   "closure-then-renewal": [
     ({ A, B, a, b }) => `${A} closes one chapter with ${a}, and ${B} opens another with ${b}. The ending clears the ground rather than ending the story.`,
     ({ A, B, a, b }) => `Where ${A} brings ${a}, ${B} follows with ${b}: something has to finish before the next phase can take shape.`,
+    ({ A, B, a, b }) => `${A} marks a full stop through ${a}, and ${B} begins the next sentence with ${b}. The direction is from completion toward a fresh opening.`,
   ],
   "clarity-after-doubt": [
     ({ A, B, a, b }) => `${A} leaves ${a} in the picture, and ${B} follows with ${b}. The uncertainty is answered by what comes after, so the later position is clearer than the first.`,
@@ -88,10 +90,12 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   reinforcement: [
     ({ A, B, a, b }) => `${A} and ${B} point the same way: ${a} is strengthened by ${b}. The combination is consistent rather than divided.`,
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} echoes it with ${b}. The two cards confirm one another, so the message gains weight.`,
+    ({ A, B, a, b }) => `${a} from ${A} finds support in ${b} from ${B}. The pair repeats one signal in two related forms.`,
   ],
   "opportunity-firming": [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} gives it ${b}. A small or tentative chance becomes more concrete as it is held.`,
     ({ A, B, a, b }) => `${A} brings ${a}; ${B} adds ${b} and makes the opening firmer than it first looked.`,
+    ({ A, B, a, b }) => `${A} offers ${a}, and ${B} supplies ${b} to steady it. What starts lightly gains enough weight to be acted on.`,
   ],
   "persons-meet": [
     ({ A, B, a, b }) => `${A} and ${B} stand in the same frame: ${a} and ${b}. What passes between them belongs to the reading, but the cards show the connection rather than a private verdict about either person.`,
@@ -100,10 +104,12 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   continuation: [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} continues in the same register with ${b}. The situation moves forward along its existing line rather than turning.`,
     ({ A, B, a, b }) => `Across the pair, ${A} brings ${a} and ${B} adds ${b}; the same register continues rather than turning.`,
+    ({ A, B, a, b }) => `${A} and ${B} keep to one channel: ${a} carries on as ${b}, without a break in direction.`,
   ],
   modification: [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} bends it with ${b}. Neither keeps its own shape; together they take on a more specific colour.`,
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} bends it with ${b}. The second card modifies the first, so the combination is more than either card alone.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} turns that toward ${b}. The second card changes the emphasis rather than simply repeating the first.`,
+    ({ A, B, a, b }) => `${A} sets out ${a}, but ${B} adds ${b} and gives the combination a different slant.`,
   ],
 };
 
@@ -117,13 +123,15 @@ export function interpretPairContext(
   cardB: number,
   relation: string,
   domain: MeaningDomain,
+  variantOffset = 0,
 ): ContextualCombination {
   const a = contextualMeaning(cardA, domain);
   const b = contextualMeaning(cardB, domain);
   const direction = RELATION_DIRECTION[relation] ?? "unclear";
   const frames = PAIR_FRAMES[relation] ?? PAIR_FRAMES.modification!;
   const seed = `${cardA}-${cardB}-${relation}-${domain}`;
-  const text = pick(frames, seed)({
+  const frameIndex = (hash(seed) + variantOffset) % frames.length;
+  const text = frames[frameIndex]!({
     A: nameOf(cardA),
     B: nameOf(cardB),
     a: a.noun,
@@ -176,33 +184,33 @@ export function interpretTripleContext(
   switch (semantics.relation) {
     case "triple-resolves":
       text = difficultyCard && resolutionCard
-        ? `The sequence ${list} moves from difficulty to opening: ${difficultyCard} brings ${difficultyNoun}, and ${resolutionCard} answers with ${resolutionNoun}, so the way through arrives after the obstacle.`
-        : `The sequence ${list} moves toward an opening: ${clause({ name: A, noun: a.noun })}, ${clause({ name: B, noun: b.noun })} and ${C} brings ${c.noun}.`;
+        ? `${list} move from difficulty to opening: ${difficultyCard} brings ${difficultyNoun}, and ${resolutionCard} answers with ${resolutionNoun}, so the way through arrives after the obstacle.`
+        : `${list} move toward an opening: ${clause({ name: A, noun: a.noun })}, ${clause({ name: B, noun: b.noun })} and ${C} brings ${c.noun}.`;
       break;
     case "triple-blocked":
       text = difficultyCard && resolutionCard
-        ? `The sequence ${list} holds an opening and an obstacle together: ${resolutionCard} brings ${resolutionNoun}, but ${difficultyCard} brings ${difficultyNoun}, so the way through is present yet not cleanly won.`
-        : `The sequence ${list} carries both movement and resistance: ${a.noun}, ${b.noun} and ${c.noun} pull against one another.`;
+        ? `${list} hold an opening and an obstacle together: ${resolutionCard} brings ${resolutionNoun}, but ${difficultyCard} brings ${difficultyNoun}, so the way through is present yet not cleanly won.`
+        : `${list} carry both movement and resistance: ${a.noun}, ${b.noun} and ${c.noun} pull against one another.`;
       break;
     case "triple-compounds": {
       const others = meanings.filter((_, index) => index !== semantics.difficultyAt).map((meaning) => meaning.noun);
       text = difficultyCard
-        ? `The sequence ${list} accumulates pressure: ${difficultyCard} brings ${difficultyNoun}, and the surrounding cards add ${joinNatural(others)} without relief.`
-        : `The sequence ${list} carries difficulty through all three cards: ${joinNatural([a.noun, b.noun, c.noun])} reinforce the weight.`;
+        ? `${list} accumulate pressure: ${difficultyCard} brings ${difficultyNoun}, and the surrounding cards add ${joinNatural(others)} without relief.`
+        : `${list} carry difficulty through all three cards: ${joinNatural([a.noun, b.noun, c.noun])} reinforce the weight.`;
       break;
     }
     case "triple-confirms":
       text = resolutionCard
-        ? `The sequence ${list} points in one direction: ${resolutionCard} supplies ${resolutionNoun}, and the other positions make room for it.`
-        : `The sequence ${list} agrees on one direction through ${a.noun}, ${b.noun} and ${c.noun}.`;
+        ? `${list} point in one direction: ${resolutionCard} supplies ${resolutionNoun}, and the other positions make room for it.`
+        : `${list} agree on one direction through ${a.noun}, ${b.noun} and ${c.noun}.`;
       break;
     case "triple-reinforces":
       text = semantics.sharedConcept
-        ? `The sequence ${list} strengthens one message: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} completes the pattern with ${c.noun}.`
-        : `The sequence ${list} pulls the same way: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}.`;
+        ? `${list} strengthen one message: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} completes the pattern with ${c.noun}.`
+        : `${list} pull the same way: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}.`;
       break;
     default:
-      text = `The sequence ${list} develops in order: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} brings ${c.noun}. The movement runs across the three cards rather than turning at one point.`;
+      text = `${list} develop in order: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} brings ${c.noun}. The movement runs across the three cards rather than turning at one point.`;
   }
   const conceptKey = cardIds
     .map((id) => CARD_PROFILES[id]?.concepts[0] ?? String(id))

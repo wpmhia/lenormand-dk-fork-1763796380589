@@ -11,7 +11,7 @@ export interface ReadingInput {
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
-  focus?: { subject: QuestionSubject; intent: QuestionIntent } | null;
+  focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
 }
 
 export interface NativeReading {
@@ -29,7 +29,9 @@ export interface NativeReading {
 export const ENGINE_VERSION = "lenormand-native.v3";
 
 export async function buildNativeReading(input: ReadingInput): Promise<NativeReading> {
-  const { plan, facts, rel, aggregation } = buildInterpretationPlan(input);
+  const { classifyQuestion } = await import("../nlu/engine");
+  const nlu = await classifyQuestion(input.question).catch(() => null);
+  const { plan, facts, rel, aggregation } = buildInterpretationPlan(input, nlu);
   const narrative = buildContextualNarrative({
     question: input.question,
     originalQuestion: input.originalQuestion,
