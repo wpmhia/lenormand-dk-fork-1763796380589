@@ -7,6 +7,7 @@ import heroImage from "@/public/images/hero-image.jpg";
 import { Button } from "@/components/ui/button";
 import { ReadingCounter } from "@/components/ReadingCounter";
 import { ReadingTypeCard } from "@/components/ReadingTypeCard";
+import { AstrodroidBanner } from "@/components/AstrodroidBanner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Card as CardType } from "@/lib/types";
 import {
@@ -225,6 +226,11 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
             Lenormand offers a symbolic view of what may come next, not a proven forecast.
           </p>
         </div>
+      </div>
+
+      {/* Astrodroid Banner */}
+      <div className="container-section !py-0">
+        <AstrodroidBanner />
       </div>
 
       {/* Learn Section */}
