@@ -12,7 +12,10 @@ export function ReadingCounter({
   initialCount = 0
 }: ReadingCounterProps) {
   const [count, setCount] = useState(initialCount);
+  // The counter reads from zero and counts up when it comes into view: the number is
+  // earned, not asserted.
   const [displayCount, setDisplayCount] = useState(0);
+  const [hasCounted, setHasCounted] = useState(false);
   const counterRef = useRef<HTMLDivElement>(null);
   const hasAnimated = useRef(false);
 
@@ -22,6 +25,7 @@ export function ReadingCounter({
       ([entry]) => {
         if (entry.isIntersecting && !hasAnimated.current) {
           hasAnimated.current = true;
+          setHasCounted(true);
           const duration = 2000;
           const steps = 60;
           const stepTime = duration / steps;
@@ -83,7 +87,7 @@ export function ReadingCounter({
 
       <div className="flex items-baseline gap-1.5">
         <span className="text-sm tabular-nums tracking-tight text-foreground/75">
-          {displayFormatted}
+          {hasCounted ? displayFormatted : "0"}
         </span>
         <span className="text-sm text-muted-foreground/85">
           spreads read
