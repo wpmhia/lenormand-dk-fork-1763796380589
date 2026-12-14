@@ -1,7 +1,7 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { HOUSE_DEFINITIONS } from "./knowledge/houses";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
-import { routeQuestion, SUBJECT_CARD_RELEVANCE } from "./question-router";
+import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE } from "./question-router";
 import { buildSpreadFacts, pairKey } from "./structured-facts";
 import { classifyPairRelation } from "./engine";
 import { SUBJECT_LABELS, INTENT_LABELS, reviewStatusSchema, type PlannedCombination } from "./schema";
@@ -58,7 +58,10 @@ export interface AiContext {
 }
 
 export function buildAiContext(input: AiContextInput): AiContext {
-  const analysis = routeQuestion(input.question);
+  const activeQuestion = input.followUpQuestion ?? input.question;
+  const analysis = resolveQuestionAnalysis(activeQuestion, {
+    originalQuestion: input.followUpQuestion ? input.question : undefined,
+  });
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
 
   const relations = facts.pairs.map((pair) => ({

@@ -10,6 +10,8 @@ import type { QuestionSubject } from "../schema";
  */
 export type MeaningDomain =
   | "relationships"
+  | "marriage"
+  | "friendship"
   | "family"
   | "communication"
   | "career"
@@ -36,10 +38,12 @@ export type CardContextMap = {
 export function meaningDomain(subject: QuestionSubject | null | undefined): MeaningDomain {
   switch (subject) {
     case "love":
-    case "marriage":
     case "attraction":
-    case "friendship":
       return "relationships";
+    case "marriage":
+      return "marriage";
+    case "friendship":
+      return "friendship";
     case "family":
       return "family";
     case "communication":
@@ -68,6 +72,8 @@ export function meaningDomain(subject: QuestionSubject | null | undefined): Mean
 
 export const DOMAIN_LABELS: Record<MeaningDomain, string> = {
   relationships: "love and relationships",
+  marriage: "marriage and commitment",
+  friendship: "friendship",
   family: "family and home life",
   communication: "communication",
   career: "work and career",
@@ -405,5 +411,8 @@ export function contextualMeaning(
 ): ContextualCardMeaning {
   const entry = CARD_CONTEXT[cardId];
   if (!entry) return { noun: "an unresolved card theme", clause: "the card's theme remains open" };
-  return (domain !== "general" ? entry[domain] : undefined) ?? entry.general;
+  const specific = domain !== "general" ? entry[domain] : undefined;
+  const fallback =
+    domain === "marriage" || domain === "friendship" ? entry.relationships : undefined;
+  return specific ?? fallback ?? entry.general;
 }

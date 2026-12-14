@@ -1,5 +1,5 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { routeQuestion, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type QuestionAnalysis } from "./question-router";
+import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type QuestionAnalysis } from "./question-router";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
@@ -496,10 +496,14 @@ export function buildRules(): Rule[] {
   return rules;
 }
 
+export type EvidenceAggregation = ReturnType<typeof aggregateEvidence>;
+
 export interface PlanResult {
   plan: InterpretationPlan;
   factsForRules: Facts;
   facts: SpreadFacts;
+  rel: RelationGraph;
+  aggregation: EvidenceAggregation;
   /** The complete spread interpretation, in selection order, with pre-composed texts. */
   units: PlannedUnit[];
 }
@@ -508,23 +512,20 @@ const KNOWS_STORY_KEY = (story: string): boolean => `answer.story.${story}` in S
 const KNOWS_DAILY_KEY = (cardId: number): boolean => cardId >= 1 && cardId <= 36;
 
 export function buildInterpretationPlan(input: EngineInput): PlanResult {
-  const analysis = routeQuestion(input.question);
+  const analysis = resolveQuestionAnalysis(input.question, {
+    originalQuestion: input.originalQuestion,
+    focus: input.focus,
+  });
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
-  let subject = analysis.understood ? (analysis.subject ?? "general") : null;
-  let subjects = analysis.subjects;
-  if (input.focus) {
-    subject = input.focus.subject;
-    subjects = [input.focus.subject];
-  }
-  if (!analysis.subject && input.originalQuestion) {
-    const original = routeQuestion(input.originalQuestion);
-    if (original.subject) {
-      subject = original.subject;
-      subjects = original.subjects.length ? original.subjects : [original.subject];
-    }
-  }
+  const subject = analysis.understood ? (analysis.subject ?? "general") : null;
+  const subjects =
+    analysis.subjects.length > 0
+      ? analysis.subjects
+      : subject && subject !== "general"
+        ? [subject]
+        : [];
 
-  const rel = buildRelationGraph(facts, subject ? subjects : []);
+  const rel = buildRelationGraph(facts, analysis.understood ? subjects : []);
   const singleProfile = facts.layout === "single" ? CARD_PROFILES[input.cardIds[0]] : null;
   const aggregation =
     facts.layout === "single"
@@ -534,7 +535,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
           dominant: null,
         }
       : aggregateEvidence(rel);
-  const units = buildUnits(input, facts, rel, subject ? subjects : []);
+  const units = buildUnits(input, facts, rel, analysis.understood ? subjects : []);
 
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
   const dominant = planned[0] ?? null;
@@ -569,9 +570,10 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const storyKey = storyRelation && KNOWS_STORY_KEY(storyRelation) ? `answer.story.${storyRelation}` : "";
   const dailyKey = input.spreadId === "daily-card" && KNOWS_DAILY_KEY(input.cardIds[0]) ? `daily.${input.cardIds[0]}` : "";
 
+  const stakes = buildStakes(analysis);
   const factsForRules: Facts = {
     subject: subject ?? "",
-    intent: input.focus?.intent ?? analysis.intent ?? "general",
+    intent: analysis.intent ?? "general",
     direction: aggregation.direction,
     pattern: triplePattern ?? "",
     genericPattern: genericKey ?? "",
@@ -580,7 +582,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     negation: analysis.negation,
     ambiguous: analysis.ambiguous,
     understood: analysis.understood,
-    stakes: buildStakes(analysis) ?? "",
+    stakes: stakes ?? "",
     storyKey,
     lineLength: input.cardIds.length,
     dailyKey,
@@ -605,13 +607,14 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     analysis: {
       subject,
       subjects,
-      intent: input.focus?.intent ?? analysis.intent,
-      intents: input.focus ? [input.focus.intent] : analysis.intents,
+      intent: analysis.intent,
+      intents: analysis.intents,
       negation: analysis.negation,
       conditional: analysis.conditional,
       assumption: analysis.assumption,
       ambiguous: analysis.ambiguous,
-      understood: analysis.understood || Boolean(input.focus),
+      understood: analysis.understood,
+      stakes,
     },
     primaryTheme,
     dominant,
@@ -634,7 +637,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     coverage: { selected: planned.length, missingKeys: [] },
   };
 
-  return { plan, factsForRules, facts, units };
+  return { plan, factsForRules, facts, rel, aggregation, units };
 }
 
 function pickDominantRelation(relations: string[]): string | null {

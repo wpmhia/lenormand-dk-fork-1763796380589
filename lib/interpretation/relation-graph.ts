@@ -71,7 +71,7 @@ const HOUSE_THEMES: Record<number, string> = {
   19: "institutions and boundaries", 20: "public and social life", 21: "obstacles and delay",
   22: "choices and alternatives", 23: "erosion and worry", 24: "love and feelings",
   25: "commitment and agreements", 26: "knowledge and secrets", 27: "documents and messages",
-  28: "the man in the matter", 29: "the woman in the matter", 30: "peace and maturity",
+  28: "the man in the situation", 29: "the woman in the situation", 30: "peace and maturity",
   31: "success and vitality", 32: "recognition and mood", 33: "solutions and importance",
   34: "money and flow", 35: "stability and work", 36: "burdens and duty",
 };

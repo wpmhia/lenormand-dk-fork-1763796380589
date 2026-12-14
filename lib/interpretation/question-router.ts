@@ -20,6 +20,61 @@ export interface QuestionAnalysis {
   stakes: "medical" | "legal" | "financial" | null;
 }
 
+export interface EffectiveQuestionOptions {
+  originalQuestion?: string;
+  focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
+}
+
+/**
+ * One authoritative analysis for every downstream consumer.
+ *
+ * A follow-up question can inherit the subject of the original question when it only
+ * refers back to it ("What stands in the way?"), and a manual focus overrides only the
+ * dimension the reader changed. Nothing downstream re-routes the question on its own.
+ */
+export function resolveQuestionAnalysis(
+  question: string,
+  options: EffectiveQuestionOptions = {},
+): QuestionAnalysis {
+  const current = routeQuestion(question);
+  let effective: QuestionAnalysis = current;
+
+  if (options.originalQuestion) {
+    const original = routeQuestion(options.originalQuestion);
+    if (!effective.subject && !effective.subjects.length && original.subject) {
+      const subjects = original.subjects.length ? original.subjects : [original.subject];
+      effective = {
+        ...effective,
+        subject: subjects[0] ?? original.subject,
+        subjects: [...subjects],
+        understood: true,
+        ambiguous: false,
+      };
+    }
+  }
+
+  if (options.focus) {
+    const hasSubject = Boolean(options.focus.subject);
+    const hasIntent = Boolean(options.focus.intent);
+    if (hasSubject || hasIntent) {
+      const subject = options.focus.subject ?? effective.subject;
+      const intent = options.focus.intent ?? effective.intent;
+      const subjects = hasSubject ? [options.focus.subject as QuestionSubject] : effective.subjects;
+      const intents = hasIntent ? [options.focus.intent as QuestionIntent] : effective.intents;
+      effective = {
+        ...effective,
+        subject,
+        subjects: [...subjects],
+        intent,
+        intents: [...intents],
+        understood: true,
+      };
+    }
+  }
+
+  return effective;
+}
+
 interface Pattern {
   words?: string[];
   stems?: string[];
@@ -152,7 +207,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
  * word-boundary basis as English, so recognition stays deterministic and offline.
  */
 const MULTILINGUAL_SUBJECT_TERMS: Record<QuestionSubject, string[]> = {
-  love: ["liefde", "relatie", "relaties", "partner", "vriendin", "vriendje", "samenzijn", "gevoelens", "houdt", "houdt van", "terug", "vereniging", "verzoening", "jaloezie", "samen", "forhold", "kærlighed", "relation", "forholdet", "følelser", "tilbage", "forsoning", "sammen", "forholdet bliver", "blijven we", "bliver vi", "bliver"],
+  love: ["liefde", "relatie", "relaties", "partner", "vriendin", "vriendje", "samenzijn", "gevoelens", "houdt", "houdt van", "terug", "vereniging", "verzoening", "jaloezie", "samen", "tegenover", "gevoel", "gevoelens", "relatie", "forhold", "kærlighed", "relation", "forholdet", "følelser", "tilbage", "forsoning", "sammen", "forholdet bliver", "blijven we", "bliver vi", "bliver"],
   marriage: ["huwelijk", "trouwen", "gehuwd", "verloofd", "echtscheiding", "scheiding", "geloften", "vring", "bryllup", "gifte", "ægteskab", "skilt", "forloftelse"],
   attraction: ["aantrekkingskracht", "aantrekkelijk", "chemie", "verlangen", "liefde", "tiltrækning", "kemi", "attraktion"],
   communication: ["communicatie", "gesprek", "gesprekken", "praten", "schrijven", "bericht", "berichten", "antwoorden", "antwoord", "stilte", "ruzie", "echt", "leugens", "sms", "sms'en", "smsen", "kommunikation", "samtale", "skrive", "besked", "beskeder", "svar", "stilhed", "strid", "skriver", "smser"],
@@ -171,7 +226,7 @@ const MULTILINGUAL_SUBJECT_TERMS: Record<QuestionSubject, string[]> = {
 };
 
 const MULTILINGUAL_INTENT_TERMS: Record<QuestionIntent, string[]> = {
-  "yes-no": ["wordt", "worden", "zal", "zullen", "kan", "kunnen", "mag", "bliver", "vil", "skal", "krijg ik", "får jeg", "bliver vi", "gaat het"],
+  "yes-no": ["wordt", "worden", "zal", "zullen", "kan", "kunnen", "mag", "gaan", "gaat", "blijven", "blijft", "krijg", "krijgen", "komt", "komen", "moet", "moeten", "skal", "vil", "bliver", "får", "går", "kommer", "er", "har"],
   prediction: ["wat gaat", "gaat er", "wordt het", "toekomst", "hvad sker", "hvad kommer"],
   current: ["nu", "op dit moment", "vandaag", "situation", "nu", "i dag", "situation"],
   emotional: ["voelt", "gevoelens", "houdt", "føler", "følelser"],
@@ -216,6 +271,9 @@ const AMBIGUOUS_REFERENCES = [" it ", " it?", " it,", " them ", " this ", " that
 const YES_NO_STARTERS = [
   "will", "is", "are", "does", "do", "did", "can", "could", "would", "should", "am", "was",
   "has", "have", "had", "shall", "might", "may", "is it", "are they",
+  "gaan", "gaat", "ga", "zal", "zullen", "wordt", "worden", "blijft", "blijven", "kan",
+  "kunnen", "mag", "moet", "moeten", "krijg", "krijgen", "komt", "komen", "heeft", "hebben",
+  "zijn", "skal", "vil", "bliver", "får", "går", "kan", "kommer", "er", "har", "blev",
 ];
 
 const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {

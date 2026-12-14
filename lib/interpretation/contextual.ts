@@ -47,7 +47,7 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   ],
   "clarity-after-doubt": [
     ({ A, B, a, b }) => `${A} leaves ${a} in the picture, and ${B} follows with ${b}. The uncertainty is answered by what comes after, so the later position is clearer than the first.`,
-    ({ A, B, a, b }) => `${a} comes first through ${A}, but ${B} brings ${b}. What was obscured starts to resolve as the line moves on.`,
+    ({ A, B, a, b }) => `First ${A} brings ${a}, and then ${B} brings ${b}. What was obscured starts to resolve as the line moves on.`,
   ],
   reopening: [
     ({ A, B, a, b }) => `${A} had brought ${a}; ${B} adds ${b}, and something that looked closed begins to open again.`,
@@ -67,11 +67,11 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   ],
   "adverse-standing": [
     ({ A, B, a, b }) => `${A} brings ${a} into the situation, and ${B} adds ${b} without lifting it. The difficulty holds its place in the line.`,
-    ({ A, B, a, b }) => `${a} from ${A} is met by ${b} from ${B}, and nothing in the pair eases the strain. The pressure stays where it is.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b} without easing it. Nothing in the pair lifts the strain, so the pressure stays where it is.`,
   ],
   escalation: [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}. The two pressures compound rather than ease, so the situation tightens.`,
-    ({ A, B, a, b }) => `${a} is followed by ${b}: ${A} and ${B} feed each other, and the difficulty grows heavier as the line moves on.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}: the two cards feed each other, and the difficulty grows heavier as the line moves on.`,
   ],
   diminishment: [
     ({ A, B, a, b }) => `${A} brings ${a}, while ${B} brings ${b}. Something is being worn down or drained, and the loss accumulates quietly.`,
@@ -79,7 +79,7 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   ],
   "support-under-strain": [
     ({ A, B, a, b }) => `${A} offers ${a}, which meets ${b} from ${B}. Support is present, but it is under strain and has to prove itself.`,
-    ({ A, B, a, b }) => `${a} from ${A} stands beside ${b} from ${B}. What helps is real, yet it is being tested by the pressure around it.`,
+    ({ A, B, a, b }) => `${A} offers ${a}, and ${B} adds ${b}. What helps is real, yet it is being tested by the pressure around it.`,
   ],
   "adverse-mitigated": [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} offers ${b}. The difficulty is softened by what follows, though it is not simply erased.`,
@@ -90,8 +90,8 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} echoes it with ${b}. The two cards confirm one another, so the message gains weight.`,
   ],
   "opportunity-firming": [
-    ({ A, B, a, b }) => `${A} opens ${a}, and ${B} gives it ${b}. A small or tentative chance becomes more concrete as it is held.`,
-    ({ A, B, a, b }) => `${a} arrives through ${A}; ${B} adds ${b} and makes the opening firmer than it first looked.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} gives it ${b}. A small or tentative chance becomes more concrete as it is held.`,
+    ({ A, B, a, b }) => `${A} brings ${a}; ${B} adds ${b} and makes the opening firmer than it first looked.`,
   ],
   "persons-meet": [
     ({ A, B, a, b }) => `${A} and ${B} stand in the same frame: ${a} and ${b}. What passes between them belongs to the reading, but the cards show the connection rather than a private verdict about either person.`,
@@ -99,11 +99,11 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   ],
   continuation: [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} continues in the same register with ${b}. The situation moves forward along its existing line rather than turning.`,
-    ({ A, B, a, b }) => `What ${A} begins with ${a} carries on through ${B} as ${b}. The pair describes an ongoing process, not a sudden change.`,
+    ({ A, B, a, b }) => `Across the pair, ${A} brings ${a} and ${B} adds ${b}; the same register continues rather than turning.`,
   ],
   modification: [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} bends it with ${b}. Neither keeps its own shape; together they take on a more specific colour.`,
-    ({ A, B, a, b }) => `${a} from ${A} meets ${b} from ${B}. The second card modifies the first, so the combination is more than either card alone.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} bends it with ${b}. The second card modifies the first, so the combination is more than either card alone.`,
   ],
 };
 
@@ -184,11 +184,13 @@ export function interpretTripleContext(
         ? `The sequence ${list} holds an opening and an obstacle together: ${resolutionCard} brings ${resolutionNoun}, but ${difficultyCard} brings ${difficultyNoun}, so the way through is present yet not cleanly won.`
         : `The sequence ${list} carries both movement and resistance: ${a.noun}, ${b.noun} and ${c.noun} pull against one another.`;
       break;
-    case "triple-compounds":
+    case "triple-compounds": {
+      const others = meanings.filter((_, index) => index !== semantics.difficultyAt).map((meaning) => meaning.noun);
       text = difficultyCard
-        ? `The sequence ${list} accumulates pressure: ${difficultyCard} brings ${difficultyNoun}, and the cards around it add ${a.noun}, ${b.noun} and ${c.noun} without relief.`
-        : `The sequence ${list} carries difficulty through all three cards: ${a.noun}, ${b.noun} and ${c.noun} reinforce the weight.`;
+        ? `The sequence ${list} accumulates pressure: ${difficultyCard} brings ${difficultyNoun}, and the surrounding cards add ${joinNatural(others)} without relief.`
+        : `The sequence ${list} carries difficulty through all three cards: ${joinNatural([a.noun, b.noun, c.noun])} reinforce the weight.`;
       break;
+    }
     case "triple-confirms":
       text = resolutionCard
         ? `The sequence ${list} points in one direction: ${resolutionCard} supplies ${resolutionNoun}, and the other positions make room for it.`
