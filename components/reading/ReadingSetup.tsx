@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { SpreadSelect, Spread } from "./SpreadSelect";
 import { MethodToggle } from "./MethodToggle";
+import { primaryActionLabel, resolveDrawingMethod } from "@/lib/reading-flow";
 
 const SUGGESTED_QUESTIONS = [
   "What happens next?",
@@ -36,6 +37,8 @@ export function ReadingSetup({
   isLoading = false,
 }: ReadingSetupProps) {
   const charCount = question.length;
+  const selectedMethod = resolveDrawingMethod(method);
+  const actionLabel = primaryActionLabel(selectedMethod);
 
   return (
     <section className="space-y-5" aria-label="Reading setup">
@@ -87,16 +90,20 @@ export function ReadingSetup({
 
       <div className="space-y-2 border-t border-border/50 pt-4">
         <Button
+          type="button"
           onClick={onContinue}
           disabled={isLoading}
           size="lg"
+          data-testid="reading-continue"
           className="w-full gap-2 rounded-full text-sm font-medium"
         >
-          Draw the Cards
-          <ArrowRight className="h-4 w-4" />
+          {actionLabel}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
         <p className="text-center text-[11px] text-muted-foreground">
-          Or enter cards from your own deck after choosing how to draw.
+          {selectedMethod === "physical"
+            ? "You will enter cards from your own deck on the next step."
+            : "You will draw cards from the virtual deck on the next step."}
         </p>
       </div>
     </section>

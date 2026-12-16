@@ -43,9 +43,17 @@ const NativeReadingDisplay = dynamic(() =>
 );
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import {
+  clearQuestionValidationError,
+  previousStep,
+  resolveDrawingMethod,
+  validateQuestionForReading,
+  type DrawingMethod,
+  type ReadingStep,
+} from "@/lib/reading-flow";
 
-type Step = "setup" | "drawing" | "results";
-type Method = "virtual" | "physical" | null;
+type Step = ReadingStep;
+type Method = DrawingMethod | null;
 
 function NewReadingPageContent() {
   const router = useRouter();
@@ -226,15 +234,14 @@ function NewReadingPageContent() {
     updatedAt: new Date(),
   }), [question, selectedSpread.cards, drawnCards]);
 
-  // Handle back navigation. Going back to card entry keeps the drawn cards so a manual
-  // Grand Tableau or a virtual draw is not thrown away; only an explicit new reading or
-  // redraw clears them.
+  // Handle back navigation. The selected drawing method survives going back to setup;
+  // only an explicit new reading or redraw clears the drawn cards.
   const handleBack = useCallback(() => {
     if (step === "drawing") {
-      setStep("setup");
-      setMethod("virtual");
+      setStep(previousStep(step));
+      setError("");
     } else if (step === "results") {
-      setStep("drawing");
+      setStep(previousStep(step));
       resetNativeReading();
     }
   }, [step, resetNativeReading]);
@@ -264,18 +271,21 @@ function NewReadingPageContent() {
     [allCards],
   );
 
-  const handleMethodChange = useCallback((selectedMethod: "virtual" | "physical") => {
+  // Selecting a drawing method only changes the selection; it never navigates.
+  const handleMethodChange = useCallback((selectedMethod: DrawingMethod) => {
     setMethod(selectedMethod);
   }, []);
 
-  // The primary "Draw the Cards" action. Validates the question, then opens the drawing
-  // step with the currently selected method.
+  // The primary action independently validates the question, then advances to the drawing
+  // step with the currently selected method (Virtual deck by default).
   const handleContinue = useCallback(() => {
-    if (!question.trim()) {
-      setError("Please enter a question to guide your reading.");
+    const validationError = validateQuestionForReading(question);
+    if (validationError) {
+      setError(validationError);
       return;
     }
-    if (!method) setMethod("virtual");
+    setError("");
+    setMethod(resolveDrawingMethod(method));
     setStep("drawing");
   }, [question, method]);
 
@@ -292,7 +302,7 @@ function NewReadingPageContent() {
                     onClick={handleBack}
                     className="h-9 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     Back
                   </Button>
                 )}
@@ -323,7 +333,7 @@ function NewReadingPageContent() {
             <Alert className="border-destructive/30 bg-destructive/10 mb-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="text-destructive mt-0.5 h-5 w-5 flex-shrink-0" />
+                  <AlertTriangle className="text-destructive mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
                   <AlertDescription className="text-destructive-foreground mt-0.5">
                     {error}
                   </AlertDescription>
@@ -331,7 +341,9 @@ function NewReadingPageContent() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  type="button"
                   onClick={() => setError("")}
+                  aria-label="Dismiss error"
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive/80 h-auto p-1"
                 >
                   ✕
@@ -348,6 +360,7 @@ function NewReadingPageContent() {
                 onQuestionChange={(value) => {
                   setQuestion(value);
                   setFocus(null);
+                  setError((current) => clearQuestionValidationError(current));
                 }}
                 spread={selectedSpread}
                 onSpreadChange={setSelectedSpread}
