@@ -26,6 +26,7 @@ export interface EditorialConfig {
   maxOutputTokens: number;
   timeoutMs: number;
   temperature: number;
+  thinking: "disabled" | "enabled";
   cacheTtlMs: number;
   cacheMaxEntries: number;
   pricing: EditorialPricing;
@@ -68,6 +69,8 @@ export function readEditorialConfig(env: NodeJS.ProcessEnv = process.env): Edito
     maxOutputTokens: boundedInt(env.EDITORIAL_AI_MAX_OUTPUT_TOKENS, TARGET_OUTPUT_TOKENS + 20, 80, HARD_MAX_OUTPUT_TOKENS),
     timeoutMs: boundedInt(env.EDITORIAL_AI_TIMEOUT_MS, 12_000, 1_000, 25_000),
     temperature: boundedNumber(env.EDITORIAL_AI_TEMPERATURE, 0.25, 0, 1),
+    thinking:
+      parseBool(env.EDITORIAL_AI_THINKING ?? env.DEEPSEEK_THINKING) ? "enabled" : "disabled",
     cacheTtlMs: boundedInt(env.EDITORIAL_AI_CACHE_TTL_MS, 24 * 60 * 60 * 1000, 0, 7 * 24 * 60 * 60 * 1000),
     cacheMaxEntries: boundedInt(env.EDITORIAL_AI_CACHE_MAX_ENTRIES, 400, 0, 5000),
     pricing: {

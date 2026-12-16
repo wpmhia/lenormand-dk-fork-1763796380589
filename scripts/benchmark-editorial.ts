@@ -30,6 +30,13 @@ const CASES: { id: string; question: string; spreadId: "sentence-3" | "sentence-
 ];
 
 async function main() {
+  // Load local .env for script runs (Node 20.12+/22); never log the values.
+  try {
+    const loadEnvFile = (process as unknown as { loadEnvFile?: (path?: string) => void }).loadEnvFile;
+    loadEnvFile?.(".env");
+  } catch {
+    // Environment may already be provided by the shell and no .env may exist.
+  }
   const config = readEditorialConfig();
   const live = process.env.BENCHMARK_LIVE === "1" && config.enabled;
   const results = [];

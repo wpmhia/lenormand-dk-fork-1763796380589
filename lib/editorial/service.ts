@@ -216,6 +216,7 @@ export async function enhanceReadingWithEditorial(
         ],
         temperature: config.temperature,
         max_tokens: config.maxOutputTokens,
+        thinking: { type: config.thinking },
         stream: false,
       }),
       signal: controller.signal,

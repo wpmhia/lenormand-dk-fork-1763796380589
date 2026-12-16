@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-16T16:12:19.927Z",
-  "mode": "offline-brief-measurement",
-  "note": "No live provider call was made in this run. Input tokens are measured from the exact compact brief; output and cost use the configured target budget.",
+  "generatedAt": "2026-12-16T19:50:18.333Z",
+  "mode": "live-provider",
+  "note": "Provider token usage, latency and validation recorded from live DeepSeek responses.",
   "status": {
-    "enabled": false,
+    "enabled": true,
     "killSwitch": false,
-    "hasApiKey": false,
+    "hasApiKey": true,
     "model": "deepseek-flash",
     "limits": {
       "maxInputTokens": 800,
@@ -31,14 +31,22 @@
       "spreadId": "grand-tableau",
       "cardCount": 36,
       "nativeAnswerWords": 83,
-      "nativeReadingWords": 724,
+      "nativeReadingWords": 698,
       "briefInputTokens": 767,
       "briefWithinBudget": true,
       "maxOutputTokens": 180,
       "targetOutputTokens": 160,
       "estimatedCostUsdAtTarget": 0.00007035,
       "estimatedCostPer100Readings": 0.007035,
-      "live": null
+      "live": {
+        "enhanced": true,
+        "cached": false,
+        "fallback": false,
+        "inputTokens": 765,
+        "outputTokens": 173,
+        "latencyMs": 1336,
+        "estimatedCostUsd": 0.00007285000000000001
+      }
     },
     {
       "id": "relationship-3",
@@ -52,7 +60,15 @@
       "targetOutputTokens": 160,
       "estimatedCostUsdAtTarget": 0.00006495,
       "estimatedCostPer100Readings": 0.006495,
-      "live": null
+      "live": {
+        "enhanced": true,
+        "cached": false,
+        "fallback": false,
+        "inputTokens": 569,
+        "outputTokens": 134,
+        "latencyMs": 1139,
+        "estimatedCostUsd": 0.00005525
+      }
     },
     {
       "id": "communication-5",
@@ -66,7 +82,15 @@
       "targetOutputTokens": 160,
       "estimatedCostUsdAtTarget": 0.0000641,
       "estimatedCostPer100Readings": 0.00641,
-      "live": null
+      "live": {
+        "enhanced": true,
+        "cached": false,
+        "fallback": false,
+        "inputTokens": 575,
+        "outputTokens": 136,
+        "latencyMs": 1319,
+        "estimatedCostUsd": 0.000055950000000000005
+      }
     },
     {
       "id": "petit-tableau-9",
@@ -80,8 +104,41 @@
       "targetOutputTokens": 160,
       "estimatedCostUsdAtTarget": 0.0000646,
       "estimatedCostPer100Readings": 0.00646,
-      "live": null
+      "live": {
+        "enhanced": true,
+        "cached": false,
+        "fallback": false,
+        "inputTokens": 607,
+        "outputTokens": 136,
+        "latencyMs": 1043,
+        "estimatedCostUsd": 0.00005755
+      }
     }
   ],
-  "liveMetrics": null
+  "liveMetrics": {
+    "requests": 4,
+    "enhanced": 4,
+    "fallbacks": 0,
+    "cacheHits": 0,
+    "validationFailures": 0,
+    "providerFailures": 0,
+    "inputTokens": 2516,
+    "outputTokens": 579,
+    "totalTokens": 3095,
+    "estimatedCostUsd": 0.00024160000000000002,
+    "averageLatencyMs": 1209,
+    "last": {
+      "timestamp": 1797450618332,
+      "model": "deepseek-flash",
+      "enhanced": true,
+      "fallback": false,
+      "cached": false,
+      "inputTokens": 607,
+      "outputTokens": 136,
+      "latencyMs": 1043,
+      "estimatedCostUsd": 0.00005755,
+      "validationFailed": false,
+      "providerFailed": false
+    }
+  }
 }

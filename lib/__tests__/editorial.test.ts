@@ -221,6 +221,7 @@ describe("editorial service: one call, cache, metrics and immediate fallback", (
     expect(requests[0]!.body.model).toBe("deepseek-flash");
     const body = requests[0]!.body as { max_tokens: number; messages: { content: string }[] };
     expect(body.max_tokens).toBeLessThanOrEqual(200);
+    expect((body as { thinking?: { type?: string } }).thinking).toEqual({ type: "disabled" });
     const promptTokens = estimateTokens(body.messages.map((m) => m.content).join("\n"));
     expect(promptTokens).toBeLessThanOrEqual(HARD_MAX_INPUT_TOKENS);
     expect(result.enhanced).toBe(true);

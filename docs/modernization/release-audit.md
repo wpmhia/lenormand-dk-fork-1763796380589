@@ -117,31 +117,38 @@ significators preserved when both are drawn, and no invented relationships in th
 | Feature flag and kill switch | `EDITORIAL_AI_ENABLED` (default false) and `EDITORIAL_AI_KILL_SWITCH` (always wins); also requires a key | unit tests |
 | No external dependency for normal functionality | Disabled route returns native immediately; local engine has no network calls | guard tests + browser |
 
-### Measured budget (offline brief measurement)
+### Measured budget (live DeepSeek Flash benchmark)
 
-From `docs/modernization/editorial-benchmark.json`:
+Run on 2026-12-16 against the configured `DEEPSEEK_API` key with
+`BENCHMARK_LIVE=1 EDITORIAL_AI_ENABLED=true bun run benchmark:editorial`.
+DeepSeek thinking is disabled by default (`DEEPSEEK_THINKING=false`) because DeepSeek Flash's
+default reasoning mode consumed the full output cap before producing visible JSON; disabling it
+keeps the 100–200 output-token budget on the editorial text itself. The toggle remains
+configurable through `EDITORIAL_AI_THINKING` / `DEEPSEEK_THINKING`.
 
-| Case | Cards | Input tokens | Within 500–800 target | Max output | Est. cost / 100 readings* |
-| --- | --- | --- | --- | --- | --- |
-| Mandatory Grand Tableau | 36 | 767 | yes | 180 | $0.007035 |
-| Relationship 3-card | 3 | 659 | yes | 180 | $0.006495 |
-| Communication 5-card | 5 | 642 | yes | 180 | $0.006410 |
-| Petit Tableau | 9 | 652 | yes | 180 | $0.006460 |
+| Case | Cards | Brief input estimate | Provider input tokens | Provider output tokens | Latency | Enhanced / validated | Cost / 100 readings* |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mandatory Grand Tableau | 36 | 767 | 765 | 173 | 1336 ms | yes | $0.007285 |
+| Relationship 3-card | 3 | 659 | 569 | 134 | 1139 ms | yes | $0.005525 |
+| Communication 5-card | 5 | 642 | 575 | 136 | 1319 ms | yes | $0.005595 |
+| Petit Tableau | 9 | 652 | 607 | 136 | 1043 ms | yes | $0.005755 |
 
-\* Cost uses the configurable example rates in `.env.example` ($0.05/M input, $0.20/M output) and
-the 160-token target output. **Live provider-side token counts were not available in this sandbox**
-because no server-side DeepSeek key is configured. The pricing rates must be checked against the
-actual billed rates for the account. The script supports a real live benchmark without changing
-product code:
+- **4/4** live requests were enhanced and passed evidence validation; **0/4** fell back.
+- Provider input tokens: **569–765** (target 500–800; hard cap 850).
+- Provider output tokens: **134–173** (target 100–200; configured cap 180; hard cap 200).
+- Average latency: **~1.2 seconds**. Total measured tokens for the 4 requests: **2,516 input + 579
+  output**.
+- At the configured example rates ($0.05/M input, $0.20/M output), the four live readings cost
+  **$0.000242 total** — **~$0.00604 per 100 readings**, below the $0.01 / 100 target. Update
+  `EDITORIAL_AI_INPUT_USD_PER_MILLION` and `EDITORIAL_AI_OUTPUT_USD_PER_MILLION` to the account's
+  actual billed rates before relying on the dollar figure.
 
-```bash
-EDITORIAL_AI_ENABLED=true DEEPSEEK_API=... BENCHMARK_LIVE=1 bun run benchmark:editorial
-```
-
-`lib/editorial/service.ts` records provider `usage.prompt_tokens` / `completion_tokens` when present
-and falls back to the deterministic estimate only when they are absent. If live measurement shows
-that quality at this budget is insufficient, the measured quality/cost trade-off should be reported
-rather than silently raising the hard limits.
+Live quality check on the mandatory Grand Tableau question: the enhanced answer was direct and
+question-specific ("Communication and closeness will likely progress but be interrupted by an
+obstacle or pause around her Denmark visit; warmth and contact return, though no outcome is
+promised."), and the reading integrated Coffin at the centre, Rider closing, the four central cells
+and Clouds/Sun without inventing cards, dates or unsupported outcomes. `docs/modernization/editorial-benchmark.json`
+contains the complete live provider report.
 
 ## 3. Frontend and UX modernization
 
@@ -197,7 +204,7 @@ rather than silently raising the hard limits.
   generated; editorial API route included).
 - `bun run release-audit` — **all deterministic checks passed** (mandatory routing/answer, geometry,
   coverage, editorial budget/validation, copy/PDF synchronization).
-- `bun run benchmark:editorial` — measured **642–767 input tokens** (average 680), all within target.
+- `bun run benchmark:editorial` — live provider measurement: **569–765 input tokens**, **134–173 output tokens**, 4/4 validated, ~$0.00604 / 100 readings at configured rates.
 
 ### Browser checks
 
@@ -223,8 +230,8 @@ rather than silently raising the hard limits.
 | No invented cards/relationships | Pass | Native readings validated by tests; editorial validator rejects undrawn cards and non-adjacent pairs |
 | No unsupported conclusions | Pass | Assumption/stakes framing, epistemic validation |
 | No repetitive/mechanical prose | Pass | Banned constructions removed; editorial heuristics and controlled readings |
-| DeepSeek grounding and fallback | Pass | Editorial unit tests + mandatory native/AI comparison |
-| AI token usage and cost | Pass (offline measurement) | 642–767 input tokens; output cap 180; live-provider run pending a configured key |
+| DeepSeek grounding and fallback | Pass | Editorial unit tests + mandatory native/AI comparison + live validation 4/4 |
+| AI token usage and cost | Pass (live measurement) | 569–765 provider input tokens; 134–173 provider output tokens; ~$0.00604 / 100 readings at configured rates |
 | Mobile and desktop UX | Pass | Playwright smoke/responsive + manual review |
 | Accessibility | Pass | Focus-visible rings, labels, aria-live states, touch targets, reduced motion |
 | Dark-mode consistency (single dark-brown mode) | Pass | Token-based dark brown palette with `dark` root class; no light-mode toggle; consistent dark variants |
@@ -232,10 +239,10 @@ rather than silently raising the hard limits.
 
 ## 6. Known limitations and honest notes
 
-- The live DeepSeek Flash provider benchmark was not executed in this environment because no
-  server-side API key is configured. Local token measurements meet the configured budget; run the
-  live benchmark with the tenant's key and update the pricing env vars before relying on provider
-  billing figures.
+- The live DeepSeek Flash benchmark is complete for representative spreads and the mandatory Grand
+  Tableau. Confirm the configured pricing rates against the account's actual billed rates before
+  relying on the dollar estimate; the editorial layer remains gated by `EDITORIAL_AI_ENABLED` and
+  the kill switch in production.
 - The deterministic engine remains template-mediated. It is contextual, evidence-grounded and
   deterministic, but the optional editorial layer is where free-form fluency improvements occur.
 - Older educational pages inherit the new tokens and typography but were not all individually
