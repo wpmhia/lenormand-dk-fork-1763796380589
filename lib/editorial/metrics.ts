@@ -1,4 +1,5 @@
 export interface EditorialMetric {
+  operation?: "editorial" | "question-normalization";
   timestamp: number;
   model: string;
   enhanced: boolean;
@@ -38,6 +39,7 @@ export function recordEditorialMetric(metric: EditorialMetric): void {
     console.info(
       "[editorial]",
       JSON.stringify({
+        operation: metric.operation ?? "editorial",
         timestamp: metric.timestamp,
         model: metric.model,
         enhanced: metric.enhanced,

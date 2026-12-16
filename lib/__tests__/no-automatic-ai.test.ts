@@ -44,7 +44,10 @@ describe("no runtime model dependency in the interpretation path", () => {
 
   it("keeps the DeepSeek provider isolated to server-only editorial modules and the API route", () => {
     for (const rel of sources) {
-      const isEditorialServerModule = rel.startsWith("lib/editorial/") || rel === "app/api/readings/editorial/route.ts";
+      const isEditorialServerModule =
+        rel.startsWith("lib/editorial/") ||
+        rel === "app/api/readings/editorial/route.ts" ||
+        rel === "app/api/readings/question-understanding/route.ts";
       if (isEditorialServerModule) continue;
       const source = read(rel);
       expect(source, rel).not.toMatch(/DEEPSEEK|deepseek|api\.deepseek/i);

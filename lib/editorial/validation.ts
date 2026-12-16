@@ -113,7 +113,7 @@ export function validateEditorialResponse(
   if (issues.length) return { ok: false, issues };
 
   const combined = `${answer}\n${reading}`;
-  const sourceCombined = `${brief.question}\n${brief.native.answer}\n${brief.native.reading}`;
+  const sourceCombined = `${brief.question}\n${brief.normalizedQuestion ?? ""}\n${brief.native.answer}\n${brief.native.reading}`;
   const drawn = new Set(brief.drawnCardNames);
 
   if (words(answer) > 65) issues.push("answer-too-long");

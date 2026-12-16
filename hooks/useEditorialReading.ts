@@ -5,6 +5,7 @@ import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { ReadingCard } from "@/lib/types";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
+import type { QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
 
 interface EditorialStatusResponse {
   enabled: boolean;
@@ -82,6 +83,7 @@ export interface UseEditorialReadingOptions {
   spreadId: string;
   significatorPreference: SignificatorPreference;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
+  understanding?: QuestionUnderstanding | null;
 }
 
 /**
@@ -96,6 +98,7 @@ export function useEditorialReading({
   spreadId,
   significatorPreference,
   focus = null,
+  understanding = null,
 }: UseEditorialReadingOptions): {
   editorial: EditorialEnhancement | null;
   isPending: boolean;
@@ -112,8 +115,11 @@ export function useEditorialReading({
       reading.engineVersion,
       reading.answer,
       reading.reading,
+      understanding?.source ?? null,
+      understanding?.normalizedQuestion ?? null,
+      understanding?.uncertain ?? null,
     ]);
-  }, [reading, spreadId, question, drawnCards, significatorPreference, focus?.subject, focus?.intent]);
+  }, [reading, spreadId, question, drawnCards, significatorPreference, focus?.subject, focus?.intent, understanding?.source, understanding?.normalizedQuestion, understanding?.uncertain]);
 
   const [editorial, setEditorial] = useState<EditorialEnhancement | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -126,6 +132,13 @@ export function useEditorialReading({
     }
     let cancelled = false;
     setEditorial((current) => (current?.signature === signature ? current : null));
+
+    // If question understanding fell back to neutral (AI unavailable) or was explicitly
+    // uncertain, keep the neutral contextual native reading rather than trying to polish it.
+    if (understanding && (understanding.source === "native-neutral" || understanding.uncertain)) {
+      setIsPending(false);
+      return;
+    }
 
     (async () => {
       const status = await editorialStatus();
@@ -150,6 +163,18 @@ export function useEditorialReading({
             timeframe: reading.plan.analysis.timeframe ?? null,
           },
           focus,
+          understanding: understanding
+            ? {
+                normalizedQuestion: understanding.normalizedQuestion,
+                subject: understanding.subject,
+                subjects: understanding.subjects,
+                intent: understanding.intent,
+                intents: understanding.intents,
+                temporalContext: understanding.temporalContext ?? null,
+                timeframe: understanding.timeframe ?? null,
+                uncertain: understanding.uncertain,
+              }
+            : null,
         });
         if (cancelled) return;
         if (result.enhanced && result.reading?.answer && result.reading?.reading) {
@@ -173,7 +198,7 @@ export function useEditorialReading({
     return () => {
       cancelled = true;
     };
-  }, [signature, reading, question, spreadId, drawnCards, significatorPreference, focus]);
+  }, [signature, reading, question, spreadId, drawnCards, significatorPreference, focus, understanding]);
 
   return { editorial, isPending };
 }

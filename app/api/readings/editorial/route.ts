@@ -6,6 +6,7 @@ import { z } from "zod";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { getDefinition } from "@/lib/spread-definitions";
 import { SPREAD_IDS } from "@/lib/spread-definitions";
+import { QUESTION_SUBJECTS, QUESTION_INTENTS } from "@/lib/interpretation/schema";
 import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/lib/rate-limit";
 import { editorialStatus } from "@/lib/editorial/config";
 import { enhanceReadingWithEditorial } from "@/lib/editorial/service";
@@ -29,6 +30,19 @@ const requestSchema = z.object({
     .object({
       subject: z.string().max(40).optional(),
       intent: z.string().max(40).optional(),
+    })
+    .nullable()
+    .optional(),
+  understanding: z
+    .object({
+      normalizedQuestion: z.string().min(1).max(320),
+      subject: z.enum(QUESTION_SUBJECTS as unknown as [string, ...string[]]).nullable().optional(),
+      subjects: z.array(z.enum(QUESTION_SUBJECTS as unknown as [string, ...string[]])).max(10).optional(),
+      intent: z.enum(QUESTION_INTENTS as unknown as [string, ...string[]]).nullable().optional(),
+      intents: z.array(z.enum(QUESTION_INTENTS as unknown as [string, ...string[]])).max(10).optional(),
+      temporalContext: z.string().max(200).nullable().optional(),
+      timeframe: z.string().max(120).nullable().optional(),
+      uncertain: z.boolean().optional(),
     })
     .nullable()
     .optional(),
@@ -119,6 +133,7 @@ export async function POST(request: Request) {
       significatorPreference: data.significatorPreference,
       native: data.native,
       focus: data.focus,
+      understanding: data.understanding as never,
     });
 
     return new Response(JSON.stringify(result), {

@@ -30,7 +30,10 @@ editorial AI, frontend/UX, exports and regression coverage.
 
 ```
 question
-  → local NLP.js subject + intent readers + deterministic rules
+  → language gate (general language-ID + deterministic English rules)
+  → English questions: local NLP.js subject + intent readers + deterministic rules
+  → non-English/uncertain questions: DeepSeek question understanding → English categories,
+    or neutral native fallback (no NLP.js)
   → one authoritative QuestionAnalysis (subjects, intents, negation, assumption,
     stakes, temporalContext, timeframe)
   → contextual card semantics (36 cards × life domains)
@@ -193,45 +196,76 @@ contains the complete live provider report.
 - Card selection opens a readable dialog with position, traditional meaning, adjacent combinations,
   keywords and a link to the full card meaning.
 
-### Dutch question regression (live UI verification)
+### Multilingual question input (English-only application)
 
-Question: **"Worden we gelukkig in Nederland?"** with cards **36, 32, 26, 6, 21** in the
-5-card sentence spread.
+Lenormand Intelligence keeps an English-only UI, card meanings and reading output. Questions may be
+asked in any language DeepSeek supports; the original question is preserved verbatim, and DeepSeek
+normalises non-English intent into the existing English semantic categories before the native
+engine runs. No Dutch-specific keyword dictionaries, Dutch NLP training or translated UI strings
+exist in the codebase.
 
-Root cause of the earlier communication misclassification: `routeQuestion` had no English keyword
-matches for the Dutch text, so `resolveQuestionAnalysis` accepted the English-only NLP.js classifier
-hint verbatim. On out-of-language input the neural model returned `communication` (0.666) and
-`emotional` (0.999) despite no communication wording in the question.
+Architecture:
+1. A language-agnostic gate combines deterministic English rule recognition with two general
+   language-ID libraries (`franc-min` + `languagedetect`; agreement/non-Latin detection). Questions
+   containing a non-Latin script or detected as non-English never enter the English-only NLP.js
+   classifier.
+2. When the gate says understanding is needed, the browser calls
+   `POST /api/readings/question-understanding` with the exact original question string. The server
+   sends it verbatim to DeepSeek Flash with a compact JSON-only prompt and thinking disabled,
+   returning `normalizedQuestion` (English), `language`, `isEnglish` and validated subject/intent
+   keys from the existing English categories (or `uncertain`).
+3. The native engine receives the normalised understanding before building its interpretation;
+   card meanings, houses and geometric relationships still come exclusively from the native
+   knowledge base and relation graph.
+4. If the service is disabled, killed, fails, times out or returns invalid categories, the client
+   gets a `native-neutral` understanding and the native engine produces an English neutral
+   contextual reading with `subject: null`, `subjects: []`, `understood: false` — it never invents
+   an English subject for non-English text and never runs NLP.js on it.
+5. The original question remains in the UI and is sent verbatim in the editorial request as well;
+   the editorial brief includes a separate normalized English question line when different.
 
-Fix:
-- Added deterministic Dutch detection and a lightweight Dutch-to-English question normalisation in
-  `lib/interpretation/question-router.ts` (`isLikelyDutchQuestion`, `translateDutchQuestion`).
-- Dutch questions are routed deterministically (for this question: subject `development`,
-  intent `yes-no`, understood) and the English NLU classifier is not allowed to override them.
-- Added Dutch/English country names to name-detection stop words and regression coverage in
-  `lib/__tests__/dutch-question.test.ts`.
+Live multilingual normalization verification (5 languages, same question meaning):
 
-Live verification:
-- `GET /api/readings/editorial` → `200`, `enabled: true`, `killSwitch: false`, `hasApiKey: true`,
-  model `deepseek-flash`.
-- Real UI flow (question filled, **My own cards**, cards entered, **Start Reading**) sent
-  `spreadId: "sentence-5"`, `cardIds: [36,32,26,6,21]`, `nativeSubjects: ["development"]`,
-  `nativeIntents: ["yes-no"]`.
-- Initial uncached DeepSeek Flash response: `enhanced: true`, `source: "deepseek"`,
-  `fallback: false`, **584 input tokens**, **143 output tokens**, **975 ms latency**,
-  **$0.0000578 estimated cost**, validation passed.
-- The page displayed the **AI-edited** badge and the exact enhanced answer:
-  *"No, not for now: the cards lean toward difficulty rather than happiness in the Netherlands at
-  this stage."* — matching the provider response and differing from the native answer; no
-  communication framing. A repeat page load hit the server cache and displayed the same enhanced
-  answer.
+| Input | Language detected | Original preserved | Normalized English | Subjects | Intents | Uncertain | Input / output tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Worden we gelukkig in Nederland? | Dutch | yes | Will we be happy in the Netherlands? | development, travel | prediction, yes-no | no | 297 / 55 |
+| ¿Seremos felices en los Países Bajos? | Spanish | yes | Will we be happy in the Netherlands? | travel, development | prediction, future | no | 300 / 54 |
+| Serons-nous heureux aux Pays-Bas ? | fr | yes | Will we be happy in the Netherlands? | travel, development | prediction, future | no | 299 / 57 |
+| Werden wir in den Niederlanden glücklich sein? | de | yes | Will we be happy in the Netherlands? | travel, development | prediction, future | no | 301 / 57 |
+| 私たちはオランダで幸せになれますか？ | Japanese | yes | Can we be happy in the Netherlands? | development, travel | yes-no, prediction | no | 301 / 55 |
+
+None of the normalised classifications contained `communication`; all preserved the happiness-in-
+the-Netherlands meaning. Latency was 607–718 ms per normalization call; estimated cost was
+~$0.000026 per call at the configured example rates.
+
+Live browser end-to-end check for the Dutch question with cards 36, 32, 26, 6, 21 (5-card
+sentence):
+- `POST /api/readings/question-understanding` sent the original Dutch question verbatim and
+  returned `normalizedQuestion: "Will we be happy in the Netherlands?"`, subjects
+  `["development","travel"]`, intents `["prediction","yes-no"]`.
+- The editorial request contained the original question verbatim
+  (`"Worden we gelukkig in Nederland?"`), cards `[36,32,26,6,21]`, the normalised understanding,
+  and the native English answer/subject/intents.
+- The page displayed the **AI-edited** badge and the exact enhanced English answer:
+  *"Not straightforwardly: the cards point to real difficulty, with fatigue, something not yet
+  known, doubt and a slow or heavy period ahead. Happiness is not ruled out, but it is not clearly
+  shown."* (native answer differed; no communication framing).
+- Editorial request metrics: **585 input / 142 output tokens**, **1035 ms**, **$0.00005765**
+  estimated cost, validation passed. Combined with the normalization call (**297 / 55 tokens**,
+  **636 ms**, **$0.00002585**), the two-call multilingual path still costs roughly **$0.0000835
+  per reading** (~$0.00835 per 100 at the example rates), within the $0.01/100 target.
+
+Native fallback check: with AI unavailable, all five non-English questions run without NLP.js and
+return a neutral English reading with `subject: null`, `subjects: []`, `understood: false`; no
+English subject or communication framing is invented.
 
 ## 4. Verification results
 
 ### Automated suites (final run)
 
-- `bun run test -- --run` — **437/437 tests passed** across 42 files (including acceptance corpus,
-  property sweeps, editorial layer, mandatory regression, exports, design-system contrast and guard tests).
+- `bun run test -- --run` — **445/445 tests passed** across 42 files (including acceptance corpus,
+  property sweeps, editorial layer, multilingual understanding, mandatory regression, exports,
+  design-system contrast and guard tests).
 - `bun run lint` — **0 errors** (Tailwind class-order warnings only).
 - `bun run tsc --noEmit` — **clean**.
 - `NEXT_DIST_DIR=.next-verify bun run build` — **production build succeeded** (105 static pages

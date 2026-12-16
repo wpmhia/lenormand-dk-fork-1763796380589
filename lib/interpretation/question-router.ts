@@ -1,5 +1,6 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
 import { normalizeDomainSpelling } from "../nlu/spelling";
+import type { QuestionUnderstandingHint } from "./question-understanding";
 
 export type {
   QuestionSubject,
@@ -28,6 +29,8 @@ export interface QuestionAnalysis {
 export interface EffectiveQuestionOptions {
   originalQuestion?: string;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
+  /** English-normalised understanding from the understanding service (or a neutral fallback) for non-English input. */
+  understanding?: QuestionUnderstandingHint | null;
 }
 
 export interface NluClassificationHint {
@@ -76,61 +79,6 @@ function isIntent(value: string | null): value is QuestionIntent {
   return Boolean(value) && (QUESTION_INTENTS as readonly string[]).includes(value as string);
 }
 
-const DUTCH_MARKER = /\b(?:worden|wordt|word|zullen|zou|zouden|gelukkig|geluk|samen|relatie|liefde|verliefd|trouwen|huwelijk|vriendin|gevoelens|wonen|woning|verhuizen|verhuis|nederland|nederlands|toekomst|waarom|wanneer|mijn|onze|ons|zijn|haar|niet|geen|naar|tussen|blijven|komen|gaan|hebben|heeft|jij|wij|ze|zij|hij|het|een|van|met|bij|ook|nog|baan|geld|werk)\b/i;
-
-/** Detect Dutch input so the English-only NLU classifier is not allowed to invent a subject. */
-export function isLikelyDutchQuestion(question: string): boolean {
-  const matches = question.match(new RegExp(DUTCH_MARKER.source, "gi")) ?? [];
-  const strong = /\b(?:worden|wordt|word|zullen|gelukkig|geluk|samen|relatie|liefde|verliefd|trouwen|huwelijk|vriendin|gevoelens|wonen|woning|verhuizen|verhuis|nederland|nederlands|toekomst|waarom|wanneer|mijn|onze|ons|niet|geen|naar|tussen|blijven|komen|gaan|hebben|heeft|jij|wij|zij|hij|het|een|van|met|bij|ook|nog|baan|geld)\b/i;
-  return strong.test(question) || matches.length >= 2;
-}
-
-/**
- * Lightweight Dutch-to-English question normalisation so deterministic routing and the
- * English language pack can still understand common Dutch questions. Only used for analysis;
- * the user's original wording is preserved for the reading.
- */
-export function translateDutchQuestion(question: string): string {
-  const phrases: [RegExp, string][] = [
-    [/\bworden we\b/gi, "will we be"],
-    [/\bword ik\b/gi, "will i be"],
-    [/\bwordt hij\b/gi, "will he be"],
-    [/\bwordt zij\b/gi, "will she be"],
-    [/\bzullen we\b/gi, "will we"],
-    [/\bgaan we\b/gi, "will we"],
-    [/\bblijven we\b/gi, "will we stay"],
-    [/\bis het goed\b/gi, "is it good"],
-    [/\bin nederland\b/gi, "in the Netherlands"],
-    [/\bop reis\b/gi, "travel"],
-    [/\bverhuizen naar\b/gi, "move to"],
-  ];
-  const words: Record<string, string> = {
-    worden: "become", wordt: "becomes", word: "become", zullen: "will", zou: "would", zouden: "would",
-    gelukkig: "happy", geluk: "happiness", samen: "together", relatie: "relationship", relaties: "relationships",
-    liefde: "love", verliefd: "in love", trouwen: "marry", huwelijk: "marriage", partner: "partner",
-    vriend: "friend", vriendin: "girlfriend", vrienden: "friends", gevoelens: "feelings", wonen: "live",
-    woning: "home", huis: "house", verhuizen: "move", verhuis: "move", nederland: "Netherlands",
-    nederlands: "Dutch", toekomst: "future", waarom: "why", wanneer: "when", hoe: "how", wat: "what",
-    wie: "who", waar: "where", mijn: "my", onze: "our", ons: "us", haar: "her", zijn: "be", niet: "not",
-    geen: "no", naar: "to", voor: "for", over: "about", tussen: "between", bij: "with", met: "with",
-    blijven: "stay", komen: "come", komt: "comes", gaan: "go", gaat: "go",
-    hebben: "have", heeft: "has", heb: "have", kan: "can", kunnen: "can", wil: "want", willen: "want",
-    moet: "must", moeten: "must", baan: "job", werk: "work", geld: "money", ook: "also", nog: "still",
-    vandaag: "today", morgen: "tomorrow", gisteren: "yesterday", nu: "now", ooit: "someday",
-    samenwonen: "live together", scheiden: "divorce", scheiding: "divorce",
-  };
-  let translated = question;
-  for (const [pattern, replacement] of phrases) translated = translated.replace(pattern, replacement);
-  translated = translated.replace(/[\p{L}]+/gu, (word) => {
-    const lower = word.toLowerCase();
-    const mapped = words[lower];
-    if (!mapped) return word;
-    if (word[0] && word[0] === word[0].toUpperCase()) return mapped[0]!.toUpperCase() + mapped.slice(1);
-    return mapped;
-  });
-  return translated;
-}
-
 /**
  * One authoritative analysis for every downstream consumer.
  *
@@ -143,8 +91,9 @@ export function resolveQuestionAnalysis(
   options: EffectiveQuestionOptions = {},
   nlu?: NluHint | null,
 ): QuestionAnalysis {
-  let effective = routeQuestion(question);
-  const baseline = routeQuestion(question);
+  const sourceQuestion = options.understanding?.normalizedQuestion?.trim() || question;
+  let effective = routeQuestion(sourceQuestion);
+  const baseline = routeQuestion(sourceQuestion);
 
   if (options.originalQuestion) {
     const original = routeQuestion(options.originalQuestion);
@@ -167,22 +116,21 @@ export function resolveQuestionAnalysis(
   }
 
   if (
-    /\bmove on\b/i.test(question) &&
-    !/\b(house|home|move house|moving house|property|relocat|rent|landlord|tenant|buyer|purchase)\b/i.test(question) &&
+    /\bmove on\b/i.test(sourceQuestion) &&
+    !/\b(house|home|move house|moving house|property|relocat|rent|landlord|tenant|buyer|purchase)\b/i.test(sourceQuestion) &&
     effective.subject === "housing"
   ) {
     effective = { ...effective, subject: null, subjects: [], ambiguous: false };
   }
   if (
-    /\bwork out\b/i.test(question) &&
-    !/\b(job|career|workplace|boss|colleague|employment|profession|business)\b/i.test(question) &&
+    /\bwork out\b/i.test(sourceQuestion) &&
+    !/\b(job|career|workplace|boss|colleague|employment|profession|business)\b/i.test(sourceQuestion) &&
     effective.subject === "career"
   ) {
     effective = { ...effective, subject: null, subjects: [], ambiguous: true };
   }
 
-  const ood = isClearlyOutOfDomain(question);
-  const unsupportedLanguage = isLikelyDutchQuestion(question);
+  const ood = isClearlyOutOfDomain(sourceQuestion);
   if (ood && !effective.subject) {
     effective = {
       ...effective,
@@ -195,14 +143,14 @@ export function resolveQuestionAnalysis(
     };
   }
 
-  if (!effective.subject && /\b(cards?|spread|reading)\b/i.test(question) && !nlu) {
+  if (!effective.subject && /\b(cards?|spread|reading)\b/i.test(sourceQuestion) && !nlu) {
     effective = { ...effective, intent: "general", intents: ["general"], understood: true };
   }
 
-  if (nlu && !ood && !unsupportedLanguage) {
+  if (nlu && !ood && !options.understanding) {
     const vagueReference =
-      (/\b(it|them)\b/i.test(question) ||
-        /\b(this|that)\b(?!\s+(?:week|month|year|time|morning|evening|day|situation|relationship|job|house|move|decision|question|period|coming|summer|winter|spring|autumn))\b/i.test(question)) &&
+      (/\b(it|them)\b/i.test(sourceQuestion) ||
+        /\b(this|that)\b(?!\s+(?:week|month|year|time|morning|evening|day|situation|relationship|job|house|move|decision|question|period|coming|summer|winter|spring|autumn))\b/i.test(sourceQuestion)) &&
       !effective.subject;
     const nluSubject = isSubject(nlu.subject.intent) ? nlu.subject.intent : null;
     const nluSubjectScore = nlu.subject.score;
@@ -212,7 +160,7 @@ export function resolveQuestionAnalysis(
     const subjects = [...effective.subjects];
     let primary = effective.subject;
     if (
-      /\b(cards?|spread|reading)\b/i.test(question) &&
+      /\b(cards?|spread|reading)\b/i.test(sourceQuestion) &&
       nluSubject === "general" &&
       nluSubjectScore >= 0.85 &&
       effective.subject === "communication"
@@ -251,7 +199,7 @@ export function resolveQuestionAnalysis(
     // friendship subject from the classifier when the question never mentions a friend.
     if (
       primary === "love" &&
-      !/\b(friend|friends|friendship|mate|mates|buddy|buddies|neighbour|neighbor)\b/i.test(question)
+      !/\b(friend|friends|friendship|mate|mates|buddy|buddies|neighbour|neighbor)\b/i.test(sourceQuestion)
     ) {
       const index = subjects.indexOf("friendship");
       if (index !== -1) subjects.splice(index, 1);
@@ -269,21 +217,21 @@ export function resolveQuestionAnalysis(
     if ((!intent || intent === "general") && nluIntent && nluIntent !== "general" && nluIntentScore >= 0.3) {
       intent = nluIntent;
     }
-    const startsAuxiliary = /^(is|are|does|do|did|will|would|can|could|has|have|had)\b/i.test(question.trim());
-    if (startsAuxiliary && !/^should\b/i.test(question.trim()) && ["action", "future", "prediction", "current", "obstacles"].includes(intent ?? "")) {
+    const startsAuxiliary = /^(is|are|does|do|did|will|would|can|could|has|have|had)\b/i.test(sourceQuestion.trim());
+    if (startsAuxiliary && !/^should\b/i.test(sourceQuestion.trim()) && ["action", "future", "prediction", "current", "obstacles"].includes(intent ?? "")) {
       intent = "yes-no";
       if (!intents.includes("yes-no")) intents.unshift("yes-no");
     }
     if (
       intent === "decision" &&
       nluIntent === "action" &&
-      !/\bor\b/i.test(question) &&
-      /\b(send|message|text|write|call|ask|tell|lend|apply|book|sign|confront|apologise|apologize|answer|pursue|respond|reply|contact)\b/i.test(question)
+      !/\bor\b/i.test(sourceQuestion) &&
+      /\b(send|message|text|write|call|ask|tell|lend|apply|book|sign|confront|apologise|apologize|answer|pursue|respond|reply|contact)\b/i.test(sourceQuestion)
     ) {
       intent = "action";
       if (!intents.includes("action")) intents.unshift("action");
     }
-    if (!primary && /\b(cards?|spread|reading)\b/i.test(question)) {
+    if (!primary && /\b(cards?|spread|reading)\b/i.test(sourceQuestion)) {
       intent = "general";
     }
     const orderedIntents = intent ? [intent, ...intents.filter((item) => item !== intent)] : intents;
@@ -297,6 +245,55 @@ export function resolveQuestionAnalysis(
       ambiguous: effective.ambiguous && !primary,
       understood: Boolean(primary) || Boolean(intent && intent !== "general") || effective.understood,
     };
+  }
+
+  if (options.understanding) {
+    const hint = options.understanding;
+    if (hint.uncertain) {
+      effective = {
+        ...effective,
+        subject: null,
+        subjects: [],
+        intent: null,
+        intents: ["general"],
+        understood: false,
+        ambiguous: false,
+      };
+    } else {
+      const hintSubject = isSubject(hint.subject ?? null) && hint.subject !== "general" ? hint.subject : null;
+      const hintSubjects = (hint.subjects ?? []).filter(
+        (item): item is QuestionSubject => isSubject(item) && item !== "general",
+      );
+      const hintIntent = isIntent(hint.intent ?? null) && hint.intent !== "general" ? hint.intent : null;
+      const hintIntents = (hint.intents ?? []).filter(
+        (item): item is QuestionIntent => isIntent(item) && item !== "general",
+      );
+      const subject = hintSubject ?? (isSubject(effective.subject) && effective.subject !== "general" ? effective.subject : null);
+      const subjectPool = [
+        ...(subject ? [subject] : []),
+        ...hintSubjects,
+        ...effective.subjects.filter((item) => item !== "general"),
+      ];
+      const subjects = [...new Set(subjectPool)];
+      const intent = hintIntent ?? (isIntent(effective.intent) && effective.intent !== "general" ? effective.intent : null);
+      const intentPool = [
+        ...(intent ? [intent] : []),
+        ...hintIntents,
+        ...effective.intents.filter((item) => item !== "general"),
+      ];
+      const intents = [...new Set(intentPool)];
+      effective = {
+        ...effective,
+        subject,
+        subjects,
+        intent,
+        intents: intents.length ? intents : ["general"],
+        temporalContext: hint.temporalContext ?? effective.temporalContext,
+        timeframe: hint.timeframe ?? effective.timeframe,
+        ambiguous: false,
+        understood: Boolean(subject) || Boolean(intent),
+      };
+    }
   }
 
   if (options.focus) {
@@ -318,7 +315,7 @@ export function resolveQuestionAnalysis(
     }
   }
 
-  return effective;
+  return { ...effective, question };
 }
 
 interface Pattern {
@@ -587,7 +584,7 @@ function startsWithStarter(text: string): boolean {
 }
 
 export function routeQuestion(question: string): QuestionAnalysis {
-  const routedQuestion = isLikelyDutchQuestion(question) ? translateDutchQuestion(question) : question;
+  const routedQuestion = question;
   const text = normalize(normalizeDomainSpelling(routedQuestion));
   const temporal = extractTemporalContext(routedQuestion);
   const temporalContext = temporal?.phrase ?? null;

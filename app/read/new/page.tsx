@@ -94,6 +94,7 @@ function NewReadingPageContent() {
     followUpError,
     followUpHistory,
     submitFollowUp,
+    understanding: questionUnderstanding,
   } = useNativeReading(
     question,
     drawnCards,
@@ -111,6 +112,7 @@ function NewReadingPageContent() {
     spreadId: selectedSpread.id,
     significatorPreference: significatorToPreference(significatorType),
     focus,
+    understanding: questionUnderstanding,
   });
 
   const displayReading = useMemo(() => {

@@ -5,12 +5,14 @@ import { buildRelationGraph } from "@/lib/interpretation/relation-graph";
 import { classifyPairRelation } from "@/lib/interpretation/engine-relations";
 import { getDefinition } from "@/lib/spread-definitions";
 import type { EditorialInput, EditorialReading } from "./types";
+import type { QuestionSubject } from "@/lib/interpretation/schema";
 import { estimateTokens, truncateToTokenBudget } from "./tokens";
 
 export const EDITORIAL_PROMPT_VERSION = "lenormand.editorial.v1";
 
 export const EDITORIAL_SYSTEM_PROMPT = [
   "You are a senior Lenormand editor. You receive a question, the drawn cards, key spread relationships, and the app's complete native interpretation.",
+  "If the question is non-English, use the normalized English question and answer in fluent English.",
   "Rewrite ONLY for clarity, coherence, fluency and narrative synthesis. Keep the native interpretation's meaning, card relationships and caveats.",
   "Rules: answer the exact question directly in the first sentence; keep every claim grounded in the supplied evidence; never mention an undrawn card or invent a relationship, fact, date, timing, motive or guarantee; preserve any safety or assumption limits; use plain English; do not add sections or markdown fences.",
   "Return strict JSON only: {\"answer\":\"...\",\"reading\":\"...\"}. The answer is at most 40 words; the reading is one or two tight paragraphs of at most 105 words.",
@@ -25,6 +27,7 @@ export interface EditorialBrief {
   drawnCardNames: string[];
   allowedPairs: string[];
   question: string;
+  normalizedQuestion: string | null;
   native: EditorialReading;
   analysis: {
     subjects: string[];
@@ -56,8 +59,7 @@ function condenseParagraphs(text: string, maxTokens: number): string {
   return `${first}\n\n${truncateToTokenBudget(middle, budgetFor)}\n\n${last}`.trim();
 }
 
-function keyRelationships(input: EditorialInput): { lines: string[]; allowedPairs: string[] } {
-  const subjects = resolveQuestionAnalysis(input.question).subjects;
+function keyRelationships(input: EditorialInput, subjects: QuestionSubject[]): { lines: string[]; allowedPairs: string[] } {
   const facts = buildSpreadFacts(
     input.spreadId,
     input.cardIds,
@@ -95,7 +97,22 @@ function keyRelationships(input: EditorialInput): { lines: string[]; allowedPair
 }
 
 export function buildEditorialBrief(input: EditorialInput, maxInputTokens: number): EditorialBrief {
-  const analysis = resolveQuestionAnalysis(input.question, { focus: input.focus as never });
+  const understanding = input.understanding
+    ? {
+        normalizedQuestion: input.understanding.normalizedQuestion,
+        subject: input.understanding.subject,
+        subjects: input.understanding.subjects,
+        intent: input.understanding.intent,
+        intents: input.understanding.intents,
+        temporalContext: input.understanding.temporalContext ?? null,
+        timeframe: input.understanding.timeframe ?? null,
+        uncertain: Boolean(input.understanding.uncertain),
+      }
+    : null;
+  const analysis = resolveQuestionAnalysis(input.question, {
+    focus: input.focus as never,
+    understanding,
+  });
   const facts = buildSpreadFacts(
     input.spreadId,
     input.cardIds,
@@ -103,7 +120,11 @@ export function buildEditorialBrief(input: EditorialInput, maxInputTokens: numbe
   );
   const spreadLabel = getDefinition(input.spreadId)?.label ?? input.spreadId;
   const drawnCardNames = facts.cards.map((card) => card.name);
-  const { lines, allowedPairs } = keyRelationships(input);
+  const normalizedQuestion =
+    understanding?.normalizedQuestion && understanding.normalizedQuestion.trim() !== input.question.trim()
+      ? understanding.normalizedQuestion.trim()
+      : null;
+  const { lines, allowedPairs } = keyRelationships(input, analysis.subjects);
   const cardsLine = facts.cards
     .map((card) => `${card.position}.${card.name}`)
     .join(", ");
@@ -124,7 +145,8 @@ export function buildEditorialBrief(input: EditorialInput, maxInputTokens: numbe
 
   const build = (nativeAnswer: string, nativeReading: string): string =>
     [
-      `QUESTION: ${input.question.trim()}`,
+      `QUESTION (verbatim): ${input.question}`,
+      ...(normalizedQuestion ? [`NORMALIZED ENGLISH QUESTION: ${normalizedQuestion}`] : []),
       `FOCUS: ${analysisLine}`,
       `SPREAD: ${spreadLabel} (${facts.cardCount} cards)`,
       `CARDS: ${cardsLine}`,
@@ -158,6 +180,7 @@ export function buildEditorialBrief(input: EditorialInput, maxInputTokens: numbe
       drawnCardNames,
       allowedPairs,
       question: input.question,
+      normalizedQuestion,
       native: { answer: input.native.answer, reading: input.native.reading },
       analysis: {
         subjects: analysis.subjects,
@@ -180,6 +203,7 @@ export function buildEditorialBrief(input: EditorialInput, maxInputTokens: numbe
     drawnCardNames,
     allowedPairs,
     question: input.question,
+    normalizedQuestion,
     native: { answer: input.native.answer, reading: input.native.reading },
     analysis: {
       subjects: analysis.subjects,

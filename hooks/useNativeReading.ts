@@ -7,6 +7,12 @@ import type { SignificatorType } from "@/lib/spreads";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
+import {
+  createNeutralQuestionUnderstanding,
+  questionNeedsNormalization,
+  type QuestionUnderstanding,
+} from "@/lib/interpretation/question-understanding";
+import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 
 export interface FollowUpTurn {
   role: "user" | "assistant";
@@ -24,6 +30,8 @@ interface UseNativeReadingReturn {
   followUpHistory: FollowUpTurn[];
   submitFollowUp: (question: string) => void;
   resetFollowUp: () => void;
+  /** English-normalised question understanding from the understanding service (or neutral fallback). */
+  understanding: QuestionUnderstanding | null;
 }
 
 export function useNativeReading(
@@ -42,45 +50,81 @@ export function useNativeReading(
   const [followUpPending, setFollowUpPending] = useState(false);
   const [followUpError, setFollowUpError] = useState<string | null>(null);
   const [followUpHistory, setFollowUpHistory] = useState<FollowUpTurn[]>([]);
+  const [understanding, setUnderstanding] = useState<QuestionUnderstanding | null>(null);
   const runIdRef = useRef(0);
 
   useEffect(() => {
     if (!enabled || drawnCards.length === 0) {
       setReading(null);
+      setUnderstanding(null);
       setIsPending(false);
       return;
     }
     const runId = ++runIdRef.current;
     let cancelled = false;
+    const controller = new AbortController();
     setIsPending(true);
     setError(null);
     const cardIds = drawnCards.map((card) => card.id);
-    buildNativeReading({
-      spreadId: selectedSpreadId as never,
-      question,
-      cardIds,
-      significatorPreference: significatorToPreference(significatorType),
-      focus,
-    })
-      .then((result) => {
+
+    (async () => {
+      try {
+        // Questions the English rules cannot classify wait for multilingual
+        // understanding before native interpretation. Other questions stay fully local.
+        let usedUnderstanding: QuestionUnderstanding | null = null;
+        if (questionNeedsNormalization(question)) {
+          usedUnderstanding = await requestQuestionUnderstanding(question, controller.signal);
+        }
         if (cancelled || runId !== runIdRef.current) return;
+        const result = await buildNativeReading({
+          spreadId: selectedSpreadId as never,
+          question,
+          cardIds,
+          significatorPreference: significatorToPreference(significatorType),
+          focus,
+          understanding: usedUnderstanding,
+        });
+        if (cancelled || runId !== runIdRef.current) return;
+        setUnderstanding(usedUnderstanding);
         setReading(result);
         setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
-      })
-      .catch(() => {
+      } catch {
         if (cancelled || runId !== runIdRef.current) return;
-        setError("The reading could not be interpreted. Please try again.");
-        setIsPending(false);
-      });
+        const neutral = questionNeedsNormalization(question)
+          ? createNeutralQuestionUnderstanding(question, "client-fallback")
+          : null;
+        try {
+          const result = await buildNativeReading({
+            spreadId: selectedSpreadId as never,
+            question,
+            cardIds,
+            significatorPreference: significatorToPreference(significatorType),
+            focus,
+            understanding: neutral,
+          });
+          if (cancelled || runId !== runIdRef.current) return;
+          setUnderstanding(neutral);
+          setReading(result);
+          setIsPending(false);
+        } catch {
+          if (cancelled || runId !== runIdRef.current) return;
+          setError("The reading could not be interpreted. Please try again.");
+          setIsPending(false);
+        }
+      }
+    })();
+
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [enabled, drawnCards, selectedSpreadId, question, significatorType, allCards, focus]);
 
   const reset = useCallback(() => {
     runIdRef.current += 1;
     setReading(null);
+    setUnderstanding(null);
     setIsPending(false);
     setError(null);
     setFollowUpReading(null);
@@ -95,15 +139,21 @@ export function useNativeReading(
       setFollowUpPending(true);
       setFollowUpError(null);
       const runId = ++runIdRef.current;
-      buildFollowUpReading({
-        spreadId: selectedSpreadId as never,
-        question: followUpQuestion,
-        originalQuestion: question,
-        cardIds: drawnCards.map((card) => card.id),
-        significatorPreference: significatorToPreference(significatorType),
-        focus,
-      })
-        .then((result) => {
+      (async () => {
+        try {
+          const followUpUnderstanding = questionNeedsNormalization(followUpQuestion)
+            ? await requestQuestionUnderstanding(followUpQuestion)
+            : null;
+          if (runId !== runIdRef.current) return;
+          const result = await buildFollowUpReading({
+            spreadId: selectedSpreadId as never,
+            question: followUpQuestion,
+            originalQuestion: understanding?.normalizedQuestion ?? question,
+            cardIds: drawnCards.map((card) => card.id),
+            significatorPreference: significatorToPreference(significatorType),
+            focus,
+            understanding: followUpUnderstanding,
+          });
           if (runId !== runIdRef.current) return;
           setFollowUpReading(result);
           setFollowUpHistory((history) => [
@@ -113,14 +163,14 @@ export function useNativeReading(
           ]);
           setFollowUpPending(false);
           trackEvent("native_followup_generated", { spreadId: selectedSpreadId });
-        })
-        .catch(() => {
+        } catch {
           if (runId !== runIdRef.current) return;
           setFollowUpError("This follow-up could not be interpreted from the drawn cards. You can copy the full reading context for an external assistant instead.");
           setFollowUpPending(false);
-        });
+        }
+      })();
     },
-    [reading, question, drawnCards, selectedSpreadId, significatorType],
+    [reading, question, drawnCards, selectedSpreadId, significatorType, focus],
   );
 
   const resetFollowUp = useCallback(() => {
@@ -141,5 +191,6 @@ export function useNativeReading(
     followUpHistory,
     submitFollowUp,
     resetFollowUp,
+    understanding,
   };
 }

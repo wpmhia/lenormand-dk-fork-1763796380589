@@ -141,6 +141,10 @@ export async function enhanceReadingWithEditorial(
     input.cardIds,
     input.significatorPreference ?? "both",
     input.focus ?? null,
+    input.understanding?.normalizedQuestion ?? null,
+    input.understanding?.subjects ?? null,
+    input.understanding?.intents ?? null,
+    input.understanding?.uncertain ?? null,
     input.native.answer,
     input.native.reading,
   ]);

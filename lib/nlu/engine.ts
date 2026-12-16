@@ -70,7 +70,7 @@ const NON_NAME_WORDS = new Set([
   "His", "Her", "Its", "I", "We", "You", "They", "He", "She", "It", "Monday", "Tuesday",
   "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March",
   "April", "May", "June", "July", "August", "September", "October", "November", "December",
-  "Nederland", "Netherlands", "Denmark", "Danmark",
+  "Netherlands", "Denmark",
 ]);
 
 /** Find previously unseen personal names written as capitalised words. */

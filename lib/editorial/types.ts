@@ -1,4 +1,5 @@
 import type { SpreadId } from "@/lib/spread-definitions";
+import type { QuestionUnderstandingHint } from "@/lib/interpretation/question-understanding";
 
 export interface EditorialReading {
   answer: string;
@@ -18,6 +19,8 @@ export interface EditorialInput {
     timeframe?: string | null;
   };
   focus?: { subject?: string; intent?: string } | null;
+  /** English-normalised understanding from DeepSeek (or neutral fallback) for non-English input. */
+  understanding?: QuestionUnderstandingHint | null;
 }
 
 export interface EditorialUsage {

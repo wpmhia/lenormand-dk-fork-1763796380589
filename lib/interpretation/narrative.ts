@@ -4,6 +4,11 @@ import type { InterpretationPlan, QuestionIntent, QuestionSubject } from "./sche
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { SpreadFacts } from "./structured-facts";
 import type { Plan } from "@/lib/nlg";
+import {
+  createNeutralQuestionUnderstanding,
+  isReliablyNonEnglishQuestion,
+  type QuestionUnderstandingHint,
+} from "./question-understanding";
 
 export interface ReadingInput {
   spreadId: SpreadId;
@@ -12,6 +17,8 @@ export interface ReadingInput {
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
+  /** English-normalised understanding from the understanding service (or neutral fallback) for non-English input. */
+  understanding?: QuestionUnderstandingHint | null;
 }
 
 export interface NativeReading {
@@ -29,11 +36,26 @@ export interface NativeReading {
 export const ENGINE_VERSION = "lenormand-native.v3";
 
 export async function buildNativeReading(input: ReadingInput): Promise<NativeReading> {
-  const { classifyQuestion } = await import("../nlu/engine");
-  const nlu = await classifyQuestion(input.question).catch(() => null);
-  const { plan, facts, rel, aggregation } = buildInterpretationPlan(input, nlu);
+  const explicitUnderstanding = input.understanding ?? null;
+  const effectiveUnderstanding =
+    explicitUnderstanding ??
+    (isReliablyNonEnglishQuestion(input.question)
+      ? createNeutralQuestionUnderstanding(input.question, "neutral-fallback")
+      : null);
+
+  // Never run the English-only NLP.js classifier on a question that is waiting for multilingual understanding or has fallen back to neutral contextual interpretation.
+  let nlu = null;
+  if (!effectiveUnderstanding) {
+    const { classifyQuestion } = await import("../nlu/engine");
+    nlu = await classifyQuestion(input.question).catch(() => null);
+  }
+  const { plan, facts, rel, aggregation } = buildInterpretationPlan(
+    { ...input, understanding: effectiveUnderstanding },
+    nlu,
+  );
+  const questionForNarrative = effectiveUnderstanding?.normalizedQuestion?.trim() || input.question;
   const narrative = buildContextualNarrative({
-    question: input.question,
+    question: questionForNarrative,
     originalQuestion: input.originalQuestion,
     spreadId: input.spreadId,
     cardIds: input.cardIds,

@@ -1,5 +1,6 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type NluHint, type QuestionAnalysis } from "./question-router";
+import type { QuestionUnderstandingHint } from "./question-understanding";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
@@ -258,6 +259,8 @@ interface EngineInput {
   originalQuestion?: string;
   /** Manual focus chosen by the reader when automatic recognition could not classify. */
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
+  /** English-normalised understanding from the understanding service or a neutral fallback for non-English input. */
+  understanding?: QuestionUnderstandingHint | null;
 }
 
 export interface PlannedUnit {
@@ -514,7 +517,7 @@ const KNOWS_DAILY_KEY = (cardId: number): boolean => cardId >= 1 && cardId <= 36
 export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null): PlanResult {
   const analysis = resolveQuestionAnalysis(
     input.question,
-    { originalQuestion: input.originalQuestion, focus: input.focus },
+    { originalQuestion: input.originalQuestion, focus: input.focus, understanding: input.understanding ?? null },
     nlu ?? null,
   );
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
