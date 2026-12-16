@@ -54,7 +54,9 @@ export function readEditorialConfig(env: NodeJS.ProcessEnv = process.env): Edito
     parseBool(env.EDITORIAL_AI_KILL_SWITCH) ||
     parseBool(env.DEEPSEEK_EDITORIAL_KILL_SWITCH);
   const flagValue = env.EDITORIAL_AI_ENABLED ?? env.DEEPSEEK_EDITORIAL_ENABLED;
-  const enabledFlag = parseBool(flagValue);
+  // Production enables the editorial layer by default once a server-side key exists.
+  // An explicit flag (true/false) always wins, and the kill switch overrides everything.
+  const enabledFlag = flagValue === undefined ? env.NODE_ENV === "production" : parseBool(flagValue);
   const apiKey = (env.DEEPSEEK_API_KEY ?? env.DEEPSEEK_API ?? "").trim();
   const enabled = !killSwitch && enabledFlag && apiKey.length > 0;
 

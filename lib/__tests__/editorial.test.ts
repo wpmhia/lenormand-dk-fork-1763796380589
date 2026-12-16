@@ -58,11 +58,14 @@ function reset() {
 beforeEach(reset);
 
 describe("editorial config and boundaries", () => {
-  it("is disabled without a flag or key, and the kill switch always wins", () => {
+  it("is disabled without a key, enabled by default in production with a key, and kill switch always wins", () => {
     expect(readEditorialConfig({}).enabled).toBe(false);
     expect(readEditorialConfig({ EDITORIAL_AI_ENABLED: "true" }).enabled).toBe(false);
     expect(readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API: "k" }).enabled).toBe(true);
-    const killed = readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API: "k", EDITORIAL_AI_KILL_SWITCH: "true" });
+    expect(readEditorialConfig({ DEEPSEEK_API: "k" }).enabled).toBe(false);
+    expect(readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API_KEY: "k" }).enabled).toBe(true);
+    expect(readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API_KEY: "k", EDITORIAL_AI_ENABLED: "false" }).enabled).toBe(false);
+    const killed = readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API: "k", EDITORIAL_AI_KILL_SWITCH: "true" });
     expect(killed.enabled).toBe(false);
     expect(killed.killSwitch).toBe(true);
   });

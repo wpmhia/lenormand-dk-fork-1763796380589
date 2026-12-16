@@ -76,6 +76,7 @@ const NAME_STOP_WORDS = new Set([
   "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
   "January", "February", "March", "April", "May", "June", "July", "August", "September",
   "October", "November", "December",
+  "Nederland", "Netherlands", "Denmark", "Danmark",
 ]);
 
 const NEGATIVE_OUTCOME =

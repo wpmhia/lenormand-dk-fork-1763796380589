@@ -13,10 +13,11 @@ editorial AI, frontend/UX, exports and regression coverage.
 - **Narrative quality** was tightened: banned mechanical phrases (`the difficulty holds its place`,
   `without relief`) were removed, repetitive templates were reduced, and the reading now states the
   exact multi-subject/temporal focus of the question.
-- **DeepSeek Flash editorial layer** was reintroduced as an optional, server-only polish layer with
+- **DeepSeek Flash editorial layer** was reintroduced as a server-only polish layer with
   a compact 642–767 input-token brief, 180-token hard output cap, one call per reading, caching,
-  validation, metrics, feature flag, kill switch and immediate native fallback. It is disabled by
-  default and requires both the flag and a server-side key.
+  validation, metrics, feature flag, kill switch and immediate native fallback. It is enabled by
+  default in production once a server-side key is configured (explicit flag/kill switch controls
+  remain), and `.env.example` ships with `EDITORIAL_AI_ENABLED=true`.
 - **Frontend** was modernized into a compact single-mode dark-brown editorial system: self-hosted
   editorial serif display face, refined warm dark palette, compact navigation, calmer home page,
   reading-first results order, compact card layouts, interactive Grand Tableau navigation, and
@@ -114,7 +115,7 @@ significators preserved when both are drawn, and no invented relationships in th
 | Cache identical requests | SHA-256 key over model, base URL, question, cards, focus, significator and native reading; TTL and max entries configurable | unit test (1 call for 2 identical requests) |
 | Server-side API keys only | Key read only from server env in `lib/editorial/config.ts`; status responses omit it; client hook never contains provider headers or provider URLs | guard tests |
 | Record usage/latency/failures/cost | `lib/editorial/metrics.ts` records model, tokens, latency, estimated cost, validation/provider failures and cache hits; structured server log omits question/reading content | unit tests |
-| Feature flag and kill switch | `EDITORIAL_AI_ENABLED` (default false) and `EDITORIAL_AI_KILL_SWITCH` (always wins); also requires a key | unit tests |
+| Feature flag and kill switch | `EDITORIAL_AI_ENABLED=true` in `.env.example`; production defaults to enabled once a server-side key exists, an explicit `false` disables it, and `EDITORIAL_AI_KILL_SWITCH=true` always wins; a missing key disables it safely | unit tests + live GET status |
 | No external dependency for normal functionality | Disabled route returns native immediately; local engine has no network calls | guard tests + browser |
 
 ### Measured budget (live DeepSeek Flash benchmark)
@@ -192,11 +193,44 @@ contains the complete live provider report.
 - Card selection opens a readable dialog with position, traditional meaning, adjacent combinations,
   keywords and a link to the full card meaning.
 
+### Dutch question regression (live UI verification)
+
+Question: **"Worden we gelukkig in Nederland?"** with cards **36, 32, 26, 6, 21** in the
+5-card sentence spread.
+
+Root cause of the earlier communication misclassification: `routeQuestion` had no English keyword
+matches for the Dutch text, so `resolveQuestionAnalysis` accepted the English-only NLP.js classifier
+hint verbatim. On out-of-language input the neural model returned `communication` (0.666) and
+`emotional` (0.999) despite no communication wording in the question.
+
+Fix:
+- Added deterministic Dutch detection and a lightweight Dutch-to-English question normalisation in
+  `lib/interpretation/question-router.ts` (`isLikelyDutchQuestion`, `translateDutchQuestion`).
+- Dutch questions are routed deterministically (for this question: subject `development`,
+  intent `yes-no`, understood) and the English NLU classifier is not allowed to override them.
+- Added Dutch/English country names to name-detection stop words and regression coverage in
+  `lib/__tests__/dutch-question.test.ts`.
+
+Live verification:
+- `GET /api/readings/editorial` → `200`, `enabled: true`, `killSwitch: false`, `hasApiKey: true`,
+  model `deepseek-flash`.
+- Real UI flow (question filled, **My own cards**, cards entered, **Start Reading**) sent
+  `spreadId: "sentence-5"`, `cardIds: [36,32,26,6,21]`, `nativeSubjects: ["development"]`,
+  `nativeIntents: ["yes-no"]`.
+- Initial uncached DeepSeek Flash response: `enhanced: true`, `source: "deepseek"`,
+  `fallback: false`, **584 input tokens**, **143 output tokens**, **975 ms latency**,
+  **$0.0000578 estimated cost**, validation passed.
+- The page displayed the **AI-edited** badge and the exact enhanced answer:
+  *"No, not for now: the cards lean toward difficulty rather than happiness in the Netherlands at
+  this stage."* — matching the provider response and differing from the native answer; no
+  communication framing. A repeat page load hit the server cache and displayed the same enhanced
+  answer.
+
 ## 4. Verification results
 
 ### Automated suites (final run)
 
-- `bun run test -- --run` — **434/434 tests passed** across 41 files (including acceptance corpus,
+- `bun run test -- --run` — **437/437 tests passed** across 42 files (including acceptance corpus,
   property sweeps, editorial layer, mandatory regression, exports, design-system contrast and guard tests).
 - `bun run lint` — **0 errors** (Tailwind class-order warnings only).
 - `bun run tsc --noEmit` — **clean**.

@@ -76,6 +76,61 @@ function isIntent(value: string | null): value is QuestionIntent {
   return Boolean(value) && (QUESTION_INTENTS as readonly string[]).includes(value as string);
 }
 
+const DUTCH_MARKER = /\b(?:worden|wordt|word|zullen|zou|zouden|gelukkig|geluk|samen|relatie|liefde|verliefd|trouwen|huwelijk|vriendin|gevoelens|wonen|woning|verhuizen|verhuis|nederland|nederlands|toekomst|waarom|wanneer|mijn|onze|ons|zijn|haar|niet|geen|naar|tussen|blijven|komen|gaan|hebben|heeft|jij|wij|ze|zij|hij|het|een|van|met|bij|ook|nog|baan|geld|werk)\b/i;
+
+/** Detect Dutch input so the English-only NLU classifier is not allowed to invent a subject. */
+export function isLikelyDutchQuestion(question: string): boolean {
+  const matches = question.match(new RegExp(DUTCH_MARKER.source, "gi")) ?? [];
+  const strong = /\b(?:worden|wordt|word|zullen|gelukkig|geluk|samen|relatie|liefde|verliefd|trouwen|huwelijk|vriendin|gevoelens|wonen|woning|verhuizen|verhuis|nederland|nederlands|toekomst|waarom|wanneer|mijn|onze|ons|niet|geen|naar|tussen|blijven|komen|gaan|hebben|heeft|jij|wij|zij|hij|het|een|van|met|bij|ook|nog|baan|geld)\b/i;
+  return strong.test(question) || matches.length >= 2;
+}
+
+/**
+ * Lightweight Dutch-to-English question normalisation so deterministic routing and the
+ * English language pack can still understand common Dutch questions. Only used for analysis;
+ * the user's original wording is preserved for the reading.
+ */
+export function translateDutchQuestion(question: string): string {
+  const phrases: [RegExp, string][] = [
+    [/\bworden we\b/gi, "will we be"],
+    [/\bword ik\b/gi, "will i be"],
+    [/\bwordt hij\b/gi, "will he be"],
+    [/\bwordt zij\b/gi, "will she be"],
+    [/\bzullen we\b/gi, "will we"],
+    [/\bgaan we\b/gi, "will we"],
+    [/\bblijven we\b/gi, "will we stay"],
+    [/\bis het goed\b/gi, "is it good"],
+    [/\bin nederland\b/gi, "in the Netherlands"],
+    [/\bop reis\b/gi, "travel"],
+    [/\bverhuizen naar\b/gi, "move to"],
+  ];
+  const words: Record<string, string> = {
+    worden: "become", wordt: "becomes", word: "become", zullen: "will", zou: "would", zouden: "would",
+    gelukkig: "happy", geluk: "happiness", samen: "together", relatie: "relationship", relaties: "relationships",
+    liefde: "love", verliefd: "in love", trouwen: "marry", huwelijk: "marriage", partner: "partner",
+    vriend: "friend", vriendin: "girlfriend", vrienden: "friends", gevoelens: "feelings", wonen: "live",
+    woning: "home", huis: "house", verhuizen: "move", verhuis: "move", nederland: "Netherlands",
+    nederlands: "Dutch", toekomst: "future", waarom: "why", wanneer: "when", hoe: "how", wat: "what",
+    wie: "who", waar: "where", mijn: "my", onze: "our", ons: "us", haar: "her", zijn: "be", niet: "not",
+    geen: "no", naar: "to", voor: "for", over: "about", tussen: "between", bij: "with", met: "with",
+    blijven: "stay", komen: "come", komt: "comes", gaan: "go", gaat: "go",
+    hebben: "have", heeft: "has", heb: "have", kan: "can", kunnen: "can", wil: "want", willen: "want",
+    moet: "must", moeten: "must", baan: "job", werk: "work", geld: "money", ook: "also", nog: "still",
+    vandaag: "today", morgen: "tomorrow", gisteren: "yesterday", nu: "now", ooit: "someday",
+    samenwonen: "live together", scheiden: "divorce", scheiding: "divorce",
+  };
+  let translated = question;
+  for (const [pattern, replacement] of phrases) translated = translated.replace(pattern, replacement);
+  translated = translated.replace(/[\p{L}]+/gu, (word) => {
+    const lower = word.toLowerCase();
+    const mapped = words[lower];
+    if (!mapped) return word;
+    if (word[0] && word[0] === word[0].toUpperCase()) return mapped[0]!.toUpperCase() + mapped.slice(1);
+    return mapped;
+  });
+  return translated;
+}
+
 /**
  * One authoritative analysis for every downstream consumer.
  *
@@ -127,6 +182,7 @@ export function resolveQuestionAnalysis(
   }
 
   const ood = isClearlyOutOfDomain(question);
+  const unsupportedLanguage = isLikelyDutchQuestion(question);
   if (ood && !effective.subject) {
     effective = {
       ...effective,
@@ -143,7 +199,7 @@ export function resolveQuestionAnalysis(
     effective = { ...effective, intent: "general", intents: ["general"], understood: true };
   }
 
-  if (nlu && !ood) {
+  if (nlu && !ood && !unsupportedLanguage) {
     const vagueReference =
       (/\b(it|them)\b/i.test(question) ||
         /\b(this|that)\b(?!\s+(?:week|month|year|time|morning|evening|day|situation|relationship|job|house|move|decision|question|period|coming|summer|winter|spring|autumn))\b/i.test(question)) &&
@@ -531,13 +587,14 @@ function startsWithStarter(text: string): boolean {
 }
 
 export function routeQuestion(question: string): QuestionAnalysis {
-  const text = normalize(normalizeDomainSpelling(question));
-  const temporal = extractTemporalContext(question);
+  const routedQuestion = isLikelyDutchQuestion(question) ? translateDutchQuestion(question) : question;
+  const text = normalize(normalizeDomainSpelling(routedQuestion));
+  const temporal = extractTemporalContext(routedQuestion);
   const temporalContext = temporal?.phrase ?? null;
-  const timeframe = extractTimeframe(question);
+  const timeframe = extractTimeframe(routedQuestion);
   const questionOutsideTemporal = temporal
-    ? `${question.slice(0, temporal.index)} ${question.slice(temporal.index + temporal.full.length)}`
-    : question;
+    ? `${routedQuestion.slice(0, temporal.index)} ${routedQuestion.slice(temporal.index + temporal.full.length)}`
+    : routedQuestion;
   const textOutsideTemporal = normalize(normalizeDomainSpelling(questionOutsideTemporal));
 
   const found: { subject: QuestionSubject; at: number }[] = [];
@@ -621,7 +678,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
   // signals a yes/no shape, it does not override what the question actually asks.
   const SPECIFIC_INTENTS = INTENT_PRIORITY.filter((intent) => !["yes-no", "general"].includes(intent));
   const hasSpecific = intents.some((intent) => SPECIFIC_INTENTS.includes(intent));
-  if (startsWithStarter(question) && !intents.includes("yes-no")) {
+  if (startsWithStarter(routedQuestion) && !intents.includes("yes-no")) {
     intents.push("yes-no");
   }
   if (hasSpecific) {
