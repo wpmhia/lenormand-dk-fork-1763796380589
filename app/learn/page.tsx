@@ -1,402 +1,209 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { AnimatedCard } from "@/components/AnimatedCard";
 import { useLearningProgress } from "@/components/LearningProgressTracker";
 import {
   BookOpen,
-  Clock,
   ArrowRight,
   Club,
-  TrendingUp,
-  CheckCircle2,
   Target,
   Star,
   Zap,
   Compass,
-  Lightbulb,
   LayoutGrid,
+  Lightbulb,
   Brain,
-  Shield,
   Users,
 } from "lucide-react";
+
+const MODULES = [
+  {
+    id: "history-basics",
+    title: "History & Basics",
+    description: "Where Lenormand comes from, and the 36-card system in plain terms.",
+    icon: BookOpen,
+    duration: "20 min",
+    points: ["Historical origins", "The 36-card deck", "How the system works"],
+  },
+  {
+    id: "card-meanings",
+    title: "Card Meanings",
+    description: "All thirty-six cards, with traditional cores, keywords and practical readings.",
+    icon: Star,
+    duration: "45 min",
+    points: ["All 36 cards", "Core meanings", "Contextual nuance"],
+  },
+  {
+    id: "reading-fundamentals",
+    title: "Reading Fundamentals",
+    description: "Read cards as sentences: order, adjacency, focus and a clear answer.",
+    icon: Target,
+    duration: "30 min",
+    points: ["Cards as sentences", "5-card lines", "Question types"],
+  },
+  {
+    id: "card-combinations",
+    title: "Card Combinations",
+    description: "How one card modifies another, and why context changes the same pair.",
+    icon: Zap,
+    duration: "25 min",
+    points: ["Modifier cards", "Direction in pairs", "Context combinations"],
+  },
+  {
+    id: "spreads",
+    title: "Spreads & Layouts",
+    description: "3 and 5-card lines, the Petit Tableau, and the 36-card Grand Tableau.",
+    icon: Compass,
+    duration: "35 min",
+    points: ["Linear spreads", "Rows, columns, diagonals", "Reading a tableau"],
+  },
+  {
+    id: "grand-tableau-techniques",
+    title: "Grand Tableau Mastery",
+    description: "Significators, houses, neighbours, and the documented lines through the grid.",
+    icon: LayoutGrid,
+    duration: "40 min",
+    points: ["Significators", "Houses and neighbours", "Method limits"],
+  },
+  {
+    id: "advanced",
+    title: "Advanced Concepts",
+    description: "Source-conscious notes on timing, playing-card insets and interpretive variation.",
+    icon: Lightbulb,
+    duration: "40 min",
+    points: ["Timing methods", "Playing-card insets", "Cultural schools"],
+  },
+  {
+    id: "marie-annes-system",
+    title: "Marie-Anne and the Petit Deck",
+    description: "Separate documented deck history from later reading methods.",
+    icon: Club,
+    duration: "30 min",
+    points: ["Source limits", "Deck history", "Modern method status"],
+  },
+];
+
+const RESOURCES = [
+  { href: "/learn/practice", title: "Practice readings", description: "Guided five-card exercises with sample interpretations.", icon: Compass },
+  { href: "/learn/case-studies", title: "Case studies", description: "Complete spreads analysed step by step, without invented facts.", icon: Users },
+  { href: "/learn/ethics", title: "Ethics & limits", description: "Responsible reading, privacy and the boundaries of a symbolic spread.", icon: Target },
+];
 
 export default function LearnPage() {
   const { completedCount } = useLearningProgress();
 
-  // Complete 8-module learning path
-  const modules = [
-    {
-      id: "history-basics",
-      title: "History & Basics",
-      description:
-        "Discover the origins of Lenormand divination and learn the fundamental concepts that make this 36-card system unique.",
-      icon: BookOpen,
-      duration: "20 min",
-      difficulty: "Beginner",
-      color: "from-primary to-primary/80",
-      learningPoints: [
-        "Historical origins",
-        "What is Lenormand",
-        "Why learn Lenormand",
-      ],
-    },
-    {
-      id: "card-meanings",
-      title: "Card Meanings",
-      description:
-        "Explore all 36 Lenormand cards with detailed meanings, keywords, timing associations, and practical interpretations. Learn the cards before reading them.",
-      icon: Star,
-      duration: "45 min",
-      difficulty: "Beginner",
-      color: "from-primary to-primary/80",
-      learningPoints: [
-        "All 36 cards",
-        "Keywords & timing",
-        "Practical meanings",
-      ],
-    },
-    {
-      id: "reading-fundamentals",
-      title: "Reading Fundamentals",
-      description:
-        "Master the core methodology of reading Lenormand cards as meaningful sentences. Learn sentence structure and fundamental techniques after knowing the cards.",
-      icon: Target,
-      duration: "30 min",
-      difficulty: "Beginner",
-      color: "from-primary to-primary/80",
-      learningPoints: [
-        "Reading as sentences",
-        "5-card methodology",
-        "Basic question types",
-      ],
-    },
-    {
-      id: "card-combinations",
-      title: "Card Combinations",
-      description:
-        "Master how cards interact and create new meanings together. Learn key combinations across different life contexts.",
-      icon: Zap,
-      duration: "25 min",
-      difficulty: "Intermediate",
-      color: "from-primary to-primary/80",
-      learningPoints: [
-        "Modifier cards",
-        "Context combinations",
-        "Pair meanings",
-      ],
-    },
-    {
-      id: "spreads",
-      title: "Spreads & Layouts",
-      description:
-        "Build Lenormand sentences with 3-card lines, 5-card lines, the Petit Tableau, and the Grand Tableau. Focus on combinations, rows, columns, and houses.",
-      icon: Compass,
-      duration: "35 min",
-      difficulty: "Intermediate",
-      color: "from-primary to-primary/80",
-      learningPoints: [
-        "Line and grid reading",
-        "Rows, columns, houses",
-        "Petit Tableau and Grand Tableau",
-      ],
-    },
-    {
-      id: "grand-tableau-techniques",
-      title: "Grand Tableau Mastery",
-      description:
-        "Study the 36-card Grand Tableau with houses, significators, mirrors, and documented positional techniques.",
-      icon: LayoutGrid,
-      duration: "40 min",
-      difficulty: "Advanced",
-      color: "from-primary to-primary/80",
-      learningPoints: ["Knight moves", "Mirror positions", "House systems"],
-    },
-    {
-      id: "advanced",
-      title: "Advanced Concepts",
-      description:
-        "Source-conscious notes on timing, playing-card insets, interpretive variation, and Grand Tableau method limits.",
-      icon: Lightbulb,
-      duration: "40 min",
-      difficulty: "Advanced",
-      color: "from-primary to-primary/80",
-      learningPoints: [
-        "Timing methods",
-        "Playing card associations",
-        "Cultural schools",
-      ],
-    },
-    {
-      id: "marie-annes-system",
-      title: "Marie-Anne and the Petit Deck",
-      description:
-        "Separate documented deck history from later reading methods and modern interpretations.",
-      icon: Club,
-      duration: "30 min",
-      difficulty: "Advanced",
-      color: "from-amber-500 to-amber-600",
-      learningPoints: [
-        "Source limitations",
-        "Deck history",
-        "Modern method status",
-      ],
-    },
-  ];
-
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
-      case "Beginner":
-        return "bg-primary/10 text-primary border-primary/30 dark:bg-primary/20 dark:text-primary dark:border-primary/40";
-      case "Intermediate":
-        return "bg-muted text-muted-foreground border-border dark:bg-muted/50 dark:text-muted-foreground dark:border-border";
-      case "Advanced":
-        return "bg-muted text-foreground border-border dark:bg-muted dark:text-foreground dark:border-border";
-      default:
-        return "bg-muted/50 text-muted-foreground border-border/50";
-    }
-  };
-
   return (
     <div className="page-layout">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10"></div>
-        <div className="container relative py-12 md:py-16 lg:py-20">
-          <div className="space-y-8 text-center">
-            <Badge className="badge-hero">📖 Learn the Lenormand System</Badge>
-
-            <div className="space-y-6">
-              <h1 className="font-bold leading-tight text-foreground">
-                <span className="relative inline-block">
-                  Lenormand
-                  <div className="absolute -bottom-2 left-0 right-0 h-1 rounded-full bg-gradient-to-r from-primary via-primary/80 to-primary/60 opacity-80"></div>
-                </span>
-                <span className="block bg-gradient-to-r from-primary via-primary/80 to-primary/60 bg-clip-text text-transparent">
-                  Learning Course
-                </span>
-              </h1>
-
-              <p className="mx-auto max-w-3xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
-                A practical course in card meanings, combinations, lines, and
-                Grand Tableau technique. From beginner fundamentals to advanced
-                methods - learn the 36-card system step by step.
-              </p>
-
-              <div className="mx-auto flex w-fit items-center justify-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-2 text-sm text-primary">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Track your course progress!</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Link href="/learn/history-basics">
-                <Button className="btn-learn">
-                  <Club className="mr-2 h-5 w-5" />
-                  Start Learning
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
-              <Link href="/cards">
-                <Button className="btn-learn-outline">
-                  <BookOpen className="mr-2 h-5 w-5" />
-                  Explore Cards First
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Progress Tracker */}
-      <div className="via-primary/2 border-t border-border bg-gradient-to-r from-primary/5 to-primary/5 py-12 md:py-16">
-        <div className="container">
-          <div className="rounded-lg border border-primary/20 bg-card/50 p-6 backdrop-blur-sm md:p-8">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                <TrendingUp className="h-6 w-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold text-foreground">
-                  Track Your Learning
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Mark each module as complete to track your progress through
-                  the course. Your progress is saved automatically.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Course Overview */}
-      <div className="container py-12 md:py-16 lg:py-20">
-        <div className="mb-12 text-center">
-          <h2 className="mb-4 text-3xl font-bold text-foreground">
-            Your Learning Path
-          </h2>
-          <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
-            A structured path from beginner to confident reader, designed to
-            build your understanding of card meanings, combinations, and reading
-            structure.
+      <header className="mb-10 flex flex-col gap-6 border-b border-border/60 pb-8 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-2xl">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.2em] text-primary">The Lenormand method</p>
+          <h1 className="font-display text-3xl font-medium leading-tight text-foreground sm:text-4xl">
+            Learn the cards, then read the spread.
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            A practical course in card meanings, combinations, lines and Grand Tableau technique — from first principles to confident reading.
           </p>
         </div>
-
-        <div className="mb-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {modules.map((module, index) => (
-            <AnimatedCard
-              key={module.id}
-              delay={index * 0.1}
-              className="cursor-pointer"
-            >
-              <Link href={`/learn/${module.id}`}>
-                <Card className="group relative min-h-[240px] overflow-hidden rounded-lg border border-border bg-card backdrop-blur-sm transition-all hover:border-border/60 hover:shadow-elevation-3">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"></div>
-                  <CardHeader className="relative z-10 pb-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <div
-                        className={`h-12 w-12 rounded-full bg-gradient-to-r ${module.color} flex items-center justify-center`}
-                      >
-                        <module.icon className="h-6 w-6 text-white" />
-                      </div>
-                      <Badge className={getDifficultyColor(module.difficulty)}>
-                        {module.difficulty}
-                      </Badge>
-                    </div>
-                    <CardTitle className="text-lg font-semibold text-card-foreground transition-colors group-hover:text-primary">
-                      {module.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="relative z-10 space-y-4 p-0">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {module.description}
-                    </p>
-
-                    {/* Learning Points */}
-                    <div className="space-y-2">
-                      {module.learningPoints.map((point, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-center gap-2 text-xs text-muted-foreground"
-                        >
-                          <div className="h-1 w-1 rounded-full bg-primary"></div>
-                          {point}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-border/30 pt-4">
-                      <span className="bg-primary/12 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold text-primary ring-1 ring-primary/10 dark:bg-primary dark:text-primary-foreground dark:ring-primary/30">
-                        <Clock className="mr-1 h-3 w-3" />
-                        {module.duration}
-                      </span>
-                      <span className="inline-flex items-center text-primary transition-transform group-hover:translate-x-1">
-                        <ArrowRight className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            </AnimatedCard>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/learn/history-basics">
+            <span className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+              Start learning
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+          <Link href="/cards">
+            <span className="inline-flex h-11 items-center gap-2 rounded-full border border-border/70 px-5 text-sm text-foreground transition-colors hover:border-primary/50 hover:text-primary">
+              Explore the deck
+            </span>
+          </Link>
         </div>
+        <p className="text-xs text-muted-foreground md:self-end">
+          {completedCount > 0 ? `${completedCount} of ${MODULES.length} modules complete` : "Progress saved on this device"}
+        </p>
+      </header>
 
-        {/* Interactive Flashcards */}
-        <div className="mb-12">
-          <Link href="/learn/flashcards">
-            <Card className="group relative overflow-hidden border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10 transition-all hover:border-primary/40 hover:shadow-lg">
-              <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 opacity-0 transition-opacity group-hover:opacity-100" />
-              <CardContent className="relative z-10 flex items-center gap-6 p-6">
-                <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                  <Brain className="h-8 w-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="mb-1 text-xl font-bold text-foreground">
-                    Interactive Flashcards
-                  </h3>
-                  <p className="text-muted-foreground">
-                    Master all 36 Lenormand cards with spaced repetition. Test
-                    your knowledge of keywords, meanings, and card combinations.
+      <section aria-label="Course modules" className="mb-12">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Course</p>
+            <h2 className="font-display text-2xl font-medium text-foreground">Your learning path</h2>
+          </div>
+          <span className="hidden text-xs text-muted-foreground sm:inline">Eight modules · self-paced</span>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {MODULES.map((module, index) => (
+            <Link key={module.id} href={`/learn/${module.id}`} className="group block">
+              <article className="flex h-full gap-4 rounded-xl border border-border/60 bg-card/45 p-4 transition-colors hover:border-primary/40 hover:bg-card">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/5 text-primary">
+                  <module.icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">
+                      {module.title}
+                    </h3>
+                    <span className="shrink-0 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      {String(index + 1).padStart(2, "0")} · {module.duration}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{module.description}</p>
+                  <p className="mt-2.5 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-muted-foreground/80">
+                    {module.points.map((point) => (
+                      <span key={point} className="after:ml-2 after:text-primary/40 after:content-['·'] last:after:content-none">
+                        {point}
+                      </span>
+                    ))}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-primary">
-                  <span className="font-medium">Practice Now</span>
-                  <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
+              </article>
+            </Link>
+          ))}
         </div>
+      </section>
 
-        {/* Practice & Resources Grid */}
-        <div className="mb-12 grid gap-6 md:grid-cols-3">
-          <Link href="/learn/practice">
-            <Card className="group h-full transition-all hover:border-primary/40 hover:shadow-lg">
-              <CardContent className="flex h-full flex-col items-center p-6 text-center">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/10">
-                  <BookOpen className="h-6 w-6 text-blue-500" />
-                </div>
-                <h3 className="mb-2 font-bold">Practice Readings</h3>
-                <p className="text-sm text-muted-foreground">
-                  5 guided exercises with sample interpretations to build your
-                  skills
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/learn/case-studies">
-            <Card className="group h-full transition-all hover:border-primary/40 hover:shadow-lg">
-              <CardContent className="flex h-full flex-col items-center p-6 text-center">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-purple-500/10">
-                  <Users className="h-6 w-6 text-purple-500" />
-                </div>
-                <h3 className="mb-2 font-bold">Case Studies</h3>
-                <p className="text-sm text-muted-foreground">
-                  Real-world readings with step-by-step analysis and synthesis
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/learn/ethics">
-            <Card className="group h-full transition-all hover:border-primary/40 hover:shadow-lg">
-              <CardContent className="flex h-full flex-col items-center p-6 text-center">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
-                  <Shield className="h-6 w-6 text-green-500" />
-                </div>
-                <h3 className="mb-2 font-bold">Ethics & Guidelines</h3>
-                <p className="text-sm text-muted-foreground">
-                  Essential reading on responsible practices and important
-                  disclaimers
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
+      <section aria-label="Practice and resources" className="mb-10 border-t border-border/60 pt-8">
+        <div className="mb-4">
+          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Practice</p>
+          <h2 className="font-display text-2xl font-medium text-foreground">Keep reading</h2>
         </div>
-
-        {/* CTA Section */}
-          <div className="rounded-lg border border-border/50 bg-gradient-to-r from-primary/10 to-primary/5 p-6 text-center md:p-8">
-          <Zap className="mx-auto mb-4 h-8 w-8 text-primary" />
-          <h3 className="mb-3 text-2xl font-bold text-foreground">
-            Ready to Start Your Journey?
-          </h3>
-          <p className="mx-auto mb-6 max-w-2xl text-muted-foreground">
-            Begin with the fundamentals and progress at your own pace. No
-            experience necessary.
-          </p>
-          <Link href="/learn/history-basics">
-            <Button size="lg" className="btn-learn">
-              Start Learning Now
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </Link>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {RESOURCES.map((resource) => (
+            <Link key={resource.href} href={resource.href} className="group block">
+              <article className="h-full rounded-xl border border-border/60 bg-card/40 p-4 transition-colors hover:border-primary/40 hover:bg-card">
+                <div className="mb-2 flex items-center justify-between">
+                  <resource.icon className="h-4 w-4 text-primary" />
+                  <ArrowRight className="h-4 w-4 text-primary/50 transition-transform group-hover:translate-x-0.5" />
+                </div>
+                <h3 className="text-sm font-medium text-foreground group-hover:text-primary">{resource.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{resource.description}</p>
+              </article>
+            </Link>
+          ))}
         </div>
-      </div>
+      </section>
+
+      <section className="grid gap-3 rounded-xl border border-border/60 bg-card/40 p-5 sm:grid-cols-2 md:p-6">
+        <Link href="/learn/flashcards" className="group flex items-center justify-between gap-4 rounded-lg border border-border/50 bg-background/40 p-4 transition-colors hover:border-primary/40">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-medium text-foreground group-hover:text-primary">
+              <Brain className="h-4 w-4 text-primary" />
+              Flashcards
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Test card meanings and combinations with spaced repetition.</p>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-primary/60 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+        <Link href="/learn/card-combinations" className="group flex items-center justify-between gap-4 rounded-lg border border-border/50 bg-background/40 p-4 transition-colors hover:border-primary/40">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-medium text-foreground group-hover:text-primary">
+              <BookOpen className="h-4 w-4 text-primary" />
+              Combination library
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Study how two cards modify one another across life contexts.</p>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-primary/60 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      </section>
     </div>
   );
 }

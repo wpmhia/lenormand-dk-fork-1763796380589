@@ -1,0 +1,138 @@
+{
+  "generatedAt": "2026-12-16T17:11:29.130Z",
+  "passed": 24,
+  "total": 24,
+  "checks": [
+    {
+      "id": "mandatory-question-relationship-context",
+      "passed": true
+    },
+    {
+      "id": "mandatory-question-communication",
+      "passed": true
+    },
+    {
+      "id": "mandatory-question-future",
+      "passed": true
+    },
+    {
+      "id": "mandatory-question-visit-context",
+      "passed": true
+    },
+    {
+      "id": "mandatory-question-understood",
+      "passed": true
+    },
+    {
+      "id": "mandatory-native-answers",
+      "passed": true
+    },
+    {
+      "id": "mandatory-native-complete",
+      "passed": true
+    },
+    {
+      "id": "mandatory-native-no-banned-prose",
+      "passed": true
+    },
+    {
+      "id": "geometry-single-card",
+      "passed": true
+    },
+    {
+      "id": "geometry-sentence-3",
+      "passed": true
+    },
+    {
+      "id": "geometry-sentence-5",
+      "passed": true
+    },
+    {
+      "id": "geometry-comprehensive",
+      "passed": true
+    },
+    {
+      "id": "geometry-grand-tableau",
+      "passed": true
+    },
+    {
+      "id": "geometry-grand-tableau-houses",
+      "passed": true
+    },
+    {
+      "id": "significators-preserved",
+      "passed": true
+    },
+    {
+      "id": "cards-coverage",
+      "passed": true
+    },
+    {
+      "id": "pair-bank-coverage",
+      "passed": true,
+      "detail": "630 pairs"
+    },
+    {
+      "id": "editorial-brief-budget",
+      "passed": true,
+      "detail": "767 input tokens"
+    },
+    {
+      "id": "editorial-output-limit",
+      "passed": true,
+      "detail": "180 max output tokens"
+    },
+    {
+      "id": "editorial-cost-target",
+      "passed": true,
+      "detail": "$0.007035 per 100 at configured rates"
+    },
+    {
+      "id": "editorial-brief-grounding",
+      "passed": true
+    },
+    {
+      "id": "editorial-validation-rejects-undrawn-card",
+      "passed": true
+    },
+    {
+      "id": "copy-synchronized",
+      "passed": true
+    },
+    {
+      "id": "pdf-synchronized",
+      "passed": true
+    }
+  ],
+  "mandatoryCase": {
+    "question": "How will communication and emotional closeness between Mahican and me develop over the coming weeks, particularly after her visit to Denmark?",
+    "fixture": "existing 36-card Grand Tableau fixture",
+    "analysis": {
+      "subject": "love",
+      "subjects": [
+        "love",
+        "communication"
+      ],
+      "intent": "prediction",
+      "intents": [
+        "prediction",
+        "future"
+      ],
+      "temporalContext": "her visit to Denmark",
+      "timeframe": "over the coming weeks",
+      "understood": true
+    },
+    "nativeAnswer": "Looking ahead, the cards trace progress interrupted by obstacle for communication and emotional closeness over the coming weeks, with her visit to Denmark as the frame: Coffin holds the centre with an ending, emotional withdrawal or a long pause, while Rider completes the grid with a message, a visit or a step toward contact. The cards treat her visit to Denmark as context rather than a fixed milestone: they describe how communication and emotional closeness may develop around it without promising an outcome.",
+    "nativeReadingWordCount": 698
+  },
+  "editorial": {
+    "enabledByDefault": false,
+    "configuredEnabled": false,
+    "model": "deepseek-flash",
+    "inputTokensMeasured": 767,
+    "maxInputTokens": 800,
+    "maxOutputTokens": 180,
+    "estimatedCostPer100AtTarget": 0.007035,
+    "liveProviderBenchmark": "Run `bun run benchmark:editorial` with BENCHMARK_LIVE=1 and a configured server-side key to record real provider usage."
+  }
+}

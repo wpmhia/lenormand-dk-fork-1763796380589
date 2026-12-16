@@ -17,8 +17,8 @@ interface SpreadSelectProps {
 
 export function SpreadSelect({ value, onChange, disabled }: SpreadSelectProps) {
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-card/50 p-4">
-      <label className="font-medium text-foreground">Choose your spread</label>
+    <div className="space-y-2">
+      <label className="block text-sm font-medium text-foreground">Choose your spread</label>
       <Select
         value={value.id}
         onValueChange={(spreadId) => {
@@ -27,26 +27,28 @@ export function SpreadSelect({ value, onChange, disabled }: SpreadSelectProps) {
         }}
         disabled={disabled}
       >
-        <SelectTrigger className="h-10 rounded-lg border-border bg-background text-card-foreground focus:border-primary">
+        <SelectTrigger
+          aria-label="Spread"
+          className="h-11 rounded-lg border-border/80 bg-card/60 text-card-foreground"
+        >
           <SelectValue>{value.label}</SelectValue>
         </SelectTrigger>
         <SelectContent className="max-h-[400px] overflow-y-auto border-border bg-popover text-popover-foreground">
           {COMPREHENSIVE_SPREADS.map((spread) => (
-            <SelectItem
-              key={spread.id}
-              value={spread.id}
-              className="py-3 text-card-foreground hover:bg-accent focus:bg-accent"
-            >
+            <SelectItem key={spread.id} value={spread.id} className="py-2.5 text-card-foreground">
               <div className="flex flex-col">
                 <span>{spread.label}</span>
                 <span className="line-clamp-2 max-w-[280px] text-xs text-muted-foreground">
-                  {spread.cards} cards • {spread.description}
+                  {spread.cards} cards · {spread.description}
                 </span>
               </div>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        {value.cards} card{value.cards !== 1 ? "s" : ""} · {value.description?.split(".")[0]}.
+      </p>
     </div>
   );
 }

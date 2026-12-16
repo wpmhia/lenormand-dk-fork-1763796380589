@@ -1,6 +1,13 @@
 # Architecture decisions — Lenormand Intelligence
 
-Status: current. Date: 2026-12-14.
+Status: current. Date: 2026-12-14; modernized 2026-12-16 with an optional server-side editorial layer.
+
+> **Modernization note (2026-12-16):** the local deterministic pipeline remains the authoritative
+> interpreter and always produces the complete reading first. A feature-flagged DeepSeek Flash
+> editorial layer (`lib/editorial/`, `app/api/readings/editorial`) can now polish clarity, coherence
+> and narrative synthesis using a compact evidence-grounded brief, with strict token/cost budgets,
+> validation, caching, metrics and immediate fallback. It is disabled by default and is not a
+> dependency of normal functionality. See `docs/modernization/release-audit.md`.
 
 ## Context
 

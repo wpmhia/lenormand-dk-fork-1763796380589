@@ -11,14 +11,11 @@ interface MethodToggleProps {
 export function MethodToggle({ value, onChange, disabled }: MethodToggleProps) {
   return (
     <div className="space-y-2">
-      <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-        How do you want to draw your cards?
-      </div>
-
+      <div className="text-sm font-medium text-foreground">How do you want to draw?</div>
       <div
         role="radiogroup"
         aria-label="Card drawing method"
-        className="grid grid-cols-2 gap-2"
+        className="grid grid-cols-2 gap-1 rounded-lg border border-border/80 bg-muted/40 p-1"
       >
         <button
           type="button"
@@ -26,24 +23,34 @@ export function MethodToggle({ value, onChange, disabled }: MethodToggleProps) {
           aria-checked={value === "virtual"}
           onClick={() => onChange("virtual")}
           disabled={disabled}
-          className={`flex items-center justify-center gap-2 rounded-md border p-2.5 text-sm font-medium transition-colors ${value === "virtual" ? "border-primary bg-primary/20 text-foreground" : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}
+          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2.5 text-xs font-medium transition-colors ${
+            value === "virtual"
+              ? "bg-card text-foreground shadow-elevation-1"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
         >
-          <Laptop className="h-4 w-4" />
+          <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
           Virtual deck
         </button>
-
         <button
           type="button"
           role="radio"
           aria-checked={value === "physical"}
           onClick={() => onChange("physical")}
           disabled={disabled}
-          className={`flex items-center justify-center gap-2 rounded-md border p-2.5 text-sm font-medium transition-colors ${value === "physical" ? "border-primary bg-primary/20 text-foreground" : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}
+          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2.5 text-xs font-medium transition-colors ${
+            value === "physical"
+              ? "bg-card text-foreground shadow-elevation-1"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
         >
-          <Heart className="h-4 w-4" />
+          <Heart className="h-3.5 w-3.5" aria-hidden="true" />
           My own cards
         </button>
       </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        Both methods keep the draw private on this device.
+      </p>
     </div>
   );
 }

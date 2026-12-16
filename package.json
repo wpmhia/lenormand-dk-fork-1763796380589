@@ -22,7 +22,9 @@
     "test:e2e:smoke": "playwright test --project=chromium --grep @smoke --workers=1",
     "test:e2e:ui": "playwright test --ui",
     "editorial-review": "tsx scripts/editorial-review.ts",
-    "check-language": "tsx scripts/check-language.ts"
+    "check-language": "tsx scripts/check-language.ts",
+    "benchmark:editorial": "tsx scripts/benchmark-editorial.ts",
+    "release-audit": "tsx scripts/release-audit.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

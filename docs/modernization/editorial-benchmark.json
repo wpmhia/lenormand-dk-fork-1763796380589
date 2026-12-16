@@ -1,0 +1,87 @@
+{
+  "generatedAt": "2026-12-16T16:12:19.927Z",
+  "mode": "offline-brief-measurement",
+  "note": "No live provider call was made in this run. Input tokens are measured from the exact compact brief; output and cost use the configured target budget.",
+  "status": {
+    "enabled": false,
+    "killSwitch": false,
+    "hasApiKey": false,
+    "model": "deepseek-flash",
+    "limits": {
+      "maxInputTokens": 800,
+      "maxOutputTokens": 180,
+      "maxCallsPerReading": 1,
+      "timeoutMs": 12000
+    },
+    "pricing": {
+      "inputPerMillionUsd": 0.05,
+      "outputPerMillionUsd": 0.2
+    }
+  },
+  "pricingNote": "Cost uses the configurable per-million-token rates in EDITORIAL_AI_INPUT_USD_PER_MILLION and EDITORIAL_AI_OUTPUT_USD_PER_MILLION. Update them to the billed rates for your provider account before relying on the dollar figure.",
+  "inputTokens": {
+    "min": 642,
+    "max": 767,
+    "average": 680,
+    "hardCap": 850
+  },
+  "cases": [
+    {
+      "id": "mandatory-grand-tableau",
+      "spreadId": "grand-tableau",
+      "cardCount": 36,
+      "nativeAnswerWords": 83,
+      "nativeReadingWords": 724,
+      "briefInputTokens": 767,
+      "briefWithinBudget": true,
+      "maxOutputTokens": 180,
+      "targetOutputTokens": 160,
+      "estimatedCostUsdAtTarget": 0.00007035,
+      "estimatedCostPer100Readings": 0.007035,
+      "live": null
+    },
+    {
+      "id": "relationship-3",
+      "spreadId": "sentence-3",
+      "cardCount": 3,
+      "nativeAnswerWords": 69,
+      "nativeReadingWords": 225,
+      "briefInputTokens": 659,
+      "briefWithinBudget": true,
+      "maxOutputTokens": 180,
+      "targetOutputTokens": 160,
+      "estimatedCostUsdAtTarget": 0.00006495,
+      "estimatedCostPer100Readings": 0.006495,
+      "live": null
+    },
+    {
+      "id": "communication-5",
+      "spreadId": "sentence-5",
+      "cardCount": 5,
+      "nativeAnswerWords": 61,
+      "nativeReadingWords": 329,
+      "briefInputTokens": 642,
+      "briefWithinBudget": true,
+      "maxOutputTokens": 180,
+      "targetOutputTokens": 160,
+      "estimatedCostUsdAtTarget": 0.0000641,
+      "estimatedCostPer100Readings": 0.00641,
+      "live": null
+    },
+    {
+      "id": "petit-tableau-9",
+      "spreadId": "comprehensive",
+      "cardCount": 9,
+      "nativeAnswerWords": 62,
+      "nativeReadingWords": 293,
+      "briefInputTokens": 652,
+      "briefWithinBudget": true,
+      "maxOutputTokens": 180,
+      "targetOutputTokens": 160,
+      "estimatedCostUsdAtTarget": 0.0000646,
+      "estimatedCostPer100Readings": 0.00646,
+      "live": null
+    }
+  ],
+  "liveMetrics": null
+}

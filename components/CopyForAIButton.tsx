@@ -18,6 +18,7 @@ interface CopyForAIButtonProps {
   significatorPreference?: SignificatorPreference;
   followUpQuestion?: string | null;
   nativeReading?: { answer: string; reading: string } | null;
+  compact?: boolean;
 }
 
 const FEEDBACK_MS = 2500;
@@ -47,6 +48,7 @@ export function CopyForAIButton({
   significatorPreference = "both",
   followUpQuestion = null,
   nativeReading = null,
+  compact = false,
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,10 +74,12 @@ export function CopyForAIButton({
 
   return (
     <>
-      <div className="flex w-full items-center justify-center gap-1 sm:w-auto">
+      <div className={compact ? "inline-flex items-center gap-1" : "flex w-full items-center justify-center gap-1 sm:w-auto"}>
         <Button
           onClick={handleCopy}
-          className="h-12 w-full gap-2 sm:w-auto"
+          variant={compact ? "outline" : "default"}
+          size={compact ? "sm" : "default"}
+          className={compact ? "h-9 gap-2 rounded-full px-3 text-xs" : "h-12 w-full gap-2 sm:w-auto"}
           aria-live="polite"
           aria-label={status === "failed" ? "Copy failed. Select the text manually from the reading." : label}
         >
@@ -84,7 +88,7 @@ export function CopyForAIButton({
         </Button>
         <ActionInfoTooltip action="Copy for AI" text={COPY_FOR_AI_INFO} />
       </div>
-      {status === "copied" && (
+      {status === "copied" && !compact && (
         <div className="w-full space-y-2 text-center" role="status">
           <p className="text-sm font-medium text-foreground">Open your preferred AI and paste the prompt to get your interpretation.</p>
           <ul className="flex flex-wrap justify-center gap-2" aria-label="Open an AI assistant">
@@ -103,6 +107,7 @@ export function CopyForAIButton({
           </ul>
         </div>
       )}
+      {!compact && (
       <details className="w-full rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-left">
         <summary className="focus-visible:ring-ring cursor-pointer select-none rounded text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2">
           What&apos;s Included in Your Copy
@@ -115,6 +120,7 @@ export function CopyForAIButton({
           <li>Question analysis, relevant combinations and interpretation instructions.</li>
         </ul>
       </details>
+      )}
       {status === "failed" && (
         <p className="w-full text-center text-xs text-muted-foreground sm:order-last sm:basis-full" role="status">
           Your browser blocked clipboard access. Copy the reading manually from the page.

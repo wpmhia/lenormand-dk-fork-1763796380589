@@ -616,6 +616,8 @@ export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null
       ambiguous: analysis.ambiguous,
       understood: analysis.understood,
       stakes,
+      temporalContext: analysis.temporalContext ?? null,
+      timeframe: analysis.timeframe ?? null,
     },
     primaryTheme,
     dominant,

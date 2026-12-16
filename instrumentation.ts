@@ -8,6 +8,6 @@ export function register() {
   console.info("deployment", JSON.stringify({
     version,
     deploymentId: process.env.RAILWAY_DEPLOYMENT_ID,
-    interpretationEngine: "lenormand-native.v1",
+    interpretationEngine: "lenormand-native.v3",
   }));
 }

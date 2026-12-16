@@ -200,6 +200,8 @@ export interface InterpretationPlan {
     ambiguous: boolean;
     understood: boolean;
     stakes?: "medical" | "legal" | "financial" | null;
+    temporalContext?: string | null;
+    timeframe?: string | null;
   };
   primaryTheme: { concept: string; label: string };
   dominant: PlannedCombination | null;
@@ -227,6 +229,8 @@ export const interpretationPlanSchema = z.object({
     ambiguous: z.boolean(),
     understood: z.boolean(),
     stakes: z.enum(["medical", "legal", "financial"]).nullable().optional(),
+    temporalContext: z.string().nullable().optional(),
+    timeframe: z.string().nullable().optional(),
   }),
   primaryTheme: z.object({ concept: z.string(), label: z.string() }),
   dominant: z

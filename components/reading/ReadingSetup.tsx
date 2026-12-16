@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { SpreadSelect, Spread } from "./SpreadSelect";
 import { MethodToggle } from "./MethodToggle";
 
@@ -39,76 +39,66 @@ export function ReadingSetup({
 
   return (
     <section className="space-y-5" aria-label="Reading setup">
-      {/* Question Input */}
       <div className="space-y-2">
-        <label htmlFor="question" className="text-sm font-medium text-foreground">
-          Your Question
-        </label>
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="question" className="text-sm font-medium text-foreground">
+            Your Question
+          </label>
+          <span id="question-count" className="text-[11px] tabular-nums text-muted-foreground" aria-live="polite">
+            {charCount}/500
+          </span>
+        </div>
         <Textarea
           id="question"
           value={question}
-          onChange={(e) => {
-            onQuestionChange(e.target.value);
-          }}
+          onChange={(event) => onQuestionChange(event.target.value)}
           placeholder="What would you like to know?"
-          className="min-h-[88px] resize-none rounded-md border-border bg-background text-foreground transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground focus:border-primary focus:shadow-elevation-2 focus:ring-2 focus:ring-primary/20"
+          className="min-h-[104px] resize-none rounded-xl border-border/80 bg-card/60 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
           maxLength={500}
           aria-describedby="question-count"
         />
-        <div
-          id="question-count"
-          className="text-right text-xs text-muted-foreground"
-          aria-live="polite"
-        >
-          {charCount}/500 characters
-        </div>
       </div>
 
-      {/* Suggested Questions */}
       {question.length === 0 && (
         <div className="space-y-2">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Try one</p>
+          <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            <Sparkles className="h-3 w-3 text-primary/70" aria-hidden="true" />
+            Try one
+          </p>
           <div className="flex flex-wrap gap-2">
-            {SUGGESTED_QUESTIONS.map((q) => (
+            {SUGGESTED_QUESTIONS.map((suggestion) => (
               <button
-                key={q}
+                key={suggestion}
                 type="button"
-                onClick={() => {
-                  onQuestionChange(q);
-                }}
-                className="max-w-full rounded-full border border-border/80 bg-background/70 px-3 py-1.5 text-left text-xs leading-4 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/60 hover:text-foreground"
+                onClick={() => onQuestionChange(suggestion)}
+                className="max-w-full rounded-full border border-border/70 bg-card/40 px-3 py-1.5 text-left text-xs leading-4 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
               >
-                {q}
+                {suggestion}
               </button>
             ))}
           </div>
         </div>
       )}
 
-      {/* Spread Selection */}
-      <SpreadSelect
-        value={spread}
-        onChange={onSpreadChange}
-        disabled={disabled}
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SpreadSelect value={spread} onChange={onSpreadChange} disabled={disabled} />
+        <MethodToggle value={method} onChange={onMethodChange} disabled={disabled} />
+      </div>
 
-      {/* Method Selection */}
-      <MethodToggle
-        value={method}
-        onChange={onMethodChange}
-        disabled={disabled}
-      />
-
-      {/* Primary action */}
-      <Button
-        onClick={onContinue}
-        disabled={isLoading}
-        size="lg"
-        className="w-full gap-2 text-base"
-      >
-        Draw the Cards
-        <ArrowRight className="h-4 w-4" />
-      </Button>
+      <div className="space-y-2 border-t border-border/50 pt-4">
+        <Button
+          onClick={onContinue}
+          disabled={isLoading}
+          size="lg"
+          className="w-full gap-2 rounded-full text-sm font-medium"
+        >
+          Draw the Cards
+          <ArrowRight className="h-4 w-4" />
+        </Button>
+        <p className="text-center text-[11px] text-muted-foreground">
+          Or enter cards from your own deck after choosing how to draw.
+        </p>
+      </div>
     </section>
   );
 }

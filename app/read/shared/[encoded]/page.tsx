@@ -13,6 +13,7 @@ import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { AIThinkingIndicator } from "@/components/ui/loading";
+import { ReadingActions } from "@/components/reading/ReadingActions";
 
 interface PageProps {
   params: {
@@ -141,27 +142,22 @@ export default function SharedReadingPage({ params }: PageProps) {
 
   if (loading) {
     return (
-      <div
-        className="flex min-h-screen items-center justify-center bg-background"
-        aria-busy="true"
-      >
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
+      <div className="flex min-h-[50vh] items-center justify-center bg-background" aria-busy="true">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
       </div>
     );
   }
 
   if (!reading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-[60vh] items-center justify-center bg-background">
         <div className="max-w-md px-4 text-center">
-          <XCircle className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-          <h1 className="mb-2 text-2xl font-bold text-foreground">
-            Reading Not Found
-          </h1>
-          <p className="mb-6 text-muted-foreground">
+          <XCircle className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
+          <h1 className="mb-2 font-display text-2xl font-medium text-foreground">Reading Not Found</h1>
+          <p className="mb-6 text-sm text-muted-foreground">
             {error || "This shared reading link is invalid or has expired."}
           </p>
-          <Button onClick={() => (window.location.href = "/")}>Go Home</Button>
+          <Button onClick={() => (window.location.href = "/")} className="rounded-full">Go Home</Button>
         </div>
       </div>
     );
@@ -169,12 +165,15 @@ export default function SharedReadingPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">
+      <div className="container-narrow py-6 md:py-10">
+        <div className="mb-6">
+          <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-primary">Shared spread</p>
+          <h1 className="font-display text-2xl font-medium text-foreground sm:text-3xl">
             Shared Lenormand Reading
           </h1>
-          <p className="text-muted-foreground">{reading.title}</p>
+          {reading.question ? (
+            <p className="mt-1.5 text-sm text-muted-foreground">{reading.question}</p>
+          ) : null}
         </div>
 
         <ReadingViewer
@@ -189,11 +188,11 @@ export default function SharedReadingPage({ params }: PageProps) {
 
         {/* Card meanings now accessed via hover on spread cards - removed redundant section */}
 
-        {/* Classic analysis and optional AI: AI starts only on the visitor's explicit press */}
-        <div className="mt-6">
+        {/* Classic analysis and optional interpretation: starts only on the visitor's explicit press */}
+        <div className="mt-5">
           {!nativeAttempted && sharedClassicAnalysis && (
-            <Card>
-              <CardContent className="space-y-6 p-6">
+            <Card className="border-border/60 bg-card/50">
+              <CardContent className="space-y-5 p-5">
                 <ClassicAnalysisWithInterpretation
                   analysis={sharedClassicAnalysis}
                   onInterpret={startSharedReading}
@@ -212,22 +211,40 @@ export default function SharedReadingPage({ params }: PageProps) {
           )}
 
           {nativeReading && (
-            <Card>
-              <CardContent className="space-y-6 p-6">
-                <section aria-label="Answer">
-                  <h2 className="mb-2 text-lg font-semibold text-foreground">Answer</h2>
-                  <ReadingMarkdown>{nativeReading.answer}</ReadingMarkdown>
-                </section>
-                <section aria-label="Your reading">
-                  <h2 className="mb-2 text-lg font-semibold text-foreground">Your reading</h2>
-                  <ReadingMarkdown>{nativeReading.reading}</ReadingMarkdown>
-                </section>
+            <Card className="border-border/60 bg-card/50">
+              <CardContent className="space-y-6 p-5">
+                <article className="mx-auto max-w-[44rem] space-y-6">
+                  <section aria-label="Answer" className="space-y-2">
+                    <h2 className="font-display text-2xl font-medium text-primary">Answer</h2>
+                    <div className="reading-copy text-[1.04rem] leading-[1.78] text-foreground">
+                      <ReadingMarkdown>{nativeReading.answer}</ReadingMarkdown>
+                    </div>
+                  </section>
+                  <section aria-label="Your reading" className="space-y-2 border-t border-border/60 pt-5">
+                    <h2 className="font-display text-[1.6rem] font-medium text-foreground">Your reading</h2>
+                    <div className="reading-copy text-foreground/90">
+                      <ReadingMarkdown>{nativeReading.reading}</ReadingMarkdown>
+                    </div>
+                  </section>
+                </article>
+                <ReadingActions
+                  spreadId={(getSpreadIdFromLayoutType(reading.layoutType) ?? "sentence-3") as never}
+                  question={reading.question ?? ""}
+                  drawn={reading.cards}
+                  reading={{ answer: nativeReading.answer, reading: nativeReading.reading }}
+                  technical={nativeReading.technical}
+                  cards={nativeReading.facts.cards.map((card) => ({
+                    id: card.cardId,
+                    name: card.name,
+                    position: card.position,
+                  }))}
+                />
               </CardContent>
             </Card>
           )}
 
           {nativeError && !nativePending && (
-            <div className="space-y-4 rounded-lg border border-border bg-card p-6 text-center">
+            <div className="space-y-4 rounded-xl border border-border/60 bg-card/50 p-6 text-center">
               <div className="font-medium text-foreground">
                 We couldn&apos;t interpret this spread
               </div>

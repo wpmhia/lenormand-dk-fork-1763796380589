@@ -10,9 +10,7 @@ import { Suspense } from "react";
 import { createSafeJsonLd } from "@/lib/sanitize";
 import { Providers } from "./providers";
 
-// System font stacks instead of next/font/google: the build must not fetch fonts from the network.
-const SANS_STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
-const BRAND_STACK = "Georgia, 'Times New Roman', serif";
+// Self-hosted display face + system sans: the build never fetches fonts from the network.
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
@@ -175,11 +173,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
-        <meta name="theme-color" content="#8b5cf6" />
+        <meta name="theme-color" content="#1a100d" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Lenormand" />
@@ -213,11 +211,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: createSafeJsonLd(faqSchema) }}
         />
       </head>
-      <body
-        className="antialiased"
-        style={{ fontFamily: SANS_STACK, ["--font-brand" as string]: BRAND_STACK }}
-        suppressHydrationWarning
-      >
+      <body className="antialiased" suppressHydrationWarning>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"

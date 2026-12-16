@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { ArrowRight } from "lucide-react";
 import { ReactNode } from "react";
 
@@ -19,45 +17,33 @@ export function ReadingTypeCard({
   title,
   description,
   cardCount,
-  badge,
-  badgeVariant = "secondary",
   spreadId,
 }: ReadingTypeCardProps) {
   const href = spreadId ? `/read/new?spread=${spreadId}` : "/read/new";
 
   return (
-    <Link href={href} className="block">
-      <Card className="relative flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card backdrop-blur-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-elevation-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-        <CardHeader className="relative z-10 p-4 pb-3 md:p-5 md:pb-3">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="line-clamp-2 flex items-center gap-2 text-base font-medium text-card-foreground">
-                {icon}
-                <span>{title}</span>
-              </CardTitle>
-            </div>
-            {badge && (
-              <Badge
-                variant={badgeVariant}
-                className="w-fit whitespace-nowrap text-xs"
-              >
-                {badge}
-              </Badge>
-            )}
+    <Link href={href} className="block h-full">
+      <article className="group flex h-full min-h-[148px] flex-col justify-between rounded-xl border border-border/60 bg-card/55 p-4 transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        <div>
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/25 bg-primary/5">
+              {icon}
+            </span>
+            <span className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground/80">
+              {cardCount} card{cardCount !== 1 ? "s" : ""}
+            </span>
           </div>
-        </CardHeader>
-        <CardContent className="relative z-10 flex flex-grow flex-col justify-between px-4 pb-4 md:px-5 md:pb-5">
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <h3 className="text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+            {title}
+          </h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
             {description}
           </p>
-          <div className="mt-4 flex items-center text-sm font-medium">
-            <span className="bg-primary/12 inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-normal text-primary ring-1 ring-primary/10 dark:bg-primary dark:text-primary-foreground dark:ring-primary/30">
-              {cardCount} Card{cardCount !== 1 ? "s" : ""}
-            </span>
-            <ArrowRight className="ml-2 h-4 w-4 text-primary/60" />
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+        <div className="mt-4 flex justify-end">
+          <ArrowRight className="h-4 w-4 text-primary/60 transition-transform group-hover:translate-x-0.5" />
+        </div>
+      </article>
     </Link>
   );
 }

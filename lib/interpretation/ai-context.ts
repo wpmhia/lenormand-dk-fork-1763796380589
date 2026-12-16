@@ -49,6 +49,8 @@ export interface AiContext {
     assumption: string | null;
     ambiguous: boolean;
     understood: boolean;
+    temporalContext?: string | null;
+    timeframe?: string | null;
   };
   subjectRelevance: Record<string, number[]>;
   interpretation: { direction: string; primaryTheme: string; dominant: string | null; supporting: string[]; contradicting: string[]; unresolved: string[] };
@@ -127,6 +129,8 @@ export function buildAiContext(input: AiContextInput): AiContext {
       assumption: analysis.assumption,
       ambiguous: analysis.ambiguous,
       understood: analysis.understood,
+      temporalContext: analysis.temporalContext ?? null,
+      timeframe: analysis.timeframe ?? null,
     },
     subjectRelevance: relevantForSubject,
     interpretation: {
@@ -216,6 +220,12 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Embedded assumption: ${context.questionAnalysis.assumption ?? "none"}`);
   lines.push(`- Ambiguous references: ${context.questionAnalysis.ambiguous ? "yes" : "no"}`);
   lines.push(`- Understood: ${context.questionAnalysis.understood ? "yes" : "no"}`);
+  if (context.questionAnalysis.temporalContext) {
+    lines.push(`- Temporal context: ${context.questionAnalysis.temporalContext}`);
+  }
+  if (context.questionAnalysis.timeframe) {
+    lines.push(`- Timeframe: ${context.questionAnalysis.timeframe}`);
+  }
   if (Object.keys(context.subjectRelevance).length) {
     lines.push("");
     lines.push("## Cards the question makes relevant");

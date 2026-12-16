@@ -1,0 +1,179 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type { NativeReading } from "@/lib/interpretation/narrative";
+import type { ReadingCard } from "@/lib/types";
+import type { SignificatorPreference } from "@/lib/significator";
+import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
+
+interface EditorialStatusResponse {
+  enabled: boolean;
+  killSwitch?: boolean;
+}
+
+interface EditorialApiResponse {
+  enhanced: boolean;
+  source?: string;
+  cached?: boolean;
+  reading?: { answer: string; reading: string };
+  meta?: {
+    model?: string;
+    inputTokens?: number;
+    outputTokens?: number;
+    latencyMs?: number;
+    estimatedCostUsd?: number;
+    cacheHit?: boolean;
+  };
+}
+
+export interface EditorialEnhancement {
+  answer: string;
+  reading: string;
+  signature: string;
+  cached: boolean;
+  meta?: EditorialApiResponse["meta"];
+}
+
+let statusPromise: Promise<EditorialStatusResponse> | null = null;
+const resultPromises = new Map<string, Promise<EditorialApiResponse>>();
+
+export function resetEditorialClientState(): void {
+  statusPromise = null;
+  resultPromises.clear();
+}
+
+async function editorialStatus(): Promise<EditorialStatusResponse> {
+  if (!statusPromise) {
+    statusPromise = fetch("/api/readings/editorial", {
+      method: "GET",
+      cache: "no-store",
+    })
+      .then((response) => (response.ok ? (response.json() as Promise<EditorialStatusResponse>) : { enabled: false }))
+      .catch(() => ({ enabled: false }));
+  }
+  return statusPromise;
+}
+
+function requestEditorial(signature: string, body: unknown): Promise<EditorialApiResponse> {
+  const existing = resultPromises.get(signature);
+  if (existing) return existing;
+  const promise = fetch("/api/readings/editorial", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  })
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`Editorial request failed (${response.status})`);
+      return (await response.json()) as EditorialApiResponse;
+    })
+    .catch((error) => {
+      resultPromises.delete(signature);
+      throw error;
+    });
+  resultPromises.set(signature, promise);
+  return promise;
+}
+
+export interface UseEditorialReadingOptions {
+  reading: NativeReading | null;
+  question: string;
+  drawnCards: ReadingCard[];
+  spreadId: string;
+  significatorPreference: SignificatorPreference;
+  focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
+}
+
+/**
+ * Optional editorial polish layered over the native reading. The native reading is already
+ * complete and visible before this runs; any disabled flag, failure, validation rejection or
+ * timeout simply leaves the native reading in place.
+ */
+export function useEditorialReading({
+  reading,
+  question,
+  drawnCards,
+  spreadId,
+  significatorPreference,
+  focus = null,
+}: UseEditorialReadingOptions): {
+  editorial: EditorialEnhancement | null;
+  isPending: boolean;
+} {
+  const signature = useMemo(() => {
+    if (!reading) return "";
+    return JSON.stringify([
+      spreadId,
+      question.trim(),
+      drawnCards.map((card) => card.id),
+      significatorPreference,
+      focus?.subject ?? null,
+      focus?.intent ?? null,
+      reading.engineVersion,
+      reading.answer,
+      reading.reading,
+    ]);
+  }, [reading, spreadId, question, drawnCards, significatorPreference, focus?.subject, focus?.intent]);
+
+  const [editorial, setEditorial] = useState<EditorialEnhancement | null>(null);
+  const [isPending, setIsPending] = useState(false);
+
+  useEffect(() => {
+    if (!reading || !signature || drawnCards.length === 0) {
+      setEditorial(null);
+      setIsPending(false);
+      return;
+    }
+    let cancelled = false;
+    setEditorial((current) => (current?.signature === signature ? current : null));
+
+    (async () => {
+      const status = await editorialStatus();
+      if (cancelled || !status.enabled) {
+        if (!cancelled) setIsPending(false);
+        return;
+      }
+      setIsPending(true);
+      try {
+        const result = await requestEditorial(signature, {
+          question,
+          spreadId,
+          cardIds: drawnCards.map((card) => card.id),
+          significatorPreference,
+          native: {
+            answer: reading.answer,
+            reading: reading.reading,
+            direction: reading.plan.direction,
+            subjects: reading.plan.analysis.subjects,
+            intents: reading.plan.analysis.intents,
+            temporalContext: reading.plan.analysis.temporalContext ?? null,
+            timeframe: reading.plan.analysis.timeframe ?? null,
+          },
+          focus,
+        });
+        if (cancelled) return;
+        if (result.enhanced && result.reading?.answer && result.reading?.reading) {
+          setEditorial({
+            answer: result.reading.answer,
+            reading: result.reading.reading,
+            signature,
+            cached: Boolean(result.cached),
+            meta: result.meta,
+          });
+        } else {
+          setEditorial(null);
+        }
+      } catch {
+        if (!cancelled) setEditorial(null);
+      } finally {
+        if (!cancelled) setIsPending(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [signature, reading, question, spreadId, drawnCards, significatorPreference, focus]);
+
+  return { editorial, isPending };
+}

@@ -15,33 +15,27 @@ interface SingleCardLayoutProps {
 
 export function SingleCardLayout({ validCards, setCardRef, hideCardsDuringTransition, onCardClick, spreadId }: SingleCardLayoutProps) {
   return (
-    <div className="flex justify-center py-lg">
-      {validCards.map(({ card: card, index }) => {
+    <div className="flex justify-center py-2">
+      {validCards.map(({ card, index }) => {
         const positionInfo = getPositionInfo(index, spreadId);
-
         return (
           <div
             key={index}
             ref={setCardRef ? setCardRef(index) : undefined}
             className={hideCardsDuringTransition ? "opacity-0" : undefined}
           >
-            <MemoizedAnimatedCard
-              delay={0}
-              className="flex flex-col items-center space-y-lg"
-            >
-              <div className="flex flex-col items-center space-y-md">
-                <div className="inline-flex items-center justify-center rounded-lg border-2 border-primary bg-primary/10 px-md py-sm text-sm font-semibold text-primary">
-                  {positionInfo.label}
-                </div>
-                <CardCell
-                  card={card!}
-                  onCardClick={onCardClick}
-                  size="lg"
-                  className="cursor-pointer"
-                  positionLabel={positionInfo.label}
-                  positionDescription={positionInfo.meaning}
-                />
+            <MemoizedAnimatedCard delay={0} className="flex flex-col items-center gap-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                {positionInfo.label}
               </div>
+              <CardCell
+                card={card!}
+                onCardClick={onCardClick}
+                size="lg"
+                className="cursor-pointer"
+                positionLabel={positionInfo.label}
+                positionDescription={positionInfo.meaning}
+              />
             </MemoizedAnimatedCard>
           </div>
         );

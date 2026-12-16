@@ -1,5 +1,9 @@
 # Final architectural audit — Lenormand Intelligence
 
+> Historical snapshot (2026-12-14, before the 2026-12-16 modernization that reintroduced an optional
+> DeepSeek Flash editorial layer). The local deterministic engine and privacy guarantees described
+> here remain the base layer; see `docs/modernization/release-audit.md` for the current state.
+
 Date: 2026-12-14. Status: current native interpretation pipeline.
 
 ## What the application is now

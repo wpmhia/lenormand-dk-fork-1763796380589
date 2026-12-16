@@ -7,11 +7,7 @@ import {
   getGrandTableauAdjacentCards,
   getCombinationMeaning,
 } from "@/lib/data";
-import {
-  getDiagonalCards,
-  SignificatorType,
-  SIGNIFICATOR_CARDS,
-} from "@/lib/spreads";
+import { getDiagonalCards, SignificatorType, SIGNIFICATOR_CARDS } from "@/lib/spreads";
 import { MemoizedCard } from "./Card";
 import { ReadingLayout } from "./reading/ReadingLayout";
 import { ReadingHeader } from "./reading/ReadingHeader";
@@ -54,42 +50,27 @@ export const ReadingViewer = memo(function ReadingViewer({
   const [shareClicked, setShareClicked] = useState(false);
   const [showAdvancedAnalysis, setShowAdvancedAnalysis] = useState(false);
 
-  const cardIndex = useMemo(
-    () => new Map(allCards.map((c) => [c.id, c])),
-    [allCards],
-  );
-  const getCardByIdMemo = useCallback(
-    (id: number) => cardIndex.get(id),
-    [cardIndex],
-  );
+  const cardIndex = useMemo(() => new Map(allCards.map((c) => [c.id, c])), [allCards]);
+  const getCardByIdMemo = useCallback((id: number) => cardIndex.get(id), [cardIndex]);
 
-  const significatorCardId =
-    significatorType !== "none" ? SIGNIFICATOR_CARDS[significatorType] : -1;
-  const significatorIndex = reading.cards.findIndex(
-    (c) => c.id === significatorCardId,
-  );
+  const significatorCardId = significatorType !== "none" ? SIGNIFICATOR_CARDS[significatorType] : -1;
+  const significatorIndex = reading.cards.findIndex((c) => c.id === significatorCardId);
 
   const diagonals = useMemo(() => {
     if (reading.layoutType !== 36 || significatorIndex === -1) return null;
-    return getDiagonalCards(
-      significatorIndex,
-      reading.cards.map((c) => c.id),
-    );
+    return getDiagonalCards(significatorIndex, reading.cards.map((c) => c.id));
   }, [reading, significatorIndex]);
 
   const getAdjacentCards = (currentCard: ReadingCard): ReadingCard[] => {
     if (reading.layoutType === 36) {
       return getGrandTableauAdjacentCards(reading.cards, currentCard.position);
-    } else {
-      const index = reading.cards.findIndex(
-        (c) => c.position === currentCard.position,
-      );
-      return getLinearAdjacentCards(reading.cards, index);
     }
+    const index = reading.cards.findIndex((c) => c.position === currentCard.position);
+    return getLinearAdjacentCards(reading.cards, index);
   };
 
   return (
-    <div className="space-y-xl">
+    <div className="space-y-4">
       <ReadingHeader
         reading={reading}
         spreadId={spreadId}
@@ -102,30 +83,30 @@ export const ReadingViewer = memo(function ReadingViewer({
         setShareClicked={setShareClicked}
       />
 
-      <div
-        className={`${disableAnimations ? "" : "animate-in fade-in slide-in-from-bottom-8 delay-150 duration-500"} overflow-visible`}
+      <section
+        aria-label="Drawn cards"
+        className={`rounded-xl border border-border/60 bg-card/45 p-3 sm:p-4 ${disableAnimations ? "" : "fade-in-animation"}`}
       >
-        <div className="overflow-visible rounded-lg border border-border bg-card p-xl shadow-elevation-1">
-          <h3 className="mb-lg text-xl font-semibold text-foreground">
-            Your Cards
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Cards drawn
           </h3>
-          <ReadingLayout
-            reading={reading}
-            spreadId={spreadId}
-            setCardRef={setCardRef}
-            hideCardsDuringTransition={hideCardsDuringTransition}
-            showAdvancedAnalysis={showAdvancedAnalysis}
-            significatorType={significatorType}
-            onToggleAnalysis={() =>
-              setShowAdvancedAnalysis(!showAdvancedAnalysis)
-            }
-            onCardClick={setSelectedCard}
-            significatorIndex={significatorIndex}
-            diagonals={diagonals}
-            getCardByIdMemo={getCardByIdMemo}
-          />
+          <span className="text-[11px] text-muted-foreground/80">Tap a card for its meaning and neighbours</span>
         </div>
-      </div>
+        <ReadingLayout
+          reading={reading}
+          spreadId={spreadId}
+          setCardRef={setCardRef}
+          hideCardsDuringTransition={hideCardsDuringTransition}
+          showAdvancedAnalysis={showAdvancedAnalysis}
+          significatorType={significatorType}
+          onToggleAnalysis={() => setShowAdvancedAnalysis(!showAdvancedAnalysis)}
+          onCardClick={setSelectedCard}
+          significatorIndex={significatorIndex}
+          diagonals={diagonals}
+          getCardByIdMemo={getCardByIdMemo}
+        />
+      </section>
 
       <Dialog
         open={!!selectedCard}
@@ -133,21 +114,18 @@ export const ReadingViewer = memo(function ReadingViewer({
           if (!open) setSelectedCard(null);
         }}
       >
-        <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[82vh] overflow-y-auto rounded-2xl sm:max-w-lg">
           {selectedCard &&
             (() => {
-              const readingCard = reading.cards.find(
-                (c) => c.id === selectedCard.id,
-              );
-              const posInfo = spreadId
-                ? getPositionInfo(readingCard?.position ?? 0, spreadId)
-                : null;
+              const readingCard = reading.cards.find((c) => c.id === selectedCard.id);
+              const posInfo = spreadId ? getPositionInfo(readingCard?.position ?? 0, spreadId) : null;
+              const adjacentCards = readingCard ? getAdjacentCards(readingCard) : [];
 
               return (
                 <div className="space-y-4">
                   <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 text-xl">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    <DialogTitle className="flex items-center gap-3 font-display text-2xl font-medium">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/30 text-xs font-medium text-primary">
                         {selectedCard.id}
                       </span>
                       {selectedCard.name}
@@ -155,90 +133,77 @@ export const ReadingViewer = memo(function ReadingViewer({
                   </DialogHeader>
 
                   {posInfo && (
-                    <div className="rounded-lg bg-muted/50 p-3">
-                      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    <div className="rounded-lg border border-border/50 bg-muted/40 p-3">
+                      <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                         {posInfo.label}
                       </div>
-                      <div className="mt-0.5 text-sm text-foreground/80">
-                        {posInfo.meaning}
+                      <div className="mt-0.5 text-sm text-foreground/85">{posInfo.meaning}</div>
+                    </div>
+                  )}
+
+                  <p className="text-sm leading-relaxed text-foreground/90">
+                    {selectedCard.meaning?.general || selectedCard.uprightMeaning}
+                  </p>
+
+                  {adjacentCards.length > 0 && (
+                    <div>
+                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        Adjacent combinations
+                      </h4>
+                      <div className="space-y-2">
+                        {adjacentCards.map((adjCard, index) => {
+                          const card = getCardByIdMemo(adjCard.id);
+                          if (!card) return null;
+                          const combination = getCombinationMeaning(
+                            selectedCard,
+                            card,
+                            readingCard?.position,
+                            adjCard.position,
+                          );
+                          return (
+                            <div
+                              key={index}
+                              className="flex items-center gap-3 rounded-lg border border-border/50 bg-card/50 p-2.5"
+                            >
+                              <div className="flex shrink-0 items-center gap-1">
+                                <MemoizedCard card={selectedCard} size="sm" showLabel={false} />
+                                <span className="text-sm font-medium text-primary">+</span>
+                                <MemoizedCard card={card} size="sm" showLabel={false} />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-medium text-foreground">
+                                  {selectedCard.name} + {card.name}
+                                </div>
+                                <div className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                                  {combination ||
+                                    "No source-reviewed pair meaning is catalogued; read these cards in the context of the question and spread."}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
 
-                  {readingCard &&
-                    (() => {
-                      const adjacentCards = getAdjacentCards(readingCard);
-                      if (adjacentCards.length === 0) return null;
-
-                      return (
-                        <div>
-                          <h4 className="mb-2 text-sm font-semibold text-foreground">
-                            Adjacent Combinations
-                          </h4>
-                          <div className="space-y-2">
-                            {adjacentCards.map((adjCard, index) => {
-                              const card = getCardByIdMemo(adjCard.id);
-                              if (!card) return null;
-                              const combination = getCombinationMeaning(
-                                selectedCard,
-                                card,
-                                readingCard.position,
-                                adjCard.position,
-                              );
-                              return (
-                                <div
-                                  key={index}
-                                  className="flex items-center gap-2 rounded-lg border border-border bg-card/50 p-2.5"
-                                >
-                                  <div className="flex items-center gap-1.5">
-                                    <MemoizedCard
-                                      card={selectedCard}
-                                      size="sm"
-                                    />
-                                    <span className="text-sm font-medium text-primary">
-                                      +
-                                    </span>
-                                    <MemoizedCard card={card} size="sm" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-medium text-muted-foreground">
-                                      {selectedCard.name} + {card.name}
-                                    </div>
-                                    <div className="line-clamp-2 text-xs text-muted-foreground/80">
-                                      {combination ||
-                                        "No source-reviewed pair meaning is catalogued; read these cards in the context of the current question and spread."}
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                  {selectedCard.keywords &&
-                    selectedCard.keywords.length > 0 && (
-                      <div>
-                        <h4 className="mb-1.5 text-sm font-semibold text-foreground">
-                          Keywords
-                        </h4>
-                        <div className="flex flex-wrap gap-1.5">
-                          {selectedCard.keywords.slice(0, 5).map((kw) => (
-                            <span
-                              key={kw}
-                              className="rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary"
-                            >
-                              {kw}
-                            </span>
-                          ))}
-                        </div>
+                  {selectedCard.keywords?.length > 0 && (
+                    <div>
+                      <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        Keywords
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedCard.keywords.slice(0, 5).map((keyword) => (
+                          <span key={keyword} className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-xs text-foreground/80">
+                            {keyword}
+                          </span>
+                        ))}
                       </div>
-                    )}
+                    </div>
+                  )}
 
                   <a
                     href={`/learn/card-meanings/${selectedCard.id}`}
-                    className="block text-center text-sm text-primary hover:underline"
+                    className="block border-t border-border/50 pt-3 text-sm text-primary hover:underline"
                     onClick={() => setSelectedCard(null)}
                   >
                     View full meaning of {selectedCard.name} →

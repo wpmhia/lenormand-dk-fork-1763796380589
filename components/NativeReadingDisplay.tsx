@@ -1,18 +1,25 @@
 "use client";
 
-import { useState, memo } from "react";
+import { useEffect, useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Loader2, ChevronDown } from "lucide-react";
+import { AlertCircle, Loader2, ChevronDown, Sparkles } from "lucide-react";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { trackEvent } from "@/lib/analytics";
 import { reportCompletion } from "@/lib/spread-completion";
-import { CopyForAIButton } from "@/components/CopyForAIButton";
+import { ReadingActions } from "@/components/reading/ReadingActions";
 import type { Card as CardType, ReadingCard } from "@/lib/types";
 import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { SpreadId } from "@/lib/spread-definitions";
-import { SUBJECT_LABELS, INTENT_LABELS, QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionIntent, type QuestionSubject } from "@/lib/interpretation/schema";
+import {
+  SUBJECT_LABELS,
+  INTENT_LABELS,
+  QUESTION_SUBJECTS,
+  QUESTION_INTENTS,
+  type QuestionIntent,
+  type QuestionSubject,
+} from "@/lib/interpretation/schema";
 
 interface NativeReadingDisplayProps {
   reading: NativeReading | null;
@@ -30,6 +37,8 @@ interface NativeReadingDisplayProps {
   completionId?: string | null;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
   onFocusChange?: (focus: { subject?: QuestionSubject; intent?: QuestionIntent } | null) => void;
+  editorialEnhanced?: boolean;
+  editorialPending?: boolean;
 }
 
 function FollowUpBlock({
@@ -38,8 +47,12 @@ function FollowUpBlock({
   followUpError,
   followUpHistory,
   onFollowUp,
-}: Pick<NativeReadingDisplayProps, "followUpReading" | "followUpPending" | "followUpError" | "followUpHistory" | "onFollowUp">) {
+}: Pick<
+  NativeReadingDisplayProps,
+  "followUpReading" | "followUpPending" | "followUpError" | "followUpHistory" | "onFollowUp"
+>) {
   const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
 
   const submit = () => {
     if (!draft.trim() || followUpPending) return;
@@ -49,9 +62,16 @@ function FollowUpBlock({
 
   return (
     <div className="space-y-3" data-testid="follow-up-block">
-      <details className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">Ask a follow-up question</summary>
-        <p className="mt-2 text-xs text-muted-foreground">
+      <details
+        className="rounded-xl border border-border/60 bg-card/30 px-4 py-3"
+        open={open}
+        onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-foreground">
+          <span>Ask a follow-up question</span>
+          <span className="text-xs font-normal text-muted-foreground">Same cards · no redraw</span>
+        </summary>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           The same cards are re-read from the new question. No new cards are drawn.
         </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -65,10 +85,14 @@ function FollowUpBlock({
             placeholder="Ask about the same cards from another angle"
             aria-label="Follow-up question"
             maxLength={500}
-            className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <Button onClick={submit} disabled={followUpPending || !draft.trim()} className="h-10 shrink-0">
-            {followUpPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+          <Button
+            onClick={submit}
+            disabled={followUpPending || !draft.trim()}
+            className="h-11 shrink-0 rounded-full px-5"
+          >
+            {followUpPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
             Ask
           </Button>
         </div>
@@ -78,10 +102,10 @@ function FollowUpBlock({
           </p>
         )}
         {followUpHistory.length > 0 && (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-4 space-y-3 border-t border-border/50 pt-3">
             {followUpHistory.map((turn, index) => (
               <li key={index} className={turn.role === "user" ? "text-sm font-medium text-foreground" : "text-sm text-muted-foreground"}>
-                <span className="mr-1 text-xs uppercase tracking-wide text-muted-foreground/70">
+                <span className="mr-1 block text-[10px] uppercase tracking-[0.16em] text-muted-foreground/70">
                   {turn.role === "user" ? "You asked" : "Follow-up"}
                 </span>
                 {turn.content}
@@ -90,9 +114,14 @@ function FollowUpBlock({
           </ul>
         )}
         {followUpReading && (
-          <div className="mt-3 space-y-2 rounded-md border border-border/40 bg-background px-3 py-3" data-testid="follow-up-answer">
-            <p className="text-sm font-semibold text-foreground">Follow-up answer</p>
-            <ReadingMarkdown>{followUpReading.answer}</ReadingMarkdown>
+          <div className="mt-3 space-y-2 rounded-xl border border-border/50 bg-background/70 px-4 py-3" data-testid="follow-up-answer">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Follow-up answer</p>
+            <div className="reading-copy text-sm leading-relaxed text-foreground">
+              <ReadingMarkdown>{followUpReading.answer}</ReadingMarkdown>
+            </div>
+            <div className="reading-copy border-t border-border/50 pt-2 text-sm leading-relaxed text-muted-foreground">
+              <ReadingMarkdown>{followUpReading.reading}</ReadingMarkdown>
+            </div>
           </div>
         )}
       </details>
@@ -116,18 +145,26 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   completionId,
   focus,
   onFocusChange,
+  editorialEnhanced = false,
 }: NativeReadingDisplayProps) {
   const [completionReported, setCompletionReported] = useState(false);
+
+  useEffect(() => {
+    if (!completionId || completionReported) return;
+    setCompletionReported(true);
+    void reportCompletion(completionId);
+    trackEvent("native_reading_viewed", { spreadId });
+  }, [completionId, completionReported, spreadId]);
 
   if (isPending) {
     return (
       <div
-        className="flex flex-col items-center gap-3 rounded-lg border border-border/60 bg-card px-4 py-8 text-center"
+        className="flex flex-col items-center gap-3 rounded-xl border border-border/60 bg-card/40 px-4 py-9 text-center"
         role="status"
         aria-live="polite"
         data-testid="native-reading-pending"
       >
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
         <p className="text-sm font-medium text-foreground">Reading your cards…</p>
       </div>
     );
@@ -136,120 +173,142 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   if (error) {
     return (
       <Alert className="border-destructive/30 bg-destructive/10">
-        <AlertCircle className="text-destructive mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
-        <AlertDescription className="text-destructive-foreground mt-0.5">{error}</AlertDescription>
+        <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-destructive" aria-hidden="true" />
+        <AlertDescription className="mt-0.5 text-destructive-foreground">{error}</AlertDescription>
       </Alert>
     );
   }
 
   if (!reading) return null;
 
-  if (!completionReported && completionId) {
-    setCompletionReported(true);
-    void reportCompletion(completionId);
-    trackEvent("native_reading_viewed", { spreadId });
-  }
-
   return (
-    <div className="space-y-6" data-testid="native-reading">
-      <section aria-label="Answer" className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="mb-2 text-lg font-semibold text-foreground">Answer</h2>
-        <div data-testid="native-answer">
-          <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
+    <div className="space-y-7" data-testid="native-reading">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Reading</span>
+          {editorialEnhanced ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-primary">
+              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+              AI-edited
+            </span>
+          ) : null}
         </div>
-      </section>
+        <ReadingActions
+          spreadId={spreadId}
+          question={question}
+          drawn={drawnCards}
+          significatorPreference={significatorPreference}
+          reading={{ answer: reading.answer, reading: reading.reading }}
+          technical={reading.technical}
+          cards={reading.facts.cards.map((card) => ({
+            id: card.cardId,
+            name: card.name,
+            position: card.position,
+          }))}
+        />
+      </div>
 
-      <section aria-label="Your reading" className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="mb-2 text-lg font-semibold text-foreground">Your reading</h2>
-        <div data-testid="native-reading-body">
-          <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
-        </div>
-      </section>
+      <article className="mx-auto max-w-[46rem] space-y-7">
+        <section aria-label="Answer" className="space-y-2.5">
+          <h2 className="font-display text-2xl font-medium leading-none text-primary">Answer</h2>
+          <div className="reading-copy text-[1.06rem] leading-[1.78] text-foreground" data-testid="native-answer">
+            <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
+          </div>
+        </section>
 
-      <FollowUpBlock
-        followUpReading={followUpReading}
-        followUpPending={followUpPending}
-        followUpError={followUpError}
-        followUpHistory={followUpHistory}
-        onFollowUp={onFollowUp}
-      />
+        <section aria-label="Your reading" className="space-y-3 border-t border-border/60 pt-6">
+          <h2 className="font-display text-[1.65rem] font-medium leading-tight text-foreground">
+            Your reading
+          </h2>
+          <div className="reading-copy text-[1rem] leading-[1.8] text-foreground/90" data-testid="native-reading-body">
+            <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
+          </div>
+        </section>
+      </article>
 
-      <CopyForAIButton
-        spreadId={spreadId}
-        question={question}
-        drawn={drawnCards}
-        significatorPreference={significatorPreference}
-        nativeReading={{ answer: reading.answer, reading: reading.reading }}
-      />
+      <div className="mx-auto max-w-[46rem] space-y-3">
+        <FollowUpBlock
+          followUpReading={followUpReading}
+          followUpPending={followUpPending}
+          followUpError={followUpError}
+          followUpHistory={followUpHistory}
+          onFollowUp={onFollowUp}
+        />
 
-      {onFocusChange && (
-        <details className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-foreground">
-            Advanced: correct reading focus
+        {onFocusChange && (
+          <details className="rounded-xl border border-border/60 bg-card/30 px-4 py-3">
+            <summary className="cursor-pointer text-sm font-medium text-foreground">
+              Advanced: correct reading focus
+            </summary>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Automatic understanding is used by default. If the question was read in the wrong area, adjust it here; the same cards are re-read without drawing again.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-xs text-muted-foreground">
+                Life area
+                <select
+                  value={focus?.subject ?? ""}
+                  onChange={(event) =>
+                    onFocusChange({
+                      ...focus,
+                      subject: event.target.value
+                        ? (event.target.value as QuestionSubject)
+                        : undefined,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">Automatic</option>
+                  {QUESTION_SUBJECTS.filter((subject) => subject !== "general").map((subject) => (
+                    <option key={subject} value={subject}>
+                      {SUBJECT_LABELS[subject]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 text-xs text-muted-foreground">
+                Question type
+                <select
+                  value={focus?.intent ?? ""}
+                  onChange={(event) =>
+                    onFocusChange({
+                      ...focus,
+                      intent: event.target.value
+                        ? (event.target.value as QuestionIntent)
+                        : undefined,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">Automatic</option>
+                  {QUESTION_INTENTS.filter((intent) => intent !== "general").map((intent) => (
+                    <option key={intent} value={intent}>
+                      {INTENT_LABELS[intent]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+        )}
+
+        <details className="rounded-xl border border-border/60 bg-card/30 px-4 py-3">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-foreground">
+            Reading details
+            <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </summary>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Automatic understanding is used by default. If the question was read in the wrong area, adjust it here; the same cards are re-read without drawing again.
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1 text-xs text-muted-foreground">
-              Life area
-              <select
-                value={focus?.subject ?? ""}
-                onChange={(event) =>
-                  onFocusChange({
-                    ...focus,
-                    subject: event.target.value
-                      ? (event.target.value as QuestionSubject)
-                      : undefined,
-                  })
-                }
-                className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">Automatic</option>
-                {QUESTION_SUBJECTS.filter((subject) => subject !== "general").map((subject) => (
-                  <option key={subject} value={subject}>
-                    {SUBJECT_LABELS[subject]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1 text-xs text-muted-foreground">
-              Question type
-              <select
-                value={focus?.intent ?? ""}
-                onChange={(event) =>
-                  onFocusChange({
-                    ...focus,
-                    intent: event.target.value
-                      ? (event.target.value as QuestionIntent)
-                      : undefined,
-                  })
-                }
-                className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">Automatic</option>
-                {QUESTION_INTENTS.filter((intent) => intent !== "general").map((intent) => (
-                  <option key={intent} value={intent}>
-                    {INTENT_LABELS[intent]}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="mt-3 space-y-2">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Positions, houses, combinations and the methodology used for this spread. The full list of traditional meanings sits under the cards.
+            </p>
+            <ul className="space-y-1 font-mono text-[11px] leading-relaxed text-muted-foreground">
+              {reading.technical.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
           </div>
         </details>
-      )}
-
-      <details className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
-        <summary className="flex cursor-pointer items-center gap-1 text-sm font-semibold text-foreground">
-          Reading details
-          <ChevronDown className="h-4 w-4" aria-hidden="true" />
-        </summary>
-        <ul className="mt-2 space-y-1 font-mono text-xs text-muted-foreground">
-          {reading.technical.map((line, index) => (
-            <li key={index}>{line}</li>
-          ))}
-        </ul>
-      </details>
+      </div>
     </div>
   );
 });

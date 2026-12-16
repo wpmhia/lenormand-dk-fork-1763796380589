@@ -3,8 +3,7 @@
 import { useState, useEffect, useRef, useCallback, memo } from "react";
 import { Card as CardType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Shuffle, Play } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Play } from "lucide-react";
 
 interface DeckProps {
   cards: CardType[];
@@ -19,27 +18,15 @@ function DeckComponent({
   drawCount = 3,
   isProcessing = false,
 }: DeckProps) {
-  const [isShuffling, setIsShuffling] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
-  const shuffleTimeoutRef = useRef<number | null>(null);
   const drawTimeoutRef = useRef<number | null>(null);
 
   const canDraw = cards.length >= drawCount && !isDrawing && !isProcessing;
 
-  const shuffle = useCallback(() => {
-    if (!canDraw) return;
-    setIsShuffling(true);
-    shuffleTimeoutRef.current = window.setTimeout(() => {
-      setIsShuffling(false);
-    }, 500);
-  }, [canDraw]);
-
   const drawCards = useCallback(() => {
     if (!canDraw) return;
-
     setIsDrawing(true);
 
-    // Cryptographically secure shuffle (Fisher-Yates)
     const shuffled = [...cards];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const array = new Uint32Array(1);
@@ -49,69 +36,30 @@ function DeckComponent({
     }
     const drawnCards = shuffled.slice(0, drawCount);
 
-    // Clear previous timeout and set new one
-    if (drawTimeoutRef.current) {
-      clearTimeout(drawTimeoutRef.current);
-    }
+    if (drawTimeoutRef.current) clearTimeout(drawTimeoutRef.current);
     drawTimeoutRef.current = window.setTimeout(() => {
       setIsDrawing(false);
       onDraw?.(drawnCards);
-    }, 600);
+    }, 450);
   }, [canDraw, cards, drawCount, onDraw]);
 
   useEffect(() => {
     return () => {
-      if (shuffleTimeoutRef.current) clearTimeout(shuffleTimeoutRef.current);
       if (drawTimeoutRef.current) clearTimeout(drawTimeoutRef.current);
     };
   }, []);
 
   return (
-    <div className="space-y-6">
-      {/* Controls */}
-      <div className="flex justify-center gap-3">
-        <Button
-          onClick={shuffle}
-          disabled={!canDraw || isShuffling}
-          variant="outline"
-          size="default"
-          className={cn(
-              "min-h-[48px] transition-[border-color,background-color] duration-200",
-            isShuffling && "scale-95",
-          )}
-        >
-          <Shuffle
-            className={cn("mr-2 h-4 w-4", isShuffling && "animate-spin")}
-          />
-          Shuffle
-        </Button>
-
-        <Button
-          onClick={drawCards}
-          disabled={!canDraw}
-          loading={isDrawing || isProcessing}
-          loadingText={
-            isProcessing ? "Processing..." : `Drawing ${drawCount}...`
-          }
-          size="default"
-          className="min-h-[48px]"
-        >
-          <Play className="mr-2 h-4 w-4" />
-          Draw {drawCount} Cards
-        </Button>
-      </div>
-
-      {/* Single Clickable Deck */}
+    <div className="space-y-5">
       <div className="flex justify-center">
         <button
           onClick={drawCards}
           disabled={!canDraw}
-          className={cn(
-              "relative h-[160px] w-[112px] rounded-xl p-0 transition-[transform,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
+          className={`relative h-[168px] w-[116px] rounded-xl p-0 transition-[transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
             !canDraw
               ? "cursor-not-allowed opacity-60"
-              : "cursor-pointer hover:scale-[1.02] hover:shadow-elevation-3 active:scale-[0.98]",
-          )}
+              : "cursor-pointer hover:-translate-y-1 hover:shadow-elevation-4 active:translate-y-0"
+          }`}
           aria-label={
             isDrawing
               ? "Drawing cards..."
@@ -119,34 +67,43 @@ function DeckComponent({
           }
           aria-disabled={!canDraw}
         >
-          {/* Card Back Image */}
           <div
-            className="lenormand-card h-full w-full overflow-hidden"
+            className="lenormand-card h-full w-full overflow-hidden !rounded-xl shadow-elevation-3"
             style={{
               backgroundImage: "url(/images/card-back.png)",
               backgroundSize: "cover",
               backgroundPosition: "center",
-              backgroundColor: "#1a1a1a",
+              backgroundColor: "hsl(var(--card))",
             }}
           />
-
-          {/* Drawing Overlay */}
           {isDrawing && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/20">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-background/40">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
           )}
         </button>
       </div>
 
-      {/* Status Text */}
-      <p className="text-center text-sm text-muted-foreground">
-        {canDraw
-          ? `Click the deck or use Draw button to reveal ${drawCount} cards`
-          : isProcessing
-            ? "Processing your reading..."
-            : "Deck empty"}
-      </p>
+      <div className="flex flex-col items-center gap-2">
+        <Button
+          onClick={drawCards}
+          disabled={!canDraw}
+          loading={isDrawing || isProcessing}
+          loadingText={isProcessing ? "Processing..." : `Drawing ${drawCount}...`}
+          size="lg"
+          className="min-h-[48px] rounded-full px-6"
+        >
+          <Play className="mr-2 h-4 w-4" aria-hidden="true" />
+          Draw {drawCount} Cards
+        </Button>
+        <p className="text-center text-xs text-muted-foreground">
+          {canDraw
+            ? `Click the deck or the button to reveal ${drawCount} cards`
+            : isProcessing
+              ? "Processing your reading..."
+              : "Deck empty"}
+        </p>
+      </div>
     </div>
   );
 }

@@ -11,11 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Share2, User, HelpCircle } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Reading } from "@/lib/types";
 import { SignificatorType } from "@/lib/spreads";
 
@@ -44,30 +40,22 @@ export function ReadingHeader({
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isSharing, setIsSharing] = useState(false);
 
-  // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
   }, []);
 
   const handleShare = useCallback(async () => {
     if (!onShare) return;
-    
     setIsSharing(true);
     try {
       await onShare();
       setShareClicked(true);
-      
-      // Clear any existing timeout before setting a new one
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
       }
-      
-      // Set new timeout to reset button state
       timeoutRef.current = setTimeout(() => {
         setShareClicked(false);
         timeoutRef.current = null;
@@ -82,33 +70,32 @@ export function ReadingHeader({
   if (!showReadingHeader) return null;
 
   return (
-    <div className="relative">
-      <div className="mb-lg flex flex-wrap items-center justify-center gap-lg text-sm text-muted-foreground">
-        <Badge variant="secondary">{reading.layoutType} Cards</Badge>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Badge variant="outline" className="border-border/70 font-normal text-muted-foreground">
+          {reading.layoutType} cards
+        </Badge>
 
-        {/* Significator selector for Grand Tableau */}
         {reading.layoutType === 36 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs">Reading focus:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-muted-foreground">Reading focus</span>
             <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-5 w-5 p-0">
-                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">
-                  <p className="text-sm">
-                    Selecting Man (28) or Woman (29) focuses the reading on that card only. It does not identify the querent, a partner, or another person. Relative labels show positions in the grid, not universal past/future meanings.
-                  </p>
-                </TooltipContent>
-              </Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-7 w-7 p-0" aria-label="About reading focus">
+                  <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <p className="text-sm leading-relaxed">
+                  Selecting Man (28) or Woman (29) focuses the reading on that card only. It does not identify the querent, a partner, or another person. Relative labels show positions in the grid, not universal past/future meanings.
+                </p>
+              </TooltipContent>
+            </Tooltip>
             <Select
               value={significatorType}
-              onValueChange={(value) =>
-                onSignificatorChange(value as SignificatorType)
-              }
+              onValueChange={(value) => onSignificatorChange(value as SignificatorType)}
             >
-              <SelectTrigger className="h-8 w-[120px] border-border text-xs">
+              <SelectTrigger className="h-9 w-[128px] rounded-lg border-border/70 bg-card/50 text-xs" aria-label="Reading focus">
                 <SelectValue placeholder="None" />
               </SelectTrigger>
               <SelectContent>
@@ -116,36 +103,36 @@ export function ReadingHeader({
                 <SelectItem value="anima">
                   <div className="flex items-center gap-2">
                     <User className="h-3 w-3" />
-                  Woman (29)
+                    Woman (29)
                   </div>
                 </SelectItem>
                 <SelectItem value="animus">
                   <div className="flex items-center gap-2">
                     <User className="h-3 w-3" />
-                  Man (28)
+                    Man (28)
                   </div>
                 </SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
-
-        {showShareButton && onShare && (
-          <Button
-            onClick={handleShare}
-            variant="outline"
-            size="sm"
-            loading={isSharing}
-            loadingText="Sharing..."
-            className="border-border hover:bg-muted"
-            aria-label={shareClicked ? "Link copied to clipboard" : isSharing ? "Sharing reading" : "Share reading"}
-            aria-live="polite"
-          >
-            {!isSharing && <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />}
-            {shareClicked ? "Copied!" : "Share"}
-          </Button>
-        )}
       </div>
+
+      {showShareButton && onShare && (
+        <Button
+          onClick={handleShare}
+          variant="ghost"
+          size="sm"
+          loading={isSharing}
+          loadingText="Sharing..."
+          className="h-9 gap-2 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
+          aria-label={shareClicked ? "Link copied to clipboard" : isSharing ? "Sharing reading" : "Share reading"}
+          aria-live="polite"
+        >
+          {!isSharing && <Share2 className="h-3.5 w-4" aria-hidden="true" />}
+          {shareClicked ? "Copied!" : "Share"}
+        </Button>
+      )}
     </div>
   );
 }

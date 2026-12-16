@@ -14,6 +14,7 @@ interface CardProps {
   className?: string;
   selected?: boolean;
   priority?: boolean;
+  showLabel?: boolean;
 }
 
 const sizeClasses: Record<string, string> = {
@@ -38,6 +39,7 @@ function CardInner({
   className,
   selected = false,
   priority = false,
+  showLabel = true,
 }: CardProps) {
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -77,7 +79,7 @@ function CardInner({
     <>
       <div
         className={cn(
-            "lenormand-card group relative cursor-pointer overflow-hidden transition-[transform,box-shadow] duration-200 will-change-transform hover:scale-[1.02] hover:shadow-elevation-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            "lenormand-card group relative cursor-pointer overflow-hidden transition-[transform,box-shadow] duration-200 will-change-transform hover:-translate-y-0.5 hover:shadow-elevation-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
           selected && "ring-2 ring-primary ring-offset-2 ring-offset-background border-2 border-primary",
           sizeClasses[size],
           className,
@@ -106,10 +108,12 @@ function CardInner({
         </div>
       </div>
 
-      <div className="mt-2 text-center">
-        <div className="text-sm font-bold text-foreground">{card.name}</div>
-        <div className="text-xs text-muted-foreground">#{card.id}</div>
-      </div>
+      {showLabel ? (
+        <div className="mt-1.5 text-center leading-tight">
+          <div className="truncate text-[11px] font-medium text-foreground">{card.name}</div>
+          <div className="text-[10px] text-muted-foreground/80">#{card.id}</div>
+        </div>
+      ) : null}
     </>
   );
 

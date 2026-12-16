@@ -18,6 +18,7 @@ import {
   SignificatorType,
 } from "@/lib/spreads";
 import { useNativeReading } from "@/hooks/useNativeReading";
+import { useEditorialReading } from "@/hooks/useEditorialReading";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -94,6 +95,25 @@ function NewReadingPageContent() {
     significatorType,
     focus,
   );
+
+  const { editorial, isPending: editorialPending } = useEditorialReading({
+    reading: nativeReading,
+    question,
+    drawnCards,
+    spreadId: selectedSpread.id,
+    significatorPreference: significatorToPreference(significatorType),
+    focus,
+  });
+
+  const displayReading = useMemo(() => {
+    if (!nativeReading) return null;
+    if (!editorial) return nativeReading;
+    return {
+      ...nativeReading,
+      answer: editorial.answer,
+      reading: editorial.reading,
+    };
+  }, [nativeReading, editorial]);
 
   // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
   const classicAnalysis = useMemo(() => {
@@ -244,49 +264,57 @@ function NewReadingPageContent() {
     [allCards],
   );
 
+  const handleMethodChange = useCallback((selectedMethod: "virtual" | "physical") => {
+    setMethod(selectedMethod);
+  }, []);
+
   // The primary "Draw the Cards" action. Validates the question, then opens the drawing
   // step with the currently selected method.
-  const handleMethodChange = useCallback(
-    (selectedMethod: "virtual" | "physical") => {
-      if (!question.trim()) {
-        setError("Please enter a question to guide your reading.");
-        return;
-      }
-      setMethod(selectedMethod);
-      setStep("drawing");
-    },
-    [question],
-  );
+  const handleContinue = useCallback(() => {
+    if (!question.trim()) {
+      setError("Please enter a question to guide your reading.");
+      return;
+    }
+    if (!method) setMethod("virtual");
+    setStep("drawing");
+  }, [question, method]);
 
   return (
       <div className="bg-ambience min-h-screen text-foreground">
-        <div className="container-narrow relative z-10 pb-8 pt-4 md:pb-12 md:pt-8">
-          {/* Header: a compact strip on setup (the interaction starts high on the page) and
-              once cards are in play, so the reading and the Copy for AI action are reached
-              without heavy scrolling. */}
-          <div className={step === "setup" ? "mb-5 text-center" : "mb-4 text-center"}>
-            <h1 className={`relative mb-1.5 font-bold text-foreground ${step === "setup" ? "text-2xl md:text-3xl" : "text-xl md:text-2xl"}`}>
-              New Lenormand Reading
-            </h1>
+        <div className="container-narrow relative z-10 pb-10 pt-5 md:pb-14 md:pt-8">
+          <div className="mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                {step !== "setup" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleBack}
+                    className="h-9 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back
+                  </Button>
+                )}
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-primary">
+                    {step === "setup" ? "New reading" : step === "drawing" ? "Draw your cards" : "Your reading"}
+                  </p>
+                  <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
+                    {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "New Lenormand Reading"}
+                  </h1>
+                </div>
+              </div>
+              {step === "drawing" && (
+                <span className="text-xs text-muted-foreground">
+                  {selectedSpread.cards} card{selectedSpread.cards !== 1 ? "s" : ""} · {selectedSpread.label}
+                </span>
+              )}
+            </div>
             {step === "setup" && (
-              <p className="text-sm italic text-muted-foreground md:text-base">
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                 Ask your question. Let the cards tell their story.
               </p>
-            )}
-
-            {/* Back Button */}
-            {step !== "setup" && (
-              <div className="mt-3 flex justify-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleBack}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back to {step === "drawing" ? "Setup" : "Card Entry"}
-                </Button>
-              </div>
             )}
           </div>
 
@@ -325,7 +353,7 @@ function NewReadingPageContent() {
                 onSpreadChange={setSelectedSpread}
                 method={method}
                 onMethodChange={handleMethodChange}
-                onContinue={() => handleMethodChange(method as "virtual" | "physical")}
+                onContinue={handleContinue}
               />
             </div>
           )}
@@ -334,13 +362,12 @@ function NewReadingPageContent() {
           {step === "drawing" && (
             <div className="step-enter">
               {method === "virtual" ? (
-                <div className="rounded-2xl border border-border bg-card p-8 shadow-lg">
-                  <div className="mb-6 text-center">
-                    <h2 className="relative mb-2 text-2xl font-semibold text-foreground">
+                <div className="rounded-xl border border-border/70 bg-card/55 p-5 sm:p-7">
+                  <div className="mb-5 text-center">
+                    <h2 className="font-display text-xl font-medium text-foreground">
                       Draw Virtual Cards
-                      <div className="absolute -bottom-1 left-1/2 h-0.5 w-20 -translate-x-1/2 transform rounded-full bg-gradient-to-r from-primary to-primary/60"></div>
                     </h2>
-                    <p className="text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Drawing {selectedSpread.cards} cards from the 36-card Lenormand deck
                     </p>
                   </div>
@@ -357,13 +384,12 @@ function NewReadingPageContent() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-border bg-card p-8 shadow-lg">
-                  <div className="mb-6 text-center">
-                    <h2 className="relative mb-2 text-2xl font-semibold text-foreground">
+                <div className="rounded-xl border border-border/70 bg-card/55 p-5 sm:p-7">
+                  <div className="mb-5 text-center">
+                    <h2 className="font-display text-xl font-medium text-foreground">
                       Enter Your Cards
-                      <div className="absolute -bottom-1 left-1/2 h-0.5 w-20 -translate-x-1/2 transform rounded-full bg-gradient-to-r from-primary to-primary/60"></div>
                     </h2>
-                    <p className="text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Enter {selectedSpread.cards} cards from your physical deck
                     </p>
                   </div>
@@ -381,26 +407,21 @@ function NewReadingPageContent() {
           {/* Step 3: Results */}
           {step === "results" && drawnCards.length > 0 && (
             <div className="step-enter space-y-6">
-              {allCards.length > 0 ? (
-                <ReadingViewer
-                  reading={readingObj}
-                  allCards={allCards}
-                  spreadId={selectedSpread.id}
-                  significatorType={significatorType}
-                  onSignificatorChange={setSignificatorType}
-                />
-              ) : (
-                <div className="p-4 text-center text-muted-foreground">
-                  Loading cards...
-                </div>
-              )}
+              {question.trim() ? (
+                <p className="rounded-xl border border-border/50 bg-card/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+                  <span className="mr-2 text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Question</span>
+                  {question}
+                </p>
+              ) : null}
 
-              {/* Native interpretation */}
+              {/* The reading is the primary content: answer first, details optional. */}
               <ErrorBoundary>
                 <NativeReadingDisplay
-                  reading={nativeReading}
+                  reading={displayReading}
                   isPending={nativePending}
                   error={nativeError}
+                  editorialEnhanced={Boolean(editorial)}
+                  editorialPending={editorialPending}
                   followUpReading={followUpReading}
                   followUpPending={followUpPending}
                   followUpError={followUpError}
@@ -416,29 +437,42 @@ function NewReadingPageContent() {
                 />
               </ErrorBoundary>
 
+              {allCards.length > 0 ? (
+                <ReadingViewer
+                  reading={readingObj}
+                  allCards={allCards}
+                  spreadId={selectedSpread.id}
+                  significatorType={significatorType}
+                  onSignificatorChange={setSignificatorType}
+                />
+              ) : (
+                <div className="p-4 text-center text-muted-foreground">
+                  Loading cards...
+                </div>
+              )}
+
               {/* Traditional meanings and geometry, collapsed by default. */}
               {classicAnalysis && (
                 <ErrorBoundary>
-                  <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                  <div className="rounded-xl border border-border/60 bg-card/50 p-4">
                     <ClassicAnalysisDisclosure analysis={classicAnalysis} />
                   </div>
                 </ErrorBoundary>
               )}
 
-               {/* Start New Reading */}
-                <div className="flex justify-center pt-2">
-                  <Button
-                    onClick={() => performReset(true)}
-                    variant="ghost"
-                    size="sm"
-                    className="gap-2 text-muted-foreground hover:text-foreground"
-                 >
-                   <Spade className="h-4 w-4" />
-                   Start New Reading
-                 </Button>
-                </div>
+              <div className="flex justify-center pt-1">
+                <Button
+                  onClick={() => performReset(true)}
+                  variant="ghost"
+                  size="sm"
+                  className="gap-2 rounded-full text-muted-foreground hover:text-foreground"
+                >
+                  <Spade className="h-4 w-4" />
+                  Start New Reading
+                </Button>
               </div>
-           )}
+            </div>
+          )}
         </div>
       </div>
   );

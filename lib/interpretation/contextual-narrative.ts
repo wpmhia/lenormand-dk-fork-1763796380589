@@ -64,10 +64,18 @@ const ACTION_RULES: [RegExp, string][] = [
 ];
 
 const NAME_STOP_WORDS = new Set([
+  "I", "We", "He", "She", "They", "You", "Me", "Us", "Him", "Her", "Them",
   "Will", "Would", "Should", "Could", "Can", "Does", "Did", "Do", "Is", "Are", "Am", "Was",
   "Were", "Have", "Has", "Had", "What", "When", "Where", "Why", "How", "Who", "Which", "Whose",
   "The", "This", "That", "These", "Those", "My", "Our", "Your", "Their", "His", "Her", "Its",
   "If", "And", "But", "Or", "For", "From", "With", "About", "After", "Before", "What's",
+  "As", "At", "By", "In", "On", "Of", "To", "So", "Yet", "Nor", "Not", "No", "Yes", "Please",
+  "Tell", "Can", "May", "Might", "Must", "Shall", "Than", "Then", "There", "Here", "While",
+  "Because", "Since", "During", "Between", "Over", "Under", "Into", "Through", "Against",
+  "Without", "Within", "Along", "Across", "Near", "Now", "Today", "Tomorrow", "Tonight",
+  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+  "January", "February", "March", "April", "May", "June", "July", "August", "September",
+  "October", "November", "December",
 ]);
 
 const NEGATIVE_OUTCOME =
@@ -84,6 +92,7 @@ function extractQuestionFrame(question: string): QuestionFrame {
     ? tokens.find(
         (value, index) =>
           index > 0 &&
+          value.length > 1 &&
           /^[\p{Lu}]/u.test(value) &&
           !NAME_STOP_WORDS.has(value) &&
           !Object.values(CARD_PROFILES).some((profile) => profile.name.toLowerCase() === value.toLowerCase()) &&
@@ -96,11 +105,25 @@ function extractQuestionFrame(question: string): QuestionFrame {
 function subjectPhraseFor(
   plan: InterpretationPlan,
   spreadId: string,
+  question = "",
 ): string {
   if (spreadId === "daily-card") return SUBJECT_PHRASES.daily;
   const subject = plan.analysis.subject;
   if (!subject || subject === "general") return SUBJECT_PHRASES.general;
+  if (
+    subject === "love" &&
+    plan.analysis.subjects?.includes("communication") &&
+    /\b(?:emotional\s+closeness|closeness|emotional\s+connection)\b/i.test(question)
+  ) {
+    return "communication and emotional closeness";
+  }
   return SUBJECT_PHRASES[subject] ?? SUBJECT_PHRASES.general;
+}
+
+function timeframePhrase(timeframe: string): string {
+  return /^(?:over|in|during|across|throughout|within|for)\b/i.test(timeframe)
+    ? ` ${timeframe}`
+    : ` in ${timeframe}`;
 }
 
 function hash(value: string): number {
@@ -258,8 +281,10 @@ function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): str
 function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, frame: QuestionFrame): string {
   const { plan, facts, rel, aggregation, question, spreadId } = input;
   const analysis = plan.analysis;
-  const subjectPhrase = subjectPhraseFor(plan, spreadId);
+  const subjectPhrase = subjectPhraseFor(plan, spreadId, question);
   const direction = plan.direction;
+  const temporalContext = analysis.temporalContext ?? null;
+  const timeframe = analysis.timeframe ?? null;
   const intent = analysis.intent ?? "general";
   const keyCard = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
   const keyMeaning = contextualMeaning(keyCard.cardId, domain);
@@ -367,7 +392,21 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
           : direction === "mixed"
             ? "progress interrupted by obstacle"
             : "a process still finding its direction";
-    sentences.push(`Looking ahead, ${subjectPhrase} shows ${movement}${action}: ${beat}.`);
+    const horizon = timeframe ? timeframePhrase(timeframe) : "";
+    const temporalFrame = temporalContext ? `, with ${temporalContext} as the frame` : "";
+    sentences.push(`Looking ahead, the cards trace ${movement} for ${subjectPhrase}${horizon}${temporalFrame}${action}: ${beat}.`);
+    if (temporalContext) {
+      sentences.push(
+        `The cards treat ${temporalContext} as context rather than a fixed milestone: they describe how ${subjectPhrase} may develop around it without promising an outcome.`,
+      );
+    }
+    if (plan.analysis.subjects.length > 1 && !/\b(?:emotional\s+closeness|closeness)\b/i.test(question)) {
+      const labels = plan.analysis.subjects
+        .slice(0, 2)
+        .map((subject) => SUBJECT_PHRASES[subject])
+        .join(" and ");
+      sentences.push(`The reading keeps ${labels} in view together, since the question links them.`);
+    }
   } else if (intent === "current") {
     sentences.push(
       `At present, ${subjectPhrase} ${directionPhrase(direction)}${action}: ${beat}.`,
@@ -500,7 +539,7 @@ function cardWithNoun(cardId: number, domain: MeaningDomain): string {
   return `${name} (${meaning.noun})`;
 }
 
-function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame, domain: MeaningDomain): string | null {
+function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame, domain: MeaningDomain, question = ""): string | null {
   const parts: string[] = [];
   if (!plan.analysis.understood) {
     parts.push("The question is read as a general picture rather than forced into a specific life area.");
@@ -516,8 +555,23 @@ function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame, domain: 
     );
   }
   if (plan.analysis.subjects.length > 1) {
-    const labels = plan.analysis.subjects.map((subject) => SUBJECT_PHRASES[subject]).join(" and ");
+    const labels = plan.analysis.subjects
+      .slice(0, 2)
+      .map((subject) => SUBJECT_PHRASES[subject])
+      .join(" and ");
     parts.push(`The question joins ${labels}, and the reading keeps both in view.`);
+  }
+  if (plan.analysis.temporalContext) {
+    parts.push(
+      `The question places the reading around ${plan.analysis.temporalContext}, which is treated as relevant context rather than a fixed milestone.`,
+    );
+  }
+  if (
+    plan.analysis.subject === "love" &&
+    plan.analysis.subjects?.includes("communication") &&
+    /\b(?:emotional\s+closeness|closeness)\b/i.test(question)
+  ) {
+    parts.push("Communication and emotional closeness are read together, so the cards speak to how each shapes the other.");
   }
   if (plan.analysis.assumption && !frame.personName) {
     // Assumption handling is in the answer; no need to repeat it here.
@@ -539,7 +593,7 @@ function singleSections(
   const card = facts.cards[0]!;
   const meaning = contextualMeaning(card.cardId, domain);
   const isDaily = spreadId === "daily-card";
-  const subjectPhrase = subjectPhraseFor(plan, spreadId);
+  const subjectPhrase = subjectPhraseFor(plan, spreadId, input.question);
   const seed = `${input.question}|${card.cardId}|${domain}`;
   const opening = isDaily
     ? pick(
@@ -572,7 +626,7 @@ function singleSections(
       : `The card's emphasis on ${meaning.noun} is the point to carry into the situation.`,
   ].join(" ");
 
-  const frameText = frameParagraph(plan, frame, domain);
+  const frameText = frameParagraph(plan, frame, domain, input.question);
   const paragraphs = [overview, detail];
   if (frameText) paragraphs.splice(1, 0, frameText);
   return [
@@ -586,7 +640,7 @@ function lineSections(
   frame: QuestionFrame,
 ): Section[] {
   const { facts, rel, aggregation, plan, cardIds } = input;
-  const subjectPhrase = subjectPhraseFor(plan, input.spreadId);
+  const subjectPhrase = subjectPhraseFor(plan, input.spreadId, input.question);
   const count = facts.cards.length;
   const opening = facts.cards[0]!;
   const centreIndex = Math.floor(count / 2);
@@ -622,7 +676,7 @@ function lineSections(
   overviewParts.push(
     `Read from left to right in relation to ${subjectPhrase}, the line ${directionPhrase(plan.direction)}.`,
   );
-  const frameText = frameParagraph(plan, frame, domain);
+  const frameText = frameParagraph(plan, frame, domain, input.question);
   if (frameText) overviewParts.push(frameText);
 
   const lineConnectors = [
@@ -810,13 +864,18 @@ function houseSentence(house: RelationGraph["houses"][number], domain: MeaningDo
   const meaning = contextualMeaning(house.cardId, domain);
   const relation =
     house.affinity === "favourable"
-      ? "what the card brings and this area of life support one another"
+      ? "the card's theme and this area of life support one another"
       : house.affinity === "adverse"
-        ? "what the card brings grates against this area of life"
+        ? "the card's theme works against what this area of life represents"
         : house.affinity === "person"
           ? "the person belongs to the affairs of this house without that fixing their role"
           : "the card passes through this house without being reshaped by it";
-  return `${house.cardName} at position ${house.position} falls in the house of ${house.houseTheme}, where ${meaning.noun} meets that area of life: ${relation}.`;
+  const variants = [
+    `${house.cardName} sits at position ${house.position} in the house of ${house.houseTheme}, where ${meaning.noun} meets that area of life: ${relation}.`,
+    `In the house of ${house.houseTheme} at position ${house.position}, ${house.cardName} brings ${meaning.noun}; there ${relation}.`,
+    `${house.cardName}, at position ${house.position}, occupies the house of ${house.houseTheme}: ${meaning.noun} enters that life area, where ${relation}.`,
+  ];
+  return pick(variants, `${house.position}-${house.house}-${house.cardName}`);
 }
 
 function gridSections(
@@ -825,7 +884,7 @@ function gridSections(
   frame: QuestionFrame,
 ): Section[] {
   const { facts, rel, aggregation, plan } = input;
-  const subjectPhrase = subjectPhraseFor(plan, input.spreadId);
+  const subjectPhrase = subjectPhraseFor(plan, input.spreadId, input.question);
   const isPetit = facts.cardCount === 9;
   const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
   const centreMeaning = contextualMeaning(centre.cardId, domain);
@@ -866,7 +925,7 @@ function gridSections(
     );
   }
   overviewParts.push(`Read in relation to ${subjectPhrase}, the spread ${directionPhrase(plan.direction)}.`);
-  const frameText = frameParagraph(plan, frame, domain);
+  const frameText = frameParagraph(plan, frame, domain, input.question);
   if (frameText) overviewParts.push(frameText);
 
   const lines = gridLines(facts, rel);
@@ -889,8 +948,14 @@ function gridSections(
         const neighbours = rel.edges
           .filter((edge) => edge.evidence.positions.includes(sig.position))
           .slice(0, 2)
-          .map((edge) =>
-            interpretPairContext(edge.pair.cardA, edge.pair.cardB, edge.relation, domain).text,
+          .map((edge, edgeIndex) =>
+            interpretPairContext(
+              edge.pair.cardA,
+              edge.pair.cardB,
+              edge.relation,
+              domain,
+              edgeIndex + sig.position,
+            ).text,
           );
         const label = sig.role === "anima" ? "The woman card" : "The man card";
         return `${label} (${card.name}) sits at position ${sig.position} in the house of ${HOUSE_THEMES[sig.position] ?? "the surrounding field"} with ${meaning.noun}.${
@@ -967,6 +1032,8 @@ function buildTechnicalDetails(
   const { facts, plan, rel, aggregation } = input;
   const lines: string[] = [];
   lines.push(`Spread: ${plan.spreadId} (${facts.cardCount} cards)`);
+  if (plan.analysis.temporalContext) lines.push(`Temporal context: ${plan.analysis.temporalContext}`);
+  if (plan.analysis.timeframe) lines.push(`Timeframe: ${plan.analysis.timeframe}`);
   lines.push("Positions: " + facts.cards.map((card) => `${card.position}=${card.name}`).join(", "));
   if (facts.significators.length) {
     lines.push(

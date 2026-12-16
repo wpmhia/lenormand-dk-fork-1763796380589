@@ -19,6 +19,10 @@ export interface QuestionAnalysis {
   understood: boolean;
   /** Set when the question carries legal or critical financial consequences; health maps to "medical". */
   stakes: "medical" | "legal" | "financial" | null;
+  /** A concrete event the question places the reading around ("her visit to Denmark"). */
+  temporalContext: string | null;
+  /** The period the question asks about ("over the coming weeks"), when stated. */
+  timeframe: string | null;
 }
 
 export interface EffectiveQuestionOptions {
@@ -46,6 +50,24 @@ export function isClearlyOutOfDomain(question: string): boolean {
   return OUT_OF_DOMAIN.test(question) && !LENORMAND_CUE.test(question);
 }
 
+const TEMPORAL_EVENT = /\b(?:after|before|during|following|around|until|since|by the time of|leading up to)\s+((?:her|his|their|my|our|your|the|a|an|this|that)\s+)?([^,.;?!]+)/i;
+const TIMEFRAME_PATTERN = /\b(?:(?:over|in|during|across|throughout|within)?\s*(?:the\s+)?(?:coming|next|upcoming)\s+(?:few\s+)?(?:days?|weeks?|months?|years?)|(?:this|next)\s+(?:week|month|year|weekend|season)|in the (?:near )?future|tomorrow|long[- ]term)\b/i;
+
+/** Extract a concrete event and period the question frames the reading around. */
+export function extractTemporalContext(question: string): { phrase: string; full: string; index: number } | null {
+  const match = TEMPORAL_EVENT.exec(question);
+  if (!match || match.index === undefined) return null;
+  const phrase = match[0].replace(/^\b(?:after|before|during|following|around|until|since|by the time of|leading up to)\s+/i, "").trim();
+  if (!phrase || phrase.length > 90) return null;
+  if (/^(?:what|which|how|why|when|who|whether)\b/i.test(phrase)) return null;
+  return { phrase, full: match[0], index: match.index };
+}
+
+export function extractTimeframe(question: string): string | null {
+  const match = TIMEFRAME_PATTERN.exec(question);
+  return match ? match[0].trim().toLowerCase() : null;
+}
+
 function isSubject(value: string | null): value is QuestionSubject {
   return Boolean(value) && (QUESTION_SUBJECTS as readonly string[]).includes(value as string);
 }
@@ -67,6 +89,7 @@ export function resolveQuestionAnalysis(
   nlu?: NluHint | null,
 ): QuestionAnalysis {
   let effective = routeQuestion(question);
+  const baseline = routeQuestion(question);
 
   if (options.originalQuestion) {
     const original = routeQuestion(options.originalQuestion);
@@ -80,6 +103,12 @@ export function resolveQuestionAnalysis(
         ambiguous: false,
       };
     }
+    // A follow-up keeps the original event or period as background unless it names its own.
+    effective = {
+      ...effective,
+      temporalContext: effective.temporalContext ?? original.temporalContext,
+      timeframe: effective.timeframe ?? original.timeframe,
+    };
   }
 
   if (
@@ -153,6 +182,23 @@ export function resolveQuestionAnalysis(
     for (const scored of nlu.subject.classifications) {
       if (!isSubject(scored.intent) || scored.intent === "general" || scored.score < 0.3) continue;
       if (!subjects.includes(scored.intent) && !vagueReference) subjects.push(scored.intent);
+    }
+    if (
+      effective.temporalContext &&
+      !baseline.subjects.includes("travel") &&
+      primary === "travel"
+    ) {
+      const withoutTravel = subjects.filter((subject) => subject !== "travel");
+      primary = withoutTravel[0] ?? null;
+    }
+    // A relational phrase ("emotional closeness", "between X and me") should not acquire a
+    // friendship subject from the classifier when the question never mentions a friend.
+    if (
+      primary === "love" &&
+      !/\b(friend|friends|friendship|mate|mates|buddy|buddies|neighbour|neighbor)\b/i.test(question)
+    ) {
+      const index = subjects.indexOf("friendship");
+      if (index !== -1) subjects.splice(index, 1);
     }
     const ordered =
       primary && subjects.includes(primary)
@@ -231,7 +277,8 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
       "boyfriend", "girlfriend", "partner", "partners", "dating", "date", "soulmate", "crush", "heart", "passion",
       "fall in love", "in love", "break up", "breakup", "get back together", "reconciliation", "ex", "meet someone", "someone else", "seeing someone", "other woman", "other man", "another woman", "another man", "back to each other", "way back to each other", "back to me", "back to us",
       "reconcile", "together again", "the one", "single", "lonely", "feel about me", "feelings for me",
-      "growing apart", "drifting apart", "drift apart", "intentions",
+      "growing apart", "drifting apart", "drift apart", "intentions", "closeness",
+      "emotional closeness", "closer", "emotional connection", "bond", "between us", "between you and me",
     ],
     stems: ["romanc", "reconcil"],
   },
@@ -485,12 +532,30 @@ function startsWithStarter(text: string): boolean {
 
 export function routeQuestion(question: string): QuestionAnalysis {
   const text = normalize(normalizeDomainSpelling(question));
+  const temporal = extractTemporalContext(question);
+  const temporalContext = temporal?.phrase ?? null;
+  const timeframe = extractTimeframe(question);
+  const questionOutsideTemporal = temporal
+    ? `${question.slice(0, temporal.index)} ${question.slice(temporal.index + temporal.full.length)}`
+    : question;
+  const textOutsideTemporal = normalize(normalizeDomainSpelling(questionOutsideTemporal));
 
   const found: { subject: QuestionSubject; at: number }[] = [];
   for (const subject of QUESTION_SUBJECTS) {
     if (subject === "general") continue;
     const at = firstMatch(text, SUBJECT_PATTERNS[subject]);
-    if (at !== -1) found.push({ subject, at });
+    if (at !== -1) {
+      // "after her visit to Denmark": the visit is temporal context, not a travel reading.
+      if (
+        subject === "travel" &&
+        temporalContext &&
+        /\b(visit|trip|journey|travel|holiday|vacation)\b/i.test(temporalContext) &&
+        firstMatch(textOutsideTemporal, SUBJECT_PATTERNS.travel) === -1
+      ) {
+        continue;
+      }
+      found.push({ subject, at });
+    }
   }
   found.sort((a, b) => a.at - b.at || QUESTION_SUBJECTS.indexOf(a.subject) - QUESTION_SUBJECTS.indexOf(b.subject));
 
@@ -528,7 +593,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
   // generic "partner" (relation) even when the generic word appears first.
   const SPECIFICITY: Partial<Record<QuestionSubject, string[]>> = {
     business: ["partnership", "investor", "business relationship", "business", "company", "venture", "clients"],
-    love: ["romance", "marriage", "relationship"],
+    love: ["romance", "marriage", "relationship", "emotional closeness", "closeness", "emotional connection"],
   };
   const specificityOf = (subject: QuestionSubject): number =>
     Math.max(...(SPECIFICITY[subject] ?? []).map((word) => (firstMatch(text, { words: [word] }) !== -1 ? word.length : 0)), 0);
@@ -624,6 +689,8 @@ export function routeQuestion(question: string): QuestionAnalysis {
     ambiguous,
     understood,
     stakes,
+    temporalContext,
+    timeframe,
   };
 }
 

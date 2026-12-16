@@ -148,8 +148,8 @@ export function PhysicalCardInput({
     <div className="space-y-4">
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label htmlFor="physical-cards" className="font-medium text-foreground">
-            Enter Your Cards:
+          <Label htmlFor="physical-cards" className="text-sm font-medium text-foreground">
+            Enter your cards
           </Label>
           <div className="flex items-center gap-2">
             <span
@@ -202,7 +202,7 @@ export function PhysicalCardInput({
             }
           }}
           placeholder={`Enter ${targetCount} card numbers or names\n\nExamples:\n1, 5, 12\nRider, Clover, Ship\nBirds, 20, Cross`}
-          className={`min-h-[120px] resize-none rounded-xl border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 ${
+          className={`min-h-[120px] resize-none rounded-xl border-border/80 bg-card/60 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 ${
             hasErrors ? "border-destructive focus:border-destructive" : ""
           }`}
           rows={4}
@@ -256,25 +256,25 @@ export function PhysicalCardInput({
             {warnings.map((warning, i) => (
               <p
                 key={`warning-${i}`}
-                className="text-xs text-amber-600 dark:text-amber-400"
+                className="text-xs text-amber-700 dark:text-amber-300"
                 role="alert"
               >
-                ⚠️ {warning}
+                {warning}
               </p>
             ))}
           </div>
         )}
 
         {/* Help Text */}
-        <p className="text-xs text-muted-foreground">
-          💡 Use numbers (1-36) or names. Try &quot;rider&quot;, &quot;clover&quot;, &quot;ship&quot;. Submit on mobile by tapping outside the field.
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Use numbers (1–36) or card names, separated by commas or spaces — for example “Rider, Clover, Ship”.
         </p>
       </div>
 
       <Button
         onClick={() => onSubmit(parsedCards)}
         disabled={!isComplete || isSubmitting}
-        className="w-full"
+        className="w-full rounded-full"
         size="lg"
       >
         {isSubmitting ? (

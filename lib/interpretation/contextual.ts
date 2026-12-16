@@ -68,8 +68,8 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `The pair sets ${a} beside ${b}. ${A} and ${B} disagree, so the situation holds a contradiction rather than a single message.`,
   ],
   "adverse-standing": [
-    ({ A, B, a, b }) => `${A} brings ${a} into the situation, and ${B} adds ${b} without lifting it. The difficulty holds its place in the line.`,
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b} without easing it. Nothing in the pair lifts the strain, so the pressure stays where it is.`,
+    ({ A, B, a, b }) => `${A} brings ${a} into the situation, and ${B} adds ${b}; the second card keeps the first pressure active rather than resolving it.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} reinforces it with ${b}. Neither card offers a release from that strain, so the tension carries forward.`,
   ],
   escalation: [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}. The two pressures compound rather than ease, so the situation tightens.`,
@@ -195,7 +195,7 @@ export function interpretTripleContext(
     case "triple-compounds": {
       const others = meanings.filter((_, index) => index !== semantics.difficultyAt).map((meaning) => meaning.noun);
       text = difficultyCard
-        ? `${list} accumulate pressure: ${difficultyCard} brings ${difficultyNoun}, and the surrounding cards add ${joinNatural(others)} without relief.`
+        ? `${list} accumulate pressure: ${difficultyCard} brings ${difficultyNoun}, and the surrounding cards add ${joinNatural(others)}, so the strain builds instead of finding a counterweight.`
         : `${list} carry difficulty through all three cards: ${joinNatural([a.noun, b.noun, c.noun])} reinforce the weight.`;
       break;
     }
