@@ -261,7 +261,7 @@ export default function SpreadsPage() {
       description="Discover powerful spreads from simple 3-card readings to the comprehensive Grand Tableau. Master diverse reading methods."
       duration="35 minutes"
       difficulty="Intermediate"
-      icon={<Compass className="h-8 w-8 text-white" />}
+      icon={<Compass className="h-8 w-8 text-primary" />}
       prevModule={{ id: "card-combinations", title: "Card Combinations" }}
       nextModule={{ id: "grand-tableau-techniques", title: "Grand Tableau Techniques" }}
       breadcrumbs={[
@@ -301,7 +301,8 @@ export default function SpreadsPage() {
                     {group.spreads.map((spread, spreadIndex) => (
                       <Card
                         key={spreadIndex}
-                        className={`border ${spread.isPrimary ? "border-primary/30 bg-primary/5" : "border-border bg-muted"}`}
+                        className={`interactive-card shadow-none ${spread.isPrimary ? "border-selected-border/60 bg-selected/45" : "border-border/60 bg-muted/30"}`}
+                        data-selected={spread.isPrimary ? "true" : "false"}
                       >
                         <CardContent className="p-6">
                           <div className="mb-4 flex items-start justify-between">
@@ -311,7 +312,7 @@ export default function SpreadsPage() {
                                   {spread.name}
                                 </h3>
                                 {spread.isPrimary && (
-                                  <Badge className="border-primary/30 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary">
+                                  <Badge variant="default">
                                     Primary
                                   </Badge>
                                 )}
@@ -324,10 +325,10 @@ export default function SpreadsPage() {
                                 <Badge
                                   className={
                                     spread.difficulty === "Beginner"
-                                      ? "border-primary/30 bg-primary/10 text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-primary"
+                                      ? "border-primary/35 bg-primary/15 text-primary"
                                       : spread.difficulty === "Intermediate"
-                                        ? "border-border bg-muted text-muted-foreground dark:border-border dark:bg-muted/50 dark:text-muted-foreground"
-                                        : "border-border bg-muted text-foreground dark:border-border dark:bg-muted dark:text-foreground"
+                                        ? "border-border bg-muted text-muted-foreground"
+                                        : "border-selected-border/40 bg-selected text-selected-foreground"
                                   }
                                 >
                                   {spread.difficulty}
@@ -355,11 +356,7 @@ export default function SpreadsPage() {
                                   key={posIndex}
                                   className="flex items-start space-x-3"
                                 >
-                                  <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                                    <span className="text-xs font-bold text-white">
-                                      {posIndex + 1}
-                                    </span>
-                                  </div>
+                                  <span className="step-number mt-0.5">{posIndex + 1}</span>
                                   <div>
                                     <h5 className="text-sm font-medium text-foreground">
                                       {position.name}
@@ -397,8 +394,8 @@ export default function SpreadsPage() {
               <Card key={index} className="border border-border bg-muted">
                 <CardContent className="p-6">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                      <technique.icon className="h-5 w-5 text-white" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
+                      <technique.icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
                       <h4 className="text-sm font-semibold text-foreground">
@@ -463,7 +460,7 @@ export default function SpreadsPage() {
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
-            <Star className="mr-3 h-6 w-6 text-amber-500" />
+            <Star className="mr-3 h-6 w-6 text-primary" />
             Fourth-row positions in a 9×4 tableau
           </CardTitle>
         </CardHeader>

@@ -7,7 +7,8 @@ import { Card } from "@/components/Card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search } from "lucide-react";
+import { Search, Check } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const CARD_CATEGORIES = {
   people: ["Rider", "Man", "Woman", "Child", "Fox", "Bear", "Dog", "Stork", "Snake", "Lily"],
@@ -81,47 +82,51 @@ export default function CardsClient({ initialCards }: { initialCards: CardType[]
         </p>
       </header>
 
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex-1 lg:max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             placeholder="Search cards or keywords…"
             aria-label="Search cards"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-11 rounded-full border-border/80 bg-card/50 pl-9 text-sm"
+            className="h-11 rounded-full pl-9 text-sm"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Card category"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-11 rounded-full border border-border/80 bg-card/50 px-3 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            <option value="all">All categories</option>
-            <option value="people">People</option>
-            <option value="messages">Messages & movement</option>
-            <option value="home">Home & places</option>
-            <option value="relationships">Relationships</option>
-            <option value="work">Work & money</option>
-            <option value="challenges">Challenges</option>
-            <option value="health">Health & body</option>
-          </select>
-          <div className="flex rounded-full border border-border/70 p-0.5">
+          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <SelectTrigger aria-label="Card category" className="h-11 w-[196px] rounded-full text-xs">
+              <SelectValue placeholder="All categories" />
+            </SelectTrigger>
+            <SelectContent>
+              {[
+                ["all", "All categories"],
+                ["people", "People"],
+                ["messages", "Messages & movement"],
+                ["home", "Home & places"],
+                ["relationships", "Relationships"],
+                ["work", "Work & money"],
+                ["challenges", "Challenges"],
+                ["health", "Health & body"],
+              ].map(([value, label]) => (
+                <SelectItem key={value} value={value} className="text-xs">
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="segmented grid-cols-2 rounded-full" role="group" aria-label="Sort cards">
             {(["number", "name"] as const).map((mode) => (
-              <Button
+              <button
                 key={mode}
-                variant="ghost"
+                type="button"
                 onClick={() => setSortBy(mode)}
-                size="sm"
                 aria-pressed={sortBy === mode}
-                className={`h-9 rounded-full px-3 text-xs ${
-                  sortBy === mode ? "bg-primary/15 text-primary hover:bg-primary/20" : "text-muted-foreground"
-                }`}
+                className="segmented-item rounded-full px-3.5"
               >
+                {sortBy === mode ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
                 {mode === "number" ? "Number" : "Name"}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
@@ -134,18 +139,20 @@ export default function CardsClient({ initialCards }: { initialCards: CardType[]
       <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 md:grid-cols-5 lg:grid-cols-6">
         {filteredCardsMemo.map((card) => (
           <div key={card.id} className="group">
-            <Card card={card} size="sm" className="mx-auto !w-full" />
-            <Link href={`/cards/${card.id}`} className="mt-2 block text-center">
-              <span className="text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
-                View {card.name} →
-              </span>
-            </Link>
+            <div className="interactive-card focus-within:border-selected-border/60 p-2.5">
+              <Card card={card} size="sm" className="mx-auto !w-full" />
+              <Link href={`/cards/${card.id}`} className="focus-ring mt-2 block rounded-md text-center">
+                <span className="text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
+                  View {card.name} →
+                </span>
+              </Link>
+            </div>
           </div>
         ))}
       </div>
 
       {filteredCardsMemo.length === 0 && (
-        <div className="rounded-xl border border-border/60 bg-card/40 py-12 text-center text-sm text-muted-foreground">
+        <div className="status-warning py-10 text-center text-sm">
           No cards match that search. Try a different word or category.
         </div>
       )}

@@ -27,13 +27,13 @@ export function AccordionSection({ context, index }: AccordionSectionProps) {
   const [isOpen, setIsOpen] = useState(index === 0);
 
   return (
-    <Card className="mb-8 border-border bg-card">
+    <Card className="interactive-card mb-5 bg-card/45 shadow-none" data-selected={isOpen ? "true" : "false"}>
       <CardHeader>
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
-          className="flex w-full items-center gap-3 text-left transition-opacity hover:opacity-80"
+          className="focus-ring flex w-full items-center gap-3 rounded-lg text-left"
         >
           <div className="flex flex-1 items-center gap-3">
             {context.icon}

@@ -116,7 +116,7 @@ export function DailyCardModal({
 
       <button
         onClick={handleDraw}
-        className="relative mx-auto block rounded-xl transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-95"
+        className="focus-ring relative mx-auto block rounded-xl transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
         aria-label="Draw your daily card"
       >
         <div
@@ -188,7 +188,7 @@ export function DailyCardModal({
           </p>
         </div>
 
-        <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm leading-relaxed text-foreground/90">
+        <div className="surface-muted px-4 py-3 text-sm leading-relaxed text-foreground/90">
           {card.meaning?.general}
         </div>
 
@@ -213,7 +213,7 @@ export function DailyCardModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-sm overflow-y-auto border-0 bg-gradient-to-b from-card to-background p-0 sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-sm overflow-y-auto border-border/70 bg-card p-0 sm:max-w-md">
         {viewState === "draw" && renderDrawState()}
         {viewState === "drawing" && renderDrawingState()}
         {viewState === "result" && renderResultState()}

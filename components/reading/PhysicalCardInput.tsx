@@ -155,7 +155,7 @@ export function PhysicalCardInput({
             <span
               className={`text-sm font-medium ${
                 isComplete
-                  ? "text-green-600 dark:text-green-400"
+                  ? "text-success"
                   : "text-muted-foreground"
               }`}
             >
@@ -163,7 +163,7 @@ export function PhysicalCardInput({
             </span>
             {isComplete && (
               <span
-                className="h-2 w-2 rounded-full bg-green-500"
+                className="h-2 w-2 rounded-full bg-success"
                 aria-hidden="true"
               />
             )}
@@ -228,9 +228,9 @@ export function PhysicalCardInput({
 
         {/* Truncation Warning */}
         {truncationWarning && (
-          <Alert variant="default" className="border-amber-500/20 bg-amber-500/10">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <AlertDescription className="text-amber-700">
+          <Alert variant="warning" className="border-warning/35 bg-warning/10">
+            <AlertCircle className="h-4 w-4 text-warning" />
+            <AlertDescription className="text-warning">
               {truncationWarning}
             </AlertDescription>
           </Alert>
@@ -256,7 +256,7 @@ export function PhysicalCardInput({
             {warnings.map((warning, i) => (
               <p
                 key={`warning-${i}`}
-                className="text-xs text-amber-700 dark:text-amber-300"
+                className="text-xs text-warning"
                 role="alert"
               >
                 {warning}

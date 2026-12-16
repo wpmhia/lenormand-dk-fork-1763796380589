@@ -123,8 +123,8 @@ export function ClassicAnalysisWithInterpretation({
 
 export function ClassicAnalysisDisclosure({ analysis }: { analysis: ClassicAnalysis }) {
   return (
-    <details className="group rounded-lg border border-border/60 bg-muted/30 px-4 py-3" data-testid="classic-analysis-disclosure">
-      <summary className="focus-visible:ring-ring cursor-pointer select-none rounded text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2">
+    <details className="group rounded-xl border border-border/60 bg-muted/25 px-4 py-3 open:border-selected-border/50 open:bg-selected/25" data-testid="classic-analysis-disclosure">
+      <summary className="focus-ring cursor-pointer select-none rounded-md py-1 text-sm font-medium text-foreground">
         Full traditional card meanings
       </summary>
       <div className="mt-4">

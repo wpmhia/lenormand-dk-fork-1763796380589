@@ -24,12 +24,12 @@ export default function SupportPage() {
 
         <Card className="w-full">
           <CardHeader className="text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 to-amber-600">
-              <Coffee className="h-6 w-6 text-white" />
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-primary/35 bg-primary/15 text-primary">
+              <Coffee className="h-6 w-6 text-primary" />
             </div>
-            <CardTitle className="text-xl">
+            <h1 className="font-display text-2xl font-medium text-foreground">
               Support Lenormand Intelligence
-            </CardTitle>
+            </h1>
             <CardDescription>
               Help keep this project free for everyone
             </CardDescription>
@@ -41,10 +41,10 @@ export default function SupportPage() {
               coffee to help cover costs.
             </p>
 
-            <div className="rounded-lg border border-amber-700/50 bg-amber-950/40 p-4 text-center">
-              <Heart className="mx-auto mb-2 h-8 w-8 text-amber-400" />
-              <p className="font-medium text-amber-200">Voluntary Support</p>
-              <p className="text-sm text-amber-400">
+            <div className="rounded-lg border border-warning/35 bg-warning/10 p-4 text-center">
+              <Heart className="mx-auto mb-2 h-8 w-8 text-warning" />
+              <p className="font-medium text-warning">Voluntary Support</p>
+              <p className="text-sm text-warning">
                 Every coffee helps keep the lights on
               </p>
             </div>
@@ -55,7 +55,7 @@ export default function SupportPage() {
               rel="noopener noreferrer"
               className="block"
             >
-              <Button className="w-full gap-2 bg-amber-500 hover:bg-amber-600">
+              <Button className="w-full gap-2">
                 <Coffee className="h-4 w-4" />
                 Buy Me a Coffee
               </Button>

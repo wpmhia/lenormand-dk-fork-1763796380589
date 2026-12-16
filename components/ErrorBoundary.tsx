@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               variant="outline"
               size="sm"
               onClick={this.handleRetry}
-              className="border-destructive/30 hover:bg-destructive/10 text-destructive-foreground mt-2"
+              className="mt-2 border-destructive/40 text-destructive hover:bg-destructive/10"
             >
               <RefreshCw className="mr-2 h-3 w-3" />
               Try Again

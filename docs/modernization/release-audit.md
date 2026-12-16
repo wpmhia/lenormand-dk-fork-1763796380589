@@ -189,8 +189,8 @@ rather than silently raising the hard limits.
 
 ### Automated suites (final run)
 
-- `bun run test -- --run` — **419/419 tests passed** across 39 files (including acceptance corpus,
-  property sweeps, editorial layer, mandatory regression, exports and guard tests).
+- `bun run test -- --run` — **434/434 tests passed** across 41 files (including acceptance corpus,
+  property sweeps, editorial layer, mandatory regression, exports, design-system contrast and guard tests).
 - `bun run lint` — **0 errors** (Tailwind class-order warnings only).
 - `bun run tsc --noEmit` — **clean**.
 - `NEXT_DIST_DIR=.next-verify bun run build` — **production build succeeded** (105 static pages
@@ -204,8 +204,10 @@ rather than silently raising the hard limits.
 - Focused Playwright smoke set (`bun run test:e2e:smoke`, Chromium, one worker) — **5/5 passed**:
   home/card catalog, virtual draw flow, automatic local interpretation, shared-link interpretation
   and the 360px setup overflow check.
-- Responsive Chromium suite (`tests/responsive.spec.ts`) — **8/8 passed** at 360, 430, 768, 1024,
-  1280 and 1440 widths, including card-grid ratio and container overflow checks.
+- Full Chromium suite — **24/24 passed**, including responsive checks at 360, 430, 768, 1024,
+  1280 and 1440 widths, the dedicated UI/UX contrast and interaction audit at 390/768/1440
+  (`tests/ui-audit.spec.ts`), smoke flows, draw flow and method-selection regressions. See
+  `docs/modernization/ui-ux-contrast-audit.md`.
 - Manual browser review covers the single dark-brown theme, 360px mobile reading flow, results
   hierarchy, copy/PDF actions and the Grand Tableau row navigation.
 

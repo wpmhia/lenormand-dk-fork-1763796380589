@@ -48,7 +48,6 @@ export default function FlashcardsPage() {
   const [knownCards, setKnownCards] = useState<number[]>([]);
   const [learningCards, setLearningCards] = useState<number[]>([]);
   const [showComplete, setShowComplete] = useState(false);
-  const [mode, setMode] = useState<"all" | "learning">("all");
 
   const currentCard = cards[currentIndex];
   const progress = ((knownCards.length / FLASHCARDS.length) * 100).toFixed(0);
@@ -161,8 +160,8 @@ export default function FlashcardsPage() {
         <div className="container mx-auto max-w-2xl px-4 py-16">
           <Card className="border-border bg-card p-8 text-center">
             <div className="mb-6 flex justify-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-amber-600">
-                <Trophy className="h-10 w-10 text-white" />
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border border-primary/35 bg-primary/15 text-primary">
+                <Trophy className="h-10 w-10" aria-hidden="true" />
               </div>
             </div>
             <h1 className="mb-4 text-3xl font-bold text-foreground">
@@ -173,13 +172,13 @@ export default function FlashcardsPage() {
             </p>
             
             <div className="mb-8 grid grid-cols-2 gap-4">
-              <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4">
-                <div className="text-3xl font-bold text-green-600">{knownCards.length}</div>
-                <div className="text-sm text-muted-foreground">Cards Known</div>
+              <div className="status-success p-4">
+                <div className="font-display text-3xl font-medium">{knownCards.length}</div>
+                <div className="text-sm text-muted-foreground">Cards known</div>
               </div>
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
-                <div className="text-3xl font-bold text-amber-600">{learningCards.length}</div>
-                <div className="text-sm text-muted-foreground">Still Learning</div>
+              <div className="status-warning p-4">
+                <div className="font-display text-3xl font-medium">{learningCards.length}</div>
+                <div className="text-sm text-muted-foreground">Still learning</div>
               </div>
             </div>
 
@@ -237,6 +236,13 @@ export default function FlashcardsPage() {
       </div>
 
       <div className="container mx-auto max-w-2xl px-4 py-8">
+        <header className="mb-6 border-b border-border/60 pb-5">
+          <p className="section-kicker mb-1.5">Memorization mode</p>
+          <h1 className="font-display text-3xl font-medium text-foreground">Flashcards</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Review all 36 core card meanings and mark what you know.
+          </p>
+        </header>
         {/* Progress */}
         <div className="mb-6 flex items-center justify-between">
           <div className="text-sm text-muted-foreground">
@@ -260,11 +266,18 @@ export default function FlashcardsPage() {
         {/* Flashcard */}
         <div className="mb-6">
           <div
-            className={cn(
-              "relative h-80 cursor-pointer perspective-1000",
-              "transition-transform duration-500"
-            )}
+            role="button"
+            tabIndex={0}
+            aria-label={isFlipped ? `Hide meaning of ${currentCard.name}` : `Reveal meaning of ${currentCard.name}`}
+            className="focus-ring relative h-80 cursor-pointer rounded-xl"
             onClick={() => setIsFlipped(!isFlipped)}
+            onKeyDown={(e) => {
+              if (e.key === " " || e.key === "Enter") {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsFlipped((prev) => !prev);
+              }
+            }}
           >
             <div
               className={cn(
@@ -282,8 +295,8 @@ export default function FlashcardsPage() {
                 className={cn(
                   "absolute inset-0 flex flex-col items-center justify-center border-2 p-6",
                   "backface-hidden",
-                  knownCards.includes(currentCard.id) && "border-green-500/50 bg-green-500/5",
-                  learningCards.includes(currentCard.id) && "border-amber-500/50 bg-amber-500/5"
+                  knownCards.includes(currentCard.id) && "border-success/55 bg-success/10",
+                  learningCards.includes(currentCard.id) && "border-warning/55 bg-warning/10"
                 )}
                 style={{ backfaceVisibility: "hidden" }}
               >
@@ -314,14 +327,14 @@ export default function FlashcardsPage() {
                   Click or press Space to reveal meaning
                 </div>
                 {knownCards.includes(currentCard.id) && (
-                  <Badge className="mt-4 bg-green-500/20 text-green-600">
-                    <CheckCircle2 className="mr-1 h-3 w-3" />
+                  <Badge variant="success" className="mt-4">
+                    <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
                     Known
                   </Badge>
                 )}
                 {learningCards.includes(currentCard.id) && (
-                  <Badge className="mt-4 bg-amber-500/20 text-amber-600">
-                    <Club className="mr-1 h-3 w-3" />
+                  <Badge variant="warning" className="mt-4">
+                    <Club className="mr-1 h-3 w-3" aria-hidden="true" />
                     Learning
                   </Badge>
                 )}
@@ -329,7 +342,7 @@ export default function FlashcardsPage() {
 
               {/* Back */}
               <Card
-                className="absolute inset-0 flex flex-col items-center justify-center border-2 border-primary/50 bg-primary/5 p-6"
+                className="absolute inset-0 flex flex-col items-center justify-center border-2 border-selected-border/70 bg-selected p-6 text-selected-foreground shadow-elevation-2"
                 style={{
                   backfaceVisibility: "hidden",
                   transform: "rotateY(180deg)",
@@ -370,23 +383,24 @@ export default function FlashcardsPage() {
         <div className="mb-6 grid grid-cols-2 gap-4">
           <Button
             variant="outline"
-            className="h-16 gap-2 border-amber-500/50 hover:bg-amber-500/10"
+            className="h-16 gap-2 border-warning/45 text-warning hover:border-warning/70 hover:bg-warning/10 hover:text-warning"
             onClick={markLearning}
           >
-            <XCircle className="h-5 w-5 text-amber-500" />
+            <XCircle className="h-5 w-5" aria-hidden="true" />
             <div className="flex flex-col items-start">
               <span className="text-sm">Still Learning</span>
-              <span className="text-xs text-muted-foreground">← Arrow Left</span>
+              <span className="text-xs opacity-75">← Arrow Left</span>
             </div>
           </Button>
           <Button
-            className="h-16 gap-2 bg-green-600 hover:bg-green-700"
+            variant="success"
+            className="h-16 gap-2"
             onClick={markKnown}
           >
-            <CheckCircle2 className="h-5 w-5" />
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             <div className="flex flex-col items-start">
               <span className="text-sm">I Know This</span>
-              <span className="text-xs text-green-200">→ Arrow Right</span>
+              <span className="text-xs opacity-75">→ Arrow Right</span>
             </div>
           </Button>
         </div>
@@ -417,8 +431,8 @@ export default function FlashcardsPage() {
         </div>
 
         {/* Instructions */}
-        <div className="mt-8 rounded-lg border border-border bg-muted/50 p-4">
-          <h4 className="mb-2 font-semibold">Keyboard Shortcuts</h4>
+        <div className="surface-muted mt-8 p-4">
+          <h4 className="mb-2 font-medium text-foreground">Keyboard shortcuts</h4>
           <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
             <div>Space / Enter - Flip card</div>
             <div>← Left Arrow - Still learning</div>

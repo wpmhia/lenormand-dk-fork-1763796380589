@@ -6,27 +6,29 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "focus-visible:ring-ring inline-flex min-h-12 min-w-12 touch-manipulation items-center justify-center whitespace-nowrap rounded-md text-base font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-95 disabled:pointer-events-none disabled:opacity-50",
+  "focus-visible:ring-ring/80 inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/80 focus-visible:ring-offset-2 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 disabled:saturate-50 aria-busy:opacity-80",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/80",
+          "bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/80",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 hover:text-destructive-foreground active:bg-destructive/80",
         outline:
-          "border-input border bg-background hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
+          "border border-border bg-card/50 text-foreground hover:border-selected-border/55 hover:bg-accent hover:text-accent-foreground active:bg-selected/70",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:text-secondary-foreground active:bg-secondary/70",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/90 hover:text-secondary-foreground active:bg-secondary/80",
         ghost:
-          "hover:bg-accent hover:text-accent-foreground active:bg-accent/70",
-        link: "text-primary underline-offset-4 hover:underline active:text-primary/80",
+          "text-foreground hover:bg-accent hover:text-accent-foreground active:bg-selected/60",
+        success:
+          "bg-success text-success-foreground hover:bg-success/90 hover:text-success-foreground active:bg-success/80",
+        link: "min-h-0 min-w-0 text-primary underline-offset-4 hover:text-primary/85 hover:underline active:opacity-80",
       },
       size: {
         default: "h-11 px-4 py-2.5",
-        sm: "h-10 rounded-md px-3",
-        lg: "h-12 rounded-md px-8",
-        icon: "h-11 w-11",
+        sm: "h-10 min-h-10 rounded-lg px-3",
+        lg: "h-12 rounded-lg px-7",
+        icon: "h-11 w-11 p-0",
       },
     },
     defaultVariants: {
@@ -76,9 +78,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         disabled={disabled || loading}
+        aria-busy={loading || undefined}
         {...props}
       >
-        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
         {loading && loadingText ? loadingText : children}
       </button>
     );

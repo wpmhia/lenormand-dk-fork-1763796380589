@@ -74,7 +74,7 @@ export function ReadingSetup({
                 key={suggestion}
                 type="button"
                 onClick={() => onQuestionChange(suggestion)}
-                className="max-w-full rounded-full border border-border/70 bg-card/40 px-3 py-1.5 text-left text-xs leading-4 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
+                className="focus-ring max-w-full rounded-full border border-border/70 bg-card/40 px-3.5 py-2 text-left text-xs leading-4 text-muted-foreground transition-colors hover:border-selected-border/50 hover:bg-accent hover:text-foreground"
               >
                 {suggestion}
               </button>

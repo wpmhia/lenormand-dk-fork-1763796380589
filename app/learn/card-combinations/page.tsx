@@ -19,7 +19,7 @@ export default function CardCombinationsPage() {
       description="Build a contextual reading from ordered cards, the question, and the actual spread."
       duration="15 minutes"
       difficulty="Intermediate"
-      icon={<Combine className="h-8 w-8 text-white" />}
+      icon={<Combine className="h-8 w-8 text-primary" />}
       prevModule={{ id: "reading-fundamentals", title: "Reading Fundamentals" }}
       nextModule={{ id: "spreads", title: "Spreads & Techniques" }}
       breadcrumbs={[

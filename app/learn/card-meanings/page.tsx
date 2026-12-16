@@ -5,6 +5,7 @@ import { CardImage } from "@/components/CardImage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
 import { LearningProgressTracker } from "@/components/LearningProgressTracker";
 import { BackToTop } from "@/components/BackToTop";
@@ -13,12 +14,12 @@ import {
   ArrowRight,
   BookOpen,
   Search,
-  Filter,
   Grid3X3,
   List,
+  CheckCircle,
 } from "lucide-react";
-import { useState, useCallback, useMemo, useEffect } from "react";
-import { CARD_TIMING_KNOWLEDGE, getCardTimingKnowledge } from "@/lib/timing";
+import { useState, useMemo, useEffect } from "react";
+import { getCardTimingKnowledge } from "@/lib/timing";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 
 const cardImagesByNumber = new Map(CARD_CATALOG.map((card) => [card.number, card.imageUrl]));
@@ -433,16 +434,11 @@ export default function CardMeaningsPage() {
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  // Debounce search input with 300ms delay
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
-    }, 300);
-
+    const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 250);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Memoize filtered cards to prevent unnecessary recalculations
   const filteredCards = useMemo(
     () =>
       cardMeanings.filter(
@@ -457,370 +453,196 @@ export default function CardMeaningsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Breadcrumb */}
-      <div className="border-b border-border bg-card/50 backdrop-blur">
-        <div className="container mx-auto max-w-6xl px-4 py-4">
+      <div className="border-b border-border/60 bg-card/30">
+        <div className="container-narrow py-3">
           <BreadcrumbNav
             items={[
               { name: "Home", url: "/" },
               { name: "Learn", url: "/learn" },
-              {
-                name: "Card Meanings & Associations",
-                url: "/learn/card-meanings",
-              },
+              { name: "Card Meanings", url: "/learn/card-meanings" },
             ]}
           />
         </div>
       </div>
 
-      {/* Navigation */}
-      <div className="border-b border-border bg-card/80 backdrop-blur">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <Link href="/learn/history-basics">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-primary hover:text-primary/80"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Prev: History & Basics
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2">
-              <Badge className="border-border bg-muted text-muted-foreground dark:border-border dark:bg-muted/50 dark:text-muted-foreground">
-                Module 2 of 8
-              </Badge>
-              <Badge className="border-border bg-muted text-muted-foreground dark:border-border dark:bg-muted/50 dark:text-muted-foreground">
-                Beginner
-              </Badge>
+      <div className="container-narrow py-8 md:py-10">
+        <header className="mb-7 border-b border-border/60 pb-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="max-w-2xl">
+              <p className="section-kicker mb-1.5">Module 2 · Beginner</p>
+              <h1 className="font-display text-3xl font-medium text-foreground sm:text-4xl">
+                Card meanings &amp; associations
+              </h1>
+              <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+                The traditional meanings and symbolic associations of all 36 Lenormand cards.
+              </p>
             </div>
-            <Link href="/learn/reading-fundamentals">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-primary hover:text-primary/80"
-              >
-                Next: Reading Fundamentals
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><BookOpen className="h-3.5 w-3.5 text-primary" aria-hidden="true" />45 minutes</span>
+              <Badge variant="secondary">Beginner</Badge>
+            </div>
           </div>
-        </div>
-      </div>
+        </header>
 
-      <div className="container mx-auto max-w-6xl px-4 py-8">
-        {/* Module Header */}
-        <div className="mb-8 text-center">
-          <div className="mb-4 flex items-center justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-              <BookOpen className="h-8 w-8 text-white" />
+        <div className="surface mb-6 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative max-w-md flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                type="text"
+                enterKeyHint="search"
+                placeholder="Search cards by name or keyword…"
+                aria-label="Search card meanings"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-11 pl-9 text-sm"
+              />
             </div>
-          </div>
-          <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
-            Card Meanings & Associations
-          </h1>
-          <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
-            Master the traditional meanings and symbolic associations of all 36
-            Lenormand cards.
-          </p>
-          <div className="mt-4 flex items-center justify-center space-x-4 text-sm text-primary">
-            <div className="flex items-center">
-              <BookOpen className="mr-1 h-4 w-4" />
-              45 minutes
-            </div>
-            <div className="flex items-center">
-              <Filter className="mr-1 h-4 w-4" />
-              Intermediate Level
+            <div className="segmented grid-cols-2 rounded-full" role="group" aria-label="Card layout">
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-pressed={viewMode === "grid"}
+                className="segmented-item rounded-full px-3.5"
+              >
+                {viewMode === "grid" ? <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" />}
+                Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                aria-pressed={viewMode === "list"}
+                className="segmented-item rounded-full px-3.5"
+              >
+                {viewMode === "list" ? <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <List className="h-3.5 w-3.5" aria-hidden="true" />}
+                List
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Search and View Controls */}
-        <Card className="mb-8 border-border bg-card">
-          <CardContent className="p-6">
-            <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-              <div className="relative max-w-md flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
-                <input
-                  type="text"
-                  enterKeyHint="search"
-                  placeholder="Search cards by name or keyword..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-card py-2 pl-10 pr-4 text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant={viewMode === "grid" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setViewMode("grid")}
-                  className="flex items-center space-x-2"
-                >
-                  <Grid3X3 className="h-4 w-4" />
-                  <span>Grid</span>
-                </Button>
-                <Button
-                  variant={viewMode === "list" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setViewMode("list")}
-                  className="flex items-center space-x-2"
-                >
-                  <List className="h-4 w-4" />
-                  <span>List</span>
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Cards Display */}
         {viewMode === "grid" ? (
-          <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredCards.map((card, cardIndex) => (
-              <Link
-                key={card.number}
-                href={`/learn/card-meanings/${card.number}`}
-              >
-                <Card className="cursor-pointer border border-border bg-card transition-shadow hover:shadow-md">
+              <Link key={card.number} href={`/learn/card-meanings/${card.number}`} className="focus-ring block rounded-xl">
+                <Card className="interactive-card h-full overflow-hidden border-border/60 bg-card/50 shadow-none">
                   <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <Badge className="bg-muted text-xs text-muted-foreground">
-                        #{card.number}
-                      </Badge>
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                        <span className="text-xs font-bold text-white">
-                          {card.number}
-                        </span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="step-number mb-2">{card.number}</span>
+                        <CardTitle className="text-xl text-foreground">{card.name}</CardTitle>
                       </div>
+                      <CardImage
+                        src={cardImagesByNumber.get(card.number) || "/images/cards-placeholder.jpg"}
+                        alt={card.name}
+                        width={72}
+                        height={100}
+                        sizes="72px"
+                        className="h-[92px] w-16 rounded-lg object-cover shadow-elevation-2"
+                        priority={cardIndex < 4}
+                      />
                     </div>
-                    <CardTitle className="text-lg text-foreground">
-                      {card.name}
-                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-0">
-                    <CardImage
-                       src={cardImagesByNumber.get(card.number) || "/images/cards-placeholder.jpg"}
-                      alt={card.name}
-                      width={128}
-                      height={128}
-                      sizes="(max-width: 640px) 80px, 128px"
-                      className="mb-3 h-32 w-full rounded-lg object-cover"
-                      priority={cardIndex < 4}
-                    />
-                    <div className="space-y-3">
-                      <div>
-                        <h4 className="mb-2 text-sm font-semibold text-foreground">
-                          Keywords:
-                        </h4>
-                        <div className="flex flex-wrap gap-1">
-                          {card.keywords.map((keyword, index) => (
-                            <Badge
-                              key={index}
-                              variant="secondary"
-                              className="bg-muted text-xs text-muted-foreground"
-                            >
-                              {keyword}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <h4 className="mb-2 text-sm font-semibold text-foreground">
-                          Timing:
-                        </h4>
-                        <p className="text-xs text-muted-foreground">
-                          {getCardTimingKnowledge(card.number)?.learningLabel || "Not a timing card on its own."}
-                        </p>
-                      </div>
-                      <div>
-                        <h4 className="mb-2 text-sm font-semibold text-foreground">
-                          Where to Watch:
-                        </h4>
-                        <p className="text-xs text-muted-foreground">
-                          {card.location}
-                        </p>
-                      </div>
-                      <div>
-                        <h4 className="mb-2 text-sm font-semibold text-foreground">
-                          Associations:
-                        </h4>
-                        <p className="text-xs leading-relaxed text-primary">
-                          {card.associations.join(", ")}
-                        </p>
-                      </div>
+                  <CardContent className="space-y-3 pt-0">
+                    <div className="flex flex-wrap gap-1.5">
+                      {card.keywords.map((keyword) => (
+                        <Badge key={keyword} variant="outline" className="text-[10px]">{keyword}</Badge>
+                      ))}
                     </div>
+                    <dl className="space-y-1.5 text-xs">
+                      <div><dt className="inline font-medium text-foreground">Timing: </dt><dd className="inline text-muted-foreground">{getCardTimingKnowledge(card.number)?.learningLabel || "Not a timing card on its own."}</dd></div>
+                      <div><dt className="inline font-medium text-foreground">Where: </dt><dd className="inline text-muted-foreground">{card.location}</dd></div>
+                      <div><dt className="inline font-medium text-foreground">Associations: </dt><dd className="inline text-primary/90">{card.associations.join(", ")}</dd></div>
+                    </dl>
                   </CardContent>
                 </Card>
               </Link>
             ))}
           </div>
         ) : (
-          <div className="mb-8 space-y-3">
+          <div className="mb-8 space-y-2.5">
             {filteredCards.map((card) => (
-              <Link
-                key={card.number}
-                href={`/learn/card-meanings/${card.number}`}
-              >
-                <Card className="cursor-pointer border border-border bg-card transition-shadow hover:shadow-md">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <CardImage
-                           src={cardImagesByNumber.get(card.number) || "/images/cards-placeholder.jpg"}
-                          alt={card.name}
-                          width={64}
-                          height={64}
-                          sizes="(max-width: 640px) 40px, 64px"
-                          className="h-16 w-16 rounded-lg object-cover"
-                          priority
-                        />
-                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                          <span className="text-sm font-bold text-white">
-                            {card.number}
-                          </span>
+              <Link key={card.number} href={`/learn/card-meanings/${card.number}`} className="focus-ring block rounded-xl">
+                <Card className="interactive-card border-border/60 bg-card/50 shadow-none">
+                  <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <CardImage
+                        src={cardImagesByNumber.get(card.number) || "/images/cards-placeholder.jpg"}
+                        alt={card.name}
+                        width={48}
+                        height={68}
+                        sizes="48px"
+                        className="h-16 w-12 shrink-0 rounded-md object-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="step-number">{card.number}</span>
+                          <h3 className="font-display text-lg font-medium text-foreground">{card.name}</h3>
                         </div>
-                        <div>
-                          <h3 className="font-semibold text-foreground">
-                            {card.name}
-                          </h3>
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {card.keywords.map((keyword, index) => (
-                              <Badge
-                                key={index}
-                                variant="secondary"
-                                className="bg-muted text-xs text-muted-foreground"
-                              >
-                                {keyword}
-                              </Badge>
-                            ))}
-                          </div>
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            <strong>Timing:</strong> {getCardTimingKnowledge(card.number)?.learningLabel || "Not a timing card on its own."}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            <strong>Location:</strong> {card.location}
-                          </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {card.keywords.map((keyword) => (
+                            <Badge key={keyword} variant="outline" className="text-[10px]">{keyword}</Badge>
+                          ))}
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-sm text-primary">
-                          {card.associations.join(", ")}
-                        </p>
-                      </div>
+                    </div>
+                    <div className="text-left text-xs text-muted-foreground sm:max-w-[45%] sm:text-right">
+                      <p><span className="font-medium text-foreground">Timing:</span> {getCardTimingKnowledge(card.number)?.learningLabel || "Not a timing card on its own."}</p>
+                      <p><span className="font-medium text-foreground">Where:</span> {card.location}</p>
+                      <p className="mt-1 text-primary/90">{card.associations.join(", ")}</p>
                     </div>
                   </CardContent>
                 </Card>
               </Link>
-              ))}
+            ))}
           </div>
         )}
 
         {debouncedSearchTerm && filteredCards.length === 0 && (
-          <div className="py-12 text-center text-muted-foreground">
-            No cards found matching &quot;{debouncedSearchTerm}&quot;. Try a different search term.
+          <div className="status-warning mb-8 text-center text-sm">
+            No cards found matching &ldquo;{debouncedSearchTerm}&rdquo;. Try a different search term.
           </div>
         )}
 
-        {/* Learning Tips */}
-        <Card className="mb-8 border-border bg-card">
+        <Card className="surface mb-6 border-border/60 bg-card/45 shadow-none">
           <CardHeader>
-            <CardTitle
-              id="learning-the-cards"
-              className="flex items-center text-2xl text-foreground"
-            >
-              <BookOpen className="mr-3 h-6 w-6 text-primary" />
-              Learning the Cards
-            </CardTitle>
+            <CardTitle id="learning-the-cards" className="text-2xl">Learning the cards</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-4">
-                <div className="flex items-start space-x-3">
-                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                    <span className="text-xs font-bold text-white">1</span>
-                  </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              {[
+                ["Start with keywords", "Start with the source-compared core meanings; use them as symbolic references, not proof of a concrete event."],
+                ["Study associations", "Learn the symbolic associations to understand how cards interact."],
+                ["Learn timing & location", "Timing and location are school-dependent references; keep them tied to the actual question and spread."],
+                ["Practice daily", "Review 3–5 cards daily. Repetition builds familiarity and confidence."],
+              ].map(([title, body], index) => (
+                <div key={title} className="flex items-start gap-3">
+                  <span className="step-number">{index + 1}</span>
                   <div>
-                    <h4 className="font-semibold text-foreground">
-                      Start with Keywords
-                    </h4>
-                    <p className="text-sm text-muted-foreground">
-                      Start with the source-compared core meanings; use them as
-                      symbolic references, not proof of a concrete event.
-                    </p>
+                    <h3 className="text-sm font-medium text-foreground">{title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
                   </div>
                 </div>
-                <div className="flex items-start space-x-3">
-                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                    <span className="text-xs font-bold text-white">2</span>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-foreground">
-                      Study Associations
-                    </h4>
-                    <p className="text-sm text-muted-foreground">
-                      Learn the symbolic associations. These help you understand
-                      how cards interact.
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-start space-x-3">
-                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                    <span className="text-xs font-bold text-white">3</span>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-foreground">
-                      Learn Timing & Location
-                    </h4>
-                    <p className="text-sm text-muted-foreground">
-                      Each card has inherent timing (within days, weeks, months)
-                      and locations (home, workplace, digital). These ground
-                      readings in reality.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                    <span className="text-xs font-bold text-white">4</span>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-foreground">
-                      Practice Daily
-                    </h4>
-                    <p className="text-sm text-muted-foreground">
-                      Review 3-5 cards daily. Repetition builds familiarity and
-                      intuition.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
           </CardContent>
         </Card>
 
-        {/* Progress Tracker */}
         <div className="mb-8">
           <LearningProgressTracker moduleId="card-meanings" />
         </div>
 
-        {/* Navigation */}
-        <div className="flex items-center justify-between border-t border-border pt-8">
-          <Link href="/learn/reading-fundamentals">
-            <Button
-              variant="outline"
-              className="border-border text-card-foreground hover:bg-muted"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Reading Basics
+        <div className="flex flex-col gap-3 border-t border-border/60 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <Link href="/learn/history-basics">
+            <Button variant="outline" className="w-full gap-2 sm:w-auto">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Previous: History &amp; Basics
             </Button>
           </Link>
-          <Link href="/learn/card-combinations">
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-              Continue to Combinations
-              <ArrowRight className="ml-2 h-4 w-4" />
+          <Link href="/learn/reading-fundamentals">
+            <Button className="w-full gap-2 sm:w-auto">
+              Next: Reading Fundamentals
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </Link>
         </div>

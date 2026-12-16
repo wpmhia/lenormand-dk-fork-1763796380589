@@ -11,7 +11,7 @@ export default function HowReadingsWorkPage() {
   return (
     <div className="page-layout">
       <div className="container mx-auto max-w-4xl px-4 py-16">
-        <h1 className="mb-4 text-4xl font-bold text-foreground">
+        <h1 className="mb-4 font-display text-3xl font-medium text-foreground sm:text-4xl">
           How Readings Work
         </h1>
         <p className="mb-12 text-lg text-muted-foreground">
@@ -23,7 +23,7 @@ export default function HowReadingsWorkPage() {
           <section>
             <div className="mb-4 flex items-center gap-3">
               <Layers className="h-6 w-6 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
+              <h2 className="font-display text-2xl font-medium text-foreground">
                 What the app uses
               </h2>
             </div>
@@ -61,7 +61,7 @@ export default function HowReadingsWorkPage() {
 
           <section>
             <div className="mb-4 flex items-center gap-3">
-              <h2 className="text-2xl font-bold text-foreground">
+              <h2 className="font-display text-2xl font-medium text-foreground">
                 What the AI does
               </h2>
             </div>
@@ -93,7 +93,7 @@ export default function HowReadingsWorkPage() {
           <section>
             <div className="mb-4 flex items-center gap-3">
               <Shield className="h-6 w-6 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
+              <h2 className="font-display text-2xl font-medium text-foreground">
                 Daily Card is different
               </h2>
             </div>
@@ -122,7 +122,7 @@ export default function HowReadingsWorkPage() {
           <section>
             <div className="mb-4 flex items-center gap-3">
               <BookOpen className="h-6 w-6 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
+              <h2 className="font-display text-2xl font-medium text-foreground">
                 What makes it Lenormand
               </h2>
             </div>
@@ -162,7 +162,7 @@ export default function HowReadingsWorkPage() {
           <section>
             <div className="mb-4 flex items-center gap-3">
               <LayoutGrid className="h-6 w-6 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
+              <h2 className="font-display text-2xl font-medium text-foreground">
                 What readings are not
               </h2>
             </div>

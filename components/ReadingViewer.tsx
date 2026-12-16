@@ -85,7 +85,7 @@ export const ReadingViewer = memo(function ReadingViewer({
 
       <section
         aria-label="Drawn cards"
-        className={`rounded-xl border border-border/60 bg-card/45 p-3 sm:p-4 ${disableAnimations ? "" : "fade-in-animation"}`}
+        className={`surface bg-card/45 p-3 sm:p-4 ${disableAnimations ? "" : "fade-in-animation"}`}
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -105,6 +105,7 @@ export const ReadingViewer = memo(function ReadingViewer({
           significatorIndex={significatorIndex}
           diagonals={diagonals}
           getCardByIdMemo={getCardByIdMemo}
+          selectedCardId={selectedCard?.id ?? null}
         />
       </section>
 

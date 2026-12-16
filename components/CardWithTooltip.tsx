@@ -18,6 +18,7 @@ interface CardWithTooltipProps {
   className?: string;
   positionLabel?: string;
   positionDescription?: string;
+  selected?: boolean;
 }
 
 function CardWithTooltipInner({
@@ -28,6 +29,7 @@ function CardWithTooltipInner({
   className,
   positionLabel,
   positionDescription,
+  selected = false,
 }: CardWithTooltipProps) {
   return (
     <Tooltip>
@@ -38,10 +40,11 @@ function CardWithTooltipInner({
             onClick={onClick}
             showBack={showBack}
             size={size}
+            selected={selected}
           />
         </span>
       </TooltipTrigger>
-      <TooltipContent className="z-50 max-w-xs overflow-visible border-border bg-card p-4 shadow-lg">
+      <TooltipContent className="z-50 max-w-xs overflow-visible border-border bg-card p-4 text-card-foreground shadow-elevation-4">
         <div className="space-y-3">
           <div>
             <h4 className="font-semibold text-foreground">{card.name}</h4>

@@ -56,7 +56,7 @@ export default function LearnLoading() {
         ))}
 
         {/* Progress Tracker Skeleton */}
-        <div className="mb-8 space-y-4 rounded-lg border border-border/50 bg-gradient-to-r from-primary/5 to-primary/10 p-6">
+        <div className="mb-8 space-y-4 surface bg-card/45 p-6">
           <div className="flex items-center justify-between">
             <div>
               <Skeleton className="mb-2 h-5 w-40" />

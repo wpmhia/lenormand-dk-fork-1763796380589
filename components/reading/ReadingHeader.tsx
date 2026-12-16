@@ -81,7 +81,7 @@ export function ReadingHeader({
             <span className="text-[11px] text-muted-foreground">Reading focus</span>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7 p-0" aria-label="About reading focus">
+                <Button variant="ghost" size="icon" className="h-9 w-9 p-0" aria-label="About reading focus">
                   <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
                 </Button>
               </TooltipTrigger>

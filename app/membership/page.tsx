@@ -32,10 +32,10 @@ export default function SupportPage() {
       {/* Hero */}
       <section className="container mx-auto px-4 py-16 md:py-24">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="mb-6 inline-flex items-center justify-center rounded-full bg-amber-100 p-4 dark:bg-amber-900/30">
-            <Coffee className="h-10 w-10 text-amber-600 dark:text-amber-400" />
+          <div className="mb-6 inline-flex items-center justify-center rounded-full border border-primary/30 bg-primary/10 p-4">
+            <Coffee className="h-10 w-10 text-primary" />
           </div>
-          <h1 className="mb-4 text-4xl font-bold tracking-tight text-foreground md:text-6xl">
+          <h1 className="mb-4 font-display text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
             Support the Project
           </h1>
           <p className="mb-4 text-lg text-muted-foreground md:text-xl">
@@ -47,7 +47,7 @@ export default function SupportPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Button size="lg" className="gap-2 bg-amber-500 hover:bg-amber-600">
+              <Button size="lg" className="gap-2">
                 <Coffee className="h-4 w-4" />
                 Buy Me a Coffee
               </Button>
@@ -85,41 +85,41 @@ export default function SupportPage() {
       <section className="container mx-auto px-4 py-16">
         <div className="mx-auto max-w-4xl">
           <h2 className="mb-12 text-center text-3xl font-bold">What You Get</h2>
-          <Card className="border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/40">
+          <Card className="border-primary/25 bg-selected/40">
             <CardContent className="p-8">
               <div className="grid gap-8 md:grid-cols-2">
                 <div>
                   <h3 className="mb-4 text-xl font-bold">Completely Free</h3>
                   <ul className="space-y-2 text-sm">
                     <li className="flex items-start gap-2">
-                      <span className="text-green-600">✓</span>
+                      <span className="text-success">✓</span>
                       <span>Unlimited readings</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <span className="text-green-600">✓</span>
+                      <span className="text-success">✓</span>
                       <span>All 36 Lenormand cards</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <span className="text-green-600">✓</span>
+                      <span className="text-success">✓</span>
                       <span>All spread types (1-36 cards)</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <span className="text-green-600">✓</span>
+                      <span className="text-success">✓</span>
                       <span>Reading history</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <span className="text-green-600">✓</span>
+                      <span className="text-success">✓</span>
                       <span>Daily card draw</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <span className="text-green-600">✓</span>
+                      <span className="text-success">✓</span>
                       <span>Complete learning guide</span>
                     </li>
                   </ul>
                 </div>
                 <div className="flex flex-col items-center justify-center text-center">
-                  <div className="mb-4 rounded-full bg-amber-100 p-4 dark:bg-amber-900/30">
-                    <Heart className="h-8 w-8 text-amber-600 dark:text-amber-400" />
+                  <div className="mb-4 rounded-full border border-primary/30 bg-primary/10 p-4">
+                    <Heart className="h-8 w-8 text-primary" />
                   </div>
                   <p className="mb-4 text-sm text-muted-foreground">
                     If Lenormand Intelligence has helped you, consider supporting its continued development.
@@ -129,7 +129,7 @@ export default function SupportPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <Button className="gap-2 bg-amber-500 hover:bg-amber-600">
+                    <Button className="gap-2">
                       <Coffee className="h-4 w-4" />
                       Buy Me a Coffee
                     </Button>
@@ -183,7 +183,7 @@ export default function SupportPage() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Button size="lg" className="gap-2 bg-amber-500 hover:bg-amber-600">
+            <Button size="lg" className="gap-2">
               <Coffee className="h-4 w-4" />
               Buy Me a Coffee
             </Button>

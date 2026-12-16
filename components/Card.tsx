@@ -57,8 +57,8 @@ function CardInner({
       <CardFace
         type={onClick ? "button" : undefined}
         className={cn(
-           "lenormand-card group relative flex cursor-pointer items-center justify-center overflow-hidden will-change-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-          selected && "ring-2 ring-primary ring-offset-2 ring-offset-background border-2 border-primary",
+           "lenormand-card group relative flex cursor-pointer items-center justify-center overflow-hidden will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          selected && "border-2 border-selected-border ring-2 ring-selected-border/70 ring-offset-2 ring-offset-background shadow-elevation-3",
           sizeClasses[size],
           className,
         )}
@@ -79,8 +79,8 @@ function CardInner({
     <>
       <div
         className={cn(
-            "lenormand-card group relative cursor-pointer overflow-hidden transition-[transform,box-shadow] duration-200 will-change-transform hover:-translate-y-0.5 hover:shadow-elevation-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-          selected && "ring-2 ring-primary ring-offset-2 ring-offset-background border-2 border-primary",
+            "lenormand-card group relative cursor-pointer overflow-hidden transition-[transform,box-shadow,border-color] duration-200 will-change-transform hover:-translate-y-0.5 hover:border-selected-border/50 hover:shadow-elevation-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          selected && "border-2 border-selected-border ring-2 ring-selected-border/70 ring-offset-2 ring-offset-background shadow-elevation-3",
           sizeClasses[size],
           className,
         )}
@@ -122,7 +122,7 @@ function CardInner({
       <button
         type="button"
         onClick={handleClick}
-        className={cn("p-0 text-left", size === "responsive" && "w-full")}
+        className={cn("focus-ring rounded-lg p-0 text-left", size === "responsive" && "w-full")}
         aria-label={`${card.name} card${selected ? " (selected)" : ""}`}
       >
         {cardFace}

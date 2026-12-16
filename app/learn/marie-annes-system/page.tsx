@@ -17,7 +17,7 @@ export default function MarieAnnesSystemPage() {
       description="Separate documented history from later methods and modern interpretations."
       duration="10 minutes"
       difficulty="Intermediate"
-      icon={<History className="h-8 w-8 text-white" />}
+      icon={<History className="h-8 w-8 text-primary" />}
       prevModule={{ id: "advanced", title: "Advanced Concepts" }}
       breadcrumbs={[
         { name: "Home", url: "/" },

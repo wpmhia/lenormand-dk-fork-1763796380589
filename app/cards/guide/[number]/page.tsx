@@ -94,7 +94,7 @@ export default async function CardGuidePage({ params }: CardGuidePageProps) {
             <Badge className="px-3 py-1 text-lg">Card #{card.id}</Badge>
             <Badge variant="secondary">Lenormand Card</Badge>
           </div>
-          <h1 className="mb-4 text-4xl font-bold text-foreground">
+          <h1 className="mb-4 font-display text-3xl font-medium text-foreground sm:text-4xl">
             {card.name}
           </h1>
           <p className="text-lg text-muted-foreground">{card.uprightMeaning}</p>

@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
 import { BackToTop } from "@/components/BackToTop";
-import { cn } from "@/lib/utils";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import {
   ArrowLeft,
@@ -167,23 +166,47 @@ export default function PracticeReadingsPage() {
       </div>
 
       <div className="container mx-auto max-w-4xl px-4 py-8">
-        {/* Progress */}
-        <div className="mb-6 flex items-center justify-between">
-          <div className="text-sm text-muted-foreground">
-            Exercise {currentExercise + 1} of {PRACTICE_EXERCISES.length}
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="text-sm text-muted-foreground">
-              {completed.length} completed
+        <header className="mb-6 border-b border-border/60 pb-5">
+          <p className="section-kicker mb-1.5">Practice mode</p>
+          <h1 className="font-display text-3xl font-medium text-foreground">Practice readings</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            Work through five fictional spreads, try your own reading first, then compare with a sample interpretation.
+          </p>
+        </header>
+        <div className="mb-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="section-kicker mb-1">Practice set</p>
+              <p className="text-sm text-muted-foreground">
+                Exercise {currentExercise + 1} of {PRACTICE_EXERCISES.length} · {completed.length} completed
+              </p>
             </div>
-            <div className="w-32">
-              <div className="h-2 rounded-full bg-muted">
+            <div className="w-36">
+              <div className="h-2 overflow-hidden rounded-full border border-border/60 bg-muted">
                 <div
-                  className="h-2 rounded-full bg-primary transition-all"
+                  className="h-full rounded-full bg-primary transition-all"
                   style={{ width: `${(completed.length / PRACTICE_EXERCISES.length) * 100}%` }}
                 />
               </div>
             </div>
+          </div>
+          <div className="segmented grid-cols-5" role="group" aria-label="Choose practice exercise">
+            {PRACTICE_EXERCISES.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setCurrentExercise(index);
+                  setShowInterpretation(false);
+                  setShowHints(false);
+                }}
+                aria-pressed={currentExercise === index}
+                className="segmented-item"
+              >
+                {completed.includes(item.id) ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                {index + 1}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -200,8 +223,8 @@ export default function PracticeReadingsPage() {
                 </div>
               </div>
               {completed.includes(exercise.id) && (
-                <Badge className="bg-green-500/20 text-green-600">
-                  <CheckCircle2 className="mr-1 h-3 w-3" />
+                <Badge variant="success">
+                  <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
                   Completed
                 </Badge>
               )}
@@ -211,15 +234,7 @@ export default function PracticeReadingsPage() {
             {/* Cards Display */}
             <div className="grid gap-4 md:grid-cols-3">
               {exercise.cards.map((card, index) => (
-                <Card
-                  key={card.id}
-                  className={cn(
-                    "overflow-hidden border-2 transition-all",
-                    index === 0 && "border-blue-500/30 bg-blue-500/5",
-                    index === 1 && "border-purple-500/30 bg-purple-500/5",
-                    index === 2 && "border-green-500/30 bg-green-500/5"
-                  )}
-                >
+                <Card key={card.id} className="overflow-hidden border-border/60 bg-card/45 shadow-none">
                   <div className="relative aspect-[2.5/3.5] w-full">
                     <CardImage
                       src={getCardImageUrl(card.id)}
@@ -234,7 +249,7 @@ export default function PracticeReadingsPage() {
                     />
                   </div>
                   <CardContent className="p-3">
-                    <div className="mb-1 text-xs font-medium text-muted-foreground">{card.position}</div>
+                    <div className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground"><span className="step-number h-5 w-5 text-[10px]">{index + 1}</span>{card.position}</div>
                     <div className="text-sm font-semibold">{card.name}</div>
                     <p className="mt-1 text-xs text-muted-foreground">{card.meaning}</p>
                   </CardContent>
@@ -242,23 +257,24 @@ export default function PracticeReadingsPage() {
               ))}
             </div>
 
-            {/* Hints Section */}
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+            <div className="interactive-card" data-selected={showHints ? "true" : "false"}>
               <button
+                type="button"
                 onClick={() => setShowHints(!showHints)}
-                className="flex w-full items-center justify-between"
+                aria-expanded={showHints}
+                className="focus-ring flex w-full items-center justify-between gap-3 rounded-xl p-4 text-left"
               >
                 <div className="flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5 text-amber-500" />
-                  <span className="font-semibold">Reading Hints</span>
+                  <Lightbulb className="h-5 w-5 text-warning" aria-hidden="true" />
+                  <span className="font-medium text-foreground">Reading hints</span>
                 </div>
-                {showHints ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showHints ? <EyeOff className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> : <Eye className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
               </button>
               {showHints && (
-                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <ul className="space-y-2 border-t border-border/50 px-4 pb-4 pt-3 text-sm text-muted-foreground">
                   {exercise.hints.map((hint, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="text-amber-500">•</span>
+                      <span className="mt-0.5 selection-dot shrink-0" aria-hidden="true" />
                       {hint}
                     </li>
                   ))}
@@ -266,23 +282,24 @@ export default function PracticeReadingsPage() {
               )}
             </div>
 
-            {/* Interpretation Section */}
-            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <div className="interactive-card" data-selected={showInterpretation ? "true" : "false"}>
               <button
+                type="button"
                 onClick={() => {
                   setShowInterpretation(!showInterpretation);
                   if (!showInterpretation) markComplete();
                 }}
-                className="flex w-full items-center justify-between"
+                aria-expanded={showInterpretation}
+                className="focus-ring flex w-full items-center justify-between gap-3 rounded-xl p-4 text-left"
               >
                 <div className="flex items-center gap-2">
-                  <Heart className="h-5 w-5 text-primary" />
-                  <span className="font-semibold">Sample Interpretation</span>
+                  <Heart className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <span className="font-medium text-foreground">Sample interpretation</span>
                 </div>
-                {showInterpretation ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showInterpretation ? <EyeOff className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> : <Eye className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
               </button>
               {showInterpretation && (
-                <div className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                <div className="border-t border-border/50 px-4 pb-4 pt-3 text-sm leading-relaxed text-muted-foreground">
                   {exercise.interpretation}
                 </div>
               )}
@@ -314,8 +331,8 @@ export default function PracticeReadingsPage() {
         </div>
 
         {/* Instructions */}
-        <div className="mt-8 rounded-lg border border-border bg-muted/50 p-4">
-          <h4 className="mb-2 font-semibold">How to Practice</h4>
+        <div className="surface-muted mt-8 p-4">
+          <h4 className="mb-2 font-medium text-foreground">How to practice</h4>
           <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
             <li>Read the question and spread type</li>
             <li>Look at the three cards drawn</li>

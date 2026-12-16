@@ -9,7 +9,7 @@ export default function NotFound() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-md space-y-6 text-center">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold text-foreground">404</h1>
+          <h1 className="font-display text-4xl font-medium text-foreground">404</h1>
           <h2 className="text-2xl font-semibold text-foreground">
             Reading Not Found
           </h2>

@@ -11,6 +11,7 @@ interface LinearCardLayoutProps {
   hideCardsDuringTransition?: boolean;
   onCardClick: (card: Card) => void;
   spreadId?: string;
+  selectedCardId?: number | null;
 }
 
 export function LinearCardLayout({
@@ -19,6 +20,7 @@ export function LinearCardLayout({
   hideCardsDuringTransition,
   onCardClick,
   spreadId,
+  selectedCardId = null,
 }: LinearCardLayoutProps) {
   const cardCount = validCards.length;
   const isPetitTableau = cardCount === 9;
@@ -44,6 +46,7 @@ export function LinearCardLayout({
                 className="w-full cursor-pointer"
                 positionLabel={positionInfo.label}
                 positionDescription={positionInfo.meaning}
+                selected={selectedCardId === card.id}
               />
             </div>
           );
@@ -88,6 +91,7 @@ export function LinearCardLayout({
                     className={`cursor-pointer ${isSingleCard ? "" : "w-[clamp(58px,17vw,108px)]"}`}
                     positionLabel={positionInfo.label}
                     positionDescription={positionInfo.meaning}
+                    selected={selectedCardId === card.id}
                   />
                 </MemoizedAnimatedCard>
               </div>

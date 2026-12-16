@@ -34,7 +34,7 @@ export default function AboutPage() {
         <section className="mb-16 text-center">
           <div className="mb-3 flex items-center justify-center gap-3">
             <Club className="h-10 w-10 text-primary" />
-            <h1 className="text-5xl font-bold text-foreground">
+            <h1 className="font-display text-4xl font-medium text-foreground sm:text-5xl">
               Lenormand Intelligence
             </h1>
           </div>
@@ -54,7 +54,7 @@ export default function AboutPage() {
           </p>
         </section>
 
-        <Card className="mb-12 border-border bg-gradient-to-br from-muted to-muted/50">
+        <Card className="mb-12 border-border/60 bg-card/50">
           <CardHeader>
             <CardTitle className="flex items-center gap-3 text-2xl text-foreground">
               <HeartPulse className="h-6 w-6 text-primary" />
@@ -173,7 +173,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <Card className="mb-12 border-border bg-gradient-to-br from-muted to-muted/50">
+        <Card className="mb-12 border-border/60 bg-card/50">
           <CardHeader>
             <CardTitle className="text-2xl text-foreground">
               A work in progress
@@ -197,7 +197,7 @@ export default function AboutPage() {
           </CardContent>
         </Card>
 
-        <div className="rounded-lg border border-primary/30 bg-gradient-to-r from-primary/5 to-primary/10 p-8 text-center">
+        <div className="surface border-primary/30 bg-selected/35 p-8 text-center">
           <h2 className="mb-4 text-2xl font-bold text-foreground">
             Explore the project
           </h2>

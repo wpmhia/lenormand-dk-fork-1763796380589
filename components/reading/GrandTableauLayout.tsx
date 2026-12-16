@@ -28,6 +28,7 @@ interface GrandTableauLayoutProps {
     topRight: number[];
     bottomRight: number[];
   } | null;
+  selectedCardId?: number | null;
 }
 
 export function GrandTableauLayout({
@@ -39,6 +40,7 @@ export function GrandTableauLayout({
   onToggleAnalysis,
   onCardClick,
   diagonals,
+  selectedCardId = null,
 }: GrandTableauLayoutProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [activeRow, setActiveRow] = useState<number | null>(null);
@@ -57,22 +59,21 @@ export function GrandTableauLayout({
         <button
           type="button"
           onClick={onToggleAnalysis}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-full border border-transparent px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:border-selected-border/60 aria-expanded:bg-selected aria-expanded:text-selected-foreground"
           aria-expanded={showAdvancedAnalysis}
         >
           {showAdvancedAnalysis ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           Reading focus and grid geometry
         </button>
-        <div className="flex items-center gap-1 rounded-full border border-border/60 p-0.5 sm:hidden" role="group" aria-label="Jump to row">
+        <div className="segmented grid-cols-4 rounded-full sm:hidden" role="group" aria-label="Jump to row">
           {[1, 2, 3, 4].map((row) => (
             <button
               key={row}
               type="button"
               onClick={() => jumpToRow(row)}
               aria-label={`Go to row ${row}`}
-              className={`min-h-8 rounded-full px-2 text-[10px] transition-colors ${
-                activeRow === row ? "bg-primary/15 text-primary" : "text-muted-foreground"
-              }`}
+              aria-pressed={activeRow === row}
+              className="segmented-item rounded-full px-2 text-[10px]"
             >
               R{row}
             </button>
@@ -152,6 +153,7 @@ export function GrandTableauLayout({
                     onCardClick={onCardClick}
                     size="responsive"
                     className="w-full cursor-pointer"
+                    selected={selectedCardId === card!.id}
                     positionLabel={isSignificator ? `Reading focus (${card!.name})` : zone?.name || undefined}
                     positionDescription={
                       isSignificator

@@ -63,7 +63,8 @@ function FollowUpBlock({
   return (
     <div className="space-y-3" data-testid="follow-up-block">
       <details
-        className="rounded-xl border border-border/60 bg-card/30 px-4 py-3"
+        className="interactive-card px-4 py-3"
+        data-selected={open ? "true" : "false"}
         open={open}
         onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
       >
@@ -85,7 +86,7 @@ function FollowUpBlock({
             placeholder="Ask about the same cards from another angle"
             aria-label="Follow-up question"
             maxLength={500}
-            className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 w-full rounded-lg border border-input bg-card/55 px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           />
           <Button
             onClick={submit}
@@ -114,7 +115,7 @@ function FollowUpBlock({
           </ul>
         )}
         {followUpReading && (
-          <div className="mt-3 space-y-2 rounded-xl border border-border/50 bg-background/70 px-4 py-3" data-testid="follow-up-answer">
+          <div className="mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Follow-up answer</p>
             <div className="reading-copy text-sm leading-relaxed text-foreground">
               <ReadingMarkdown>{followUpReading.answer}</ReadingMarkdown>
@@ -174,7 +175,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
     return (
       <Alert className="border-destructive/30 bg-destructive/10">
         <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-destructive" aria-hidden="true" />
-        <AlertDescription className="mt-0.5 text-destructive-foreground">{error}</AlertDescription>
+        <AlertDescription className="mt-0.5 text-destructive">{error}</AlertDescription>
       </Alert>
     );
   }
@@ -236,8 +237,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
         />
 
         {onFocusChange && (
-          <details className="rounded-xl border border-border/60 bg-card/30 px-4 py-3">
-            <summary className="cursor-pointer text-sm font-medium text-foreground">
+          <details className="interactive-card px-4 py-3">
+            <summary className="focus-ring cursor-pointer rounded-md text-sm font-medium text-foreground">
               Advanced: correct reading focus
             </summary>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -256,7 +257,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
                         : undefined,
                     })
                   }
-                  className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-10 w-full rounded-lg border border-input bg-card/55 px-2 text-sm text-foreground transition-colors hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                 >
                   <option value="">Automatic</option>
                   {QUESTION_SUBJECTS.filter((subject) => subject !== "general").map((subject) => (
@@ -278,7 +279,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
                         : undefined,
                     })
                   }
-                  className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-10 w-full rounded-lg border border-input bg-card/55 px-2 text-sm text-foreground transition-colors hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                 >
                   <option value="">Automatic</option>
                   {QUESTION_INTENTS.filter((intent) => intent !== "general").map((intent) => (
@@ -292,8 +293,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           </details>
         )}
 
-        <details className="rounded-xl border border-border/60 bg-card/30 px-4 py-3">
-          <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-foreground">
+        <details className="interactive-card px-4 py-3">
+          <summary className="focus-ring flex cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-foreground">
             Reading details
             <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </summary>

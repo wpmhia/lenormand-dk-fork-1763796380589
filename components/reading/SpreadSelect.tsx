@@ -18,7 +18,7 @@ interface SpreadSelectProps {
 export function SpreadSelect({ value, onChange, disabled }: SpreadSelectProps) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-foreground">Choose your spread</label>
+      <label className="block text-sm font-medium text-foreground" id="spread-label">Choose your spread</label>
       <Select
         value={value.id}
         onValueChange={(spreadId) => {
@@ -28,8 +28,8 @@ export function SpreadSelect({ value, onChange, disabled }: SpreadSelectProps) {
         disabled={disabled}
       >
         <SelectTrigger
-          aria-label="Spread"
-          className="h-11 rounded-lg border-border/80 bg-card/60 text-card-foreground"
+          aria-labelledby="spread-label"
+          className="h-11 rounded-lg text-card-foreground"
         >
           <SelectValue>{value.label}</SelectValue>
         </SelectTrigger>

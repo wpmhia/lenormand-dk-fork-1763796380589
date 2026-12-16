@@ -29,7 +29,7 @@ export function InstallPromptBanner() {
     >
       {/* Safe area padding for mobile */}
       <div
-        className="bg-gradient-to-t from-background via-background to-transparent px-0 pt-4"
+        className="bg-background/95 px-0 pt-4 backdrop-blur"
         style={{
           paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
         }}
@@ -38,7 +38,7 @@ export function InstallPromptBanner() {
           <div className="relative rounded-2xl border border-primary/20 bg-card shadow-xl shadow-primary/10">
             <button
               onClick={dismiss}
-              className="absolute right-3 top-3 rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground"
+              className="focus-ring absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               aria-label="Dismiss"
             >
               <X className="h-4 w-4" />

@@ -11,9 +11,10 @@ interface SingleCardLayoutProps {
   hideCardsDuringTransition?: boolean;
   onCardClick: (card: Card) => void;
   spreadId?: string;
+  selectedCardId?: number | null;
 }
 
-export function SingleCardLayout({ validCards, setCardRef, hideCardsDuringTransition, onCardClick, spreadId }: SingleCardLayoutProps) {
+export function SingleCardLayout({ validCards, setCardRef, hideCardsDuringTransition, onCardClick, spreadId, selectedCardId = null }: SingleCardLayoutProps) {
   return (
     <div className="flex justify-center py-2">
       {validCards.map(({ card, index }) => {
@@ -35,6 +36,7 @@ export function SingleCardLayout({ validCards, setCardRef, hideCardsDuringTransi
                 className="cursor-pointer"
                 positionLabel={positionInfo.label}
                 positionDescription={positionInfo.meaning}
+                selected={selectedCardId === card.id}
               />
             </MemoizedAnimatedCard>
           </div>

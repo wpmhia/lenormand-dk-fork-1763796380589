@@ -98,7 +98,7 @@ export function CopyForAIButton({
                   href={ai.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="focus-visible:ring-ring inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2"
+                  className="focus-ring inline-flex h-10 items-center rounded-lg border border-border bg-card/50 px-3 text-sm text-foreground transition-colors hover:border-selected-border/50 hover:bg-accent"
                 >
                   {ai.name}
                 </a>

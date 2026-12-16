@@ -26,7 +26,7 @@ export default function TermsPage() {
     <div className="page-layout">
       <div className="container mx-auto max-w-4xl px-4 py-12">
         <div className="mb-12 text-center">
-          <h1 className="mb-4 flex items-center justify-center gap-3 text-4xl font-bold text-foreground">
+          <h1 className="mb-4 flex items-center justify-center gap-3 font-display text-3xl font-medium text-foreground sm:text-4xl">
             <Scale className="h-8 w-8 text-primary" />
             Terms of Service
           </h1>

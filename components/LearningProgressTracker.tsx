@@ -96,17 +96,19 @@ export function LearningProgressTracker({
     progressPercentage,
   } = useLearningProgress();
 
+  const isModuleComplete = mounted && Boolean(progress[moduleId]?.completed);
+
   const handleMarkComplete = (e: React.MouseEvent) => {
     e.preventDefault();
     markComplete(moduleId);
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-border/50 bg-gradient-to-r from-primary/5 to-primary/10 p-6">
-      <div className="flex items-center justify-between">
+    <div className="surface space-y-4 p-5 md:p-6">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="font-semibold text-foreground">
-            Your Learning Progress
+          <h3 className="font-medium text-foreground">
+            Your learning progress
           </h3>
           <p className="text-sm text-muted-foreground">
             {mounted ? (
@@ -116,7 +118,7 @@ export function LearningProgressTracker({
             )}
           </p>
         </div>
-        <Badge variant="secondary" className="text-base">
+        <Badge variant="secondary" className="px-3 py-1 text-xs tabular-nums">
           {mounted ? (
             `${Math.round(progressPercentage)}%`
           ) : (
@@ -157,17 +159,22 @@ export function LearningProgressTracker({
 
       {!isOnlyTracking && mounted && (
         <button
+          type="button"
           onClick={handleMarkComplete}
-          className="mt-4 w-full rounded-lg border border-border bg-card/50 p-4 text-left transition-all hover:border-primary/50 hover:bg-card"
+          aria-pressed={isModuleComplete}
+          data-selected={isModuleComplete ? "true" : "false"}
+          className="interactive-card focus-ring mt-4 w-full p-4 text-left"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="font-medium text-foreground">Mark as Complete</p>
+              <p className="font-medium text-foreground">
+                {isModuleComplete ? "Module completed" : "Mark as complete"}
+              </p>
               <p className="text-sm text-muted-foreground">
-                Track your learning progress
+                {isModuleComplete ? "Your progress is saved on this device" : "Track your learning progress"}
               </p>
             </div>
-            <CheckCircle2 className="h-5 w-5 text-primary" />
+            <CheckCircle2 className={`h-5 w-5 ${isModuleComplete ? "text-primary" : "text-muted-foreground"}`} aria-hidden="true" />
           </div>
         </button>
       )}

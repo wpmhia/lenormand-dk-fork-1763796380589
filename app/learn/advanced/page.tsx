@@ -17,7 +17,7 @@ export default function AdvancedPage() {
       description="Distinguish school-specific correspondences from the structure currently used by the app."
       duration="15 minutes"
       difficulty="Advanced"
-      icon={<Grid3X3 className="h-8 w-8 text-white" />}
+      icon={<Grid3X3 className="h-8 w-8 text-primary" />}
       prevModule={{ id: "grand-tableau-techniques", title: "Grand Tableau Structure" }}
       nextModule={{ id: "marie-annes-system", title: "Marie-Anne and the Petit Deck" }}
       breadcrumbs={[

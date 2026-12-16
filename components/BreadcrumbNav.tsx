@@ -56,7 +56,7 @@ export function BreadcrumbNav({ items }: BreadcrumbNavProps) {
                 ) : (
                   <Link
                     href={item.url}
-                    className="leading-5 text-muted-foreground transition-colors hover:text-primary"
+                    className="focus-ring rounded-sm leading-5 text-muted-foreground transition-colors hover:text-primary"
                   >
                     {item.name}
                   </Link>

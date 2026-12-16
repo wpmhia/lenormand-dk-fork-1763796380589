@@ -26,7 +26,7 @@ export default function HistoryBasicsPage() {
       description="Discover the origins of Lenormand divination and learn the fundamental concepts that make this 36-card system unique and powerful."
       duration="20 minutes"
       difficulty="Beginner"
-      icon={<BookOpen className="h-8 w-8 text-white" />}
+      icon={<BookOpen className="h-8 w-8 text-primary" />}
       nextModule={{ id: "card-meanings", title: "Card Meanings" }}
       breadcrumbs={[
         { name: "Home", url: "/" },
@@ -279,8 +279,8 @@ export default function HistoryBasicsPage() {
               </p>
             </div>
           </div>
-          <div className="mt-6 rounded-lg border border-amber-200/20 bg-amber-50/10 p-4 text-sm text-muted-foreground dark:bg-amber-950/10 dark:text-amber-400">
-            <p className="font-medium text-amber-700 dark:text-amber-400">
+          <div className="status-warning mt-6 text-sm">
+            <p className="font-medium text-warning">
               Key Principle: The question focuses the interpretation; it does not prove its assumptions.
             </p>
             <p className="mt-1">

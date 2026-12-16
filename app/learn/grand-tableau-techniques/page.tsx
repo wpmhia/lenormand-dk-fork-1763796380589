@@ -17,7 +17,7 @@ export default function GrandTableauTechniquesPage() {
       description="Read the 4×9 layout from its actual positions, houses, and card relationships without assuming unsupported advanced rules."
       duration="20 minutes"
       difficulty="Advanced"
-      icon={<Compass className="h-8 w-8 text-white" />}
+      icon={<Compass className="h-8 w-8 text-primary" />}
       prevModule={{ id: "spreads", title: "Spreads & Techniques" }}
       nextModule={{ id: "advanced", title: "Advanced Concepts" }}
       breadcrumbs={[

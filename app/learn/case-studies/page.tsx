@@ -219,10 +219,12 @@ export default function CaseStudiesPage() {
             const isExpanded = expandedCase === study.id;
 
             return (
-              <Card key={study.id} className={cn("overflow-hidden", isExpanded && "border-primary/50")}>
+              <Card key={study.id} className="interactive-card overflow-hidden bg-card/45 shadow-none" data-selected={isExpanded ? "true" : "false"}>
                 <button
+                  type="button"
                   onClick={() => toggleCase(study.id)}
-                  className="w-full"
+                  aria-expanded={isExpanded}
+                  className="focus-ring w-full rounded-xl text-left"
                 >
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div className="flex items-center gap-4">
@@ -238,19 +240,17 @@ export default function CaseStudiesPage() {
                         </div>
                       </div>
                     </div>
-                    {isExpanded ? (
-                      <ChevronUp className="h-5 w-5 text-muted-foreground" />
-                    ) : (
-                      <ChevronDown className="h-5 w-5 text-muted-foreground" />
-                    )}
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-card/50 text-muted-foreground">
+                      {isExpanded ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+                    </span>
                   </CardHeader>
                 </button>
 
                 {isExpanded && (
                   <CardContent className="space-y-6">
                     {/* Context */}
-                    <div className="rounded-lg bg-muted/50 p-4">
-                      <h4 className="mb-2 font-semibold">The Question</h4>
+                    <div className="surface-muted p-4">
+                      <h4 className="mb-2 font-medium text-foreground">The question</h4>
                       <p className="mb-2 text-muted-foreground">&ldquo;{study.question}&rdquo;</p>
                       <p className="text-sm text-muted-foreground">{study.context}</p>
                     </div>
@@ -260,7 +260,7 @@ export default function CaseStudiesPage() {
                       <h4 className="mb-3 font-semibold">The Cards Drawn</h4>
                       <div className="grid gap-3 md:grid-cols-5">
                         {study.cards.map((card, index) => (
-                          <Card key={card.id} className="overflow-hidden border-primary/20">
+                          <Card key={card.id} className="overflow-hidden border-border/60 bg-card/50 shadow-none">
                             <div className="relative aspect-[2.5/3.5] w-full">
                               <CardImage
                                 src={getCardImageUrl(card.id)}
@@ -287,10 +287,12 @@ export default function CaseStudiesPage() {
                         {study.stepByStep.map((step) => {
                           const isStepExpanded = expandedStep?.caseId === study.id && expandedStep?.step === step.step;
                           return (
-                            <div key={step.step} className="rounded-lg border border-border">
+                            <div key={step.step} className="interactive-card" data-selected={isStepExpanded ? "true" : "false"}>
                               <button
+                                type="button"
                                 onClick={() => toggleStep(study.id, step.step)}
-                                className="flex w-full items-center justify-between p-3 text-left hover:bg-muted/50"
+                                aria-expanded={isStepExpanded}
+                                className="focus-ring flex w-full items-center justify-between rounded-xl p-3 text-left"
                               >
                                 <div className="flex items-center gap-2">
                                   <Badge variant="outline" className="h-6 w-6 justify-center p-0">
@@ -316,15 +318,15 @@ export default function CaseStudiesPage() {
                     </div>
 
                     {/* Synthesis */}
-                    <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <div className="surface border-primary/35 bg-selected/50 p-4">
                       <h4 className="mb-2 font-semibold text-primary">Synthesis</h4>
                       <p className="text-sm text-muted-foreground">{study.synthesis}</p>
                     </div>
 
                     {/* Advice */}
-                    <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4">
-                      <h4 className="mb-2 font-semibold text-green-600">Final Advice</h4>
-                      <p className="text-sm text-muted-foreground">{study.advice}</p>
+                    <div className="status-success">
+                      <h4 className="mb-2 font-semibold text-success">Final advice</h4>
+                      <p className="text-sm leading-relaxed text-foreground/85">{study.advice}</p>
                     </div>
                   </CardContent>
                 )}

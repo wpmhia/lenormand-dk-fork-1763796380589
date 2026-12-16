@@ -334,7 +334,7 @@ function NewReadingPageContent() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="text-destructive mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
-                  <AlertDescription className="text-destructive-foreground mt-0.5">
+                  <AlertDescription className="text-destructive mt-0.5">
                     {error}
                   </AlertDescription>
                 </div>

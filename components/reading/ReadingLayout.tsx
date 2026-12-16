@@ -21,6 +21,7 @@ interface ReadingLayoutProps {
     bottomRight: number[];
   } | null;
   getCardByIdMemo: (id: number) => Card | undefined;
+  selectedCardId?: number | null;
 }
 
 export function ReadingLayout({
@@ -35,6 +36,7 @@ export function ReadingLayout({
   significatorIndex,
   diagonals,
   getCardByIdMemo,
+  selectedCardId = null,
 }: ReadingLayoutProps) {
   const validCards = reading.cards
     .map((readingCard, index) => ({
@@ -51,6 +53,7 @@ export function ReadingLayout({
         hideCardsDuringTransition={hideCardsDuringTransition}
         onCardClick={onCardClick}
         spreadId={spreadId}
+        selectedCardId={selectedCardId}
       />
     );
   }
@@ -66,6 +69,7 @@ export function ReadingLayout({
         onToggleAnalysis={onToggleAnalysis}
         onCardClick={onCardClick}
         diagonals={diagonals}
+        selectedCardId={selectedCardId}
       />
     );
   }
@@ -77,6 +81,7 @@ export function ReadingLayout({
       hideCardsDuringTransition={hideCardsDuringTransition}
       onCardClick={onCardClick}
       spreadId={spreadId}
+      selectedCardId={selectedCardId}
     />
   );
 }

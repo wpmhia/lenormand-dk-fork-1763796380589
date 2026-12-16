@@ -60,8 +60,8 @@ export default function EthicsPage() {
         {/* Header */}
         <div className="mb-12 text-center">
           <div className="mb-4 flex items-center justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-              <Scale className="h-8 w-8 text-white" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
+              <Scale className="h-8 w-8 text-primary" />
             </div>
           </div>
           <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
@@ -73,9 +73,9 @@ export default function EthicsPage() {
         </div>
 
         {/* Important Disclaimer */}
-        <Card className="mb-8 border-amber-500/30 bg-amber-500/5">
+        <Card className="mb-8 border-warning/35 bg-warning/10">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-amber-700">
+            <CardTitle className="flex items-center gap-2 text-warning">
               <AlertTriangle className="h-5 w-5" />
               Important Disclaimer
             </CardTitle>
@@ -113,23 +113,23 @@ export default function EthicsPage() {
             <CardContent className="space-y-3">
               <ul className="space-y-2 text-muted-foreground">
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Always ask for consent</strong> - Never read for someone without their explicit permission</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Maintain confidentiality</strong> - Keep readings private unless given permission to share</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Empower, don&apos;t disempower</strong> - Frame readings as guidance, not absolute fate</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Be mindful of vulnerable states</strong> - Don&apos;t exploit those in crisis for profit</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Respect boundaries</strong> - Don&apos;t read about third parties without their consent</span>
                 </li>
               </ul>
@@ -146,23 +146,23 @@ export default function EthicsPage() {
             <CardContent className="space-y-3">
               <ul className="space-y-2 text-muted-foreground">
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Be honest about your experience level</strong> - Don&apos;t claim expertise you don&apos;t have</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Refer when necessary</strong> - Direct clients to professionals for medical/legal issues</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Don&apos;t create dependency</strong> - Encourage clients to trust their own intuition</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Transparent pricing</strong> - Be clear about costs upfront, no hidden fees</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                  <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                   <span><strong>Continue learning</strong> - Stay humble and keep developing your skills</span>
                 </li>
               </ul>
@@ -172,7 +172,7 @@ export default function EthicsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-purple-500" />
+                <Users className="h-5 w-5 text-primary" />
                 Topics to Approach with Care
               </CardTitle>
             </CardHeader>
@@ -226,30 +226,30 @@ export default function EthicsPage() {
         <Card className="mb-8">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-green-500" />
+              <BookOpen className="h-5 w-5 text-success" />
               Guidelines for Self-Reading
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <ul className="space-y-2 text-muted-foreground">
               <li className="flex items-start gap-2">
-                <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                 <span><strong>Don&apos;t read when emotionally overwhelmed</strong> - Wait until you&apos;re calm and centered</span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                 <span><strong>Avoid excessive reading</strong> - Don&apos;t ask the same question repeatedly</span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                 <span><strong>Journal your readings</strong> - Track accuracy and patterns over time</span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                 <span><strong>Trust your intuition</strong> - The cards are a tool, not a master</span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle className="mt-0.5 h-4 w-4 text-green-500" />
+                <CheckCircle className="mt-0.5 h-4 w-4 text-success" />
                 <span><strong>Take action</strong> - Readings are guidance; you must still act</span>
               </li>
             </ul>

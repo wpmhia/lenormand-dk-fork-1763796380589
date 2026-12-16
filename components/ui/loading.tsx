@@ -16,7 +16,7 @@ const sizeClasses = {
 const colorClasses = {
   primary: "border-primary",
   muted: "border-muted-foreground",
-  white: "border-white",
+  white: "border-primary-foreground",
 };
 
 /**

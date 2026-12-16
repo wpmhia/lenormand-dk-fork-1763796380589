@@ -71,23 +71,23 @@ export default function CardDetailClient({
           </Link>
         </div>
 
-        <div className="mb-16">
-          <div className="mb-8 text-center">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2">
-              <Diamond className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold text-primary">
-                Card #{card.id}
-              </span>
+        <div className="mb-12">
+          <div className="mb-7 border-b border-border/60 pb-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1">
+                <Diamond className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span className="text-xs font-medium text-primary">Card #{card.id} of 36</span>
+              </div>
             </div>
-            <h1 className="mb-4 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-6xl font-bold text-transparent">
+            <h1 className="font-display text-4xl font-medium leading-tight text-foreground sm:text-5xl">
               {card.name}
             </h1>
-            <p className="mx-auto max-w-2xl text-xl text-muted-foreground">
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               {card.uprightMeaning}
             </p>
           </div>
 
-          <div className="mb-8 rounded-lg border border-amber-500/20 bg-amber-50/50 p-4 text-sm text-muted-foreground dark:bg-amber-950/20">
+          <div className="status-warning mb-7 text-sm">
             These are <strong>base meanings</strong>. In actual Lenormand
             readings, the final meaning comes from combinations, line context,
             houses, and surrounding cards. The surrounding cards decide which
@@ -98,14 +98,14 @@ export default function CardDetailClient({
             <div className="lg:col-span-1">
               {card.imageUrl && (
                 <div className="group relative mx-auto w-40">
-                  <div className="absolute -inset-1 rounded-xl bg-gradient-to-r from-primary to-purple-600 opacity-25 blur transition duration-1000 group-hover:opacity-40"></div>
-                  <div className="relative overflow-hidden rounded-lg shadow-xl">
+                  <div className="absolute -inset-2 rounded-xl border border-primary/15 bg-primary/5"></div>
+                  <div className="relative overflow-hidden rounded-lg border border-card-border/70 shadow-elevation-3">
                     <div className="relative aspect-[2.5/3.5]">
                       <CardImage
                         src={card.imageUrl}
                         alt={card.name}
                         fill
-                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         priority
                       />
                     </div>
@@ -115,7 +115,7 @@ export default function CardDetailClient({
             </div>
 
             <div className="space-y-4 lg:col-span-4">
-              <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+              <Card className="border-border/60 bg-card/60">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Star className="h-5 w-5 text-primary" />
@@ -184,23 +184,22 @@ export default function CardDetailClient({
         <div className="mb-16">
           <Tabs defaultValue="overview" className="w-full">
             <TabsList className="mb-8 grid h-12 w-full grid-cols-3 max-sm:text-xs">
-              <TabsTrigger value="overview" className="gap-1 sm:gap-2">
-                <BookOpen className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Overview</span>
+              <TabsTrigger value="overview" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
+                <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Overview</span>
               </TabsTrigger>
-              <TabsTrigger value="meanings" className="gap-1 sm:gap-2">
-                <Heart className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Meanings</span>
+              <TabsTrigger value="meanings" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
+                <Heart className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Meanings</span>
               </TabsTrigger>
-              <TabsTrigger value="combos" className="gap-1 sm:gap-2">
-                <Users className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Reviewed pairs ({combos.length})</span>
-                <span className="sm:hidden">({combos.length})</span>
+              <TabsTrigger value="combos" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
+                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Pairs ({combos.length})</span>
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview" className="space-y-8">
-              <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+              <Card className="border-border/60 bg-card/60">
                 <CardHeader>
                   <CardTitle className="text-2xl">Base Meaning</CardTitle>
                 </CardHeader>
@@ -263,19 +262,19 @@ export default function CardDetailClient({
                 </Card>
               </div>
 
-              <Card className="border-primary/20 bg-gradient-to-br from-amber-900/5 to-transparent">
+              <Card className="border-border/60 bg-card/60">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Grid3X3 className="h-5 w-5 text-amber-600" />
+                    <Grid3X3 className="h-5 w-5 text-primary" />
                     In the Grand Tableau
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-4 md:grid-cols-2">
                     {(card.id === SIGNIFICATOR_CARDS.anima || card.id === SIGNIFICATOR_CARDS.animus) && (
-                      <div className="rounded-lg bg-amber-50 p-4 dark:bg-amber-950/30">
+                      <div className="surface-muted border-primary/30 bg-selected/40 p-4">
                         <div className="mb-2 flex items-center gap-2">
-                          <Crown className="h-5 w-5 text-amber-600" />
+                          <Crown className="h-5 w-5 text-primary" />
                           <h4 className="font-semibold text-foreground">
                             Person card / optional focus
                           </h4>
@@ -363,7 +362,7 @@ export default function CardDetailClient({
                     meaning.careerFinance ||
                     getCardTimingKnowledge(card.id)) && (
                     <div className="border-t border-border pt-8">
-                      <h2 className="mb-6 text-2xl font-bold text-foreground">
+                      <h2 className="mb-6 font-display text-2xl font-medium text-foreground">
                         In Different Contexts
                       </h2>
                       <div className="grid gap-4 lg:grid-cols-3">

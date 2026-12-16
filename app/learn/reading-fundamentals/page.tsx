@@ -29,7 +29,7 @@ export default function ReadingFundamentalsPage() {
       description="Master the core methodology of Lenormand divination. Learn sentence structure and fundamental techniques."
       duration="30 minutes"
       difficulty="Beginner"
-      icon={<Target className="h-8 w-8 text-white" />}
+      icon={<Target className="h-8 w-8 text-primary" />}
       prevModule={{ id: "card-meanings", title: "Card Meanings" }}
       nextModule={{ id: "card-combinations", title: "Card Combinations" }}
       breadcrumbs={[
@@ -62,8 +62,8 @@ export default function ReadingFundamentalsPage() {
               <div className="flex flex-col items-center">
                 <div className="inline-flex items-center space-x-4 rounded-lg bg-card p-4 shadow-sm">
                   <div className="flex flex-col items-center">
-                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-primary/80">
-                      <span className="font-bold text-white">1</span>
+                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+                      <span className="font-bold text-primary">1</span>
                     </div>
                     <p className="text-sm font-medium text-foreground">
                       Card 1
@@ -73,8 +73,8 @@ export default function ReadingFundamentalsPage() {
                     </p>
                   </div>
                   <div className="flex flex-col items-center">
-                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-primary/80">
-                      <span className="font-bold text-white">2</span>
+                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+                      <span className="font-bold text-primary">2</span>
                     </div>
                     <p className="text-sm font-medium text-foreground">
                       Card 2
@@ -84,8 +84,8 @@ export default function ReadingFundamentalsPage() {
                     </p>
                   </div>
                   <div className="flex flex-col items-center">
-                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-primary/80">
-                      <span className="font-bold text-white">3</span>
+                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+                      <span className="font-bold text-primary">3</span>
                     </div>
                     <p className="text-sm font-medium text-foreground">
                       Card 3
@@ -249,8 +249,8 @@ export default function ReadingFundamentalsPage() {
               },
             ].map((item) => (
               <div key={item.step} className="flex items-start space-x-4">
-                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-primary to-primary/80">
-                  <span className="text-sm font-bold text-white">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
+                  <span className="text-sm font-bold text-primary">
                     {item.step}
                   </span>
                 </div>
@@ -377,7 +377,7 @@ export default function ReadingFundamentalsPage() {
               {
                 category: "Timing Questions",
                 icon: Clock,
-                color: "text-amber-500",
+                color: "text-warning",
                 questions: [
                   "When will I hear back about X?",
                   "When will this situation change?",
@@ -389,7 +389,7 @@ export default function ReadingFundamentalsPage() {
               {
                 category: "General Guidance",
                 icon: TrendingUp,
-                color: "text-blue-500",
+                color: "text-info",
                 questions: [
                   "What do I need to know about situation?",
                   "What should I focus on this week?",

@@ -59,7 +59,7 @@ export function Header() {
           </span>
         </Link>
 
-        <nav className="ml-auto hidden items-center gap-5 md:flex" aria-label="Primary">
+        <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Primary">
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -67,12 +67,13 @@ export function Header() {
                 key={item.href}
                 href={item.href === "/read/new" ? "/read/new?reset=true" : item.href}
                 aria-current={active ? "page" : undefined}
-                className={`border-b pb-1 text-sm transition-colors ${
+                className={`focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-[background-color,border-color,color,box-shadow] ${
                   active
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "border-selected-border/75 bg-selected font-semibold text-selected-foreground shadow-elevation-1"
+                    : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
+                {active ? <span className="selection-dot" aria-hidden="true" /> : null}
                 {item.label}
               </Link>
             );
@@ -102,13 +103,15 @@ export function Header() {
                   key={item.href}
                   href={item.href === "/read/new" ? "/read/new?reset=true" : item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center justify-between border-b border-border/40 px-1 text-sm transition-colors last:border-b-0 ${
-                    active ? "text-primary" : "text-foreground/85 hover:text-primary"
+                  className={`focus-ring mb-1 flex min-h-11 items-center justify-between rounded-lg border px-3 text-sm transition-colors ${
+                    active
+                      ? "border-selected-border/65 bg-selected font-semibold text-selected-foreground"
+                      : "border-transparent text-foreground/85 hover:bg-accent hover:text-foreground"
                   }`}
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   <span>{item.label}</span>
-                  <span aria-hidden="true" className="text-primary/60">→</span>
+                  <span aria-hidden="true" className={active ? "text-primary" : "text-muted-foreground/60"}>{active ? "•" : "→"}</span>
                 </Link>
               );
             })}
