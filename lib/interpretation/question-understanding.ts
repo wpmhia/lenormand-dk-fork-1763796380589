@@ -136,10 +136,16 @@ export function isReliablyNonEnglishQuestion(question: string): boolean {
     return true;
   }
   if (francCode === "eng" || francCode === "und") return false;
-  if (!topCode || topCode === "eng" || NON_ENGLISH_TOP_CODES.has(topCode)) return false;
+  if (topCode === "eng" || topCode === "und" || topCode === "crp") return false;
+  if (topCode === "latin" || topCode === "mul" || topCode === "zxx") return !routeConfident;
   return !(routeConfident && trimmed.length < 40);
 }
 
+/**
+ * Decide whether the UI should request multilingual understanding before native interpretation.
+ * English questions stay on the native English pipeline (including the NLP.js fallback); only
+ * detected non-English or non-Latin questions go to the understanding service.
+ */
 export function questionNeedsNormalization(question: string): boolean {
   const trimmed = question.trim();
   if (!trimmed) return false;
@@ -153,17 +159,18 @@ export function questionNeedsNormalization(question: string): boolean {
 
   const { francCode, topCode, topScore, agreementNonEnglish } = languageSignals(trimmed);
   if (agreementNonEnglish) {
+    // Short English questions can occasionally trip the language detectors; trust a strong
+    // English rule match only when the detector confidence is low and the input is short.
     if (routeFullyRecognized && trimmed.length < 40 && topScore < 0.4) return false;
     return true;
   }
-  if (francCode !== "eng" && francCode !== "und") {
-    if (topCode && topCode !== "eng" && topCode !== "latin" && !NON_ENGLISH_TOP_CODES.has(topCode)) {
-      if (!(routeFullyRecognized && trimmed.length < 40)) return true;
-    } else if (!routeFullyRecognized) {
-      return true;
-    }
+  if (francCode === "eng" || francCode === "und") return false;
+  if (routeFullyRecognized && trimmed.length < 40) return false;
+  if (topCode === "eng" || topCode === "und" || topCode === "crp") return false;
+  if (topCode === "latin" || topCode === "mul" || topCode === "zxx") {
+    return !routeFullyRecognized;
   }
-  return !hasSubject && !hasSpecificIntent;
+  return true;
 }
 
 export function isValidQuestionSubject(value: unknown): value is QuestionSubject {

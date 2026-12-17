@@ -263,7 +263,7 @@ English subject or communication framing is invented.
 
 ### Automated suites (final run)
 
-- `bun run test -- --run` — **445/445 tests passed** across 42 files (including acceptance corpus,
+- `bun run test -- --run` — **447/447 tests passed** across 42 files (including acceptance corpus,
   property sweeps, editorial layer, multilingual understanding, mandatory regression, exports,
   design-system contrast and guard tests).
 - `bun run lint` — **0 errors** (Tailwind class-order warnings only).

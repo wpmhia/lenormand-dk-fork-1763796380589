@@ -8,7 +8,8 @@ import {
   createNeutralQuestionUnderstanding,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
-import { normalizeQuestionWithDeepSeek, parseQuestionNormalization, resetQuestionUnderstandingCache } from "@/lib/editorial/question-understanding";
+import { normalizeQuestionWithDeepSeek, resetQuestionUnderstandingCache } from "@/lib/editorial/question-understanding";
+import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
 import { readEditorialConfig } from "@/lib/editorial/config";
 import { buildEditorialBrief } from "@/lib/editorial/brief";
 import { resetEditorialMetrics, getEditorialMetrics } from "@/lib/editorial/metrics";
@@ -63,7 +64,36 @@ describe("language-agnostic normalization gate", () => {
       expect(questionNeedsNormalization(item.question), item.question).toBe(true);
     }
     expect(questionNeedsNormalization("Will my relationship improve?")).toBe(false);
+    expect(questionNeedsNormalization("What does the coming week hold for me?")).toBe(false);
     expect(detectQuestionLanguage("Will we be happy in the Netherlands?")).toBe("eng");
+  });
+
+  it("keeps English questions on the native NLP.js pipeline when rules are uncertain", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "What does the coming week hold for me?",
+      cardIds: CARDS,
+    });
+    expect(reading.plan.analysis.understood).toBe(true);
+    expect(reading.plan.analysis.intents.length).toBeGreaterThan(0);
+  });
+
+  it("normalises primary subject/intent from understanding lists when the hint leaves them null", () => {
+    const resolved = resolveQuestionAnalysis("Question in another language", {
+      understanding: {
+        normalizedQuestion: "Will my relationship improve?",
+        subject: null,
+        subjects: ["love"],
+        intent: null,
+        intents: ["yes-no"],
+        uncertain: false,
+      },
+    });
+    expect(resolved.subject).toBe("love");
+    expect(resolved.subjects[0]).toBe("love");
+    expect(resolved.intent).toBe("yes-no");
+    expect(resolved.intents[0]).toBe("yes-no");
+    expect(resolved.understood).toBe(true);
   });
 
   it("catches a non-English question even when it shares an English keyword", () => {

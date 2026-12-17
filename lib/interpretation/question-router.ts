@@ -268,20 +268,32 @@ export function resolveQuestionAnalysis(
       const hintIntents = (hint.intents ?? []).filter(
         (item): item is QuestionIntent => isIntent(item) && item !== "general",
       );
-      const subject = hintSubject ?? (isSubject(effective.subject) && effective.subject !== "general" ? effective.subject : null);
-      const subjectPool = [
+      const hintSubjectList = [
+        ...(isSubject(hint.subject ?? null) && hint.subject !== "general" ? [hint.subject] : []),
+        ...hintSubjects,
+      ];
+      const subject =
+        hintSubject ??
+        hintSubjectList[0] ??
+        (isSubject(effective.subject) && effective.subject !== "general" ? effective.subject : null);
+      const subjects = [...new Set([
         ...(subject ? [subject] : []),
         ...hintSubjects,
         ...effective.subjects.filter((item) => item !== "general"),
+      ])];
+      const hintIntentList = [
+        ...(isIntent(hint.intent ?? null) && hint.intent !== "general" ? [hint.intent] : []),
+        ...hintIntents,
       ];
-      const subjects = [...new Set(subjectPool)];
-      const intent = hintIntent ?? (isIntent(effective.intent) && effective.intent !== "general" ? effective.intent : null);
-      const intentPool = [
+      const intent =
+        hintIntent ??
+        hintIntentList[0] ??
+        (isIntent(effective.intent) && effective.intent !== "general" ? effective.intent : null);
+      const intents = [...new Set([
         ...(intent ? [intent] : []),
         ...hintIntents,
         ...effective.intents.filter((item) => item !== "general"),
-      ];
-      const intents = [...new Set(intentPool)];
+      ])];
       effective = {
         ...effective,
         subject,

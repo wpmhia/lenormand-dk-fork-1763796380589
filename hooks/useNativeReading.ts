@@ -9,6 +9,7 @@ import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
 import {
   createNeutralQuestionUnderstanding,
+  isReliablyNonEnglishQuestion,
   questionNeedsNormalization,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
@@ -52,6 +53,7 @@ export function useNativeReading(
   const [followUpHistory, setFollowUpHistory] = useState<FollowUpTurn[]>([]);
   const [understanding, setUnderstanding] = useState<QuestionUnderstanding | null>(null);
   const runIdRef = useRef(0);
+  const followUpRunIdRef = useRef(0);
 
   useEffect(() => {
     if (!enabled || drawnCards.length === 0) {
@@ -73,7 +75,13 @@ export function useNativeReading(
         // understanding before native interpretation. Other questions stay fully local.
         let usedUnderstanding: QuestionUnderstanding | null = null;
         if (questionNeedsNormalization(question)) {
-          usedUnderstanding = await requestQuestionUnderstanding(question, controller.signal);
+          const requested = await requestQuestionUnderstanding(question, controller.signal);
+          // If the service is unavailable for an English question, keep the existing native
+          // English pipeline as the fallback. Non-English input stays neutral and skips NLP.js.
+          usedUnderstanding =
+            requested.source === "native-neutral" && !isReliablyNonEnglishQuestion(question)
+              ? null
+              : requested;
         }
         if (cancelled || runId !== runIdRef.current) return;
         const result = await buildNativeReading({
@@ -91,7 +99,7 @@ export function useNativeReading(
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
       } catch {
         if (cancelled || runId !== runIdRef.current) return;
-        const neutral = questionNeedsNormalization(question)
+        const neutral = isReliablyNonEnglishQuestion(question)
           ? createNeutralQuestionUnderstanding(question, "client-fallback")
           : null;
         try {
@@ -123,6 +131,7 @@ export function useNativeReading(
 
   const reset = useCallback(() => {
     runIdRef.current += 1;
+    followUpRunIdRef.current += 1;
     setReading(null);
     setUnderstanding(null);
     setIsPending(false);
@@ -138,13 +147,18 @@ export function useNativeReading(
       if (!reading || !followUpQuestion.trim()) return;
       setFollowUpPending(true);
       setFollowUpError(null);
-      const runId = ++runIdRef.current;
+      const runId = ++followUpRunIdRef.current;
       (async () => {
         try {
-          const followUpUnderstanding = questionNeedsNormalization(followUpQuestion)
-            ? await requestQuestionUnderstanding(followUpQuestion)
-            : null;
-          if (runId !== runIdRef.current) return;
+          let followUpUnderstanding: QuestionUnderstanding | null = null;
+          if (questionNeedsNormalization(followUpQuestion)) {
+            const requested = await requestQuestionUnderstanding(followUpQuestion);
+            followUpUnderstanding =
+              requested.source === "native-neutral" && !isReliablyNonEnglishQuestion(followUpQuestion)
+                ? null
+                : requested;
+          }
+          if (runId !== followUpRunIdRef.current) return;
           const result = await buildFollowUpReading({
             spreadId: selectedSpreadId as never,
             question: followUpQuestion,
@@ -154,7 +168,7 @@ export function useNativeReading(
             focus,
             understanding: followUpUnderstanding,
           });
-          if (runId !== runIdRef.current) return;
+          if (runId !== followUpRunIdRef.current) return;
           setFollowUpReading(result);
           setFollowUpHistory((history) => [
             ...history,
@@ -164,16 +178,17 @@ export function useNativeReading(
           setFollowUpPending(false);
           trackEvent("native_followup_generated", { spreadId: selectedSpreadId });
         } catch {
-          if (runId !== runIdRef.current) return;
+          if (runId !== followUpRunIdRef.current) return;
           setFollowUpError("This follow-up could not be interpreted from the drawn cards. You can copy the full reading context for an external assistant instead.");
           setFollowUpPending(false);
         }
       })();
     },
-    [reading, question, drawnCards, selectedSpreadId, significatorType, focus],
+    [reading, question, drawnCards, selectedSpreadId, significatorType, focus, understanding],
   );
 
   const resetFollowUp = useCallback(() => {
+    followUpRunIdRef.current += 1;
     setFollowUpReading(null);
     setFollowUpPending(false);
     setFollowUpError(null);
