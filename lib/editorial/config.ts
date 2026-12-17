@@ -68,7 +68,7 @@ export function readEditorialConfig(env: NodeJS.ProcessEnv = process.env): Edito
     model: (env.DEEPSEEK_MODEL ?? EDITORIAL_MODEL_DEFAULT).trim() || EDITORIAL_MODEL_DEFAULT,
     baseUrl: (env.DEEPSEEK_BASE_URL ?? EDITORIAL_BASE_URL_DEFAULT).replace(/\/+$/, ""),
     maxInputTokens: boundedInt(env.EDITORIAL_AI_MAX_INPUT_TOKENS, TARGET_INPUT_TOKENS_MAX, 320, HARD_MAX_INPUT_TOKENS),
-    maxOutputTokens: boundedInt(env.EDITORIAL_AI_MAX_OUTPUT_TOKENS, TARGET_OUTPUT_TOKENS + 20, 80, HARD_MAX_OUTPUT_TOKENS),
+    maxOutputTokens: boundedInt(env.EDITORIAL_AI_MAX_OUTPUT_TOKENS, HARD_MAX_OUTPUT_TOKENS, 80, HARD_MAX_OUTPUT_TOKENS),
     timeoutMs: boundedInt(env.EDITORIAL_AI_TIMEOUT_MS, 12_000, 1_000, 25_000),
     temperature: boundedNumber(env.EDITORIAL_AI_TEMPERATURE, 0.25, 0, 1),
     thinking:

@@ -57,9 +57,10 @@ function sequenceWeight(evidence: RelationEvidence): number {
 /** Relations that genuinely resolve adversity, as opposed to merely softening it. */
 const RESCUE_RELATIONS = new Set(["adverse-resolved", "closure-then-renewal", "clarity-after-doubt", "reopening", "reinforcement", "opportunity-firming"]);
 const RESOLVING_TRIPLES = new Set(["triple-resolves"]);
-const QUALIFYING_TRIPLES = new Set(["triple-blocked"]);
-const COMPOUNDING_TRIPLES = new Set(["triple-compounds"]);
+const QUALIFYING_TRIPLES = new Set(["triple-blocked", "triple-interrupted-renewal", "triple-fragile-renewal"]);
+const COMPOUNDING_TRIPLES = new Set(["triple-compounds", "triple-closure"]);
 const CONFIRMING_TRIPLES = new Set(["triple-confirms", "triple-reinforces"]);
+const PROCESS_TRIPLES = new Set(["triple-develops"]);
 
 function edgesWithin(edges: RelationGraph["edges"], positions: number[], only?: (edge: RelationGraph["edges"][number]) => boolean) {
   return edges.filter(
@@ -119,6 +120,17 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
         id: `support-${triple.positions.join("-")}`,
         kind: "support",
         direction: "favourable",
+        weight: sequenceWeight(triple.evidence),
+        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
+        proposition,
+      });
+    } else if (PROCESS_TRIPLES.has(triple.relation)) {
+      const inside = edgesWithin(rel.edges, triple.positions);
+      for (const edge of inside) consumed.add(edgeKey(edge));
+      clusters.push({
+        id: `process-${triple.positions.join("-")}`,
+        kind: "process",
+        direction: "unclear",
         weight: sequenceWeight(triple.evidence),
         evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
         proposition,

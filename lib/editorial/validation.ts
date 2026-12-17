@@ -21,6 +21,12 @@ const PAIR_WORDS =
 const BANNED_PROSE = [
   /the difficulty holds its place/i,
   /without relief/i,
+  /the way through arrives after the obstacle/i,
+  /the other positions make room for it/i,
+  /the centre card remains the point to return to/i,
+  /the cards give a divided answer/i,
+  /holds the centre with/i,
+  /completes the grid with/i,
   /the forces at work/i,
   /more support than resistance/i,
   /the friendly side/i,
@@ -47,6 +53,15 @@ const ABSOLUTE_CLAIMS = [
   /\bwithout a doubt\b/i,
   /\b100\s*%/,
 ];
+
+const UNSUPPORTED_PRIVATE_CLAIMS = [
+  /\b(?:is|has been)\s+cheating\b/gi,
+  /\bwill cheat\b/gi,
+  /\bhas cheated\b/gi,
+  /\bis having an affair\b/gi,
+  /\b(?:he|she|your partner)\s+(?:loves you|does not love you|is lying to you|is hiding something)\b/gi,
+];
+const NEGATED_CLAIM_PREFIX = /\b(?:not|cannot|can't|never|doesn't|does not|do not|don't|no evidence|without|rather than|not establish|not confirm|not prove)\b[^.]{0,90}$/i;
 
 const DATE_PATTERN =
   /\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|\b20\d{2}\b/;
@@ -128,6 +143,29 @@ export function validateEditorialResponse(
     if (pattern.test(combined)) issues.push(`absolute-claim:${pattern.source}`);
   }
   if (/\d+(?:\.\d+)?\s*%/.test(combined)) issues.push("unsupported-percentage");
+  for (const pattern of UNSUPPORTED_PRIVATE_CLAIMS) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(combined)) !== null) {
+      const prefix = combined.slice(Math.max(0, match.index - 100), match.index);
+      if (!NEGATED_CLAIM_PREFIX.test(prefix)) {
+        issues.push(`unsupported-private-claim:${match[0]}`);
+        break;
+      }
+    }
+  }
+  if (brief.analysis.nuances?.includes("fear-framed") && !/\b(fear|feared|fearful|afraid|concern|worry|worried|anxiety|anxious)\b/i.test(combined)) {
+    issues.push("missing-fear-distinction");
+  }
+  if (brief.analysis.nuances?.includes("recurrence") && !/\b(again|repeat|repeating|recurrence|recurring|resurface|resurfacing|same pattern|return)\b/i.test(combined)) {
+    issues.push("missing-recurrence-distinction");
+  }
+  if (brief.analysis.nuances?.includes("trust-restoration") && !/\b(trust|rebuild|restore|recover)\b/i.test(combined)) {
+    issues.push("missing-trust-distinction");
+  }
+  if (brief.analysis.nuances?.includes("present-love") && !/\b(love|affection|feeling|feelings|warmth|care)\b/i.test(combined)) {
+    issues.push("missing-love-distinction");
+  }
 
   const mentioned = cardNamesIn(combined);
   for (const name of mentioned) {

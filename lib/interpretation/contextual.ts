@@ -173,44 +173,66 @@ export function interpretTripleContext(
     (typeof meanings)[number],
   ];
   const list = `${A}, ${B} and ${C}`;
-  const difficultyCard = semantics.difficultyAt !== null ? names[semantics.difficultyAt]! : null;
-  const difficultyNoun =
-    semantics.difficultyAt !== null ? meanings[semantics.difficultyAt]!.noun : null;
+  const adverseNames = semantics.adverseAt.map((index) => names[index]!);
+  const adverseNouns = semantics.adverseAt.map((index) => meanings[index]!.noun);
   const resolutionCard = semantics.resolutionAt !== null ? names[semantics.resolutionAt]! : null;
-  const resolutionNoun =
-    semantics.resolutionAt !== null ? meanings[semantics.resolutionAt]!.noun : null;
+  const resolutionNoun = semantics.resolutionAt !== null ? meanings[semantics.resolutionAt]!.noun : null;
+  const renewalCard = semantics.renewalAt !== null ? names[semantics.renewalAt]! : null;
+  const renewalNoun = semantics.renewalAt !== null ? meanings[semantics.renewalAt]!.noun : null;
+  const laterAdverseIndex = semantics.adverseAt
+    .filter((index) => semantics.resolutionAt === null || index > semantics.resolutionAt)
+    .pop() ?? null;
+  const laterAdverseCard = laterAdverseIndex !== null ? names[laterAdverseIndex]! : C;
+  const laterAdverseNoun = laterAdverseIndex !== null ? meanings[laterAdverseIndex]!.noun : c.noun;
+  const otherIndexes = names
+    .map((_, index) => index)
+    .filter((index) => index !== semantics.resolutionAt && index !== semantics.difficultyAt);
+  const otherCards = otherIndexes.map((index) => `${names[index]} (${meanings[index]!.noun})`);
 
   let text: string;
   switch (semantics.relation) {
     case "triple-resolves":
-      text = difficultyCard && resolutionCard
-        ? `${list} move from difficulty to opening: ${difficultyCard} brings ${difficultyNoun}, and ${resolutionCard} answers with ${resolutionNoun}, so the way through arrives after the obstacle.`
-        : `${list} move toward an opening: ${clause({ name: A, noun: a.noun })}, ${clause({ name: B, noun: b.noun })} and ${C} brings ${c.noun}.`;
+      text = resolutionCard
+        ? `${adverseNames.length ? `${joinNatural(adverseNames)} ${adverseNames.length > 1 ? "bring" : "brings"} ${joinNatural(adverseNouns)}` : `${A} brings ${a.noun}`}, while ${resolutionCard} closes the movement with ${resolutionNoun}${otherCards.length ? `, with ${joinNatural(otherCards)} framing it` : ""}. No later card turns that opening back into obstruction, so the resolution is sustained rather than temporary.`
+        : `${list} move toward an opening: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} brings ${c.noun}.`;
       break;
-    case "triple-blocked":
-      text = difficultyCard && resolutionCard
-        ? `${list} hold an opening and an obstacle together: ${resolutionCard} brings ${resolutionNoun}, but ${difficultyCard} brings ${difficultyNoun}, so the way through is present yet not cleanly won.`
-        : `${list} carry both movement and resistance: ${a.noun}, ${b.noun} and ${c.noun} pull against one another.`;
-      break;
-    case "triple-compounds": {
-      const others = meanings.filter((_, index) => index !== semantics.difficultyAt).map((meaning) => meaning.noun);
-      text = difficultyCard
-        ? `${list} accumulate pressure: ${difficultyCard} brings ${difficultyNoun}, and the surrounding cards add ${joinNatural(others)}, so the strain builds instead of finding a counterweight.`
-        : `${list} carry difficulty through all three cards: ${joinNatural([a.noun, b.noun, c.noun])} reinforce the weight.`;
-      break;
-    }
     case "triple-confirms":
       text = resolutionCard
-        ? `${list} point in one direction: ${resolutionCard} supplies ${resolutionNoun}, and the other positions make room for it.`
-        : `${list} agree on one direction through ${a.noun}, ${b.noun} and ${c.noun}.`;
+        ? `${resolutionCard} brings ${resolutionNoun}, while ${otherCards.length ? joinNatural(otherCards) : `${A} and ${B}`} ${otherCards.length > 1 ? "add" : "adds"} support without introducing an opposing weight.`
+        : `${list} lean constructive: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} brings ${c.noun} without a card opposing the direction.`;
+      break;
+    case "triple-interrupted-renewal":
+      text = `${resolutionCard ?? renewalCard ?? B} opens with ${resolutionNoun ?? renewalNoun ?? b.noun}, but ${laterAdverseCard} follows with ${laterAdverseNoun}: the improvement is real for a moment and then interrupted rather than sustained.`;
+      break;
+    case "triple-fragile-renewal":
+      text = renewalCard
+        ? `${renewalCard} sits between ${A} (${a.noun}) and ${C} (${c.noun}): the new beginning is real, but the surrounding friction keeps it exposed, so it remains fragile rather than resolved.`
+        : `${list} hold a fragile beginning: ${b.noun} is surrounded by ${joinNatural(adverseNouns.length ? adverseNouns : [a.noun, c.noun])}.`;
+      break;
+    case "triple-closure": {
+      const priorAdverse = semantics.adverseAt
+        .filter((index) => index !== 2)
+        .map((index) => `${names[index]} (${meanings[index]!.noun})`);
+      text = `${priorAdverse.length ? `${joinNatural(priorAdverse)} presses on the line, and ` : ""}${C} closes with ${c.noun}.${renewalCard ? ` ${renewalCard} (${renewalNoun ?? b.noun}) sits between them as an opening that is not carried through.` : ""} The sequence ends in closure rather than resolution.`;
+      break;
+    }
+    case "triple-compounds":
+      text = adverseNames.length
+        ? `${joinNatural(adverseNames)} carry ${joinNatural(adverseNouns)} through the three positions: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}. Nothing in the sequence offers a resolution or a counterweight.`
+        : `${list} carry difficulty through all three cards: ${joinNatural([a.noun, b.noun, c.noun])} reinforce the weight.`;
       break;
     case "triple-reinforces":
-      text = semantics.sharedConcept
-        ? `${list} strengthen one message: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} completes the pattern with ${c.noun}.`
-        : `${list} pull the same way: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}.`;
+      text = semantics.allSupportive
+        ? `${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} completes the constructive movement with ${c.noun}; all three support one another without an opposing card.`
+        : `${list} strengthen one another around ${semantics.sharedConcept ?? b.noun}: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} completes the pattern with ${c.noun}.`;
       break;
     default:
-      text = `${list} develop in order: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} brings ${c.noun}. The movement runs across the three cards rather than turning at one point.`;
+      if (cardIds.includes(28) && cardIds.includes(29)) {
+        const others = cardIds.filter((id) => id !== 28 && id !== 29).map(nameOf);
+        text = `Woman and Man are linked${others.length ? ` through ${joinNatural(others)}` : ""}: the line frames the connection between the named people without assigning identities or inventing a third party, and it does not force a verdict on that bond.`;
+      } else {
+        text = `${A} brings ${a.noun}, ${B} brings ${b.noun}, and ${C} brings ${c.noun}. The sequence moves through all three without a clear resolution or an adverse verdict, so its direction remains open.`;
+      }
   }
   const conceptKey = cardIds
     .map((id) => CARD_PROFILES[id]?.concepts[0] ?? String(id))
@@ -222,6 +244,10 @@ export function interpretTripleContext(
     proposition: `${semantics.relation}:${semantics.direction}:${domain}:${conceptKey}`,
     text,
   };
+}
+
+function resolveTheme(adverseNouns: string[], fallback: string): string {
+  return adverseNouns.length ? joinNatural(adverseNouns) : fallback;
 }
 
 export function capitalized(text: string): string {

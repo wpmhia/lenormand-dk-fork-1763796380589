@@ -344,6 +344,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
       "reconcile", "together again", "the one", "single", "lonely", "feel about me", "feelings for me",
       "growing apart", "drifting apart", "drift apart", "intentions", "closeness",
       "emotional closeness", "closer", "emotional connection", "bond", "between us", "between you and me",
+      "trust", "fidelity", "still love", "love me", "cheat", "cheating", "unfaithful", "affair",
     ],
     stems: ["romanc", "reconcil"],
   },

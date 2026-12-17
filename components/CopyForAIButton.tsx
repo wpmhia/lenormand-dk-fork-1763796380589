@@ -1,15 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check, Copy, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, AlertCircle } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { trackEvent } from "@/lib/analytics";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { ActionInfoTooltip } from "@/components/ActionInfoTooltip";
 import { buildCopyForAIText } from "@/lib/copy-for-ai";
 import type { ReadingCard } from "@/lib/types";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { SpreadId } from "@/lib/spread-definitions";
+import {
+  READING_ACTION_ICON_CLASS,
+  READING_ACTION_ICON_STROKE,
+  READING_ICON_BUTTON_CLASS,
+} from "@/lib/reading-action-styles";
 
 interface CopyForAIButtonProps {
   spreadId: SpreadId;
@@ -24,22 +35,8 @@ interface CopyForAIButtonProps {
 const FEEDBACK_MS = 2500;
 
 /**
- * Plain start pages of the assistants. No question, cards or prompt is put in the URL: the user
- * pastes the copied prompt into the chat themselves.
- */
-const AI_LINKS = [
-  { name: "ChatGPT", href: "https://chatgpt.com/" },
-  { name: "Claude", href: "https://claude.ai/new" },
-  { name: "Gemini", href: "https://gemini.google.com/app" },
-] as const;
-
-const COPY_FOR_AI_INFO =
-  "Copy your complete reading, including your question, cards, the native interpretation and full spread details, to use with ChatGPT, Claude or any other AI assistant.";
-
-/**
- * Secondary action: copies a self-contained reading prompt to the clipboard, for use in any
- * external assistant. It calls no API and sends nothing anywhere. Only the spread
- * and the card count are tracked, never the question or the cards.
+ * Secondary action: opens a preview of the self-contained reading context before copying it.
+ * It calls no API and sends nothing anywhere; only the spread and card count are tracked.
  */
 export function CopyForAIButton({
   spreadId,
@@ -48,84 +45,103 @@ export function CopyForAIButton({
   significatorPreference = "both",
   followUpQuestion = null,
   nativeReading = null,
-  compact = false,
 }: CopyForAIButtonProps) {
+  const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
+  useEffect(() => {
+    if (!open) {
+      setStatus("idle");
+      if (timer.current) clearTimeout(timer.current);
+    }
+  }, [open]);
+
+  const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
+    followUpQuestion,
+    nativeReading,
+  });
+
   const handleCopy = async () => {
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });
-    const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
-      followUpQuestion,
-      nativeReading,
-    });
     const ok = await copyTextToClipboard(text);
     setStatus(ok ? "copied" : "failed");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setStatus("idle"), FEEDBACK_MS);
   };
 
-  const label = status === "copied" ? "Copied for AI" : status === "failed" ? "Copy failed" : "Copy for AI";
-  const Icon = status === "copied" ? Check : status === "failed" ? AlertCircle : Copy;
-
   return (
     <>
-      <div className={compact ? "inline-flex items-center gap-1" : "flex w-full items-center justify-center gap-1 sm:w-auto"}>
-        <Button
-          onClick={handleCopy}
-          variant={compact ? "outline" : "default"}
-          size={compact ? "sm" : "default"}
-          className={compact ? "h-9 gap-2 rounded-full px-3 text-xs" : "h-12 w-full gap-2 sm:w-auto"}
-          aria-live="polite"
-          aria-label={status === "failed" ? "Copy failed. Select the text manually from the reading." : label}
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Copy for AI"
+        title="Copy for AI"
+        className={READING_ICON_BUTTON_CLASS}
+      >
+        <Sparkles className={READING_ACTION_ICON_CLASS} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+      </button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          className="max-h-[86vh] max-w-2xl overflow-y-auto"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
         >
-          <Icon className="h-4 w-4" aria-hidden="true" />
-          {label}
-        </Button>
-        <ActionInfoTooltip action="Copy for AI" text={COPY_FOR_AI_INFO} />
-      </div>
-      {status === "copied" && !compact && (
-        <div className="w-full space-y-2 text-center" role="status">
-          <p className="text-sm font-medium text-foreground">Open your preferred AI and paste the prompt to get your interpretation.</p>
-          <ul className="flex flex-wrap justify-center gap-2" aria-label="Open an AI assistant">
-            {AI_LINKS.map((ai) => (
-              <li key={ai.name}>
-                <a
-                  href={ai.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="focus-ring inline-flex h-10 items-center rounded-lg border border-border bg-card/50 px-3 text-sm text-foreground transition-colors hover:border-selected-border/50 hover:bg-accent"
-                >
-                  {ai.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {!compact && (
-      <details className="w-full rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-left">
-        <summary className="focus-visible:ring-ring cursor-pointer select-none rounded text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2">
-          What&apos;s Included in Your Copy
-        </summary>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>Your exact question and the drawn cards, in order.</li>
-          <li>Each card&apos;s position, traditional meaning and knowledge provenance.</li>
-          <li>Valid card positions, neighbours, houses and the spread geometry.</li>
-          <li>The native interpretation and answer generated by the app.</li>
-          <li>Question analysis, relevant combinations and interpretation instructions.</li>
-        </ul>
-      </details>
-      )}
-      {status === "failed" && (
-        <p className="w-full text-center text-xs text-muted-foreground sm:order-last sm:basis-full" role="status">
-          Your browser blocked clipboard access. Copy the reading manually from the page.
-        </p>
-      )}
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl font-medium">Copy for AI</DialogTitle>
+            <DialogDescription>
+              Preview the complete reading context. Nothing is sent anywhere automatically: copy the text only when you choose to paste it into an assistant.
+            </DialogDescription>
+          </DialogHeader>
+
+          <pre
+            data-testid="copy-for-ai-preview"
+            className="max-h-[42vh] overflow-auto whitespace-pre-wrap rounded-xl border border-border/60 bg-muted/30 p-3 text-xs leading-relaxed text-foreground/85"
+          >
+            {text}
+          </pre>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              type="button"
+              onClick={handleCopy}
+              aria-live="polite"
+              className="gap-2 rounded-full"
+            >
+              {status === "copied" ? (
+                <Check className={READING_ACTION_ICON_CLASS} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+              ) : status === "failed" ? (
+                <AlertCircle className={READING_ACTION_ICON_CLASS} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+              ) : (
+                <Copy className={READING_ACTION_ICON_CLASS} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+              )}
+              {status === "copied" ? "Copied for AI" : status === "failed" ? "Copy failed" : "Copy reading context"}
+            </Button>
+          </div>
+
+          {status === "copied" ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              Copied for AI. Paste the prompt into the assistant of your choice; nothing was sent automatically.
+            </p>
+          ) : null}
+          {status === "failed" ? (
+            <div className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3" role="status">
+              <p className="text-sm text-destructive">
+                Your browser blocked clipboard access. Copy the reading manually from the preview above.
+              </p>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

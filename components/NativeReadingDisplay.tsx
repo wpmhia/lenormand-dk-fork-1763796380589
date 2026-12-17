@@ -184,29 +184,14 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
 
   return (
     <div className="space-y-7" data-testid="native-reading">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Reading</span>
-          {editorialEnhanced ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-primary">
-              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-              AI-edited
-            </span>
-          ) : null}
-        </div>
-        <ReadingActions
-          spreadId={spreadId}
-          question={question}
-          drawn={drawnCards}
-          significatorPreference={significatorPreference}
-          reading={{ answer: reading.answer, reading: reading.reading }}
-          technical={reading.technical}
-          cards={reading.facts.cards.map((card) => ({
-            id: card.cardId,
-            name: card.name,
-            position: card.position,
-          }))}
-        />
+      <div className="flex items-center gap-2 border-b border-border/60 pb-3">
+        <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Reading</span>
+        {editorialEnhanced ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-primary">
+            <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+            AI-edited
+          </span>
+        ) : null}
       </div>
 
       <article className="mx-auto max-w-[46rem] space-y-7">
@@ -228,6 +213,19 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
       </article>
 
       <div className="mx-auto max-w-[46rem] space-y-3">
+        <ReadingActions
+          spreadId={spreadId}
+          question={question}
+          drawn={drawnCards}
+          significatorPreference={significatorPreference}
+          reading={{ answer: reading.answer, reading: reading.reading }}
+          technical={reading.technical}
+          cards={reading.facts.cards.map((card) => ({
+            id: card.cardId,
+            name: card.name,
+            position: card.position,
+          }))}
+        />
         <FollowUpBlock
           followUpReading={followUpReading}
           followUpPending={followUpPending}

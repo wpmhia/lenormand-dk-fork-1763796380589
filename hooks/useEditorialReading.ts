@@ -10,12 +10,17 @@ import type { QuestionUnderstanding } from "@/lib/interpretation/question-unders
 interface EditorialStatusResponse {
   enabled: boolean;
   killSwitch?: boolean;
+  hasApiKey?: boolean;
+  model?: string;
 }
 
 interface EditorialApiResponse {
   enhanced: boolean;
   source?: string;
   cached?: boolean;
+  fallback?: boolean;
+  reason?: string;
+  issues?: string[];
   reading?: { answer: string; reading: string };
   meta?: {
     model?: string;
@@ -24,7 +29,19 @@ interface EditorialApiResponse {
     latencyMs?: number;
     estimatedCostUsd?: number;
     cacheHit?: boolean;
+    reason?: string;
+    issues?: string[];
   };
+}
+
+export interface EditorialDiagnostic {
+  status: "idle" | "disabled" | "skipped" | "pending" | "enhanced" | "fallback" | "error";
+  enabled?: boolean;
+  killSwitch?: boolean;
+  reason?: string;
+  issues?: string[];
+  cached?: boolean;
+  meta?: EditorialApiResponse["meta"];
 }
 
 export interface EditorialEnhancement {
@@ -102,6 +119,7 @@ export function useEditorialReading({
 }: UseEditorialReadingOptions): {
   editorial: EditorialEnhancement | null;
   isPending: boolean;
+  diagnostic: EditorialDiagnostic;
 } {
   const signature = useMemo(() => {
     if (!reading) return "";
@@ -123,11 +141,13 @@ export function useEditorialReading({
 
   const [editorial, setEditorial] = useState<EditorialEnhancement | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [diagnostic, setDiagnostic] = useState<EditorialDiagnostic>({ status: "idle" });
 
   useEffect(() => {
     if (!reading || !signature || drawnCards.length === 0) {
       setEditorial(null);
       setIsPending(false);
+      setDiagnostic({ status: "idle" });
       return;
     }
     let cancelled = false;
@@ -137,16 +157,29 @@ export function useEditorialReading({
     // uncertain, keep the neutral contextual native reading rather than trying to polish it.
     if (understanding && (understanding.source === "native-neutral" || understanding.uncertain)) {
       setIsPending(false);
+      setDiagnostic({
+        status: "skipped",
+        reason: understanding.reason ?? (understanding.uncertain ? "understanding-uncertain" : "understanding-fallback"),
+      });
       return;
     }
 
     (async () => {
       const status = await editorialStatus();
       if (cancelled || !status.enabled) {
-        if (!cancelled) setIsPending(false);
+        if (!cancelled) {
+          setIsPending(false);
+          setDiagnostic({
+            status: "disabled",
+            enabled: false,
+            killSwitch: status.killSwitch,
+            reason: status.killSwitch ? "kill-switch" : status.hasApiKey === false ? "missing-api-key" : "flag-disabled",
+          });
+        }
         return;
       }
       setIsPending(true);
+      setDiagnostic({ status: "pending", enabled: true, killSwitch: status.killSwitch });
       try {
         const result = await requestEditorial(signature, {
           question,
@@ -185,11 +218,29 @@ export function useEditorialReading({
             cached: Boolean(result.cached),
             meta: result.meta,
           });
+          setDiagnostic({
+            status: "enhanced",
+            enabled: true,
+            reason: result.reason ?? (result.cached ? "cache-hit" : undefined),
+            cached: Boolean(result.cached),
+            meta: result.meta,
+          });
         } else {
           setEditorial(null);
+          setDiagnostic({
+            status: "fallback",
+            enabled: true,
+            reason: result.reason ?? "native-fallback",
+            issues: result.issues ?? result.meta?.issues,
+            cached: Boolean(result.cached),
+            meta: result.meta,
+          });
         }
       } catch {
-        if (!cancelled) setEditorial(null);
+        if (!cancelled) {
+          setEditorial(null);
+          setDiagnostic({ status: "error", enabled: true, reason: "request-failed" });
+        }
       } finally {
         if (!cancelled) setIsPending(false);
       }
@@ -200,5 +251,5 @@ export function useEditorialReading({
     };
   }, [signature, reading, question, spreadId, drawnCards, significatorPreference, focus, understanding]);
 
-  return { editorial, isPending };
+  return { editorial, isPending, diagnostic };
 }

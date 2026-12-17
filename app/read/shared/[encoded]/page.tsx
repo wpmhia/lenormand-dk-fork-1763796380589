@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { ReadingViewer } from "@/components/ReadingViewer";
-import { ClassicAnalysisWithInterpretation } from "@/components/ClassicAnalysisPanel";
+import { ClassicAnalysisDisclosure, ClassicAnalysisWithInterpretation } from "@/components/ClassicAnalysisPanel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -242,6 +242,12 @@ export default function SharedReadingPage({ params }: PageProps) {
               </CardContent>
             </Card>
           )}
+
+          {nativeReading && sharedClassicAnalysis ? (
+            <div className="mt-4">
+              <ClassicAnalysisDisclosure analysis={sharedClassicAnalysis} />
+            </div>
+          ) : null}
 
           {nativeError && !nativePending && (
             <div className="space-y-4 rounded-xl border border-border/60 bg-card/50 p-6 text-center">

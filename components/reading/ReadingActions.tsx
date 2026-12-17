@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Check, Copy, AlertCircle, Download, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, Copy, AlertCircle, Printer, Loader2 } from "lucide-react";
 import { CopyForAIButton } from "@/components/CopyForAIButton";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { trackEvent } from "@/lib/analytics";
@@ -11,6 +10,11 @@ import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 import { buildReadingPlainText, type ExportCard, type ReadingExportData } from "@/lib/reading-export";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { ReadingCard } from "@/lib/types";
+import {
+  READING_ACTION_ICON_CLASS,
+  READING_ACTION_ICON_STROKE,
+  READING_ICON_BUTTON_CLASS,
+} from "@/lib/reading-action-styles";
 
 const CARD_NAMES = new Map(CARD_CATALOG.map((card) => [card.id, card.name]));
 
@@ -63,7 +67,6 @@ export function ReadingActions({
   technical,
   followUpQuestion = null,
   cards,
-  compact = true,
 }: ReadingActionsProps) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [pdfStatus, setPdfStatus] = useState<"idle" | "working" | "failed">("idle");
@@ -79,7 +82,7 @@ export function ReadingActions({
     const ok = await copyTextToClipboard(buildReadingPlainText(exportData));
     setCopyStatus(ok ? "copied" : "failed");
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopyStatus("idle"), 2500);
+    timer.current = setTimeout(() => setCopyStatus("idle"), 2200);
   };
 
   const handlePdf = async () => {
@@ -95,40 +98,24 @@ export function ReadingActions({
     }
   };
 
-  const copyLabel =
-    copyStatus === "copied" ? "Copied" : copyStatus === "failed" ? "Copy failed" : "Copy";
-  const CopyIcon = copyStatus === "copied" ? Check : copyStatus === "failed" ? AlertCircle : Copy;
-
   return (
-    <div className="flex flex-wrap items-center gap-2" data-testid="reading-actions">
-      <Button
+    <div className="flex items-center justify-end gap-0.5" data-testid="reading-actions">
+      <button
         type="button"
-        variant="outline"
-        size="sm"
         onClick={handleCopy}
-        className={compact ? "h-9 gap-2 rounded-full px-3 text-xs" : "h-10 gap-2"}
-        aria-live="polite"
-        aria-label={copyStatus === "failed" ? "Copy failed. Select the text manually from the reading." : copyLabel}
+        aria-label="Copy complete reading"
+        title={copyStatus === "copied" ? "Copied" : "Copy complete reading"}
+        className={READING_ICON_BUTTON_CLASS}
       >
-        <CopyIcon className="h-4 w-4" aria-hidden="true" />
-        {copyLabel}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={handlePdf}
-        disabled={pdfStatus === "working"}
-        className={compact ? "h-9 gap-2 rounded-full px-3 text-xs" : "h-10 gap-2"}
-        aria-label="Download PDF"
-      >
-        {pdfStatus === "working" ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        {copyStatus === "copied" ? (
+          <Check className={`${READING_ACTION_ICON_CLASS} text-primary`} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+        ) : copyStatus === "failed" ? (
+          <AlertCircle className={`${READING_ACTION_ICON_CLASS} text-destructive`} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
         ) : (
-          <Download className="h-4 w-4" aria-hidden="true" />
+          <Copy className={READING_ACTION_ICON_CLASS} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
         )}
-        {pdfStatus === "working" ? "Preparing PDF…" : "Download PDF"}
-      </Button>
+      </button>
+
       <CopyForAIButton
         spreadId={spreadId}
         question={question}
@@ -136,16 +123,43 @@ export function ReadingActions({
         significatorPreference={significatorPreference}
         followUpQuestion={followUpQuestion}
         nativeReading={{ answer: reading.answer, reading: reading.reading }}
-        compact={compact}
+        compact
       />
+
+      <button
+        type="button"
+        onClick={handlePdf}
+        disabled={pdfStatus === "working"}
+        aria-label="Download PDF"
+        title={pdfStatus === "working" ? "Preparing PDF…" : "Download PDF"}
+        className={READING_ICON_BUTTON_CLASS}
+      >
+        {pdfStatus === "working" ? (
+          <Loader2 className={`${READING_ACTION_ICON_CLASS} animate-spin`} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+        ) : (
+          <Printer className={READING_ACTION_ICON_CLASS} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+        )}
+      </button>
+
+      <span className="sr-only" role="status" aria-live="polite">
+        {copyStatus === "copied"
+          ? "Complete reading copied to the clipboard."
+          : copyStatus === "failed"
+            ? "Your browser blocked clipboard access. Select the reading and copy it manually."
+            : pdfStatus === "working"
+              ? "Preparing PDF."
+              : pdfStatus === "failed"
+                ? "The PDF could not be prepared. Try Copy instead."
+                : ""}
+      </span>
       {copyStatus === "failed" ? (
-        <p className="basis-full text-xs text-muted-foreground" role="status">
-          Your browser blocked clipboard access. Select the reading text and copy it manually.
+        <p className="basis-full text-right text-xs text-muted-foreground" role="status">
+          Your browser blocked clipboard access. Select the reading and copy it manually.
         </p>
       ) : null}
       {pdfStatus === "failed" ? (
-        <p className="basis-full text-xs text-destructive" role="status">
-          The PDF could not be prepared in this browser. Try again or use Copy.
+        <p className="basis-full text-right text-xs text-destructive" role="status">
+          The PDF could not be prepared in this browser. Try Copy instead.
         </p>
       ) : null}
     </div>

@@ -28,6 +28,7 @@ import {
   ReadingSetup,
 } from "@/components/reading";
 import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
+import { ReadingDiagnostics } from "@/components/ReadingDiagnostics";
 
 const PhysicalCardInput = dynamic(() =>
   import("@/components/reading").then((mod) => ({ default: mod.PhysicalCardInput })),
@@ -105,7 +106,11 @@ function NewReadingPageContent() {
     focus,
   );
 
-  const { editorial, isPending: editorialPending } = useEditorialReading({
+  const {
+    editorial,
+    isPending: editorialPending,
+    diagnostic: editorialDiagnostic,
+  } = useEditorialReading({
     reading: nativeReading,
     question,
     drawnCards,
@@ -429,7 +434,21 @@ function NewReadingPageContent() {
                 </p>
               ) : null}
 
-              {/* The reading is the primary content: answer first, details optional. */}
+              {/* Required reading order: question, drawn cards, answer, reading, actions, follow-up, details. */}
+              {allCards.length > 0 ? (
+                <ReadingViewer
+                  reading={readingObj}
+                  allCards={allCards}
+                  spreadId={selectedSpread.id}
+                  significatorType={significatorType}
+                  onSignificatorChange={setSignificatorType}
+                />
+              ) : (
+                <div className="p-4 text-center text-muted-foreground">
+                  Loading cards...
+                </div>
+              )}
+
               <ErrorBoundary>
                 <NativeReadingDisplay
                   reading={displayReading}
@@ -452,20 +471,6 @@ function NewReadingPageContent() {
                 />
               </ErrorBoundary>
 
-              {allCards.length > 0 ? (
-                <ReadingViewer
-                  reading={readingObj}
-                  allCards={allCards}
-                  spreadId={selectedSpread.id}
-                  significatorType={significatorType}
-                  onSignificatorChange={setSignificatorType}
-                />
-              ) : (
-                <div className="p-4 text-center text-muted-foreground">
-                  Loading cards...
-                </div>
-              )}
-
               {/* Traditional meanings and geometry, collapsed by default. */}
               {classicAnalysis && (
                 <ErrorBoundary>
@@ -474,6 +479,16 @@ function NewReadingPageContent() {
                   </div>
                 </ErrorBoundary>
               )}
+
+              {process.env.NODE_ENV !== "production" ? (
+                <ReadingDiagnostics
+                  question={question}
+                  reading={nativeReading}
+                  understanding={questionUnderstanding}
+                  editorialDiagnostic={editorialDiagnostic}
+                  finalSource={editorial ? "enhanced" : nativeReading ? "native" : "pending"}
+                />
+              ) : null}
 
               <div className="flex justify-center pt-1">
                 <Button
