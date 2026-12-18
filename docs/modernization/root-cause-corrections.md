@@ -61,8 +61,9 @@ Date: 2026-12-17.
      stroke 1.6, transparent background, no border/shadow, muted colour with primary accent hover,
      44×44 targets, tight spacing, checkmark confirmation, accessible labels/status and focus
      rings.
-   - Copy for AI now opens a preview dialog with explicit copy, privacy note, manual fallback
-     and focus restoration; it never sends anything automatically.
+   - Copy for AI copies directly from the Sparkles action (no preview window), with brief
+     checkmark/confirmation, accessible status and a manual-copy fallback if clipboard access
+     is blocked; it never sends anything automatically.
    - Plain copy, AI export and PDF all use the final displayed reading (including successful
      editorial enhancement).
 

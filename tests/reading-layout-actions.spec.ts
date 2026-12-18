@@ -118,21 +118,16 @@ test("reading DOM order, compact icon actions, clipboard and PDF", async ({ page
     }
   });
   const aiTrigger = buttons.nth(1);
-  const networkBeforeDialog = aiNetworkCalls.length;
+  const networkBeforeCopy = aiNetworkCalls.length;
   await aiTrigger.click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByTestId("copy-for-ai-preview")).toContainText("Will my relationship improve?");
-  await dialog.getByRole("button", { name: /Copy reading context/i }).click();
-  await expect(dialog.getByText(/Copied for AI/).first()).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const aiCopied = await page.evaluate(() => navigator.clipboard.readText());
   expect(aiCopied).toContain("LENORMAND INTELLIGENCE");
   expect(aiCopied).toContain("Will my relationship improve?");
   expect(aiCopied).toContain("Heart");
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await expect(aiTrigger).toHaveAttribute("aria-label", "Copied for AI");
   await expect(aiTrigger).toBeFocused();
-  expect(aiNetworkCalls.length, JSON.stringify(aiNetworkCalls)).toBe(networkBeforeDialog);
+  expect(aiNetworkCalls.length, JSON.stringify(aiNetworkCalls)).toBe(networkBeforeCopy);
 
   // PDF download.
   const downloadPromise = page.waitForEvent("download");
