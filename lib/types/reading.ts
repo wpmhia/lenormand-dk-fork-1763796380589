@@ -13,5 +13,9 @@ export interface SavedReading {
   interpretationFull?: string;
   /** Whether an AI interpretation was generated for this reading. Older entries predate the flag. */
   hasAIInterpretation?: boolean;
+  /** Authoritative effective question analysis and plan used for this reading (when saved). */
+  analysis?: unknown;
+  plan?: unknown;
+  readingSource?: "native" | "enhanced";
   notes?: string;
 }

@@ -21,6 +21,9 @@ interface CopyForAIButtonProps {
   significatorPreference?: SignificatorPreference;
   followUpQuestion?: string | null;
   nativeReading?: { answer: string; reading: string } | null;
+  analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
+  plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
+  source?: "native" | "enhanced";
   compact?: boolean;
 }
 
@@ -38,6 +41,9 @@ export function CopyForAIButton({
   significatorPreference = "both",
   followUpQuestion = null,
   nativeReading = null,
+  analysis = null,
+  plan = null,
+  source = "native",
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,6 +55,9 @@ export function CopyForAIButton({
   const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
     followUpQuestion,
     nativeReading,
+    analysis,
+    plan,
+    source,
   });
 
   const handleCopy = async () => {

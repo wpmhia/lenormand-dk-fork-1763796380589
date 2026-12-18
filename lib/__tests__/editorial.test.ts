@@ -58,14 +58,16 @@ function reset() {
 beforeEach(reset);
 
 describe("editorial config and boundaries", () => {
-  it("is disabled without a key, enabled by default in production with a key, and kill switch always wins", () => {
+  it("defaults to native-only in every environment, requires explicit opt-in, and native-only/kill switch cannot be bypassed", () => {
     expect(readEditorialConfig({}).enabled).toBe(false);
     expect(readEditorialConfig({ EDITORIAL_AI_ENABLED: "true" }).enabled).toBe(false);
     expect(readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API: "k" }).enabled).toBe(true);
     expect(readEditorialConfig({ DEEPSEEK_API: "k" }).enabled).toBe(false);
-    expect(readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API_KEY: "k" }).enabled).toBe(true);
-    expect(readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API_KEY: "k", EDITORIAL_AI_ENABLED: "false" }).enabled).toBe(false);
-    const killed = readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API: "k", EDITORIAL_AI_KILL_SWITCH: "true" });
+    expect(readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API_KEY: "k" }).enabled).toBe(false);
+    expect(readEditorialConfig({ NODE_ENV: "production", EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API_KEY: "k" }).enabled).toBe(true);
+    expect(readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API_KEY: "k", LENORMAND_NATIVE_ONLY: "true" }).enabled).toBe(false);
+    expect(readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API_KEY: "k", NATIVE_ONLY_MODE: "true" }).enabled).toBe(false);
+    const killed = readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API: "k", EDITORIAL_AI_KILL_SWITCH: "true" });
     expect(killed.enabled).toBe(false);
     expect(killed.killSwitch).toBe(true);
   });

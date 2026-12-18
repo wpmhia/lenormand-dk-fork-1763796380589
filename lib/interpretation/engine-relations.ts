@@ -1,7 +1,6 @@
 import { match } from "ts-pattern";
 import { CARD_PROFILES } from "./knowledge/cards";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
-import { pairKey } from "./structured-facts";
 import type { CardProfile, SymbolicDirection } from "./schema";
 
 /**
@@ -39,6 +38,7 @@ export const RELATION_DIRECTION: Record<string, SymbolicDirection> = {
   "triple-reinforces": "favourable",
   "triple-interrupted-renewal": "mixed",
   "triple-fragile-renewal": "mixed",
+  "triple-adverse-mitigated": "mixed",
   "triple-closure": "unfavourable",
   "triple-compounds": "unfavourable",
   "triple-develops": "unclear",
@@ -48,6 +48,7 @@ export const RELATION_DIRECTION: Record<string, SymbolicDirection> = {
   "reinforcement": "favourable",
   "opportunity-firming": "favourable",
   "persons-meet": "favourable",
+  "person-context": "unclear",
   "resolution-blocked": "mixed",
   "contradiction": "mixed",
   "support-under-strain": "mixed",
@@ -56,8 +57,44 @@ export const RELATION_DIRECTION: Record<string, SymbolicDirection> = {
   "escalation": "unfavourable",
   "diminishment": "unfavourable",
   "adverse-standing": "unfavourable",
+  "obstruction-standing": "unfavourable",
+  "reopening": "favourable",
+  "transformation": "unclear",
   "continuation": "unclear",
   "modification": "unclear",
+};
+
+/** Provenance for every relation class emitted by the engine. */
+export const RELATION_PROVENANCE: Record<string, string> = {
+  "person-context": "person-focal",
+  "triple-resolves": "contextual-triple",
+  "triple-confirms": "contextual-triple",
+  "triple-reinforces": "contextual-triple",
+  "triple-interrupted-renewal": "contextual-triple",
+  "triple-fragile-renewal": "contextual-triple",
+  "triple-adverse-mitigated": "contextual-triple",
+  "triple-closure": "contextual-triple",
+  "triple-compounds": "contextual-triple",
+  "triple-develops": "contextual-triple",
+  "adverse-resolved": "directional-semantics",
+  "resolution-blocked": "directional-semantics",
+  "closure-then-renewal": "directional-semantics",
+  "reopening": "directional-semantics",
+  "closure-threat": "directional-semantics",
+  "clarity-after-doubt": "directional-semantics",
+  "opportunity-firming": "directional-semantics",
+  "obstruction-standing": "directional-semantics",
+  "reinforcement": "card-concepts",
+  "support-under-strain": "directional-semantics",
+  "diminishment": "directional-semantics",
+  "continuation": "card-concepts",
+  "persons-meet": "card-concepts",
+  "contradiction": "directional-semantics",
+  "transformation": "card-concepts",
+  "adverse-mitigated": "directional-semantics",
+  "adverse-standing": "directional-semantics",
+  "escalation": "directional-semantics",
+  "modification": "card-concepts",
 };
 
 /** How decisive a relation is when several relations are present: lower wins. */
@@ -66,6 +103,8 @@ export const RELATION_PRIORITY: string[] = [
   "closure-then-renewal",
   "clarity-after-doubt",
   "reopening",
+  "obstruction-standing",
+  "transformation",
   "resolution-blocked",
   "closure-threat",
   "contradiction",
@@ -77,15 +116,17 @@ export const RELATION_PRIORITY: string[] = [
   "reinforcement",
   "opportunity-firming",
   "persons-meet",
+  "person-context",
   "continuation",
   "modification",
 ];
 
 export function classifyPairRelation(cardA: number, cardB: number): string {
   const directed = PAIR_OVERRIDES[`${cardA}.${cardB}`];
-  if (directed?.relation) return directed.relation;
-  const unordered = PAIR_OVERRIDES[pairKey(cardA, cardB)];
-  if (unordered?.relation) return unordered.relation;
+  if (directed?.relation && RELATION_DIRECTION[directed.relation]) return directed.relation;
+  // A canonical/unordered overlay is storage only. It must never make card B -> A inherit
+  // the direction of A -> B; un-overridden order is derived from the cards in draw order.
+  // (Canonical pairKey lookup is reserved for meaning text, never for directed classification.)
   const a = CARD_PROFILES[cardA];
   const b = CARD_PROFILES[cardB];
   if (!a || !b) return "modification";
@@ -123,12 +164,20 @@ export function classifyPairRelation(cardA: number, cardB: number): string {
         () => "diminishment",
       )
       .when(
+        ({ a, b }) => (a.person || b.person) && !(a.person && b.person),
+        () => "person-context",
+      )
+      .when(
         ({ a, b }) => isAdverseCard(a) && (b.polarity === "neutral" || hasEffect(b, "uncertainty")),
         () => "adverse-standing",
       )
       .when(
         ({ a, b }) => isAdverseCard(a) && isAdverseCard(b),
         () => "escalation",
+      )
+      .when(
+        ({ a, b }) => hasEffect(b, "closure") && !isAdverseCard(a),
+        () => "closure-threat",
       )
       .when(
         ({ a, b }) => isAdverseCard(b) && a.polarity === "supportive",
@@ -290,6 +339,9 @@ export function classifyTriple(cardIds: number[]): TripleSemantics {
     if (finalClosure) {
       relation = "triple-closure";
       direction = "unfavourable";
+    } else if (isAdverseCard(profiles[0]!) && profiles[2]!.polarity === "supportive" && !resolutionIndexes.length) {
+      relation = "triple-adverse-mitigated";
+      direction = "unfavourable";
     } else if (centralRenewal && adverseAt.includes(0) && adverseAt.includes(2)) {
       // Renewal is held between two adverse influences; it remains fragile, not resolved.
       relation = "triple-fragile-renewal";
@@ -377,16 +429,18 @@ export function tripleText(semantics: TripleSemantics, cardIds: number[]): strin
         ? `${resolutionCard} supplies ${resolutionConcept}, while ${listNames(otherNames)} ${otherNames.length > 1 ? "add" : "adds"} ${otherNames.map((name) => { const index = names.indexOf(name); return concepts[index] ?? "its theme"; }).join(" and ")} without introducing a conflicting weight: the sequence leans one way.`
         : `${a} brings ${ca}, ${b} brings ${cb}, and ${c} brings ${cc}; the sequence leans constructive without a card opposing it.`;
     case "triple-interrupted-renewal":
-      return `${resolutionCard ?? renewalCard ?? b} brings a temporary opening (${resolutionConcept || cb || "a new step"}), but ${laterAdverseName} follows with ${laterAdverseIndex === 2 ? finalConcept : concepts[laterAdverseIndex ?? 2]}: the improvement is interrupted rather than settled.`;
+      return `${resolutionCard ?? renewalCard ?? b} brings a real opening (${resolutionConcept || cb || "a new step"}), but ${laterAdverseName} follows with ${laterAdverseIndex === 2 ? finalConcept : concepts[laterAdverseIndex ?? 2]}: the opening is interrupted rather than cancelled, and must be carried through that pressure rather than settled automatically.`;
     case "triple-fragile-renewal":
       return renewalCard
         ? `${renewalCard} introduces a small beginning between ${a} (${ca}) and ${c} (${cc}); the new chapter is real, but ${a} and ${c} keep it exposed to ${semantics.adverseAt.length > 1 ? "the pressures on both sides" : "the surrounding strain"}, so it is fragile rather than resolved.`
         : `${a}, ${b} and ${c} hold a fragile opening (${cb}) while ${listNames(adverseNames)} keep it exposed to strain.`;
+    case "triple-adverse-mitigated":
+      return `${difficultyCard ?? a} brings ${difficultyConcept}, while ${listNames(names.filter((_, index) => !semantics.adverseAt.includes(index))) || "the later cards"} offer${(names.length - adverseNames.length) === 1 ? "s" : ""} a partial counterweight. The difficulty is softened rather than fully resolved, and the sequence stays qualified.`;
     case "triple-closure":
-      return `${listNames(adverseNames)} ${adverseNames.length > 1 ? "carry" : "carries"} ${difficultyConcept} across the sequence, and ${finalName} closes with ${finalConcept}.${renewalCard ? ` ${renewalCard} introduces ${cb || "a small beginning"}, but that opening is not carried through.` : ""} Nothing after that closure reopens the line, so the movement ends in ending rather than renewal.`;
+      return `${a} (${ca}) gives way to ${b} (${cb}), and ${finalName} (${finalConcept}) closes the sequence.${renewalCard && renewalCard !== finalName ? ` ${renewalCard} is an opening that is not carried through.` : ""} Nothing after that closure reopens the line, so the movement ends in closure rather than renewal.`;
     case "triple-compounds":
       return difficultyCard
-        ? `${listNames(adverseNames)} bring ${difficultyConcept} into these three positions, and ${listNames(names.filter((_, index) => !semantics.adverseAt.includes(index))) || b} offer no resolution: the sequence carries the weight forward rather than lifting it.`
+        ? `${a} brings ${ca}, ${b} adds ${cb}, and ${c} closes with ${cc}. ${difficultyConcept} presses through the sequence, and nothing in it offers a resolution or counterweight.`
         : `${a}, ${b} and ${c} carry ${difficultyConcept} through the sequence.`;
     case "triple-reinforces":
       return semantics.sharedConcept && !semantics.allSupportive

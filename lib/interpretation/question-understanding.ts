@@ -4,9 +4,8 @@ import {
   type QuestionIntent,
   type QuestionSubject,
 } from "./schema";
-import { franc } from "franc-min";
-import LanguageDetect from "languagedetect";
 import { isClearlyOutOfDomain, routeQuestion } from "./question-router";
+import { detectQuestionLanguage, getLanguageSignals, hasNonLatinScript, NON_ENGLISH_TOP_CODES } from "./language-detection";
 
 export interface QuestionUnderstandingHint {
   /** The question normalised into English for native interpretation and the reading itself. */
@@ -76,61 +75,16 @@ export function createNeutralQuestionUnderstanding(
  * if AI is unavailable the native engine uses a neutral contextual reading.
  * This uses no language-specific keyword dictionaries.
  */
-const NON_LATIN_SCRIPT = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
-const languageDetector = new LanguageDetect();
-languageDetector.setLanguageType("iso3");
+export { detectQuestionLanguage } from "./language-detection";
 
-function languageSignals(question: string): {
-  francCode: string;
-  topCode: string | null;
-  topScore: number;
-  agreementNonEnglish: boolean;
-} {
-  let francCode = "und";
-  try {
-    francCode = franc(question, { minLength: 3 });
-  } catch {
-    francCode = "und";
-  }
-  let topCode: string | null = null;
-  let topScore = 0;
-  try {
-    const top = languageDetector.detect(question, 1)[0];
-    topCode = top?.[0] ?? null;
-    topScore = top?.[1] ?? 0;
-  } catch {
-    topCode = null;
-  }
-  const agreementNonEnglish =
-    francCode !== "eng" &&
-    francCode !== "und" &&
-    topCode === francCode &&
-    topCode !== "eng";
-  return { francCode, topCode, topScore, agreementNonEnglish };
-}
-
-export function detectQuestionLanguage(question: string): string {
-  const trimmed = question.trim();
-  if (!/[\p{L}]/u.test(trimmed)) return "und";
-  if (NON_LATIN_SCRIPT.test(trimmed)) return "non-latin";
-  return languageSignals(trimmed).francCode;
-}
-
-const NON_ENGLISH_TOP_CODES = new Set(["und", "latin", "lat", "crp", "mul", "zxx"]);
-
-/**
- * Conservative check used by the native fallback: only skip the English NLP.js classifier when
- * independent general-purpose language signals agree the text is non-English (or it uses a
- * non-Latin script). This avoids maintaining any per-language keyword dictionaries.
- */
 export function isReliablyNonEnglishQuestion(question: string): boolean {
   const trimmed = question.trim();
   if (!trimmed || !/[\p{L}]/u.test(trimmed)) return false;
-  if (NON_LATIN_SCRIPT.test(trimmed)) return true;
+  if (hasNonLatinScript(trimmed)) return true;
   const analysis = routeQuestion(trimmed);
   const routeConfident =
     Boolean(analysis.subject) && analysis.intents.some((intent) => intent !== "general");
-  const { francCode, topCode, topScore, agreementNonEnglish } = languageSignals(trimmed);
+  const { francCode, topCode, topScore, agreementNonEnglish } = getLanguageSignals(trimmed);
   if (agreementNonEnglish) {
     if (routeConfident && trimmed.length < 40 && topScore < 0.4) return false;
     return true;
@@ -150,14 +104,14 @@ export function questionNeedsNormalization(question: string): boolean {
   const trimmed = question.trim();
   if (!trimmed) return false;
   if (isClearlyOutOfDomain(trimmed)) return false;
-  if (NON_LATIN_SCRIPT.test(trimmed)) return true;
+  if (hasNonLatinScript(trimmed)) return true;
 
   const analysis = routeQuestion(trimmed);
   const hasSubject = Boolean(analysis.subject);
   const hasSpecificIntent = analysis.intents.some((intent) => intent !== "general");
   const routeFullyRecognized = hasSubject && hasSpecificIntent;
 
-  const { francCode, topCode, topScore, agreementNonEnglish } = languageSignals(trimmed);
+  const { francCode, topCode, topScore, agreementNonEnglish } = getLanguageSignals(trimmed);
   if (agreementNonEnglish) {
     // Short English questions can occasionally trip the language detectors; trust a strong
     // English rule match only when the detector confidence is low and the input is short.

@@ -54,7 +54,11 @@ export interface SpreadFacts {
   pairs: PairFact[];
   triples: { positions: number[]; cardIds: number[] }[];
   groups: GroupFact[];
+  /** Mathematical centre: one card (3x3/line) or the exact centre-axis cards (positions 14 and 23 for 4x9). */
   centre: PlacedCard | null;
+  centreAxis: PlacedCard[];
+  /** Separately documented 4-cell reference convention (positions 14, 15, 23, 24) — not the mathematical centre. */
+  centreConvention: PlacedCard[];
   houses: HouseFact[];
   /** Every significator present in the draw; the primary one first. */
   significators: SignificatorFact[];
@@ -195,8 +199,19 @@ export function buildSpreadFacts(
   }
 
 
-  const centreIndex = isGrid ? Math.floor((geometry.rows * geometry.columns) / 2) : geometry.kind === "line" ? Math.floor(cardIds.length / 2) : -1;
-  const centre = geometry.kind === "single" ? null : cards[centreIndex] ?? null;
+  const centreAxis: PlacedCard[] =
+    geometry.kind === "grid" && geometry.rows === 4 && geometry.columns === 9
+      ? [cards[13], cards[22]].filter((card): card is PlacedCard => Boolean(card))
+      : geometry.kind === "line"
+        ? [cards[Math.floor(cardIds.length / 2)]].filter((card): card is PlacedCard => Boolean(card))
+        : geometry.kind === "grid"
+          ? [cards[Math.floor((geometry.rows * geometry.columns) / 2)]].filter((card): card is PlacedCard => Boolean(card))
+          : [];
+  const centreConvention =
+    geometry.kind === "grid" && geometry.rows === 4 && geometry.columns === 9
+      ? [cards[13], cards[14], cards[22], cards[23]].filter((card): card is PlacedCard => Boolean(card))
+      : centreAxis;
+  const centre = centreAxis[0] ?? null;
 
   const houses: HouseFact[] = "houses" in geometry && geometry.houses
     ? cardIds.map((cardId, index) => {
@@ -233,6 +248,8 @@ export function buildSpreadFacts(
     triples,
     groups,
     centre,
+    centreAxis,
+    centreConvention,
     houses,
     significators,
     significator,

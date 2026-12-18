@@ -1,0 +1,51 @@
+import { franc } from "franc-min";
+import LanguageDetect from "languagedetect";
+
+const NON_LATIN_SCRIPT = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
+const languageDetector = new LanguageDetect();
+languageDetector.setLanguageType("iso3");
+
+export interface LanguageSignals {
+  francCode: string;
+  topCode: string | null;
+  topScore: number;
+  agreementNonEnglish: boolean;
+}
+
+export function getLanguageSignals(question: string): LanguageSignals {
+  const trimmed = question.trim();
+  let francCode = "und";
+  try {
+    francCode = franc(trimmed, { minLength: 3 });
+  } catch {
+    francCode = "und";
+  }
+  let topCode: string | null = null;
+  let topScore = 0;
+  try {
+    const top = languageDetector.detect(trimmed, 1)[0];
+    topCode = top?.[0] ?? null;
+    topScore = top?.[1] ?? 0;
+  } catch {
+    topCode = null;
+  }
+  const agreementNonEnglish =
+    francCode !== "eng" && francCode !== "und" && topCode === francCode && topCode !== "eng";
+  return { francCode, topCode, topScore, agreementNonEnglish };
+}
+
+export function hasNonLatinScript(question: string): boolean {
+  return NON_LATIN_SCRIPT.test(question.trim());
+}
+
+export function detectQuestionLanguage(question: string): string {
+  const trimmed = question.trim();
+  if (!/[\p{L}]/u.test(trimmed)) return "und";
+  if (NON_LATIN_SCRIPT.test(trimmed)) return "non-latin";
+  const signals = getLanguageSignals(trimmed);
+  if (signals.francCode === "eng" || signals.topCode === "eng") return "eng";
+  if (signals.agreementNonEnglish) return signals.francCode;
+  return signals.francCode !== "und" ? signals.francCode : signals.topCode ?? "und";
+}
+
+export const NON_ENGLISH_TOP_CODES = new Set(["und", "latin", "lat", "crp", "mul", "zxx"]);

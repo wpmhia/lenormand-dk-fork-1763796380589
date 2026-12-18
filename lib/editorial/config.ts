@@ -17,6 +17,7 @@ export interface EditorialPricing {
 
 export interface EditorialConfig {
   enabled: boolean;
+  nativeOnly: boolean;
   killSwitch: boolean;
   hasApiKey: boolean;
   apiKey: string;
@@ -53,15 +54,20 @@ export function readEditorialConfig(env: NodeJS.ProcessEnv = process.env): Edito
   const killSwitch =
     parseBool(env.EDITORIAL_AI_KILL_SWITCH) ||
     parseBool(env.DEEPSEEK_EDITORIAL_KILL_SWITCH);
+  const nativeOnly =
+    parseBool(env.LENORMAND_NATIVE_ONLY) ||
+    parseBool(env.NATIVE_ONLY_MODE) ||
+    parseBool(env.NATIVE_ONLY);
   const flagValue = env.EDITORIAL_AI_ENABLED ?? env.DEEPSEEK_EDITORIAL_ENABLED;
-  // Production enables the editorial layer by default once a server-side key exists.
-  // An explicit flag (true/false) always wins, and the kill switch overrides everything.
-  const enabledFlag = flagValue === undefined ? env.NODE_ENV === "production" : parseBool(flagValue);
+  // Native interpretation is the zero-cost default in every environment. Paid editorial and
+  // question-understanding calls require an explicit opt-in flag AND a server-side key.
+  const enabledFlag = flagValue === undefined ? false : parseBool(flagValue);
   const apiKey = (env.DEEPSEEK_API_KEY ?? env.DEEPSEEK_API ?? "").trim();
-  const enabled = !killSwitch && enabledFlag && apiKey.length > 0;
+  const enabled = !nativeOnly && !killSwitch && enabledFlag && apiKey.length > 0;
 
   return {
     enabled,
+    nativeOnly,
     killSwitch,
     hasApiKey: apiKey.length > 0,
     apiKey,
@@ -84,6 +90,7 @@ export function readEditorialConfig(env: NodeJS.ProcessEnv = process.env): Edito
 
 export interface EditorialStatus {
   enabled: boolean;
+  nativeOnly: boolean;
   killSwitch: boolean;
   hasApiKey: boolean;
   model: string;
@@ -99,6 +106,7 @@ export interface EditorialStatus {
 export function editorialStatus(config: EditorialConfig = readEditorialConfig()): EditorialStatus {
   return {
     enabled: config.enabled,
+    nativeOnly: config.nativeOnly,
     killSwitch: config.killSwitch,
     hasApiKey: config.hasApiKey,
     model: config.model,

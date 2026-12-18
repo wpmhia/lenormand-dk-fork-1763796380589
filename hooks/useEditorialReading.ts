@@ -29,6 +29,7 @@ interface EditorialApiResponse {
     latencyMs?: number;
     estimatedCostUsd?: number;
     cacheHit?: boolean;
+    providerCalled?: boolean;
     reason?: string;
     issues?: string[];
   };
@@ -37,6 +38,7 @@ interface EditorialApiResponse {
 export interface EditorialDiagnostic {
   status: "idle" | "disabled" | "skipped" | "pending" | "enhanced" | "fallback" | "error";
   enabled?: boolean;
+  providerInvocations?: number;
   killSwitch?: boolean;
   reason?: string;
   issues?: string[];
@@ -174,12 +176,13 @@ export function useEditorialReading({
             enabled: false,
             killSwitch: status.killSwitch,
             reason: status.killSwitch ? "kill-switch" : status.hasApiKey === false ? "missing-api-key" : "flag-disabled",
+            providerInvocations: 0,
           });
         }
         return;
       }
       setIsPending(true);
-      setDiagnostic({ status: "pending", enabled: true, killSwitch: status.killSwitch });
+      setDiagnostic({ status: "pending", enabled: true, killSwitch: status.killSwitch, providerInvocations: 0 });
       try {
         const result = await requestEditorial(signature, {
           question,
@@ -224,6 +227,7 @@ export function useEditorialReading({
             reason: result.reason ?? (result.cached ? "cache-hit" : undefined),
             cached: Boolean(result.cached),
             meta: result.meta,
+            providerInvocations: result.meta?.providerCalled ? 1 : 0,
           });
         } else {
           setEditorial(null);
@@ -234,12 +238,13 @@ export function useEditorialReading({
             issues: result.issues ?? result.meta?.issues,
             cached: Boolean(result.cached),
             meta: result.meta,
+            providerInvocations: result.meta?.providerCalled ? 1 : 0,
           });
         }
       } catch {
         if (!cancelled) {
           setEditorial(null);
-          setDiagnostic({ status: "error", enabled: true, reason: "request-failed" });
+          setDiagnostic({ status: "error", enabled: true, reason: "request-failed", providerInvocations: 0 });
         }
       } finally {
         if (!cancelled) setIsPending(false);

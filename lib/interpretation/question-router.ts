@@ -1,6 +1,8 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
 import { normalizeDomainSpelling } from "../nlu/spelling";
 import type { QuestionUnderstandingHint } from "./question-understanding";
+import { detectQuestionLanguage } from "./language-detection";
+import { extractNamedEntities, type NamedEntity } from "./entities";
 
 export type {
   QuestionSubject,
@@ -24,6 +26,15 @@ export interface QuestionAnalysis {
   temporalContext: string | null;
   /** The period the question asks about ("over the coming weeks"), when stated. */
   timeframe: string | null;
+  /** Original verbatim question and normalized question when an understanding layer was used. */
+  originalQuestion?: string;
+  normalizedQuestion?: string | null;
+  detectedLanguage?: string;
+  entities?: NamedEntity[];
+  alternatives?: string[];
+  focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
+  understandingSource?: "rules" | "nlu" | "understanding-service" | "native-neutral";
+  uncertain?: boolean;
 }
 
 export interface EffectiveQuestionOptions {
@@ -327,7 +338,26 @@ export function resolveQuestionAnalysis(
     }
   }
 
-  return { ...effective, question };
+  const effectiveNormalized = options.understanding?.normalizedQuestion ?? null;
+  const sourceForLanguage = effectiveNormalized ?? question;
+  return {
+    ...effective,
+    question,
+    originalQuestion: options.originalQuestion ?? question,
+    normalizedQuestion: effectiveNormalized,
+    detectedLanguage: detectQuestionLanguage(sourceForLanguage),
+    entities: extractNamedEntities(sourceForLanguage),
+    alternatives: extractAlternatives(sourceForLanguage),
+    focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
+    understandingSource: options.understanding
+      ? options.understanding.uncertain
+        ? "native-neutral"
+        : "understanding-service"
+      : nlu
+        ? "nlu"
+        : "rules",
+    uncertain: !effective.understood || effective.ambiguous || Boolean(options.understanding?.uncertain),
+  };
 }
 
 interface Pattern {
@@ -345,6 +375,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
       "growing apart", "drifting apart", "drift apart", "intentions", "closeness",
       "emotional closeness", "closer", "emotional connection", "bond", "between us", "between you and me",
       "trust", "fidelity", "still love", "love me", "cheat", "cheating", "unfaithful", "affair",
+      "emotionally distant", "emotionally unavailable", "emotionally withdrawn", "distant toward me",
     ],
     stems: ["romanc", "reconcil"],
   },
@@ -431,7 +462,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
   travel: {
     words: [
       "travel", "travelling", "traveling", "trip", "journey", "vacation", "holiday", "flight",
-      "abroad", "destination", "visit", "tour", "overseas",
+      "abroad", "destination", "visit", "tour", "overseas", "driving around", "driving", "drive around",
     ],
   },
   development: {
@@ -510,7 +541,7 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["when", "how long", "how soon", "by when", "which date", "what date", "timing", "how much longer", "how fast"],
   },
   advice: {
-    words: ["what should i do", "advice", "what to do", "how do i", "how can i", "what would you", "help me", "guidance", "recommend", "best way", "any way"],
+    words: ["what should i do", "advice", "what to do", "how do i", "how can i", "how can we", "how do we", "what would you", "help me", "guidance", "recommend", "best way", "any way"],
   },
   action: {
     words: ["if i", "what happens if", "is it a good idea", "good idea to", "worth doing", "apply", "ask them", "ask him", "ask her", "confront", "move to", "send", "propose", "take the job", "take it", "go ahead", "making a move", "make a move", "reach out"],
@@ -528,13 +559,13 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["what will happen", "going to happen", "will happen", "outcome", "how will", "turn out", "unfold", "develop", "evolve", "what's next", "whats next", "expect", "expectation", "foresee", "future hold", "future holds", "holds for"],
   },
   future: {
-    words: ["next", "soon", "coming weeks", "coming months", "this year", "coming year", "in the future", "future", "later", "eventually", "tomorrow", "next week", "next month", "next year", "going forward", "long term", "long-term", "one day", "someday", "down the line", "where is this going", "where is it going", "where are we going", "where is she going", "where is he going", "is this going", "relationship going", "friendship going", "career going", "situation going"],
+    words: ["next", "soon", "again", "coming weeks", "coming months", "this year", "coming year", "in the future", "future", "later", "eventually", "tomorrow", "next week", "next month", "next year", "going forward", "long term", "long-term", "one day", "someday", "down the line", "where is this going", "where is it going", "where are we going", "where is she going", "where is he going", "is this going", "relationship going", "friendship going", "career going", "situation going"],
   },
   current: {
     words: ["now", "currently", "at the moment", "right now", "present", "today", "how is", "how are", "these days", "lately", "at present", "situation", "state of", "where do we stand", "where i stand"],
   },
   explanation: {
-    words: ["why", "how come", "what does it mean", "meaning", "reason", "explain", "explanation", "what caused", "what's behind", "whats behind", "because of what", "what is going on", "whats going on", "purpose", "life purpose"],
+    words: ["why", "how come", "what does it mean", "meaning", "reason", "explain", "explanation", "look like", "what caused", "what's behind", "whats behind", "because of what", "what is going on", "whats going on", "purpose", "life purpose"],
   },
   general: { words: [] },
 };
@@ -594,6 +625,22 @@ function firstMatch(text: string, pattern: Pattern): number {
 function startsWithStarter(text: string): boolean {
   const first = text.trim().toLowerCase().split(/\s+/)[0] ?? "";
   return YES_NO_STARTERS.includes(first);
+}
+
+/** Recognize explicit "A or B" alternatives in a decision/explanation question. */
+export function extractAlternatives(question: string): string[] {
+  if (!/\bor\b/i.test(question) || /\bor not\b/i.test(question)) return [];
+  if (!/\b(?:should|whether|choose|choice|either|which|better|is|are|does|do|will|would|can|could)\b/i.test(question)) return [];
+  const raw = question.replace(/[?]+$/g, "").split(/\s+or\s+/i).map((part) => part.trim()).filter(Boolean);
+  if (raw.length < 2 || raw.length > 4) return [];
+  return raw
+    .map((part, index) => {
+      let cleaned = part.replace(/^(?:should i|should we|do i|do we|can i|can we|is it better to|is it|is she|is he|are they|will she|will he|would it be better to)\s+/i, "").trim();
+      if (index > 0) cleaned = cleaned.replace(/^(?:is there|is it|should i|should we|would it be|maybe)\s+/i, "").trim();
+      return cleaned;
+    })
+    .filter(Boolean)
+    .slice(0, 3);
 }
 
 export function routeQuestion(question: string): QuestionAnalysis {
@@ -702,6 +749,20 @@ export function routeQuestion(question: string): QuestionAnalysis {
   intents.sort((a, b) => (priorityOrder.get(a) ?? 99) - (priorityOrder.get(b) ?? 99));
   if (!intents.length) intents.push("general");
 
+  // Mixed-domain safety: "stress" or "tension" in a family/social question describes the
+  // relational situation, not a medical classification. Only explicit medical wording keeps
+  // the health subject and medical stakes.
+  const explicitMedical = /\b(?:health|healthy|ill|illness|sick|sickness|disease|recovery|recover|healing|heal|medical|doctor|hospital|surgery|treatment|diagnosis|pain|symptoms?|therap\w*|medication|pregnan\w*|cancer|depress\w*)\b/i.test(routedQuestion);
+  const relationSubjectsFound = subjects.some((item) => ["family", "love", "marriage", "friendship", "attraction"].includes(item));
+  if (subjects.includes("health") && !explicitMedical && relationSubjectsFound) {
+    const idx = subjects.indexOf("health");
+    if (idx !== -1) subjects.splice(idx, 1);
+    if (subjects.length === 0) subjects.push("family");
+  } else if (subjects.includes("health") && !explicitMedical) {
+    const idx = subjects.indexOf("health");
+    if (idx !== -1) subjects.splice(idx, 1);
+  }
+
   const negation = NEGATION_WORDS.some((w) => text.includes(w));
   const conditional = CONDITIONAL_WORDS.some((w) => indexOfWord(text, w) !== -1 || text.includes(` ${w} `));
 
@@ -736,7 +797,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
       }
     }
   }
-  const concreteIntent = intents.some((i) => ["decision", "obstacles", "opportunities", "timing", "advice", "action", "intentions", "prediction", "yes-no", "emotional", "future"].includes(i));
+  const concreteIntent = intents.some((i) => ["decision", "obstacles", "opportunities", "timing", "advice", "action", "intentions", "prediction", "yes-no", "emotional", "future", "explanation"].includes(i));
   const understood = subjects.length > 0 || concreteIntent || personal;
 
   let stakes: "medical" | "legal" | "financial" | null = null;
@@ -758,6 +819,14 @@ export function routeQuestion(question: string): QuestionAnalysis {
     stakes,
     temporalContext,
     timeframe,
+    originalQuestion: question,
+    normalizedQuestion: null,
+    detectedLanguage: detectQuestionLanguage(question),
+    entities: extractNamedEntities(question),
+    alternatives: extractAlternatives(question),
+    focus: null,
+    understandingSource: "rules",
+    uncertain: !understood || ambiguous,
   };
 }
 

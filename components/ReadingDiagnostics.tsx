@@ -51,6 +51,7 @@ export function ReadingDiagnostics({
     editorial: {
       status: editorialDiagnostic.status,
       enabled: editorialDiagnostic.enabled ?? null,
+      providerInvocations: editorialDiagnostic.providerInvocations ?? 0,
       reason: editorialDiagnostic.reason ?? null,
       validationIssues: editorialDiagnostic.issues ?? null,
       cached: editorialDiagnostic.cached ?? false,
@@ -59,6 +60,16 @@ export function ReadingDiagnostics({
       outputTokens: editorialDiagnostic.meta?.outputTokens ?? null,
       latencyMs: editorialDiagnostic.meta?.latencyMs ?? null,
       estimatedCostUsd: editorialDiagnostic.meta?.estimatedCostUsd ?? null,
+    },
+    normalization: {
+      source: understanding?.source ?? (reading ? "native-english" : "pending"),
+      providerInvocations: understanding?.source === "ai" && !understanding.cached ? 1 : 0,
+      uncertain: understanding?.uncertain ?? false,
+      fallback: understanding?.fallback ?? false,
+      reason: understanding?.reason ?? null,
+      tokens: understanding?.meta
+        ? { input: understanding.meta.inputTokens ?? null, output: understanding.meta.outputTokens ?? null, latencyMs: understanding.meta.latencyMs ?? null, estimatedCostUsd: understanding.meta.estimatedCostUsd ?? null }
+        : null,
     },
     finalRenderedSource: finalSource,
   };

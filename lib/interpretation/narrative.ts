@@ -33,7 +33,7 @@ export interface NativeReading {
   technical: string[];
 }
 
-export const ENGINE_VERSION = "lenormand-native.v3";
+export const ENGINE_VERSION = "lenormand-native.v4";
 
 export async function buildNativeReading(input: ReadingInput): Promise<NativeReading> {
   const explicitUnderstanding = input.understanding ?? null;

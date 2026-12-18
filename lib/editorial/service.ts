@@ -66,7 +66,7 @@ export async function enhanceReadingWithEditorial(
       validationFailed: false,
       providerFailed: false,
     });
-    return fallbackResult(input, "kill-switch", { model: config.model, reason: "kill-switch" });
+    return fallbackResult(input, "kill-switch", { model: config.model, reason: "kill-switch", providerCalled: false });
   }
   if (!config.enabled) {
     const reason = config.hasApiKey ? "flag-disabled" : "missing-api-key";
@@ -84,7 +84,7 @@ export async function enhanceReadingWithEditorial(
       validationFailed: false,
       providerFailed: false,
     });
-    return fallbackResult(input, reason, { model: config.model, reason });
+    return fallbackResult(input, reason, { model: config.model, reason, providerCalled: false });
   }
 
   const started = now();
@@ -106,7 +106,7 @@ export async function enhanceReadingWithEditorial(
       validationFailed: false,
       providerFailed: false,
     });
-    return fallbackResult(input, "invalid-input", { model: config.model, reason: "invalid-input" });
+    return fallbackResult(input, "invalid-input", { model: config.model, reason: "invalid-input", providerCalled: false });
   }
 
   if (!brief.withinBudget) {
@@ -127,7 +127,7 @@ export async function enhanceReadingWithEditorial(
     return fallbackResult(
       input,
       "input-budget-exceeded",
-      { model: config.model, inputTokens: brief.inputTokens, reason: "input-budget-exceeded" },
+      { model: config.model, inputTokens: brief.inputTokens, reason: "input-budget-exceeded", providerCalled: false },
     );
   }
 
@@ -184,6 +184,7 @@ export async function enhanceReadingWithEditorial(
         latencyMs: 0,
         estimatedCostUsd: 0,
         cacheHit: true,
+        providerCalled: false,
       },
     };
   }
@@ -203,7 +204,7 @@ export async function enhanceReadingWithEditorial(
       validationFailed: false,
       providerFailed: true,
     });
-    return fallbackResult(input, "fetch-unavailable", { model: config.model, reason: "fetch-unavailable" });
+    return fallbackResult(input, "fetch-unavailable", { model: config.model, reason: "fetch-unavailable", providerCalled: false });
   }
 
   const controller = new AbortController();
@@ -247,7 +248,7 @@ export async function enhanceReadingWithEditorial(
       validationFailed: false,
       providerFailed: true,
     });
-    return fallbackResult(input, reason, { model: config.model, inputTokens: brief.inputTokens, latencyMs, reason });
+    return fallbackResult(input, reason, { model: config.model, inputTokens: brief.inputTokens, latencyMs, reason, providerCalled: true });
   } finally {
     clearTimeout(timeout);
   }
@@ -269,7 +270,7 @@ export async function enhanceReadingWithEditorial(
       validationFailed: false,
       providerFailed: true,
     });
-    return fallbackResult(input, reason, { model: config.model, inputTokens: brief.inputTokens, latencyMs, reason });
+    return fallbackResult(input, reason, { model: config.model, inputTokens: brief.inputTokens, latencyMs, reason, providerCalled: true });
   }
 
   let payload: ProviderPayload;
@@ -291,7 +292,7 @@ export async function enhanceReadingWithEditorial(
       validationFailed: false,
       providerFailed: true,
     });
-    return fallbackResult(input, "provider-invalid-json", { model: config.model, inputTokens: brief.inputTokens, latencyMs });
+    return fallbackResult(input, "provider-invalid-json", { model: config.model, inputTokens: brief.inputTokens, latencyMs, providerCalled: true });
   }
 
   const content = payload.choices?.[0]?.message?.content;
@@ -323,7 +324,7 @@ export async function enhanceReadingWithEditorial(
     return fallbackResult(
       input,
       "validation-failed",
-      { model: config.model, inputTokens, outputTokens, latencyMs, estimatedCostUsd, reason: "validation-failed", issues: parsed.issues },
+      { model: config.model, inputTokens, outputTokens, latencyMs, estimatedCostUsd, reason: "validation-failed", issues: parsed.issues, providerCalled: true },
       parsed.issues,
     );
   }
@@ -347,7 +348,7 @@ export async function enhanceReadingWithEditorial(
     return fallbackResult(
       input,
       "validation-failed",
-      { model: config.model, inputTokens, outputTokens, latencyMs, estimatedCostUsd, reason: "validation-failed", issues: validation.issues },
+      { model: config.model, inputTokens, outputTokens, latencyMs, estimatedCostUsd, reason: "validation-failed", issues: validation.issues, providerCalled: true },
       validation.issues,
     );
   }
@@ -390,6 +391,7 @@ export async function enhanceReadingWithEditorial(
       outputTokens,
       latencyMs,
       estimatedCostUsd,
+      providerCalled: true,
     },
   };
 }

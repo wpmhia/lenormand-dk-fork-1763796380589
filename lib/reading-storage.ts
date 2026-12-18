@@ -35,7 +35,13 @@ export async function getReadings(): Promise<SavedReading[]> {
  */
 export async function attachAIInterpretation(
   id: string,
-  interpretation: { preview: string; full: string },
+  interpretation: {
+    preview: string;
+    full: string;
+    analysis?: unknown;
+    plan?: unknown;
+    readingSource?: "native" | "enhanced";
+  },
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
   const readings = getReadingsSafe();
@@ -44,6 +50,9 @@ export async function attachAIInterpretation(
   target.interpretationPreview = interpretation.preview;
   target.interpretationFull = interpretation.full;
   target.hasAIInterpretation = true;
+  if (interpretation.analysis !== undefined) target.analysis = interpretation.analysis;
+  if (interpretation.plan !== undefined) target.plan = interpretation.plan;
+  if (interpretation.readingSource) target.readingSource = interpretation.readingSource;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
   return true;
 }

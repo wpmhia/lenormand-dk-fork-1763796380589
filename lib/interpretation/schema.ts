@@ -202,6 +202,14 @@ export interface InterpretationPlan {
     stakes?: "medical" | "legal" | "financial" | null;
     temporalContext?: string | null;
     timeframe?: string | null;
+    originalQuestion?: string;
+    normalizedQuestion?: string | null;
+    detectedLanguage?: string;
+    entities?: { text: string; type: string }[];
+    alternatives?: string[];
+    focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
+    understandingSource?: string;
+    uncertain?: boolean;
   };
   primaryTheme: { concept: string; label: string };
   dominant: PlannedCombination | null;
@@ -231,6 +239,14 @@ export const interpretationPlanSchema = z.object({
     stakes: z.enum(["medical", "legal", "financial"]).nullable().optional(),
     temporalContext: z.string().nullable().optional(),
     timeframe: z.string().nullable().optional(),
+    originalQuestion: z.string().optional(),
+    normalizedQuestion: z.string().nullable().optional(),
+    detectedLanguage: z.string().optional(),
+    entities: z.array(z.object({ text: z.string(), type: z.string() })).optional(),
+    alternatives: z.array(z.string()).optional(),
+    focus: z.object({ subject: z.string().nullable().optional(), intent: z.string().nullable().optional() }).nullable().optional(),
+    understandingSource: z.string().optional(),
+    uncertain: z.boolean().optional(),
   }),
   primaryTheme: z.object({ concept: z.string(), label: z.string() }),
   dominant: z

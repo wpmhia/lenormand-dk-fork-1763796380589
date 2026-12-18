@@ -10,6 +10,9 @@ export { AI_CONTEXT_VERSION } from "@/lib/interpretation/ai-context";
 export interface CopyForAiOptions {
   followUpQuestion?: string | null;
   nativeReading?: { answer: string; reading: string } | null;
+  analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
+  plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
+  source?: "native" | "enhanced";
 }
 
 export function buildCopyForAiContext(
@@ -26,6 +29,9 @@ export function buildCopyForAiContext(
     significatorPreference,
     followUpQuestion: options.followUpQuestion ?? null,
     nativeReading: options.nativeReading ?? null,
+    analysis: options.analysis ?? null,
+    plan: options.plan ?? null,
+    source: options.source ?? "native",
   });
   const spreadLabel = getDefinition(spreadId)?.label ?? spreadId;
   const header = [

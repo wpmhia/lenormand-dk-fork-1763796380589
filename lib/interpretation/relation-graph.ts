@@ -83,6 +83,8 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   const relevantCards = new Set<number>();
   for (const s of subjects) for (const id of SUBJECT_CARD_RELEVANCE[s]) relevantCards.add(id);
 
+  const centrePositions = new Set(facts.centreAxis.map((card) => card.position));
+  const conventionPositions = new Set(facts.centreConvention.map((card) => card.position));
   const centrePos = facts.centre?.position ?? Math.ceil(facts.cardCount / 2);
   const significatorPositions = new Set(facts.significators.map((s) => s.position));
 
@@ -90,7 +92,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     graph.addNode(`card:${card.position}`, {
       cardId: card.cardId,
       position: card.position,
-      focal: card.position === centrePos ? 2 : significatorPositions.has(card.position) ? 2 : 0,
+      focal: centrePositions.has(card.position) ? 2 : significatorPositions.has(card.position) ? 2 : conventionPositions.has(card.position) ? 1 : 0,
       relevant: relevantCards.has(card.cardId) ? 1 : 0,
     });
   }
@@ -99,8 +101,9 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     const relation = classifyPairRelation(pair.cardA, pair.cardB);
     const direction = band(relation);
     const focal =
-      (pair.positionA === centrePos || pair.positionB === centrePos ? 1 : 0) +
-      (significatorPositions.has(pair.positionA) || significatorPositions.has(pair.positionB) ? 1 : 0);
+      (centrePositions.has(pair.positionA) || centrePositions.has(pair.positionB) ? 1 : 0) +
+      (significatorPositions.has(pair.positionA) || significatorPositions.has(pair.positionB) ? 1 : 0) +
+      (conventionPositions.has(pair.positionA) || conventionPositions.has(pair.positionB) ? 0.5 : 0);
     const relevance = (relevantCards.has(pair.cardA) ? 1 : 0) + (relevantCards.has(pair.cardB) ? 1 : 0);
     const evidence: RelationEvidence = {
       cardIds: [pair.cardA, pair.cardB],
@@ -117,7 +120,8 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
 
   const triples: ClassifiedTriple[] = facts.triples.map((triple) => {
     const classification = classifyTriple(triple.cardIds);
-    const throughCentre = triple.positions.includes(centrePos);
+    const throughCentre = triple.positions.some((p) => centrePositions.has(p));
+    const throughConvention = triple.positions.some((p) => conventionPositions.has(p));
     const throughSignificator = triple.positions.some((p) => significatorPositions.has(p));
     const evidence: RelationEvidence = {
       cardIds: triple.cardIds,
@@ -125,7 +129,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
       scope: `positions ${triple.positions.join("-")}`,
       relation: classification.relation,
       direction: classification.direction,
-      focal: throughCentre ? 2 : throughSignificator ? 1 : 0,
+      focal: throughCentre ? 2 : throughSignificator ? 1.5 : throughConvention ? 1 : 0,
       relevance: triple.cardIds.filter((id) => relevantCards.has(id)).length,
     };
     return { ...triple, label: `positions ${triple.positions.join("-")}`, ...classification, evidence };

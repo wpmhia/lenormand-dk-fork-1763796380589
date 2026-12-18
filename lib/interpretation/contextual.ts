@@ -71,6 +71,14 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${A} brings ${a} into the situation, and ${B} adds ${b}; the second card keeps the first pressure active rather than resolving it.`,
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} reinforces it with ${b}. Neither card offers a release from that strain, so the tension carries forward.`,
   ],
+  "obstruction-standing": [
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} keeps ${b} active beside it. The obstruction is not removed by what follows; it remains part of the situation.`,
+    ({ A, B, a, b }) => `With ${A} holding ${a} and ${B} adding ${b}, the block stays in place rather than lifting.`,
+  ],
+  transformation: [
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} turns it into ${b}. The situation changes form rather than simply continuing or ending.`,
+    ({ A, B, a, b }) => `${A} sets ${a} in motion, and ${B} steers that movement toward ${b}. This is a genuine shift in condition.`,
+  ],
   escalation: [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}. The two pressures compound rather than ease, so the situation tightens.`,
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}: the two cards feed each other, and the difficulty grows heavier as the line moves on.`,
@@ -97,21 +105,30 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${A} brings ${a}; ${B} adds ${b} and makes the opening firmer than it first looked.`,
     ({ A, B, a, b }) => `${A} offers ${a}, and ${B} supplies ${b} to steady it. What starts lightly gains enough weight to be acted on.`,
   ],
+  "person-context": [
+    ({ A, B, a, b }) => `${A} (${a}) and ${B} (${b}) meet as a focal participant and a contextual theme. The person card identifies who the reading is attending to; it does not add adversity or virtue on its own.`,
+    ({ A, B, a, b }) => `The pair sets ${A} (${a}) beside ${B} (${b}). The person card marks a participant in the situation without automatically colouring the other card positive or negative.`,
+  ],
   "persons-meet": [
     ({ A, B, a, b }) => `${A} and ${B} stand in the same frame: ${a} and ${b}. What passes between them belongs to the reading, but the cards show the connection rather than a private verdict about either person.`,
     ({ A, B, a, b }) => `${A} meets ${B} directly. Their presence brings ${a} and ${b} into the same situation, and the relationship between them is the point of the pair.`,
   ],
   continuation: [
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} continues in the same register with ${b}. The situation moves forward along its existing line rather than turning.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} keeps the same register with ${b}; the theme continues without a sharp turn.`,
     ({ A, B, a, b }) => `Across the pair, ${A} brings ${a} and ${B} adds ${b}; the same register continues rather than turning.`,
     ({ A, B, a, b }) => `${A} and ${B} keep to one channel: ${a} carries on as ${b}, without a break in direction.`,
   ],
   modification: [
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} bends it with ${b}. Neither keeps its own shape; together they take on a more specific colour.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} modifies it with ${b}. The second card changes the emphasis rather than repeating the first.`,
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} turns that toward ${b}. The second card changes the emphasis rather than simply repeating the first.`,
     ({ A, B, a, b }) => `${A} sets out ${a}, but ${B} adds ${b} and gives the combination a different slant.`,
   ],
 };
+
+const UNKNOWN_RELATION_FRAMES: PairFrame[] = [
+  ({ A, B, a, b }) =>
+    `${A} brings ${a}, and ${B} brings ${b}. The directional relation between them is not a registered relation class, so the reading keeps the two cards distinct rather than forcing a generic modification.`,
+];
 
 /**
  * Contextual interpretation of any of the 630 pairs. The traditional relation class and
@@ -128,7 +145,7 @@ export function interpretPairContext(
   const a = contextualMeaning(cardA, domain);
   const b = contextualMeaning(cardB, domain);
   const direction = RELATION_DIRECTION[relation] ?? "unclear";
-  const frames = PAIR_FRAMES[relation] ?? PAIR_FRAMES.modification!;
+  const frames = PAIR_FRAMES[relation] ?? UNKNOWN_RELATION_FRAMES;
   const seed = `${cardA}-${cardB}-${relation}-${domain}`;
   const frameIndex = (hash(seed) + variantOffset) % frames.length;
   const text = frames[frameIndex]!({
@@ -175,6 +192,8 @@ export function interpretTripleContext(
   const list = `${A}, ${B} and ${C}`;
   const adverseNames = semantics.adverseAt.map((index) => names[index]!);
   const adverseNouns = semantics.adverseAt.map((index) => meanings[index]!.noun);
+  const difficultyCard = semantics.difficultyAt !== null ? names[semantics.difficultyAt]! : null;
+  const difficultyConcept = semantics.difficultyConcept ?? a.noun;
   const resolutionCard = semantics.resolutionAt !== null ? names[semantics.resolutionAt]! : null;
   const resolutionNoun = semantics.resolutionAt !== null ? meanings[semantics.resolutionAt]!.noun : null;
   const renewalCard = semantics.renewalAt !== null ? names[semantics.renewalAt]! : null;
@@ -201,25 +220,25 @@ export function interpretTripleContext(
         ? `${resolutionCard} brings ${resolutionNoun}, while ${otherCards.length ? joinNatural(otherCards) : `${A} and ${B}`} ${otherCards.length > 1 ? "add" : "adds"} support without introducing an opposing weight.`
         : `${list} lean constructive: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} brings ${c.noun} without a card opposing the direction.`;
       break;
-    case "triple-interrupted-renewal":
-      text = `${resolutionCard ?? renewalCard ?? B} opens with ${resolutionNoun ?? renewalNoun ?? b.noun}, but ${laterAdverseCard} follows with ${laterAdverseNoun}: the improvement is real for a moment and then interrupted rather than sustained.`;
+    case "triple-interrupted-renewal": {
+      const other = names.filter((name) => name !== resolutionCard && name !== laterAdverseCard);
+      text = `${resolutionCard ?? renewalCard ?? B} opens with ${resolutionNoun ?? renewalNoun ?? b.noun}, but ${laterAdverseCard} follows with ${laterAdverseNoun}${other.length ? `, with ${joinNatural(other.map((name) => { const idx = names.indexOf(name); return `${name} (${meanings[idx]!.noun})`; }))} in the frame` : ""}: the opening is interrupted rather than cancelled, and has to be carried through that pressure rather than settled automatically.`;
       break;
+    }
     case "triple-fragile-renewal":
       text = renewalCard
         ? `${renewalCard} sits between ${A} (${a.noun}) and ${C} (${c.noun}): the new beginning is real, but the surrounding friction keeps it exposed, so it remains fragile rather than resolved.`
         : `${list} hold a fragile beginning: ${b.noun} is surrounded by ${joinNatural(adverseNouns.length ? adverseNouns : [a.noun, c.noun])}.`;
       break;
+    case "triple-adverse-mitigated":
+      text = `${difficultyCard ?? A} brings ${difficultyConcept}, and ${otherCards.length ? joinNatural(otherCards) : `${B} and ${C}`} offer${otherCards.length === 1 ? "s" : ""} a partial counterweight. The difficulty is softened rather than removed, so the sequence stays qualified instead of resolving cleanly.`;
+      break;
     case "triple-closure": {
-      const priorAdverse = semantics.adverseAt
-        .filter((index) => index !== 2)
-        .map((index) => `${names[index]} (${meanings[index]!.noun})`);
-      text = `${priorAdverse.length ? `${joinNatural(priorAdverse)} presses on the line, and ` : ""}${C} closes with ${c.noun}.${renewalCard ? ` ${renewalCard} (${renewalNoun ?? b.noun}) sits between them as an opening that is not carried through.` : ""} The sequence ends in closure rather than resolution.`;
+      text = `${A} (${a.noun}) gives way to ${B} (${b.noun}), and ${C} (${c.noun}) closes the sequence.${renewalCard && renewalCard !== C ? ` ${renewalCard} is an opening that is not carried through.` : ""} Nothing after that closure reopens the line, so the movement ends in closure rather than resolution.`;
       break;
     }
     case "triple-compounds":
-      text = adverseNames.length
-        ? `${joinNatural(adverseNames)} carry ${joinNatural(adverseNouns)} through the three positions: ${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}. Nothing in the sequence offers a resolution or a counterweight.`
-        : `${list} carry difficulty through all three cards: ${joinNatural([a.noun, b.noun, c.noun])} reinforce the weight.`;
+      text = `${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}.${adverseNouns.length ? ` ${joinNatural(adverseNouns)} press through the line` : " The difficulty presses through the line"}, and nothing in the sequence offers a resolution or a counterweight.`;
       break;
     case "triple-reinforces":
       text = semantics.allSupportive

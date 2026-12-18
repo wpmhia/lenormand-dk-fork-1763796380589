@@ -152,7 +152,9 @@ function keyRelationships(input: EditorialInput, subjects: QuestionSubject[]): {
   const closing = facts.cards[facts.cards.length - 1];
   const terminalParts = [
     opening ? `opening=${opening.position}.${opening.name}` : null,
-    centre ? `centre=${centre.position}.${centre.name}` : null,
+    facts.centreAxis.length > 1
+      ? `centre-axis=${facts.centreAxis.map((card) => `${card.position}.${card.name}`).join("/")} (convention block 14,15,23,24)`
+      : centre ? `centre=${centre.position}.${centre.name}` : null,
     closing ? `final-drawn=${closing.position}.${closing.name} (not assumed outcome)` : null,
     ...facts.significators.map((sig) => {
       const card = facts.cards[sig.position - 1];

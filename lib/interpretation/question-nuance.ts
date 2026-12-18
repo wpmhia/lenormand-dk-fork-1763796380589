@@ -60,7 +60,7 @@ export function analyzeQuestionNuance(
 
   return {
     fidelityConcern,
-    fidelityPresent: fidelityConcern && present && !future,
+    fidelityPresent: fidelityConcern && !future && (present || !recurrence),
     fidelityFuture: fidelityConcern && future,
     recurrence,
     fearFramed,

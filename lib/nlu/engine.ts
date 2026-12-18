@@ -14,6 +14,7 @@ import { PERSON_TOKEN } from "./corpus";
 import model from "./model.json";
 import { CARD_PROFILES } from "../interpretation/knowledge/cards";
 import { normalizeDomainSpelling } from "./spelling";
+import { extractPersonNames } from "../interpretation/entities";
 
 export type ClassifierKind = "subject" | "intent";
 
@@ -62,29 +63,9 @@ function reader(kind: ClassifierKind): NluNeural {
 
 const WORD = /[\p{L}\p{N}'-]+/gu;
 
-const NON_NAME_WORDS = new Set([
-  "The", "This", "That", "These", "Those", "There", "Then", "Than", "What", "When", "Where",
-  "Why", "How", "Who", "Which", "Whose", "Will", "Would", "Should", "Could", "Can", "Does",
-  "Did", "Do", "Is", "Are", "Am", "Was", "Were", "Have", "Has", "Had", "If", "And", "But",
-  "Or", "For", "From", "With", "About", "After", "Before", "My", "Our", "Your", "Their",
-  "His", "Her", "Its", "I", "We", "You", "They", "He", "She", "It", "Monday", "Tuesday",
-  "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March",
-  "April", "May", "June", "July", "August", "September", "October", "November", "December",
-  "Netherlands", "Denmark",
-]);
-
-/** Find previously unseen personal names written as capitalised words. */
+/** Conservative person-name detection; brands, places and misspellings are not guessed. */
 export function detectPersonNames(question: string): string[] {
-  const names: string[] = [];
-  const cardNames = new Set(Object.values(CARD_PROFILES).map((profile) => profile.name.toLowerCase()));
-  const matches = [...question.matchAll(/[\p{L}][\p{L}'’-]*/gu)];
-  matches.forEach((match, index) => {
-    const value = match[0];
-    if (index === 0 || !/^[\p{Lu}]/u.test(value)) return;
-    if (NON_NAME_WORDS.has(value) || cardNames.has(value.toLowerCase())) return;
-    if (!names.includes(value)) names.push(value);
-  });
-  return names;
+  return extractPersonNames(question);
 }
 
 export function maskPersonNames(question: string, names: string[]): string {

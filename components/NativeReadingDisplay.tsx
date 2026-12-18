@@ -220,6 +220,9 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           significatorPreference={significatorPreference}
           reading={{ answer: reading.answer, reading: reading.reading }}
           technical={reading.technical}
+          analysis={reading.plan.analysis as never}
+          plan={reading.plan}
+          source={editorialEnhanced ? "enhanced" : "native"}
           cards={reading.facts.cards.map((card) => ({
             id: card.cardId,
             name: card.name,

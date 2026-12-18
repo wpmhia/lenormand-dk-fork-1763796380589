@@ -20,9 +20,14 @@ async function openThreeCardReading(page: import("@playwright/test").Page, quest
   await page.waitForTimeout(600);
 }
 
-test("reading DOM order, compact icon actions, clipboard and PDF", async ({ page, context }) => {
+test("reading DOM order, compact icon actions, clipboard, PDF and native-only export", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  let externalModelRequests = 0;
+  page.on("request", (request) => {
+    if (/api\.deepseek\.com|api\.openai\.com|anthropic\.com/i.test(request.url())) externalModelRequests += 1;
+  });
   await openThreeCardReading(page, "Will my relationship improve?");
+  const displayedAnswer = (await page.getByTestId("native-answer").innerText()).trim();
 
   const order = await page.evaluate(() => {
     const question = Array.from(document.querySelectorAll("p")).find((node) => node.textContent?.includes("Will my relationship improve?"));
@@ -125,6 +130,12 @@ test("reading DOM order, compact icon actions, clipboard and PDF", async ({ page
   expect(aiCopied).toContain("LENORMAND INTELLIGENCE");
   expect(aiCopied).toContain("Will my relationship improve?");
   expect(aiCopied).toContain("Heart");
+  expect(aiCopied).toContain(displayedAnswer);
+  expect(aiCopied).toContain("Interpretation plan (actual native plan)");
+  expect(aiCopied).toContain("Displayed reading source: native deterministic engine");
+  expect(aiCopied).toContain("The Key opens");
+  expect(aiCopied).toContain("Geometrical relationships (valid directed pairs only)");
+  expect(externalModelRequests).toBe(0);
   await expect(aiTrigger).toHaveAttribute("aria-label", "Copied for AI");
   await expect(aiTrigger).toBeFocused();
   expect(aiNetworkCalls.length, JSON.stringify(aiNetworkCalls)).toBe(networkBeforeCopy);
@@ -146,4 +157,6 @@ test("reading DOM order, compact icon actions, clipboard and PDF", async ({ page
   await expect(diagnostics).toBeVisible();
   await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
   await expect(diagnostics).toContainText('"languageDetection": "eng"');
+  await expect(diagnostics).toContainText('"providerInvocations": 0');
+  expect(externalModelRequests).toBe(0);
 });

@@ -91,6 +91,9 @@ export function useAutoSaveReading(
         await attachAIInterpretation(id, {
           preview: reading.answer.substring(0, 150),
           full: interpretationText,
+          analysis: reading.plan.analysis,
+          plan: reading.plan,
+          readingSource: "native",
         });
       } catch (error) {
         console.error("Failed to attach interpretation:", error);

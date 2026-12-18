@@ -58,7 +58,7 @@ function sequenceWeight(evidence: RelationEvidence): number {
 const RESCUE_RELATIONS = new Set(["adverse-resolved", "closure-then-renewal", "clarity-after-doubt", "reopening", "reinforcement", "opportunity-firming"]);
 const RESOLVING_TRIPLES = new Set(["triple-resolves"]);
 const QUALIFYING_TRIPLES = new Set(["triple-blocked", "triple-interrupted-renewal", "triple-fragile-renewal"]);
-const COMPOUNDING_TRIPLES = new Set(["triple-compounds", "triple-closure"]);
+const COMPOUNDING_TRIPLES = new Set(["triple-compounds", "triple-closure", "triple-adverse-mitigated"]);
 const CONFIRMING_TRIPLES = new Set(["triple-confirms", "triple-reinforces"]);
 const PROCESS_TRIPLES = new Set(["triple-develops"]);
 
@@ -633,6 +633,14 @@ export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null
       stakes,
       temporalContext: analysis.temporalContext ?? null,
       timeframe: analysis.timeframe ?? null,
+      originalQuestion: analysis.originalQuestion,
+      normalizedQuestion: analysis.normalizedQuestion ?? null,
+      detectedLanguage: analysis.detectedLanguage,
+      entities: analysis.entities,
+      alternatives: analysis.alternatives,
+      focus: analysis.focus ?? null,
+      understandingSource: analysis.understandingSource,
+      uncertain: analysis.uncertain,
     },
     primaryTheme,
     dominant,

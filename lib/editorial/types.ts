@@ -34,6 +34,7 @@ export interface EditorialUsage {
 }
 
 export interface EditorialMeta {
+  providerCalled?: boolean;
   model?: string;
   inputTokens?: number;
   outputTokens?: number;
