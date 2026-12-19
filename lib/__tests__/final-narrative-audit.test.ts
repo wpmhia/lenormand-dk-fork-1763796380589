@@ -75,9 +75,8 @@ describe("final narrative and methodology audit", () => {
     expect(answer).toMatch(/explanation.*not guaranteed|not guaranteed.*explanation/i);
     expect(answer).toMatch(/obstacle|strain/i);
     expect(answer).toMatch(/For the relationship/i);
-    expect(answer).toMatch(/cannot establish what happened/i);
-    expect(answer).toMatch(/guarantee an explanation/i);
-    expect(answer).toMatch(/not by itself prove wrongdoing/i);
+    expect(answer).toMatch(/cannot establish facts beyond the spread|guarantee another person's explanation/i);
+    expect(answer).not.toMatch(/prove wrongdoing/i);
     expect(answer).toMatch(/ask whether|whether they|choose a calm|let the response/i);
     expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(6);
     expect(answer).not.toMatch(/triple-compounds|relationType|priority|position \d+/i);

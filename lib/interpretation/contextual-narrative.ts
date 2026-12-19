@@ -744,6 +744,309 @@ function communicationTripleLine(triple: RelationGraph["triples"][number]): stri
   return `${names.join("–")} links communication to the same strain, so words help most when they stay simple and unhurried.`;
 }
 
+const CLAUSE_STOP_WORDS = new Set([
+  "a", "an", "the", "and", "or", "but", "if", "then", "than", "so", "to", "of", "for", "from",
+  "with", "without", "in", "on", "at", "by", "about", "into", "over", "under", "after", "before",
+  "during", "between", "through", "against", "within", "around", "near", "as", "is", "are", "am",
+  "was", "were", "be", "been", "being", "do", "does", "did", "will", "would", "should", "could",
+  "can", "may", "might", "must", "shall", "has", "have", "had", "i", "me", "my", "mine", "we",
+  "us", "our", "ours", "you", "your", "yours", "he", "him", "his", "she", "her", "hers", "it",
+  "its", "they", "them", "their", "theirs", "this", "that", "these", "those", "what", "which",
+  "who", "whom", "whose", "when", "where", "why", "how", "whether", "now", "today", "tomorrow",
+  "currently", "still", "yet", "already", "fully", "completely", "really", "very", "just", "only",
+  "also", "too", "not", "no", "yes", "any", "some", "all", "more", "most", "ever", "again", "once",
+]);
+
+/** General concept bridges used to align everyday question words with the card vocabulary. */
+const CLAUSE_SYNONYMS: Record<string, string[]> = {
+  commit: ["commitment", "agreement", "loyalty", "stability"],
+  committed: ["commitment", "agreement", "loyalty", "stability"],
+  commitment: ["commitment", "agreement", "loyalty", "stability"],
+  commitments: ["commitment", "agreement", "loyalty", "stability"],
+  child: ["child", "family", "household"],
+  children: ["child", "family", "household"],
+  kid: ["child", "family", "household"],
+  kids: ["child", "family", "household"],
+  doubt: ["doubt", "uncertainty", "anxiety"],
+  doubts: ["doubt", "uncertainty", "anxiety"],
+  doubtful: ["doubt", "uncertainty", "anxiety"],
+  doubtfulness: ["doubt", "uncertainty", "anxiety"],
+  worry: ["anxiety", "uncertainty", "doubt"],
+  worried: ["anxiety", "uncertainty", "doubt"],
+  anxious: ["anxiety", "uncertainty", "doubt"],
+  withdraw: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdraws: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrew: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrawn: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrawal: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  distance: ["distance", "withdrawal", "journey"],
+  distant: ["distance", "withdrawal", "journey"],
+  family: ["family", "household", "home", "child"],
+  love: ["love", "connection-emotional", "affection", "commitment"],
+  loved: ["love", "connection-emotional", "affection", "commitment"],
+  relationship: ["love", "connection-emotional", "commitment", "agreement"],
+  communication: ["communication", "conversation", "message-written", "news"],
+  communicate: ["communication", "conversation", "message-written", "news"],
+  conversation: ["conversation", "communication", "message-written"],
+  trust: ["loyalty", "trust", "commitment", "agreement"],
+  money: ["money-flow", "resources", "abundance", "gain"],
+  finance: ["money-flow", "resources", "abundance"],
+  financial: ["money-flow", "resources", "abundance"],
+  work: ["work", "employment", "career"],
+  job: ["work", "employment", "career"],
+  career: ["work", "employment", "career"],
+  home: ["home", "house", "household", "property"],
+  house: ["home", "house", "household", "property"],
+  move: ["relocation", "journey", "change"],
+  moving: ["relocation", "journey", "change"],
+  health: ["health-vitality", "vitality", "growth", "rest"],
+  illness: ["health-vitality", "rest", "growth"],
+  decision: ["choice", "alternatives", "decision", "certainty"],
+  decide: ["choice", "alternatives", "decision", "certainty"],
+  choice: ["choice", "alternatives", "decision"],
+  choose: ["choice", "alternatives", "decision"],
+};
+
+const CLAUSE_OUTCOME_PATTERN = /\b(?:over|ended|finished|done|complete|completed|resolved|settled)\b/i;
+const CLAUSE_OUTCOME_CONCEPTS = ["ending", "closure", "resolution", "reopening", "opportunity"];
+
+const POSITIVE_CARD_EFFECTS: Record<string, number> = {
+  resolution: 1, reopening: 0.6, opportunity: 0.5, reinforcement: 0.5,
+  stabilisation: 0.4, continuation: 0.2,
+};
+const NEGATIVE_CARD_EFFECTS: Record<string, number> = {
+  obstruction: 0.8, closure: 0.8, escalation: 0.6, diminishment: 0.6, delay: 0.5, uncertainty: 0.5,
+};
+
+function clauseWords(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function clauseTokens(text: string, excludedNames: Set<string>): string[] {
+  return clauseWords(text).filter(
+    (word) => word.length > 2 && !CLAUSE_STOP_WORDS.has(word) && !excludedNames.has(word),
+  );
+}
+
+function expandClauseToken(token: string): string[] {
+  const direct = CLAUSE_SYNONYMS[token];
+  if (direct) return [token, ...direct];
+  const singular = token.replace(/(?:es|s)$/i, "");
+  const singularMatch = CLAUSE_SYNONYMS[singular];
+  if (singularMatch) return [token, ...singularMatch];
+  return [token];
+}
+
+function clauseWordMatches(term: string, words: string[]): boolean {
+  if (term.length < 3) return false;
+  return words.some((word) => {
+    if (word === term) return true;
+    if (word.length < 4 || term.length < 4) return false;
+    const min = Math.min(word.length, term.length);
+    let prefix = 0;
+    while (prefix < min && word[prefix] === term[prefix]) prefix += 1;
+    return prefix >= Math.min(6, Math.max(4, Math.floor(min * 0.75)));
+  });
+}
+
+function cardClauseWords(cardId: number, domain: MeaningDomain): string[] {
+  const profile = CARD_PROFILES[cardId];
+  const meaning = contextualMeaning(cardId, domain);
+  return clauseWords(
+    [
+      profile?.name ?? "",
+      ...(profile?.concepts ?? []).map((concept) => concept.replace(/-/g, " ")),
+      ...(profile?.subjects ?? []),
+      ...(profile?.effects ?? []).map((effect) => effect.replace(/-/g, " ")),
+      meaning.noun,
+      meaning.clause,
+    ].join(" "),
+  );
+}
+
+function cardLeanScore(cardId: number): number {
+  const profile = CARD_PROFILES[cardId];
+  if (!profile) return 0;
+  let score =
+    profile.polarity === "supportive" ? 1.2 :
+    profile.polarity === "challenging" ? -1.2 :
+    profile.polarity === "mixed" ? -0.4 : 0;
+  for (const effect of profile.effects) {
+    score += POSITIVE_CARD_EFFECTS[effect] ?? 0;
+    score -= NEGATIVE_CARD_EFFECTS[effect] ?? 0;
+  }
+  return score;
+}
+
+interface ClauseCardHit {
+  card: PlacedCard;
+  noun: string;
+  lean: number;
+  conditionScore: number;
+  outcomeScore: number;
+  score: number;
+}
+
+interface ClauseEvaluation {
+  part: QuestionPart;
+  direction: SymbolicDirection;
+  outcomeRequested: boolean;
+  hits: ClauseCardHit[];
+  conditionHits: ClauseCardHit[];
+  outcomeHits: ClauseCardHit[];
+}
+
+function evaluateClause(part: QuestionPart, input: ContextualNarrativeInput, domain: MeaningDomain): ClauseEvaluation {
+  const entityNames = new Set(
+    (input.plan.analysis.entities ?? [])
+      .flatMap((entity) => clauseWords(entity.text))
+      .filter((word) => word.length > 1),
+  );
+  const tokens = clauseTokens(part.text, entityNames);
+  const outcomeRequested = CLAUSE_OUTCOME_PATTERN.test(part.text);
+  const conditionTokens = tokens.filter((token) => !CLAUSE_OUTCOME_PATTERN.test(token));
+  const conditionTerms = [...new Set(conditionTokens.flatMap(expandClauseToken))];
+  const outcomeTerms = outcomeRequested ? CLAUSE_OUTCOME_CONCEPTS : [];
+
+  const hits: ClauseCardHit[] = [];
+  for (const card of input.facts.cards) {
+    const words = cardClauseWords(card.cardId, domain);
+    const conditionMatches = conditionTerms.filter((term) => clauseWordMatches(term, words));
+    const outcomeMatches = outcomeTerms.filter((term) => clauseWordMatches(term, words));
+    if (!conditionMatches.length && !outcomeMatches.length) continue;
+    const lean = cardLeanScore(card.cardId);
+    const conditionScore = conditionMatches.length;
+    const outcomeScore = outcomeMatches.length;
+    hits.push({
+      card,
+      noun: contextualMeaning(card.cardId, domain).noun,
+      lean,
+      conditionScore,
+      outcomeScore,
+      score: conditionScore * lean + outcomeScore * lean * 0.55 + conditionScore * 0.2 + outcomeScore * 0.15,
+    });
+  }
+
+  const conditionHits = hits.filter((hit) => hit.conditionScore > 0).sort((a, b) => b.score - a.score);
+  const outcomeHits = hits.filter((hit) => hit.outcomeScore > 0).sort((a, b) => b.score - a.score);
+  const conditionLean = conditionHits.reduce((sum, hit) => sum + hit.conditionScore * hit.lean, 0);
+  const outcomeLean = outcomeHits.reduce((sum, hit) => sum + hit.outcomeScore * hit.lean, 0);
+  const totalLean = hits.reduce((sum, hit) => sum + hit.score, 0);
+
+  let direction: SymbolicDirection;
+  if (conditionHits.length > 0) {
+    if (conditionLean >= 0.8) {
+      direction = outcomeRequested && outcomeLean < -0.2 ? "mixed" : "favourable";
+    } else if (conditionLean <= -0.6) {
+      direction = outcomeLean >= 1.0 ? "mixed" : "unfavourable";
+    } else {
+      direction = outcomeLean > 0.8 && conditionLean > -0.2 ? "favourable" : "mixed";
+    }
+  } else if (hits.length > 0) {
+    direction = totalLean >= 0.8 ? "favourable" : totalLean <= -0.6 ? "unfavourable" : "mixed";
+  } else {
+    direction = input.plan.direction;
+  }
+
+  return { part, direction, outcomeRequested, hits, conditionHits, outcomeHits };
+}
+
+function clauseVerdict(evaluation: ClauseEvaluation): string {
+  switch (evaluation.direction) {
+    case "favourable":
+      return "the cards lean yes";
+    case "unfavourable":
+      return "the cards lean no";
+    case "mixed":
+      return evaluation.outcomeRequested
+        ? "the cards show an easing or partial improvement, but not a complete end"
+        : "the cards give a mixed answer rather than a clear yes or no";
+    default:
+      return "the cards do not settle it either way";
+  }
+}
+
+/**
+ * Multi-clause yes/no questions ("Is X? Is Y?") are answered clause by clause using the cards
+ * whose native meanings and relations actually match each clause. This keeps the answer tied
+ * to the actual asks instead of routing it through the action/explanation compound template.
+ */
+function buildYesNoCompoundAnswer(
+  input: ContextualNarrativeInput,
+  domain: MeaningDomain,
+  parts: QuestionPart[],
+): string[] {
+  const evaluations = parts.map((part) => evaluateClause(part, input, domain));
+  const count = evaluations.length;
+  const favourable = evaluations.filter((item) => item.direction === "favourable").length;
+  const unfavourable = evaluations.filter((item) => item.direction === "unfavourable").length;
+  const mixed = evaluations.filter((item) => item.direction === "mixed").length;
+
+  const overall =
+    favourable === count
+      ? "the cards lean yes"
+      : unfavourable === count
+        ? "the cards lean no"
+        : favourable > 0 && mixed > 0
+          ? "the cards give a qualified yes with part of the question still unresolved"
+          : favourable > 0 && unfavourable > 0
+            ? "the cards give a mixed answer rather than a single yes or no"
+            : unfavourable > 0
+              ? "the cards lean no with only partial easing"
+              : "the cards show a mixed, partly open picture";
+
+  const labels = ["first point", "second point", "third point"];
+  const sentences: string[] = [`Taken together, ${overall}.`];
+
+  for (const [index, evaluation] of evaluations.entries()) {
+    const label = labels[index] ?? `point ${index + 1}`;
+    if (!evaluation.hits.length) {
+      sentences.push(
+        `On the ${label}, no single placed card maps directly to the wording, so it is read through the spread's overall emphasis (${clauseVerdict(evaluation)}).`,
+      );
+      continue;
+    }
+    if (evaluation.outcomeRequested && evaluation.conditionHits.length) {
+      const conditionHits = [...evaluation.conditionHits]
+        .sort((a, b) => b.conditionScore - a.conditionScore || Math.abs(b.lean) - Math.abs(a.lean))
+        .slice(0, 2);
+      const openings = evaluation.outcomeHits.slice(0, 2);
+      const conditionText = joinNatural(conditionHits.map((hit) => `${hit.card.name} (${hit.noun})`));
+      let detail = `On the ${label} (“${evaluation.part.text}”), ${conditionText} ${conditionHits.length > 1 ? "show" : "shows"} the condition is still active in the spread;`;
+      if (openings.length) {
+        const openingText = joinNatural(openings.map((hit) => `${hit.card.name} (${hit.noun})`));
+        detail += ` ${openingText} ${openings.length > 1 ? "offer" : "offers"} an opening, but the cards do not show the matter fully settled.`;
+      } else {
+        detail += " no placed card supplies a clear resolution yet.";
+      }
+      sentences.push(detail);
+      continue;
+    }
+    const top = [...evaluation.conditionHits, ...evaluation.outcomeHits]
+      .filter((hit, hitIndex, all) => all.findIndex((other) => other.card.position === hit.card.position) === hitIndex)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+    const evidence = joinNatural(top.map((hit) => `${hit.card.name} (${hit.noun})`));
+    sentences.push(
+      `On the ${label} (“${evaluation.part.text}”), ${evidence} ${cardPhraseForEvaluation(evaluation, top.length > 1)}.`,
+    );
+  }
+  return sentences;
+}
+
+function cardPhraseForEvaluation(evaluation: ClauseEvaluation, plural: boolean): string {
+  switch (evaluation.direction) {
+    case "favourable":
+      return plural ? "weigh toward yes on this point" : "weighs toward yes on this point";
+    case "unfavourable":
+      return plural ? "weigh against a yes on this point" : "weighs against a yes on this point";
+    case "mixed":
+      return plural ? "show a mixed, incomplete movement on this point" : "shows a mixed, incomplete movement on this point";
+    default:
+      return plural ? "leave this point unresolved" : "leaves this point unresolved";
+  }
+}
+
 function buildCompoundAnswer(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
@@ -767,6 +1070,7 @@ function buildCompoundAnswer(
   const relationshipAdvice =
     parts.some((part) => part.relationshipAdvice) ||
     (analysis.subjects.includes("love") && parts.some((part) => part.action));
+  const nuance = analyzeQuestionNuance(question, analysis);
 
   if (timingChoice || contactDecision) {
     if (direction === "favourable") {
@@ -858,9 +1162,15 @@ function buildCompoundAnswer(
     sentences.push(`For the relationship, ${guidance}`);
   }
 
-  if (explanationRequested || otherPersonDevelopment || direction === "mixed" || direction === "unclear") {
+  if (explanationRequested || otherPersonDevelopment) {
+    const trustFramed =
+      nuance.fidelityConcern ||
+      analysis.assumption === "deception-suspected" ||
+      /\b(?:cheat\w*|affair|betray\w*|unfaithful|wrongdoing|misconduct|trust)\b/i.test(question);
     sentences.push(
-      "The cards cannot establish what happened or guarantee an explanation, and an explanation would not by itself prove wrongdoing.",
+      trustFramed
+        ? "The cards cannot establish what happened or guarantee an explanation, and an explanation would not by itself prove wrongdoing."
+        : "The cards describe the present dynamic; they cannot establish facts beyond the spread or guarantee another person's explanation.",
     );
   }
 
@@ -875,6 +1185,10 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   const temporalContext = analysis.temporalContext ?? null;
   const timeframe = analysis.timeframe ?? null;
   const intent = analysis.intent ?? "general";
+  const wantsYesNo =
+    analysis.requestedAnswerType === "yes-no" ||
+    intent === "yes-no" ||
+    analysis.intents.includes("yes-no");
   const keyCard = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
   const keyMeaning = contextualMeaning(keyCard.cardId, domain);
   const opening = facts.cards[0]!;
@@ -906,6 +1220,8 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     sentences.push(`${generalDirection} for ${subjectPhrase}: ${beat}.`);
   } else if (isGuidancePlan(plan) && analysis.intent !== "decision" && !compound) {
     sentences.push(...buildGuidanceAnswer(input, domain));
+  } else if (compound && questionParts.every((part) => part.yesNo)) {
+    sentences.push(...buildYesNoCompoundAnswer(input, domain, questionParts));
   } else if (compound) {
     sentences.push(...buildCompoundAnswer(input, domain, questionParts));
   } else if ((plan.analysis.alternatives?.length ?? 0) >= 2) {
@@ -938,7 +1254,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     }
   } else if (nuanced) {
     sentences.push(...nuanced);
-  } else if (intent === "yes-no") {
+  } else if (wantsYesNo) {
     if (analysis.negation) {
       const leaning =
         direction === "favourable"

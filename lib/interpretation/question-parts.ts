@@ -9,6 +9,8 @@
 
 export interface QuestionPart {
   text: string;
+  /** A direct yes/no clause (Is/Are/Do/Does/Did/Will/Would/Can/Could/Has/Have...), not an action request. */
+  yesNo: boolean;
   /** A proposed course of action or a decision between actions. */
   action: boolean;
   /** The action is considered against a choice of times ("tonight or tomorrow"). */
@@ -80,8 +82,13 @@ export function analyzeQuestionParts(question: string): QuestionPart[] {
     const relationshipAdvice =
       asksForAction &&
       /\b(?:relationship|our bond|the bond|my partner|between us|our marriage|the connection|about us)\b/i.test(text);
+    const yesNo =
+      /^(?:is|are|am|was|were|do|does|did|will|would|can|could|has|have|had)\b/i.test(lower) &&
+      !asksForAction &&
+      !explanationRequested;
     return {
       text,
+      yesNo,
       action: asksForAction && (firstWord !== "will" || timingChoice),
       timingChoice,
       explanationRequested,
