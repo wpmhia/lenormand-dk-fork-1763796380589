@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Home, RefreshCw, BookOpen } from "lucide-react";
 import { StatePage } from "@/components/StatePage";
+import { isChunkLoadError, reloadForChunkError } from "@/lib/chunk-recovery";
 
 export default function Error({
   error,
@@ -15,9 +16,12 @@ export default function Error({
 }) {
   const router = useRouter();
 
+  const chunkError = isChunkLoadError(error);
+
   useEffect(() => {
     console.error("Error:", error, error.digest);
-  }, [error]);
+    if (chunkError) reloadForChunkError();
+  }, [error, chunkError]);
 
   return (
     <StatePage
@@ -25,9 +29,12 @@ export default function Error({
       title="Something interrupted the reading"
       description="Even the best readings hit snags. Let&apos;s try again or start fresh."
     >
-          <Button onClick={reset} className="w-full gap-2">
+          <Button
+            onClick={() => (chunkError ? reloadForChunkError({ force: true }) : reset())}
+            className="w-full gap-2"
+          >
             <RefreshCw className="h-4 w-4" />
-            Try again
+            {chunkError ? "Reload page" : "Try again"}
           </Button>
           <div className="flex gap-3">
             <Button

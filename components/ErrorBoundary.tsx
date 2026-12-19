@@ -4,6 +4,7 @@ import { Component, ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw } from "lucide-react";
+import { isChunkLoadError, reloadForChunkError } from "@/lib/chunk-recovery";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -27,9 +28,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("ErrorBoundary caught error:", error, errorInfo);
+    if (isChunkLoadError(error)) {
+      reloadForChunkError();
+    }
   }
 
   handleRetry = () => {
+    if (this.state.error && isChunkLoadError(this.state.error)) {
+      reloadForChunkError({ force: true });
+      return;
+    }
     // Reset error state to allow component re-render without full page reload
     this.setState({ hasError: false, error: undefined });
   };

@@ -27,12 +27,14 @@ export async function middleware(request: NextRequest) {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
 
-  // Add caching for static pages (not API routes)
+  // HTML documents reference build-specific chunk hashes. Never let a CDN or browser keep a
+  // stale document after a deployment retires those chunks; static assets under /_next remain
+  // immutable and are cached by Next.js itself.
   if (!pathname.startsWith("/api/")) {
-    response.headers.set(
-      "Cache-Control",
-      "public, s-maxage=7200, stale-while-revalidate=86400"
-    );
+    response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    response.headers.set("CDN-Cache-Control", "no-store");
+    response.headers.set("Pragma", "no-cache");
+    response.headers.set("Expires", "0");
   }
 
   return response;

@@ -6,6 +6,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/header";
 import { InstallPromptBanner } from "@/components/InstallPromptBanner";
+import { ChunkLoadRecovery } from "@/components/ChunkLoadRecovery";
+import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 import { Suspense } from "react";
 import { createSafeJsonLd } from "@/lib/sanitize";
 import { Providers } from "./providers";
@@ -183,6 +185,10 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Lenormand" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="application-name" content="Lenormand Intelligence" />
+        <script
+          id="chunk-recovery-bootstrap"
+          dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }}
+        />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
@@ -229,6 +235,7 @@ export default function RootLayout({
               <Footer />
             </div>
             <Toaster />
+            <ChunkLoadRecovery />
             <InstallPromptBanner />
           </Providers>
         </TooltipProvider>

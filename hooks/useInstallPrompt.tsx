@@ -74,7 +74,9 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
     if (isInstalled) return;
 
     const handler = (e: Event) => {
-      e.preventDefault();
+      // Do not call preventDefault(): suppressing the browser's install prompt without calling
+      // prompt() leaves the banner hidden and triggers Chrome's "Banner not shown" warning.
+      // Keep the event so the optional custom banner can still offer Install when eligible.
       deferredRef.current = e;
       setIsInstallable(true);
     };
@@ -134,19 +136,29 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
 
   const install = useCallback(() => {
     const deferred = deferredRef.current;
-    if (deferred) {
-      deferred.prompt();
+    if (!deferred || typeof deferred.prompt !== "function") return;
+    try {
+      const promptResult = deferred.prompt();
       if ((window as any).umami) {
         (window as any).umami.track?.("pwa_install_prompt_clicked");
       }
-      deferred.userChoice.then((choiceResult: { outcome: string }) => {
-        if (choiceResult.outcome === "accepted") {
-          deferredRef.current = null;
-          setIsInstallable(false);
-          setIsInstalled(true);
-          setIsVisible(false);
-        }
-      });
+      const choicePromise = deferred.userChoice ?? promptResult;
+      if (choicePromise && typeof choicePromise.then === "function") {
+        choicePromise
+          .then((choiceResult: { outcome?: string }) => {
+            if (choiceResult?.outcome === "accepted") {
+              deferredRef.current = null;
+              setIsInstallable(false);
+              setIsInstalled(true);
+              setIsVisible(false);
+            }
+          })
+          .catch(() => {
+            // The browser may have already handled its own install prompt.
+          });
+      }
+    } catch {
+      // Leave the browser's own install affordance available if prompt() is refused.
     }
   }, []);
 

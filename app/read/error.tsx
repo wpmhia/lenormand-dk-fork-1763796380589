@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Home, RefreshCw } from "lucide-react";
 import { StatePage } from "@/components/StatePage";
+import { isChunkLoadError, reloadForChunkError } from "@/lib/chunk-recovery";
 
 export default function Error({
   error,
@@ -14,9 +15,12 @@ export default function Error({
 }) {
   const router = useRouter();
 
+  const chunkError = isChunkLoadError(error);
+
   useEffect(() => {
     console.error("Reading error:", error, error.digest);
-  }, [error]);
+    if (chunkError) reloadForChunkError();
+  }, [error, chunkError]);
 
   return (
     <StatePage
@@ -27,11 +31,11 @@ export default function Error({
     >
           <button
             type="button"
-            onClick={reset}
+            onClick={() => (chunkError ? reloadForChunkError({ force: true }) : reset())}
             className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             <RefreshCw className="h-4 w-4" />
-            Try again
+            {chunkError ? "Reload page" : "Try again"}
           </button>
           <button
             type="button"
