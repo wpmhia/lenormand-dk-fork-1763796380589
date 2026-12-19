@@ -261,6 +261,7 @@ function NewReadingPageContent() {
     }));
     setDrawnCardTypes(cards);
     setDrawnCards(readingCards);
+    setReadingSaved(false);
     setStep("results");
   }, []);
 
@@ -273,6 +274,7 @@ function NewReadingPageContent() {
 
       setDrawnCardTypes(cardTypes);
       setDrawnCards(cards);
+      setReadingSaved(false);
       setStep("results");
     },
     [allCards],

@@ -57,7 +57,7 @@ export function PhysicalCardInput({
     const seenIds = new Set<number>();
     const unmatched: string[] = [];
 
-    inputs.forEach((cardInput, i) => {
+    inputs.forEach((cardInput) => {
       let card: CardType | undefined;
 
       // Try number first
@@ -86,7 +86,7 @@ export function PhysicalCardInput({
           return;
         }
         seenIds.add(card.id);
-        cards.push({ id: card.id, position: i });
+        cards.push({ id: card.id, position: cards.length });
       } else {
         unmatched.push(cardInput);
       }

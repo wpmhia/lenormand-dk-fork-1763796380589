@@ -3,6 +3,7 @@ const RELOAD_COOLDOWN_MS = 15_000;
 const CHUNK_ERROR_PATTERN =
   /chunkloaderror|loading chunk|loading css chunk|failed to fetch dynamically imported module|importing a module script failed/i;
 const NEXT_CHUNK_PATH = /\/_next\/static\/chunks\/[^?#]+\.js(?:[?#]|$)/;
+let lastReloadAt = 0;
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!error) return false;
@@ -32,14 +33,21 @@ export function isFailedNextChunkTarget(target: unknown): boolean {
 export function reloadForChunkError(options: { force?: boolean } = {}): boolean {
   if (typeof window === "undefined") return false;
   const now = Date.now();
+  let previous = lastReloadAt;
   try {
-    const previous = Number(window.sessionStorage.getItem(RELOAD_STORAGE_KEY) ?? "0");
-    if (!options.force && Number.isFinite(previous) && now - previous < RELOAD_COOLDOWN_MS) {
-      return false;
-    }
+    const stored = Number(window.sessionStorage.getItem(RELOAD_STORAGE_KEY) ?? "0");
+    if (Number.isFinite(stored)) previous = Math.max(previous, stored);
+  } catch {
+    // Storage may be unavailable in private contexts; keep the in-memory cooldown.
+  }
+  if (!options.force && Number.isFinite(previous) && previous > 0 && now - previous < RELOAD_COOLDOWN_MS) {
+    return false;
+  }
+  lastReloadAt = now;
+  try {
     window.sessionStorage.setItem(RELOAD_STORAGE_KEY, String(now));
   } catch {
-    // Storage may be unavailable in private contexts; the reload itself is still safe.
+    // Storage may be unavailable in private contexts; the in-memory cooldown still applies.
   }
   try {
     const url = new URL(window.location.href);

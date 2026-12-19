@@ -44,6 +44,7 @@ if total == false then
   local seed = tonumber(ARGV[3])
   if seed == nil or seed <= 0 then seed = 0 end
   redis.call("SET", KEYS[1], seed)
+  total = seed
   if seed > 0 then
     -- Surfaced once per counted spread when it happens: this is the only moment a baseline
     -- is written to Redis, and only when the historical total is absent.
@@ -54,7 +55,7 @@ if redis.call("SETNX", KEYS[2], 1) == 1 then
   redis.call("EXPIRE", KEYS[2], tonumber(ARGV[2]))
   return redis.call("INCR", KEYS[1])
 end
-return tonumber(total)
+return tonumber(total) or 0
 `;
 
 export async function markReadingCompleted(id: string): Promise<number> {
@@ -67,7 +68,9 @@ export async function markReadingCompleted(id: string): Promise<number> {
       ["1", String(DONE_TTL_SECONDS), String(seed)],
     )) as number;
     cachedCount = null;
-    return Number(result);
+    const value = Number(result);
+    if (Number.isFinite(value)) memoryCounter = value;
+    return value;
   }
   if (memoryDoneIds.size >= MAX_MEMORY_DONE_IDS) memoryDoneIds.clear();
   if (memoryDoneIds.has(id)) return getReadingCount();
@@ -80,7 +83,9 @@ export async function incrementReadingCount(): Promise<number> {
   cachedCount = null;
   if (redis) {
     try {
-      return await redis.incr(KEY);
+      const value = Number(await redis.incr(KEY));
+      if (Number.isFinite(value)) memoryCounter = value;
+      return value;
     } catch { /* fallthrough */ }
   }
   return ++memoryCounter;
@@ -91,6 +96,7 @@ export async function setReadingCount(count: number): Promise<void> {
   if (redis) {
     try {
       await redis.set(KEY, count);
+      memoryCounter = count;
       return;
     } catch { /* fallthrough */ }
   }
@@ -105,9 +111,11 @@ export async function getReadingCount(): Promise<number> {
   
   const count = await fetchFromRedis();
   if (count !== null) {
-    cachedCount = count;
+    const value = Number(count);
+    if (Number.isFinite(value)) memoryCounter = value;
+    cachedCount = Number.isFinite(value) ? value : memoryCounter;
     cacheTimestamp = now;
-    return count;
+    return cachedCount;
   }
   
   cachedCount = memoryCounter;

@@ -40,7 +40,18 @@ function useLearningProgress() {
       const savedProgress = localStorage.getItem(STORAGE_KEY);
       if (savedProgress) {
         try {
-          setProgress(JSON.parse(savedProgress));
+          const parsed = JSON.parse(savedProgress);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            const safe: ModuleProgress = {};
+            for (const [moduleId, value] of Object.entries(parsed)) {
+              if (value && typeof value === "object" && typeof (value as { completed?: unknown }).completed === "boolean") {
+                safe[moduleId] = value as ModuleProgress[string];
+              }
+            }
+            setProgress(safe);
+          } else {
+            setProgress({});
+          }
         } catch {
           setProgress({});
         }

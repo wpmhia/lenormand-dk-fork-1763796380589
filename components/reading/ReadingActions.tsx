@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, AlertCircle, Printer, Loader2 } from "lucide-react";
 import { CopyForAIButton } from "@/components/CopyForAIButton";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -77,6 +77,10 @@ export function ReadingActions({
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [pdfStatus, setPdfStatus] = useState<"idle" | "working" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
 
   const exportData = useMemo(
     () => buildReadingExportData({ spreadId, question, drawn, reading, technical, cards }),

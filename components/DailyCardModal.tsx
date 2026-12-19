@@ -30,20 +30,28 @@ export function DailyCardModal({
 }: DailyCardModalProps) {
   const [viewState, setViewState] = useState<ViewState>("draw");
   const [card, setCard] = useState<CardType | null>(null);
-  const [dailyReading, setDailyReading] = useState<{ answer: string; reading: string } | null>(null);
+  const [dailyReading, setDailyReading] = useState<{ cardId: number; answer: string; reading: string } | null>(null);
   const drawTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drawResolveRef = useRef<(() => void) | null>(null);
   const drawTokenRef = useRef<symbol | null>(null);
 
-  useEffect(() => () => {
+  const cancelPendingDraw = () => {
     if (drawTimeoutRef.current) clearTimeout(drawTimeoutRef.current);
+    drawTimeoutRef.current = null;
+    drawResolveRef.current?.();
+    drawResolveRef.current = null;
+    drawTokenRef.current = null;
+  };
+
+  useEffect(() => () => {
+    cancelPendingDraw();
   }, []);
 
   useEffect(() => {
     if (!open) {
       // Closing mid-"drawing" cancels the pending draw so the day is not marked drawn unseen
-      if (drawTimeoutRef.current) clearTimeout(drawTimeoutRef.current);
-      drawTimeoutRef.current = null;
-      drawTokenRef.current = null;
+      cancelPendingDraw();
+      setDailyReading(null);
       return;
     }
 
@@ -61,14 +69,43 @@ export function DailyCardModal({
     setCard(null);
   }, [open, cards]);
 
+  // Generate the local reading for whichever card is on screen, including a cached card
+  // reopened later the same day.
+  useEffect(() => {
+    if (!open || viewState !== "result" || !card) return;
+    if (dailyReading?.cardId === card.id) return;
+    let cancelled = false;
+    buildNativeReading({
+      spreadId: "daily-card",
+      question: "What does today hold for me?",
+      cardIds: [card.id],
+    })
+      .then((result) => {
+        if (!cancelled) {
+          setDailyReading({ cardId: card.id, answer: result.answer, reading: result.reading });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDailyReading(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, viewState, card, dailyReading?.cardId]);
+
   const handleDraw = async () => {
     setViewState("drawing");
 
     const token = Symbol();
     drawTokenRef.current = token;
     await new Promise<void>((resolve) => {
-      drawTimeoutRef.current = setTimeout(resolve, 800);
+      drawResolveRef.current = resolve;
+      drawTimeoutRef.current = setTimeout(() => {
+        drawResolveRef.current = null;
+        resolve();
+      }, 800);
     });
+    drawTimeoutRef.current = null;
 
     if (drawTokenRef.current !== token) return;
 
@@ -81,17 +118,10 @@ export function DailyCardModal({
     }
 
     drawTokenRef.current = null;
+    setDailyReading(null);
     setCard(drawnCard);
     setDailyCardCache(cardId);
     setViewState("result");
-
-    buildNativeReading({
-      spreadId: "daily-card",
-      question: "What does today hold for me?",
-      cardIds: [cardId],
-    })
-      .then((result) => setDailyReading({ answer: result.answer, reading: result.reading }))
-      .catch(() => setDailyReading(null));
   };
 
   const handleClose = () => {
@@ -192,7 +222,7 @@ export function DailyCardModal({
           {card.meaning?.general}
         </div>
 
-        {dailyReading && (
+        {dailyReading && dailyReading.cardId === card.id && (
           <div className="space-y-2" data-testid="daily-reading">
             <h4 className="text-sm font-semibold text-foreground">Today&apos;s reading</h4>
             <div className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-sm leading-relaxed text-foreground/90">

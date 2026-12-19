@@ -51,8 +51,8 @@ export async function reportCompletion(id: string, deps: SpreadCompletionDeps = 
           return;
         }
         // A rejected request means the client was wrong and will not be retried. A server-side
-        // failure is treated as a temporary state and falls through to the next attempt.
-        if (response.status < 500) return;
+        // failure or throttling response is temporary and falls through to the next attempt.
+        if (response.status < 500 && response.status !== 408 && response.status !== 429) return;
       } catch {
         /* network failure: allow a retry */
       }

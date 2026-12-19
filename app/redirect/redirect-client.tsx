@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
+import { sanitizeRedirectDestination } from "@/lib/redirect-safety";
 
 interface RedirectClientProps {
   searchParams: Promise<{
@@ -27,7 +28,9 @@ function RedirectContent({ searchParams }: RedirectClientProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const params = useSearchParams();
-  const destination = params.get("to");
+  const rawDestination = params.get("to");
+  const sanitized = rawDestination ? sanitizeRedirectDestination(rawDestination) : null;
+  const destination = sanitized?.ok ? sanitized.path : null;
   const isPermanent = params.get("permanent");
 
   useEffect(() => {
@@ -58,12 +61,12 @@ function RedirectContent({ searchParams }: RedirectClientProps) {
         }
         url = resolvedUrl;
       } else if (dest) {
-        try {
-          url = new URL(dest).toString();
-        } catch {
+        const safe = sanitizeRedirectDestination(dest);
+        if (!safe.ok) {
           setError("Invalid URL provided");
           return;
         }
+        url = safe.path;
       } else {
         setError("No redirect destination found");
         return;
@@ -128,7 +131,7 @@ function RedirectContent({ searchParams }: RedirectClientProps) {
           <p className="mt-4 text-xs text-muted-foreground">
             If you are not redirected,{" "}
             <a
-              href={destination || "/"}
+              href={destination ?? "/"}
               className="text-primary hover:underline"
             >
               click here

@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 
+import { timingSafeEqual } from "node:crypto";
 import { setReadingCount } from "@/lib/counter";
 import { getEnv } from "@/lib/env";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
@@ -17,7 +18,14 @@ const ADMIN_TOKEN = getEnv("ADMIN_API_TOKEN");
 export async function POST(request: Request) {
   // Secure admin authentication
   const authHeader = request.headers.get("authorization");
-  if (!ADMIN_TOKEN || authHeader !== `Bearer ${ADMIN_TOKEN}`) {
+  const expected = ADMIN_TOKEN ? `Bearer ${ADMIN_TOKEN}` : null;
+  const authorized = Boolean(
+    expected &&
+      authHeader &&
+      authHeader.length === expected.length &&
+      timingSafeEqual(Buffer.from(authHeader), Buffer.from(expected)),
+  );
+  if (!authorized) {
     return new Response(
       JSON.stringify({ error: "Unauthorized" }),
       { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }

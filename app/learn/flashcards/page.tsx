@@ -88,6 +88,7 @@ export default function FlashcardsPage() {
     if (!learningCards.includes(currentCard.id)) {
       setLearningCards((prev) => [...prev, currentCard.id]);
     }
+    setKnownCards((prev) => prev.filter((id) => id !== currentCard.id));
     nextCard();
   }, [currentCard, learningCards, nextCard]);
 

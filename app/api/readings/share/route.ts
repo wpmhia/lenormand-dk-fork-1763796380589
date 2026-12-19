@@ -134,9 +134,24 @@ export async function GET(request: Request) {
       );
     }
 
-    const [base64WithPad, providedHmac] = encoded.split(".");
+    const parts = encoded.split(".");
+    if (parts.length !== 2) {
+      return new Response(
+        JSON.stringify({ error: "Invalid format" }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        }
+      );
+    }
+    const [base64WithPad, providedHmac] = parts;
 
-    if (!base64WithPad || !providedHmac) {
+    if (
+      !base64WithPad ||
+      !providedHmac ||
+      !/^[A-Za-z0-9_-]+$/.test(base64WithPad) ||
+      !/^[0-9a-f]{64}$/i.test(providedHmac)
+    ) {
       return new Response(
         JSON.stringify({ error: "Invalid format" }),
         {

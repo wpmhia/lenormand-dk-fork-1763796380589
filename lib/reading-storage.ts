@@ -8,9 +8,21 @@ function getReadingsSafe(): SavedReading[] {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     if (!data) return [];
-    return JSON.parse(data) as SavedReading[];
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed)) {
+      localStorage.setItem(STORAGE_KEY, "[]");
+      return [];
+    }
+    return parsed.filter(
+      (item): item is SavedReading =>
+        Boolean(item) && typeof item === "object" && typeof (item as SavedReading).id === "string",
+    );
   } catch {
-    localStorage.setItem(STORAGE_KEY, "[]");
+    try {
+      localStorage.setItem(STORAGE_KEY, "[]");
+    } catch {
+      // Storage may be unavailable; keep the in-memory result empty.
+    }
     return [];
   }
 }

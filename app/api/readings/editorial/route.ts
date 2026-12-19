@@ -73,27 +73,6 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const config = editorialStatus();
-  if (!config.enabled) {
-    const body = await request.json().catch(() => null) as Partial<EditorialInput> | null;
-    const native = body?.native && typeof body.native.answer === "string" && typeof body.native.reading === "string"
-      ? { answer: body.native.answer, reading: body.native.reading }
-      : { answer: "", reading: "" };
-    return new Response(
-      JSON.stringify({
-        enhanced: false,
-        source: "native",
-        reading: native,
-        fallback: true,
-        cached: false,
-        reason: config.killSwitch ? "kill-switch" : config.hasApiKey ? "flag-disabled" : "missing-api-key",
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...corsHeaders },
-      },
-    );
-  }
-
   try {
     const limited = await rateLimit(getClientIP(request), 15, "editorial");
     if (!limited.success) {
@@ -103,14 +82,53 @@ export async function POST(request: Request) {
       });
     }
 
-    let body: unknown;
+    let raw: string;
     try {
-      body = JSON.parse(await readBodyWithLimit(request, 90_000));
+      raw = await readBodyWithLimit(request, 90_000);
     } catch (error) {
       return new Response(
         JSON.stringify({ error: error instanceof BodyTooLargeError ? error.message : "Invalid JSON body" }),
         {
           status: error instanceof BodyTooLargeError ? 413 : 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      );
+    }
+
+    if (!config.enabled) {
+      let body: Partial<EditorialInput> | null = null;
+      try {
+        body = (raw ? JSON.parse(raw) : null) as Partial<EditorialInput> | null;
+      } catch {
+        body = null;
+      }
+      const native = body?.native && typeof body.native.answer === "string" && typeof body.native.reading === "string"
+        ? { answer: body.native.answer, reading: body.native.reading }
+        : { answer: "", reading: "" };
+      return new Response(
+        JSON.stringify({
+          enhanced: false,
+          source: "native",
+          reading: native,
+          fallback: true,
+          cached: false,
+          reason: config.killSwitch ? "kill-switch" : config.hasApiKey ? "flag-disabled" : "missing-api-key",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...corsHeaders },
+        },
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = raw ? JSON.parse(raw) : null;
+    } catch {
+      return new Response(
+        JSON.stringify({ error: "Invalid JSON body" }),
+        {
+          status: 400,
           headers: { "Content-Type": "application/json", ...corsHeaders },
         },
       );

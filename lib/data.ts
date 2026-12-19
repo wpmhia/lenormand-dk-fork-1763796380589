@@ -18,15 +18,33 @@ export async function decodeReadingFromUrl(encoded: string): Promise<Partial<Rea
     const response = await fetch(`/api/readings/share?encoded=${encodeURIComponent(encoded)}`);
     if (!response.ok) return null;
     const data = await response.json();
-    if (!Array.isArray(data.c) || typeof data.l !== "number") return null;
+    const expectedCards: Record<number, number> = { 1: 1, 3: 3, 5: 5, 9: 9, 36: 36 };
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    const layoutType = data.l;
+    if (typeof layoutType !== "number" || !(layoutType in expectedCards)) return null;
+    if (!Array.isArray(data.c) || data.c.length !== expectedCards[layoutType]) return null;
+
+    const seenIds = new Set<number>();
+    const seenPositions = new Set<number>();
+    const cards: ReadingCard[] = [];
+    for (const raw of data.c) {
+      if (!raw || typeof raw !== "object") return null;
+      const id = Number((raw as { i?: unknown }).i);
+      const position = Number((raw as { p?: unknown }).p);
+      if (!Number.isInteger(id) || id < 1 || id > 36) return null;
+      if (!Number.isInteger(position) || position < 0 || position >= expectedCards[layoutType]) return null;
+      if (seenIds.has(id) || seenPositions.has(position)) return null;
+      seenIds.add(id);
+      seenPositions.add(position);
+      cards.push({ id, position });
+    }
+    cards.sort((a, b) => a.position - b.position);
+
     return {
-      title: String(data.t || ""),
-      question: String(data.q || ""),
-      layoutType: data.l,
-      cards: data.c.map((card: any) => ({
-        id: Number(card.i) || 0,
-        position: Number(card.p) || 0,
-      })),
+      title: typeof data.t === "string" ? data.t.slice(0, 200) : "",
+      question: typeof data.q === "string" ? data.q.slice(0, 1000) : "",
+      layoutType,
+      cards,
     };
   } catch {
     return null;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
+import { sanitizeRedirectDestination } from "@/lib/redirect-safety";
 
 export async function OPTIONS() {
   return handleCorsPreflight();
@@ -51,54 +52,20 @@ export async function POST(request: NextRequest) {
     if (code) {
       destination = redirectMap[code] || null;
     } else if (url) {
-      // SECURITY: Check for javascript: protocol BEFORE parsing URL
-      // This prevents bypassing protocol checks via URL parsing quirks
-      const lowerUrl = url.toLowerCase().trim();
-      if (lowerUrl.startsWith("javascript:") || 
-          lowerUrl.startsWith("data:") || 
-          lowerUrl.startsWith("vbscript:") ||
-          lowerUrl.startsWith("file:")) {
+      const safe = sanitizeRedirectDestination(url);
+      if (!safe.ok) {
+        const error =
+          safe.reason === "invalid-protocol"
+            ? "Invalid URL protocol"
+            : safe.reason === "credentials"
+              ? "URL cannot contain credentials"
+              : "Invalid URL provided. Only relative paths allowed.";
         return NextResponse.json(
-          { error: "Invalid URL protocol" },
+          { error },
           { status: 400, headers: corsHeaders },
         );
       }
-      
-      try {
-        const parsedUrl = new URL(url);
-        
-        // Security: Only allow http: and https: protocols
-        const allowedProtocols = ["http:", "https:"];
-        if (!allowedProtocols.includes(parsedUrl.protocol)) {
-          return NextResponse.json(
-            { error: "Invalid URL protocol" },
-            { status: 400, headers: corsHeaders },
-          );
-        }
-        
-        // Reject URLs with credentials (user:pass@host)
-        if (parsedUrl.username || parsedUrl.password) {
-          return NextResponse.json(
-            { error: "URL cannot contain credentials" },
-            { status: 400, headers: corsHeaders },
-          );
-        }
-        
-        // For absolute URLs, only allow same origin
-        // In production, you'd check against a whitelist
-        destination = parsedUrl.pathname + parsedUrl.search + parsedUrl.hash;
-      } catch {
-        // If URL parsing fails, check if it's a relative path
-        // SECURITY: Also check for protocol-relative URLs (//evil.com)
-        if (url.startsWith("/") && !url.startsWith("//")) {
-          destination = url;
-        } else {
-          return NextResponse.json(
-            { error: "Invalid URL provided. Only relative paths allowed." },
-            { status: 400, headers: corsHeaders },
-          );
-        }
-      }
+      destination = safe.path;
     }
 
     if (!destination) {

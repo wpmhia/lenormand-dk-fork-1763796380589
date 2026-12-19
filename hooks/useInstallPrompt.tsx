@@ -49,8 +49,12 @@ function getIsMobile(): boolean {
 
 function isOnCooldown(): boolean {
   if (typeof window === "undefined") return false;
-  const until = parseInt(localStorage.getItem(DISMISSED_KEY) || "0", 10);
-  return Date.now() < until;
+  try {
+    const until = parseInt(localStorage.getItem(DISMISSED_KEY) || "0", 10);
+    return Date.now() < until;
+  } catch {
+    return false;
+  }
 }
 
 export function InstallPromptProvider({ children }: { children: React.ReactNode }) {
@@ -125,7 +129,11 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
   }, [canShow]);
 
   const dismiss = useCallback(() => {
-    localStorage.setItem(DISMISSED_KEY, String(Date.now() + COOLDOWN_MS));
+    try {
+      localStorage.setItem(DISMISSED_KEY, String(Date.now() + COOLDOWN_MS));
+    } catch {
+      // Storage unavailable: dismissing still hides the prompt for this visit.
+    }
     setIsOnCooldownState(true);
     setIsVisible(false);
     deferredRef.current = null;

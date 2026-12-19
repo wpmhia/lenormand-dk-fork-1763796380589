@@ -14,6 +14,7 @@ import { buildNativeReading, type NativeReading } from "@/lib/interpretation/nar
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { AIThinkingIndicator } from "@/components/ui/loading";
 import { ReadingActions } from "@/components/reading/ReadingActions";
+import { copyTextToClipboard } from "@/lib/clipboard";
 
 interface PageProps {
   params: {
@@ -59,7 +60,12 @@ export default function SharedReadingPage({ params }: PageProps) {
       try {
         const decodedData = await decodeReadingFromUrl(params.encoded);
 
-        if (!decodedData || !decodedData.cards || !decodedData.layoutType) {
+        if (
+          !decodedData ||
+          !decodedData.cards ||
+          !decodedData.layoutType ||
+          !getSpreadIdFromLayoutType(decodedData.layoutType)
+        ) {
           setError("This shared reading link is invalid or has expired.");
           setLoading(false);
           return;
@@ -132,11 +138,8 @@ export default function SharedReadingPage({ params }: PageProps) {
 
   const handleShare = async () => {
     if (typeof window !== "undefined") {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-      } catch (err) {
-        // Clipboard is best-effort - silently fail
-      }
+      const copied = await copyTextToClipboard(window.location.href);
+      if (!copied) throw new Error("Clipboard unavailable");
     }
   };
 

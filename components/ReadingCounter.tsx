@@ -21,6 +21,7 @@ export function ReadingCounter({
 
   // Intersection Observer to trigger count-up animation when in view
   useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | null = null;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !hasAnimated.current) {
@@ -32,11 +33,14 @@ export function ReadingCounter({
           const increment = count / steps;
           let current = 0;
 
-          const timer = setInterval(() => {
+          timer = setInterval(() => {
             current += increment;
             if (current >= count) {
               setDisplayCount(count);
-              clearInterval(timer);
+              if (timer) {
+                clearInterval(timer);
+                timer = null;
+              }
             } else {
               setDisplayCount(Math.floor(current));
             }
@@ -50,7 +54,10 @@ export function ReadingCounter({
       observer.observe(counterRef.current);
     }
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (timer) clearInterval(timer);
+    };
   }, [count]);
 
   // Refresh count from API on mount and periodically

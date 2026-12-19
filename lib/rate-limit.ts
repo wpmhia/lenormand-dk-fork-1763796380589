@@ -31,7 +31,6 @@ function getRatelimit(limit: number, scope: string): Ratelimit | null {
 
 const memCache = new Map<string, { count: number; resetTime: number }>();
 const MAX_CACHE_SIZE = 5000;
-const CLEANUP_PROBABILITY = 0.02;
 
 export interface RateLimitResult {
   success: boolean;
@@ -70,9 +69,14 @@ function memoryRateLimit(key: string, limit: number, scope: string = "default"):
   const resetTime = now + 60000;
   memCache.set(memKey, { count: 1, resetTime });
 
-  if (memCache.size > MAX_CACHE_SIZE && Math.random() < CLEANUP_PROBABILITY) {
+  if (memCache.size > MAX_CACHE_SIZE) {
     for (const [k, v] of memCache) {
       if (v.resetTime < now) memCache.delete(k);
+    }
+    while (memCache.size > MAX_CACHE_SIZE) {
+      const oldest = memCache.keys().next().value as string | undefined;
+      if (oldest === undefined) break;
+      memCache.delete(oldest);
     }
   }
 
