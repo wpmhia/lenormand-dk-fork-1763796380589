@@ -6,10 +6,7 @@ const root = resolve(__dirname, "..", "..");
 const banner = readFileSync(resolve(root, "components/AstrodroidBanner.tsx"), "utf8");
 const home = readFileSync(resolve(root, "app/HomeClient.tsx"), "utf8");
 
-const ALT =
-  "Discover Astrodroid, your free personal astrology companion, from the creators of Lenormand.dk.";
-
-describe("homepage Astrodroid banner", () => {
+describe("homepage AstroDroid cross-promotion", () => {
   it("sits directly below the hero and before the spread selection", () => {
     const hero = home.indexOf("{/* Hero Section */}");
     const bannerUsage = home.indexOf("<AstrodroidBanner />");
@@ -19,27 +16,42 @@ describe("homepage Astrodroid banner", () => {
     expect(chooseSpread).toBeGreaterThan(bannerUsage);
   });
 
-  it("links to Astrodroid in a new tab with the correct brand and alt text", () => {
-    expect(banner).toContain('href={BANNER_HREF}');
+  it("keeps the existing destination as a whole-card external link", () => {
     expect(banner).toContain('const BANNER_HREF = "https://astrodroid.net/";');
+    expect(banner).toContain("href={BANNER_HREF}");
     expect(banner).toContain('target="_blank"');
     expect(banner).toContain('rel="noopener noreferrer"');
-    expect(banner).toContain(ALT);
-    expect(banner).not.toMatch(/AstroDroid/);
+    expect(banner).toContain("aria-label={`${BANNER_LABEL} (opens in a new tab)`}");
   });
 
-  it("uses local optimized AVIF and WebP artwork with fixed aspect ratios", () => {
-    expect(banner).toContain('type="image/avif"');
-    expect(banner).toContain('type="image/webp"');
-    expect(banner).toContain("aspect-[720/650]");
-    expect(banner).toContain("aspect-[2172/724]");
-    expect(banner).toContain('loading="lazy"');
-    expect(banner).toContain('decoding="async"');
-    for (const match of banner.matchAll(/\/images\/astrodroid\/[a-z0-9.-]+/g)) {
-      const file = resolve(root, "public", match[0].slice(1));
-      expect(existsSync(file), match[0]).toBe(true);
-      expect(statSync(file).size).toBeGreaterThan(0);
-    }
+  it("uses the compact logo, English brand and one short subtitle", () => {
+    expect(banner).toContain('const BANNER_BRAND = "AstroDroid";');
+    expect(banner).toContain('const BANNER_SUBTITLE = "Your personal astrology companion";');
+    expect(banner).toContain('const BANNER_LOGO = "/images/astrodroid/astrodroid-logo.png";');
+    expect(banner).toContain("max-w-md");
+    expect(banner).toContain("sm:max-w-lg");
+    expect(banner).toContain("min-h-16");
+    expect(banner).toContain("sm:min-h-[68px]");
+    expect(banner).toContain("h-9 w-9");
+    expect(banner).toContain("sm:h-10 sm:w-10");
+    const logo = resolve(root, "public/images/astrodroid/astrodroid-logo.png");
+    expect(existsSync(logo)).toBe(true);
+    expect(statSync(logo).size).toBeGreaterThan(0);
+  });
+
+  it("uses a subtle arrow instead of a large CTA and removes oversized artwork", () => {
+    expect(banner).toContain("ArrowUpRight");
+    expect(banner).toContain("h-4 w-4");
+    expect(banner).not.toMatch(/Astrodroid-banner|astrodroid-banner|Visit Astrodroid|<picture|aspect-\[|gradient|bg-primary|rounded-sm/);
+    expect(banner).not.toMatch(/free|Discover|Visit/i);
+  });
+
+  it("uses semantic theme tokens for light and dark modes", () => {
+    expect(banner).toContain("border-border/60");
+    expect(banner).toContain("bg-card/40");
+    expect(banner).toContain("text-foreground");
+    expect(banner).toContain("text-muted-foreground");
+    expect(banner).not.toMatch(/\b(?:bg|text|border)-(?:white|black|slate|gray|zinc|neutral|stone)-/);
   });
 
   it("tracks clicks through the existing analytics helper only", () => {
