@@ -5,12 +5,12 @@ import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { buildRelationGraph } from "@/lib/interpretation/relation-graph";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
-import { buildEditorialBrief } from "@/lib/editorial/brief";
-import { parseEditorialResponse, validateEditorialResponse } from "@/lib/editorial/validation";
-import { normalizeQuestionWithDeepSeek, resetQuestionUnderstandingCache } from "@/lib/editorial/question-understanding";
-import { readEditorialConfig } from "@/lib/editorial/config";
-import { resetEditorialCache } from "@/lib/editorial/cache";
-import { resetEditorialMetrics } from "@/lib/editorial/metrics";
+import {
+  normalizeQuestionWithDeepSeek,
+  readQuestionUnderstandingConfig,
+  resetQuestionUnderstandingCache,
+  resetQuestionUnderstandingMetrics,
+} from "@/lib/question-understanding-service";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 
 const PETIT_MANDATORY = [29, 31, 11, 10, 13, 8, 12, 32, 28];
@@ -26,9 +26,8 @@ const BANNED_GENERIC = [
   /completes the grid with/i,
 ];
 
-const enabledConfig = readEditorialConfig({
-  EDITORIAL_AI_ENABLED: "true",
-  DEEPSEEK_API: "test-key",
+const enabledConfig = readQuestionUnderstandingConfig({
+  DEEPSEEK_API_KEY: "test-key",
   DEEPSEEK_MODEL: "deepseek-flash",
 });
 
@@ -250,68 +249,9 @@ describe("mandatory multilingual regression: fear of recurrence", () => {
     expect(reading.plan.direction).not.toBe("favourable");
   });
 
-  it("keeps the editorial brief within budget and includes closure, fragile-renewal, supportive and terminal evidence", async () => {
-    const reading = await buildNativeReading({ spreadId: "comprehensive", question: ENGLISH_MANDATORY, cardIds: PETIT_MANDATORY });
-    const brief = buildEditorialBrief({
-      question: DUTCH_MANDATORY,
-      spreadId: "comprehensive",
-      cardIds: PETIT_MANDATORY,
-      native: { answer: reading.answer, reading: reading.reading, subjects: reading.plan.analysis.subjects, intents: reading.plan.analysis.intents },
-      understanding: {
-        normalizedQuestion: ENGLISH_MANDATORY,
-        subject: "love",
-        subjects: ["love"],
-        intent: "decision",
-        intents: ["decision", "future"],
-        uncertain: false,
-      },
-    }, 800);
-    expect(brief.withinBudget).toBe(true);
-    expect(brief.inputTokens).toBeLessThanOrEqual(800);
-    expect(brief.user).toContain(`QUESTION (verbatim): ${DUTCH_MANDATORY}`);
-    expect(brief.user).toContain(`NORMALIZED ENGLISH QUESTION: ${ENGLISH_MANDATORY}`);
-    expect(brief.user).toContain("TERMINAL INFLUENCES");
-    expect(brief.user).toContain("4-5-6: Scythe / Child / Coffin (triple-closure");
-    expect(brief.user).toContain("3-5-7: Whip / Child / Birds (triple-fragile-renewal");
-    expect(brief.user).toContain("2-5-8: Sun / Child / Moon (triple-confirms");
-    expect(brief.user).toContain("nuances=");
-    expect(brief.user).toContain("fear-framed");
-    expect(brief.user).toContain("recurrence");
-  });
-
-  it("accepts a grounded editorial rewrite and rejects generic or unsupported editorial output", async () => {
-    const reading = await buildNativeReading({ spreadId: "comprehensive", question: ENGLISH_MANDATORY, cardIds: PETIT_MANDATORY });
-    const brief = buildEditorialBrief({
-      question: ENGLISH_MANDATORY,
-      spreadId: "comprehensive",
-      cardIds: PETIT_MANDATORY,
-      native: { answer: reading.answer, reading: reading.reading, subjects: reading.plan.analysis.subjects, intents: reading.plan.analysis.intents },
-    }, 800);
-    const grounded = parseEditorialResponse(JSON.stringify({
-      answer: "The strongest theme is how fragile renewed trust still feels; old tension could resurface, but the cards do not establish that the feared pattern will repeat.",
-      reading: "Child sits between Scythe and Coffin, placing a vulnerable new beginning between disruption and closure. Whip and Birds add recurring friction and anxious conversation, while Sun and Moon keep warmth and emotional sensitivity in view. Together the lines describe fragile renewed trust rather than confirming that past unfaithfulness will repeat.",
-    }));
-    expect(grounded.ok).toBe(true);
-    if (grounded.ok) {
-      const result = validateEditorialResponse(grounded.value, brief);
-      expect(result.ok, result.issues.join(", ")).toBe(true);
-    }
-    const generic = parseEditorialResponse(JSON.stringify({
-      answer: "The cards give a divided answer to the fear around the relationship.",
-      reading: "The way through arrives after the obstacle. The centre card remains the point to return to.",
-    }));
-    expect(generic.ok).toBe(true);
-    if (generic.ok) {
-      const result = validateEditorialResponse(generic.value, brief);
-      expect(result.ok).toBe(false);
-      expect(result.issues.join(" ")).toMatch(/banned-prose|missing-/);
-    }
-  });
-
   it("normalizes the Dutch mandatory question to English categories without communication and keeps English output", async () => {
     resetQuestionUnderstandingCache();
-    resetEditorialCache();
-    resetEditorialMetrics();
+    resetQuestionUnderstandingMetrics();
     const normalization = JSON.stringify({
       language: "Dutch",
       isEnglish: false,

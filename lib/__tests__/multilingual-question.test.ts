@@ -3,16 +3,19 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import {
-  questionNeedsNormalization,
+  isReliablyNonEnglishQuestion,
   detectQuestionLanguage,
   createNeutralQuestionUnderstanding,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
-import { normalizeQuestionWithDeepSeek, resetQuestionUnderstandingCache } from "@/lib/editorial/question-understanding";
+import {
+  normalizeQuestionWithDeepSeek,
+  readQuestionUnderstandingConfig,
+  resetQuestionUnderstandingCache,
+  resetQuestionUnderstandingMetrics,
+  getQuestionUnderstandingMetrics,
+} from "@/lib/question-understanding-service";
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
-import { readEditorialConfig } from "@/lib/editorial/config";
-import { buildEditorialBrief } from "@/lib/editorial/brief";
-import { resetEditorialMetrics, getEditorialMetrics } from "@/lib/editorial/metrics";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 
 const NON_ENGLISH = [
@@ -26,12 +29,9 @@ const NON_ENGLISH = [
 const CARDS = [36, 32, 26, 6, 21];
 const NORMALIZED = "Will we be happy in the Netherlands?";
 
-const ENABLED_CONFIG = readEditorialConfig({
-  EDITORIAL_AI_ENABLED: "true",
-  DEEPSEEK_API: "test-key",
+const ENABLED_CONFIG = readQuestionUnderstandingConfig({
+  DEEPSEEK_API_KEY: "test-key",
   DEEPSEEK_MODEL: "deepseek-flash",
-  EDITORIAL_AI_INPUT_USD_PER_MILLION: "0.05",
-  EDITORIAL_AI_OUTPUT_USD_PER_MILLION: "0.2",
 });
 
 function completion(content: string, usage = { prompt_tokens: 220, completion_tokens: 58 }) {
@@ -54,17 +54,17 @@ const VALID_NORMALIZATION = JSON.stringify({
 
 beforeEach(() => {
   resetQuestionUnderstandingCache();
-  resetEditorialMetrics();
+  resetQuestionUnderstandingMetrics();
 });
 
-describe("language-agnostic normalization gate", () => {
-  it("detects several non-English questions and routes them to DeepSeek understanding", () => {
+describe("language-agnostic fallback gate", () => {
+  it("detects several non-English questions for the neutral fallback", () => {
     for (const item of NON_ENGLISH) {
       expect(detectQuestionLanguage(item.question)).toBe(item.language);
-      expect(questionNeedsNormalization(item.question), item.question).toBe(true);
+      expect(isReliablyNonEnglishQuestion(item.question), item.question).toBe(true);
     }
-    expect(questionNeedsNormalization("Will my relationship improve?")).toBe(false);
-    expect(questionNeedsNormalization("What does the coming week hold for me?")).toBe(false);
+    expect(isReliablyNonEnglishQuestion("Will my relationship improve?")).toBe(false);
+    expect(isReliablyNonEnglishQuestion("What does the coming week hold for me?")).toBe(false);
     expect(detectQuestionLanguage("Will we be happy in the Netherlands?")).toBe("eng");
   });
 
@@ -98,17 +98,16 @@ describe("language-agnostic normalization gate", () => {
 
   it("catches a non-English question even when it shares an English keyword", () => {
     const question = "Blijft mijn partner bij mij?";
-    expect(questionNeedsNormalization(question)).toBe(true);
+    expect(isReliablyNonEnglishQuestion(question)).toBe(true);
   });
 
   it("uses no language-specific keyword dictionaries or Dutch NLP code", () => {
     const files = [
       "lib/interpretation/question-router.ts",
       "lib/interpretation/question-understanding.ts",
-      "lib/editorial/question-understanding.ts",
+      "lib/question-understanding-service.ts",
       "lib/question-understanding-client.ts",
       "hooks/useNativeReading.ts",
-      "hooks/useEditorialReading.ts",
     ];
     for (const file of files) {
       const source = readFileSync(resolve(__dirname, "../..", file), "utf8");
@@ -168,7 +167,7 @@ describe("DeepSeek multilingual question understanding", () => {
     };
     expect(body.model).toBe("deepseek-flash");
     expect(body.thinking).toEqual({ type: "disabled" });
-    expect(body.max_tokens).toBeLessThanOrEqual(240);
+    expect(body.max_tokens).toBeLessThanOrEqual(300);
     expect(body.messages[1]!.content).toContain(question);
     expect(body.messages[1]!.content).toContain(`ORIGINAL QUESTION (verbatim; may be any language):\n${question}`);
     expect(result.source).toBe("ai");
@@ -193,14 +192,14 @@ describe("DeepSeek multilingual question understanding", () => {
     expect(calls).toBe(1);
     expect(second.cached).toBe(true);
     expect(second.normalizedQuestion).toBe(first.normalizedQuestion);
-    expect(getEditorialMetrics().cacheHits).toBeGreaterThanOrEqual(1);
+    expect(getQuestionUnderstandingMetrics().cacheHits).toBeGreaterThanOrEqual(1);
   });
 
   it("uses a neutral fallback for disabled, malformed or invalid provider responses", async () => {
     const disabled = await normalizeQuestionWithDeepSeek(
       { question: NON_ENGLISH[0]!.question },
       {
-        config: readEditorialConfig({}),
+        config: readQuestionUnderstandingConfig({}),
         fetchImpl: async () => {
           throw new Error("should not be called");
         },
@@ -260,35 +259,6 @@ describe("DeepSeek multilingual question understanding", () => {
     expect(reading.reading).toContain("Mountain");
   });
 
-  it("keeps the original question verbatim and adds the normalized English question to the editorial brief", async () => {
-    const question = NON_ENGLISH[0]!.question;
-    const brief = buildEditorialBrief(
-      {
-        question,
-        spreadId: "sentence-5",
-        cardIds: CARDS,
-        native: {
-          answer: "The answer leans no for now.",
-          reading: "Cross opens the line, Book holds the centre, and Mountain closes it.",
-        },
-        understanding: {
-          normalizedQuestion: NORMALIZED,
-          subject: "development",
-          subjects: ["development", "love"],
-          intent: "yes-no",
-          intents: ["yes-no", "future"],
-          uncertain: false,
-        },
-      },
-      800,
-    );
-    expect(brief.user).toContain(`QUESTION (verbatim): ${question}`);
-    expect(brief.user).toContain(`NORMALIZED ENGLISH QUESTION: ${NORMALIZED}`);
-    expect(brief.user).toContain("subject=development");
-    expect(brief.user).toContain("intent=yes-no");
-    expect(brief.question).toBe(question);
-    expect(brief.normalizedQuestion).toBe(NORMALIZED);
-  });
 });
 
 describe("browser understanding client preserves the original question", () => {

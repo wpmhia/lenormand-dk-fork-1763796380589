@@ -77,73 +77,46 @@ describe("spread completion reporting resilience", () => {
   });
 });
 
-describe("editorial route limits apply even when the editorial layer is disabled", () => {
-  it("rejects oversized request bodies on the disabled path", async () => {
-    const envBackup = {
-      EDITORIAL_AI_ENABLED: process.env.EDITORIAL_AI_ENABLED,
-      LENORMAND_NATIVE_ONLY: process.env.LENORMAND_NATIVE_ONLY,
-      EDITORIAL_AI_KILL_SWITCH: process.env.EDITORIAL_AI_KILL_SWITCH,
-      DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
-    };
-    const restore = () => {
-      for (const [key, value] of Object.entries(envBackup)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
-    };
-    process.env.EDITORIAL_AI_ENABLED = "false";
-    process.env.LENORMAND_NATIVE_ONLY = "true";
-    process.env.EDITORIAL_AI_KILL_SWITCH = "false";
-    delete process.env.DEEPSEEK_API_KEY;
-
-    try {
-      const { POST } = await import("@/app/api/readings/editorial/route");
-      const oversized = JSON.stringify({
-        question: "x".repeat(100_000),
-        native: { answer: "Native answer.", reading: "Native reading." },
-      });
-      const response = await POST(
-        new Request("https://lenormand.dk/api/readings/editorial", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-forwarded-for": `editorial-body-limit-${Date.now()}`,
-          },
-          body: oversized,
-        }),
-      );
-      expect(response.status).toBe(413);
-      expect((await response.json()).error).toMatch(/too large/i);
-    } finally {
-      restore();
-    }
-  });
-
-  it("returns the native fallback for a valid request while disabled", async () => {
-    const { POST } = await import("@/app/api/readings/editorial/route");
+describe("question-understanding route limits and disabled fallback", () => {
+  it("rejects oversized request bodies", async () => {
+    const { POST } = await import("@/app/api/readings/question-understanding/route");
     const response = await POST(
-      new Request("https://lenormand.dk/api/readings/editorial", {
+      new Request("https://lenormand.dk/api/readings/question-understanding", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-forwarded-for": `editorial-disabled-${Date.now()}`,
+          "x-forwarded-for": `understanding-body-limit-${Date.now()}`,
         },
-        body: JSON.stringify({
-          question: "Will this move forward?",
-          spreadId: "sentence-3",
-          cardIds: [1, 2, 3],
-          native: { answer: "Native answer.", reading: "Native reading." },
-        }),
+        body: JSON.stringify({ question: "x".repeat(9_000) }),
       }),
     );
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.enhanced).toBe(false);
-    expect(body.source).toBe("native");
-    expect(body.reading).toEqual({
-      answer: "Native answer.",
-      reading: "Native reading.",
-    });
+    expect(response.status).toBe(413);
+  });
+
+  it("returns the neutral fallback while disabled without calling a provider", async () => {
+    const previous = process.env.QUESTION_UNDERSTANDING_KILL_SWITCH;
+    process.env.QUESTION_UNDERSTANDING_KILL_SWITCH = "true";
+    try {
+      const { POST } = await import("@/app/api/readings/question-understanding/route");
+      const response = await POST(
+        new Request("https://lenormand.dk/api/readings/question-understanding", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-forwarded-for": `understanding-disabled-${Date.now()}`,
+          },
+          body: JSON.stringify({ question: "Will this move forward?" }),
+        }),
+      );
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.source).toBe("native-neutral");
+      expect(body.fallback).toBe(true);
+      expect(body.meta?.providerCalled).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.QUESTION_UNDERSTANDING_KILL_SWITCH;
+      else process.env.QUESTION_UNDERSTANDING_KILL_SWITCH = previous;
+    }
   });
 });
 

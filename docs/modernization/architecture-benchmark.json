@@ -1,0 +1,750 @@
+{
+  "generatedAt": "2026-12-19T15:39:58.800Z",
+  "mode": "live-provider-new-vs-captured-baseline",
+  "model": "deepseek-flash",
+  "pricing": {
+    "inputPerMillionUsd": 0.05,
+    "outputPerMillionUsd": 0.2
+  },
+  "baselineSource": "docs/modernization/architecture-baseline.json",
+  "cases": [
+    {
+      "id": "relationship-en",
+      "language": "en",
+      "spreadId": "sentence-3",
+      "cardCount": 3,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 697,
+        "outputTokens": 147,
+        "providerLatencyMs": 867,
+        "nativeLatencyMs": 33,
+        "totalLatencyMs": 903,
+        "estimatedCostUsd": 0.00006425,
+        "understandingSource": "ai",
+        "analysis": {
+          "subject": "love",
+          "intents": [
+            "yes-no",
+            "future"
+          ],
+          "temporalContext": null,
+          "timeframe": null,
+          "alternatives": [],
+          "negation": false,
+          "conditional": false,
+          "stakes": null
+        },
+        "answer": "Yes — through the difficulty rather than around it. The line runs from Heart (love, affection or an emotional connection) through Mountain (distance, an emotional wall or a long delay) to Key (a breakthrough or commitment that opens the bond). Mountain sets the obstacle, while Key supplies the way through for the relationship in relation to improvement, so the answer is affirmative with conditions rather than a flat promise.",
+        "reading": "Heart opens this three-card line and Key closes it, with Mountain at the centre. Read as one connected line around the relationship, Mountain at the centre gives the response its core theme of distance, an emotional wall or a long delay, and the line points toward an opening. The question asks about improvement, and the line is read with that in mind.\n\nFrom the opening, with Heart holding love, affection or an emotional connection and Mountain adding distance, an emotional wall or a long delay, the block stays in place rather than lifting. Toward the close, Mountain brings distance, an emotional wall or a long delay into the foreground, and Key supplies a breakthrough or commitment that opens the bond as the counterweight. What begins as obstruction is answered later in the line.\n\nTaken as a whole, the line points toward an opening. The pressure gathers around Mountain (distance, an emotional wall or a long delay), while Key (a breakthrough or commitment that opens the bond) offers a way through. Key completes the line, leaving a breakthrough or commitment that opens the bond in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the relationship"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 69,
+          "readingWords": 192,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 0,
+        "totalLatencyMs": 165,
+        "answer": "Yes — through the difficulty rather than around it. The line runs from Heart (love, affection or an emotional connection) through Mountain (distance, an emotional wall or a long delay) to Key (a breakthrough or commitment that opens the bond). Mountain sets the obstacle, while Key supplies the way through for the relationship in relation to improvement, so the answer is affirmative with conditions rather than a flat promise.",
+        "reading": "Heart opens this three-card line and Key closes it, with Mountain at the centre. Read as one connected line around the relationship, Mountain at the centre gives the response its core theme of distance, an emotional wall or a long delay, and the line points toward an opening. The question asks about improvement, and the line is read with that in mind.\n\nFrom the opening, with Heart holding love, affection or an emotional connection and Mountain adding distance, an emotional wall or a long delay, the block stays in place rather than lifting. Toward the close, Mountain brings distance, an emotional wall or a long delay into the foreground, and Key supplies a breakthrough or commitment that opens the bond as the counterweight. What begins as obstruction is answered later in the line.\n\nTaken as a whole, the line points toward an opening. The pressure gathers around Mountain (distance, an emotional wall or a long delay), while Key (a breakthrough or commitment that opens the bond) offers a way through. Key completes the line, leaving a breakthrough or commitment that opens the bond in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the relationship"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 69,
+          "readingWords": 192,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 1,
+        "inputTokens": 667,
+        "outputTokens": 144,
+        "totalLatencyMs": 2086,
+        "estimatedCostUsd": 0.00006215,
+        "answer": "Yes — through the difficulty rather than around it. The line runs from Heart (love, affection or an emotional connection) through Mountain (distance, an emotional wall or a long delay) to Key (a breakthrough or commitment that opens the bond). Mountain sets the obstacle, while Key supplies the way through for the relationship in relation to improvement, so the answer is affirmative with conditions rather than a flat promise.",
+        "reading": "Heart opens this three-card line and Key closes it, with Mountain at the centre. Read as one connected line around the relationship, Mountain at the centre gives the response its core theme of distance, an emotional wall or a long delay, and the line points toward an opening. The question asks about improvement, and the line is read with that in mind.\n\nFrom the opening, with Heart holding love, affection or an emotional connection and Mountain adding distance, an emotional wall or a long delay, the block stays in place rather than lifting. Toward the close, Mountain brings distance, an emotional wall or a long delay into the foreground, and Key supplies a breakthrough or commitment that opens the bond as the counterweight. What begins as obstruction is answered later in the line.\n\nTaken as a whole, the line points toward an opening. The pressure gathers around Mountain (distance, an emotional wall or a long delay), while Key (a breakthrough or commitment that opens the bond) offers a way through. Key completes the line, leaving a breakthrough or commitment that opens the bond in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the relationship"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 69,
+          "readingWords": 192,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      }
+    },
+    {
+      "id": "communication-en",
+      "language": "en",
+      "spreadId": "sentence-5",
+      "cardCount": 5,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 699,
+        "outputTokens": 172,
+        "providerLatencyMs": 1109,
+        "nativeLatencyMs": 9,
+        "totalLatencyMs": 1119,
+        "estimatedCostUsd": 0.00006935,
+        "understandingSource": "ai",
+        "analysis": {
+          "subject": "communication",
+          "intents": [
+            "communication-guidance",
+            "decision"
+          ],
+          "temporalContext": null,
+          "timeframe": null,
+          "alternatives": [],
+          "negation": false,
+          "conditional": false,
+          "stakes": null
+        },
+        "answer": "Respond with restraint. With Mountain at the centre, keep communication clear, without forcing immediate clarity. Letter brings a written message or reply into the situation, and Clouds adds an unclear message or a conversation left in the fog; the second card keeps the first pressure active rather than resolving it, while Mountain brings an obstacle, delay or blocked path, and Birds reinforces it with a conversation, message or piece of chatter. Neither card offers a release from that strain, so the tension carries forward. Sun closes the line with success, clarity or vitality, so keep the response measured and observe what follows. The question refers to something it does not name, so the reading stays with the situation the cards describe and does not guess at the missing reference.",
+        "reading": "The five-card line runs from Letter to Sun, with Mountain at the centre. Read as one connected line around the conversation, Mountain at the centre gives the response its core theme of an obstacle, delay or blocked path, and the line carries both constructive and obstructive evidence. Because the question leaves its referent open, the reading stays with the card picture rather than guessing at it. The question asks about contact or a written message, and the line is read with that in mind.\n\nFrom the opening, Letter brings a written message or reply into the situation, and Clouds adds an unclear message or a conversation left in the fog; the second card keeps the first pressure active rather than resolving it. As the line reaches the centre, Mountain adds an obstacle, delay or blocked path: the two cards feed each other, and the difficulty grows heavier as the line moves on.\n\nFrom there, Birds reinforces it with a conversation, message or piece of chatter. Neither card offers a release from that strain, so the tension carries forward. Toward the close, Birds meets Sun at a turning point: a conversation, message or piece of chatter is real, but success, clarity or vitality follows and opens a path the first card could not provide on its own.\n\nTaken as a whole, the line carries both constructive and obstructive evidence. The pressure gathers around Clouds (an unclear message or a conversation left in the fog), while Sun (success, clarity or vitality) offers a counterweight without cancelling the difficulty. Sun completes the line, leaving success, clarity or vitality in the final position rather than a resolved answer. Read together, the mixed evidence is conditional rather than fixed: the constructive combinations remain real, while Sun keeps the outcome open.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the conversation"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 129,
+          "readingWords": 295,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 0,
+        "totalLatencyMs": 14,
+        "answer": "The step you are considering for the conversation carries both constructive and obstructive evidence in relation to contact or a written message: Letter opens with a written message or reply, Mountain sits at the centre with an obstacle, delay or blocked path, and Sun closes with success, clarity or vitality, and the result depends on how the obstacle is handled. Clouds brings an unclear message or a conversation left in the fog, Mountain adds an obstacle, delay or blocked path, and Birds closes with a conversation, message or piece of chatter. an unclear message or a conversation left in the fog, an obstacle, delay or blocked path and a conversation, message or piece of chatter press through the line, and nothing in the sequence offers a resolution or a counterweight.",
+        "reading": "The five-card line runs from Letter to Sun, with Mountain at the centre. Read as one connected line around the conversation, Mountain at the centre gives the response its core theme of an obstacle, delay or blocked path, and the line carries both constructive and obstructive evidence. The question asks about contact or a written message, and the line is read with that in mind.\n\nFrom the opening, Letter brings a written message or reply into the situation, and Clouds adds an unclear message or a conversation left in the fog; the second card keeps the first pressure active rather than resolving it. As the line reaches the centre, Mountain adds an obstacle, delay or blocked path: the two cards feed each other, and the difficulty grows heavier as the line moves on.\n\nFrom there, Birds reinforces it with a conversation, message or piece of chatter. Neither card offers a release from that strain, so the tension carries forward. Toward the close, Birds meets Sun at a turning point: a conversation, message or piece of chatter is real, but success, clarity or vitality follows and opens a path the first card could not provide on its own.\n\nTaken as a whole, the line carries both constructive and obstructive evidence. The pressure gathers around Clouds (an unclear message or a conversation left in the fog), while Sun (success, clarity or vitality) offers a counterweight without cancelling the difficulty. Sun completes the line, leaving success, clarity or vitality in the final position rather than a resolved answer. Read together, the mixed evidence is conditional rather than fixed: the constructive combinations remain real, while Sun keeps the outcome open.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the conversation"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 130,
+          "readingWords": 276,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 1,
+        "inputTokens": 699,
+        "outputTokens": 178,
+        "totalLatencyMs": 1594,
+        "estimatedCostUsd": 0.00007055000000000001,
+        "answer": "Yes, but send a short, clear message and expect a slow or uncertain reply. Avoid over-explaining or reading silence as rejection; if the response stays vague, pause rather than pushing, and let the conversation clarify itself in time.",
+        "reading": "The line opens with Letter, so the message itself is the natural first move. But Clouds and Mountain sit together at the centre: what you send may land in uncertainty and meet delay or a blocked path, so keep it simple and do not expect an immediate answer.\n\nMountain then gives way to Birds and Sun. The awkwardness or waiting is something the exchange can move through, and Birds with Sun suggests that once things are actually discussed, clarity and warmth can return. The Sun closes the line as a hopeful influence, not a guarantee, so let the reply, or its absence, inform your next step.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the conversation"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 38,
+          "readingWords": 106,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      }
+    },
+    {
+      "id": "mandatory-gt-en",
+      "language": "en",
+      "spreadId": "grand-tableau",
+      "cardCount": 36,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 715,
+        "outputTokens": 300,
+        "providerLatencyMs": 1477,
+        "nativeLatencyMs": 133,
+        "totalLatencyMs": 1610,
+        "estimatedCostUsd": 0.00009575,
+        "understandingSource": "native-neutral",
+        "analysis": {
+          "subject": "love",
+          "intents": [
+            "prediction",
+            "future",
+            "retrospective"
+          ],
+          "temporalContext": "her visit to Denmark",
+          "timeframe": "over the coming weeks",
+          "alternatives": [],
+          "negation": false,
+          "conditional": false,
+          "stakes": null
+        },
+        "answer": "Looking ahead, the cards trace progress interrupted by obstacle for communication and emotional closeness over the coming weeks, with her visit to Denmark as the frame: Heart–Woman–Coffin carries love, affection or an emotional connection into closure without a reopening card. The cards treat her visit to Denmark as context rather than a fixed milestone: they describe how communication and emotional closeness may develop around it without promising an outcome.",
+        "reading": "In this Grand Tableau, the geometric centre axis holds Whip at position 14 (repeated arguments or emotional friction) and Child at position 23 (a fresh start or something still young in the bond); the grid is read through valid rows, columns, houses and focal cards, not as one running story. The separately documented four-cell reference block (positions 14, 15, 23 and 24 — an interpretive convention, not the mathematical centre) holds Whip (repeated arguments or emotional friction), Ring (commitment, a promise or a repeating bond), Child (a fresh start or something still young in the bond) and Anchor (steadiness and commitment). Woman at position 10 and Man at position 30 sit at positions 10 and 30; the placement frames the people named in the question without assigning identities or inventing a third party. Read in relation to communication and emotional closeness, the spread carries both constructive and obstructive evidence. The name Nova gives the question a personal reference; the cards describe the situation around that person without assigning them a private motive or relationship role. The question joins the relationship and the conversation, and the reading keeps both in view. The question places the reading around her visit to Denmark, which is treated as relevant context rather than a fixed milestone. Communication and emotional closeness are read together, so the cards speak to how each shapes the other.\n\nCoffin brings an ending, emotional withdrawal or a long pause alongside Heart and Woman: closure presses through this line, and nothing here reopens it. Ship and Child bring distance, longing or a partner who is far away and a fresh start or something still young in the bond, while Whip adds repeated arguments or emotional friction; no card in this line offers a counterweight.\n\nStars brings hope for the bond or shared ideals into this line, while Whip adds repeated arguments or emotional friction alongside Ring: the opening is interrupted rather than cancelled and has to be carried through that pressure. Moon and Man bring deep feeling, mood or recognition in the bond and a male figure in the relationship, while Snake adds complication, jealousy or a winding desire; no card in this line offers a counterweight.\n\nThe woman card (Woman) sits at position 10 in the house of sudden decisions and cuts with a female figure in the relationship. The pair sets Heart (love, affection or an emotional connection) beside Woman (a female figure in the relationship). The person card marks who the reading is attending to, and it does not add adversity or virtue on its own. Clouds (uncertainty about where things stand) and Woman (a female figure in the relationship) meet in the same situation: the person card marks a focal participant, and it does not add adversity or virtue on its own. The man card (Man) sits at position 30 in the house of peace and maturity with a male figure in the relationship. Book (something unspoken or not yet known in the bond) and Man (a male figure in the relationship) meet in the same situation: the person card marks a focal participant, and it does not add adversity or virtue on its own. Moon (deep feeling, mood or recognition in the bond) and Man (a male figure in the relationship) meet in the same situation: the person card marks a focal participant, and it does not add adversity or virtue on its own.\n\nWoman, at position 10, occupies the house of sudden decisions and cuts: a female figure in the relationship enters that life area, where the person belongs to the affairs of this house without that fixing their role. In the house of peace and maturity at position 30, Man brings a male figure in the relationship; there the person belongs to the affairs of this house without that fixing their role. Whip, at position 14, occupies the house of work and self-interest: repeated arguments or emotional friction enters that life area, where the card's theme works against what this area of life represents. In the house of news and movement at position 1, Heart brings love, affection or an emotional connection; there the card passes through this house without being reshaped by it.\n\nTaken as a whole, the tableau carries both constructive and obstructive evidence. The heavier current gathers around Clouds (uncertainty about where things stand), while Sun (warmth, clarity or a positive turn) supplies a counterweight without cancelling the difficulty. Across the lines, Whip (repeated arguments or emotional friction) is the recurring reference, and the different directions are read together rather than treated as a single verdict on communication and emotional closeness.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the relationship",
+            "her visit to Denmark",
+            "over the coming weeks"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 69,
+          "readingWords": 769,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 0,
+        "totalLatencyMs": 35,
+        "answer": "Looking ahead, the cards trace progress interrupted by obstacle for communication and emotional closeness over the coming weeks, with her visit to Denmark as the frame: Heart–Woman–Coffin carries love, affection or an emotional connection into closure without a reopening card. The cards treat her visit to Denmark as context rather than a fixed milestone: they describe how communication and emotional closeness may develop around it without promising an outcome.",
+        "reading": "In this Grand Tableau, the geometric centre axis holds Whip at position 14 (repeated arguments or emotional friction) and Child at position 23 (a fresh start or something still young in the bond); the grid is read through valid rows, columns, houses and focal cards, not as one running story. The separately documented four-cell reference block (positions 14, 15, 23 and 24 — an interpretive convention, not the mathematical centre) holds Whip (repeated arguments or emotional friction), Ring (commitment, a promise or a repeating bond), Child (a fresh start or something still young in the bond) and Anchor (steadiness and commitment). Woman at position 10 and Man at position 30 sit at positions 10 and 30; the placement frames the people named in the question without assigning identities or inventing a third party. Read in relation to communication and emotional closeness, the spread carries both constructive and obstructive evidence. The name Nova gives the question a personal reference; the cards describe the situation around that person without assigning them a private motive or relationship role. The question joins the relationship and the conversation, and the reading keeps both in view. The question places the reading around her visit to Denmark, which is treated as relevant context rather than a fixed milestone. Communication and emotional closeness are read together, so the cards speak to how each shapes the other.\n\nCoffin brings an ending, emotional withdrawal or a long pause alongside Heart and Woman: closure presses through this line, and nothing here reopens it. Ship and Child bring distance, longing or a partner who is far away and a fresh start or something still young in the bond, while Whip adds repeated arguments or emotional friction; no card in this line offers a counterweight.\n\nStars brings hope for the bond or shared ideals into this line, while Whip adds repeated arguments or emotional friction alongside Ring: the opening is interrupted rather than cancelled and has to be carried through that pressure. Moon and Man bring deep feeling, mood or recognition in the bond and a male figure in the relationship, while Snake adds complication, jealousy or a winding desire; no card in this line offers a counterweight.\n\nThe woman card (Woman) sits at position 10 in the house of sudden decisions and cuts with a female figure in the relationship. The pair sets Heart (love, affection or an emotional connection) beside Woman (a female figure in the relationship). The person card marks who the reading is attending to, and it does not add adversity or virtue on its own. Clouds (uncertainty about where things stand) and Woman (a female figure in the relationship) meet in the same situation: the person card marks a focal participant, and it does not add adversity or virtue on its own. The man card (Man) sits at position 30 in the house of peace and maturity with a male figure in the relationship. Book (something unspoken or not yet known in the bond) and Man (a male figure in the relationship) meet in the same situation: the person card marks a focal participant, and it does not add adversity or virtue on its own. Moon (deep feeling, mood or recognition in the bond) and Man (a male figure in the relationship) meet in the same situation: the person card marks a focal participant, and it does not add adversity or virtue on its own.\n\nWoman, at position 10, occupies the house of sudden decisions and cuts: a female figure in the relationship enters that life area, where the person belongs to the affairs of this house without that fixing their role. In the house of peace and maturity at position 30, Man brings a male figure in the relationship; there the person belongs to the affairs of this house without that fixing their role. Whip, at position 14, occupies the house of work and self-interest: repeated arguments or emotional friction enters that life area, where the card's theme works against what this area of life represents. In the house of news and movement at position 1, Heart brings love, affection or an emotional connection; there the card passes through this house without being reshaped by it.\n\nTaken as a whole, the tableau carries both constructive and obstructive evidence. The heavier current gathers around Clouds (uncertainty about where things stand), while Sun (warmth, clarity or a positive turn) supplies a counterweight without cancelling the difficulty. Across the lines, Whip (repeated arguments or emotional friction) is the recurring reference, and the different directions are read together rather than treated as a single verdict on communication and emotional closeness.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the relationship",
+            "her visit to Denmark",
+            "over the coming weeks"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 69,
+          "readingWords": 769,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 1,
+        "inputTokens": 819,
+        "outputTokens": 160,
+        "totalLatencyMs": 1543,
+        "estimatedCostUsd": 0.00007295000000000001,
+        "answer": "Communication and closeness can deepen, but expect friction around the Denmark visit and its aftermath. Keep messages clear and calm, avoid rehashing disputes, and let closeness rebuild gradually rather than demanding reassurance.",
+        "reading": "Heart with Woman and Coffin suggests that emotional closeness may feel paused or strained around the Denmark visit, while Woman with Key and Tree points to a slower, steadier rebuilding through patient contact. Stars, Whip and Ring show that renewed connection is possible, but repeated friction could interrupt it.\n\nWoman, Coffin and Snake warn that unresolved tension could compound if left unspoken. The centre axis of Whip and Child favours a fresh, gentler approach to communication rather than replaying old arguments. The cards show mixed prospects, not a fixed outcome.",
+        "quality": {
+          "relevance": 0,
+          "matchedTerms": [],
+          "missingTerms": [
+            "the relationship",
+            "her visit to Denmark",
+            "over the coming weeks"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 32,
+          "readingWords": 90,
+          "bannedPatterns": [],
+          "narrativePassed": false
+        }
+      }
+    },
+    {
+      "id": "dutch",
+      "language": "nl",
+      "spreadId": "sentence-5",
+      "cardCount": 5,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 701,
+        "outputTokens": 212,
+        "providerLatencyMs": 1357,
+        "nativeLatencyMs": 5,
+        "totalLatencyMs": 1363,
+        "estimatedCostUsd": 0.00007745000000000001,
+        "understandingSource": "ai",
+        "analysis": {
+          "subject": "development",
+          "intents": [
+            "prediction",
+            "future"
+          ],
+          "temporalContext": "life in the Netherlands",
+          "timeframe": null,
+          "alternatives": [],
+          "negation": false,
+          "conditional": false,
+          "stakes": null
+        },
+        "answer": "Looking ahead, the cards trace movement through real resistance for the path you are on, with life in the Netherlands as the frame: Cross opens with fatigue or a heavy period, Book sits at the centre with knowledge, a secret or something not yet disclosed, and Mountain closes with a slow or heavy period. The cards treat life in the Netherlands as context rather than a fixed milestone: they describe how the path you are on may develop around it without promising an outcome. The reading keeps the path you are on and the housing matter in view together, since the question links them. Moon brings mood, recognition or deep feeling, Book adds knowledge, a secret or something not yet disclosed, and Clouds closes with doubt, confusion or an unclear picture. doubt, confusion or an unclear picture press through the line, and nothing in the sequence offers a resolution or a counterweight. The question refers to something it does not name, so the reading stays with the situation the cards describe and does not guess at the missing reference.",
+        "reading": "Cross opens this five-card line and Mountain closes it, with Book at the centre. Read as one connected line around the path you are on, Book at the centre gives the response its core theme of knowledge, a secret or something not yet disclosed, and the line points toward real difficulty. Because the question leaves its referent open, the reading stays with the card picture rather than guessing at it. The question joins the path you are on and the housing matter, and the reading keeps both in view. The question places the reading around life in the Netherlands, which is treated as relevant context rather than a fixed milestone.\n\nFrom the opening, Cross brings fatigue or a heavy period into the situation, and Moon adds mood, recognition or deep feeling; the second card keeps the first pressure active rather than resolving it. As the line reaches the centre, Moon brings mood, recognition or deep feeling, while Book adds knowledge, a secret or something not yet disclosed; the two themes meet as one qualified movement rather than as separate messages.\n\nFrom there, Book sets out knowledge, a secret or something not yet disclosed, and Clouds adds doubt, confusion or an unclear picture; the second theme gives the first a different practical slant. Toward the close, Mountain adds a slow or heavy period. The two pressures compound rather than ease, so the situation tightens.\n\nTaken as a whole, the line points toward real difficulty. Cross is the heaviest note in the line, and no later card supplies a clear counterweight. Mountain completes the line, leaving a slow or heavy period in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the path you are on",
+            "life in the Netherlands"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 179,
+          "readingWords": 278,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 1,
+        "totalLatencyMs": 964,
+        "answer": "Looking ahead, the cards trace movement through real resistance for the housing matter, with living in the Netherlands as the frame: Cross opens with a burdensome property or obligation, Book sits at the centre with a survey, title or unknown property detail, and Mountain closes with a delayed sale, move or property obstacle. The cards treat living in the Netherlands as context rather than a fixed milestone: they describe how the housing matter may develop around it without promising an outcome. The reading keeps the housing matter and the family matter in view together, since the question links them. Moon brings the mood of a home or a private setting, Book adds a survey, title or unknown property detail, and Clouds closes with doubt about a property or an uncertain move. doubt about a property or an uncertain move press through the line, and nothing in the sequence offers a resolution or a counterweight.",
+        "reading": "Cross opens this five-card line and Mountain closes it, with Book at the centre. Read as one connected line around the housing matter, Book at the centre gives the response its core theme of a survey, title or unknown property detail, and the line points toward real difficulty. The question joins the housing matter and the family matter, and the reading keeps both in view. The question places the reading around living in the Netherlands, which is treated as relevant context rather than a fixed milestone.\n\nFrom the opening, Cross brings a burdensome property or obligation into the situation, and Moon adds the mood of a home or a private setting; the second card keeps the first pressure active rather than resolving it. As the line reaches the centre, Book turns that toward a survey, title or unknown property detail, so the combination has to be read through both cards together.\n\nFrom there, Book brings a survey, title or unknown property detail, while Clouds adds doubt about a property or an uncertain move; the two themes meet as one qualified movement rather than as separate messages. Toward the close, Mountain adds a delayed sale, move or property obstacle. The two pressures compound rather than ease, so the situation tightens.\n\nTaken as a whole, the line points toward real difficulty. Cross is the heaviest note in the line, and no later card supplies a clear counterweight. Mountain completes the line, leaving a delayed sale, move or property obstacle in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 0,
+          "matchedTerms": [],
+          "missingTerms": [
+            "the path you are on",
+            "life in the Netherlands"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 154,
+          "readingWords": 256,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 2,
+        "inputTokens": 1397,
+        "outputTokens": 313,
+        "totalLatencyMs": 2382,
+        "estimatedCostUsd": 0.00013245000000000002,
+        "answer": "The cards do not promise an easy yes: housing looks likely to bring real strain, with burdens, unclear details and delays. Happiness is possible, but only if you resolve the housing uncertainty before committing and keep expectations realistic.",
+        "reading": "Cross opens the line, so the housing question carries a real burden from the start, and Moon beside it suggests that this strain colours your hopes for life in the Netherlands. Book at the centre points to something still unknown or unverified, and with Clouds beside it the picture stays unclear rather than settled.\n\nBook, Clouds and Mountain together suggest that unresolved details may harden into delay or resistance. That does not predict unhappiness, but it warns that the practical side needs checking before you decide.",
+        "quality": {
+          "relevance": 0.5,
+          "matchedTerms": [
+            "life in the Netherlands"
+          ],
+          "missingTerms": [
+            "the path you are on"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 38,
+          "readingWords": 86,
+          "bannedPatterns": [],
+          "narrativePassed": false
+        }
+      }
+    },
+    {
+      "id": "japanese",
+      "language": "ja",
+      "spreadId": "sentence-5",
+      "cardCount": 5,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 705,
+        "outputTokens": 198,
+        "providerLatencyMs": 1038,
+        "nativeLatencyMs": 2,
+        "totalLatencyMs": 1040,
+        "estimatedCostUsd": 0.00007485,
+        "understandingSource": "ai",
+        "analysis": {
+          "subject": "development",
+          "intents": [
+            "yes-no",
+            "future"
+          ],
+          "temporalContext": "life in the Netherlands",
+          "timeframe": null,
+          "alternatives": [],
+          "negation": false,
+          "conditional": false,
+          "stakes": null
+        },
+        "answer": "No, not as the spread stands: the path you are on meets real difficulty. Cross opens with fatigue or a heavy period, Book sits at the centre with knowledge, a secret or something not yet disclosed, and Mountain closes with a slow or heavy period, and the balance falls on the obstruction rather than an opening. Moon brings mood, recognition or deep feeling, Book adds knowledge, a secret or something not yet disclosed, and Clouds closes with doubt, confusion or an unclear picture. doubt, confusion or an unclear picture press through the line, and nothing in the sequence offers a resolution or a counterweight. The question refers to something it does not name, so the reading stays with the situation the cards describe and does not guess at the missing reference.",
+        "reading": "The five-card line runs from Cross to Mountain, with Book at the centre. Read as one connected line around the path you are on, Book at the centre gives the response its core theme of knowledge, a secret or something not yet disclosed, and the line points toward real difficulty. Because the question leaves its referent open, the reading stays with the card picture rather than guessing at it. The question joins the path you are on and the journey, and the reading keeps both in view. The question places the reading around life in the Netherlands, which is treated as relevant context rather than a fixed milestone.\n\nFrom the opening, Cross brings fatigue or a heavy period into the situation, and Moon adds mood, recognition or deep feeling; the second card keeps the first pressure active rather than resolving it. As the line reaches the centre, Moon brings mood, recognition or deep feeling, while Book adds knowledge, a secret or something not yet disclosed; the two themes meet as one qualified movement rather than as separate messages.\n\nFrom there, Book sets out knowledge, a secret or something not yet disclosed, and Clouds adds doubt, confusion or an unclear picture; the second theme gives the first a different practical slant. Toward the close, Mountain adds a slow or heavy period. The two pressures compound rather than ease, so the situation tightens.\n\nTaken as a whole, the line points toward real difficulty. Cross is the heaviest note in the line, and no later card supplies a clear counterweight. Mountain completes the line, leaving a slow or heavy period in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the path you are on",
+            "life in the Netherlands"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 131,
+          "readingWords": 276,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 1,
+        "totalLatencyMs": 2176,
+        "answer": "No, not as the spread stands: the path you are on meets real difficulty. Cross opens with fatigue or a heavy period, Book sits at the centre with knowledge, a secret or something not yet disclosed, and Mountain closes with a slow or heavy period, and the balance falls on the obstruction rather than an opening. Moon brings mood, recognition or deep feeling, Book adds knowledge, a secret or something not yet disclosed, and Clouds closes with doubt, confusion or an unclear picture. doubt, confusion or an unclear picture press through the line, and nothing in the sequence offers a resolution or a counterweight.",
+        "reading": "The five-card line runs from Cross to Mountain, with Book at the centre. Read as one connected line around the path you are on, Book at the centre gives the response its core theme of knowledge, a secret or something not yet disclosed, and the line points toward real difficulty. The question joins the path you are on and the housing matter, and the reading keeps both in view. The question places the reading around life in the Netherlands, which is treated as relevant context rather than a fixed milestone.\n\nFrom the opening, Cross brings fatigue or a heavy period into the situation, and Moon adds mood, recognition or deep feeling; the second card keeps the first pressure active rather than resolving it. As the line reaches the centre, Moon brings mood, recognition or deep feeling, while Book adds knowledge, a secret or something not yet disclosed; the two themes meet as one qualified movement rather than as separate messages.\n\nFrom there, Book sets out knowledge, a secret or something not yet disclosed, and Clouds adds doubt, confusion or an unclear picture; the second theme gives the first a different practical slant. Toward the close, Mountain adds a slow or heavy period. The two pressures compound rather than ease, so the situation tightens.\n\nTaken as a whole, the line points toward real difficulty. Cross is the heaviest note in the line, and no later card supplies a clear counterweight. Mountain completes the line, leaving a slow or heavy period in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the path you are on",
+            "life in the Netherlands"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 104,
+          "readingWords": 258,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 2,
+        "inputTokens": 1405,
+        "outputTokens": 383,
+        "totalLatencyMs": 3863,
+        "estimatedCostUsd": 0.00014685000000000002,
+        "answer": "No, not as the spread stands: the path you are on meets real difficulty. Cross opens with fatigue or a heavy period, Book sits at the centre with knowledge, a secret or something not yet disclosed, and Mountain closes with a slow or heavy period, and the balance falls on the obstruction rather than an opening. Moon brings mood, recognition or deep feeling, Book adds knowledge, a secret or something not yet disclosed, and Clouds closes with doubt, confusion or an unclear picture. doubt, confusion or an unclear picture press through the line, and nothing in the sequence offers a resolution or a counterweight.",
+        "reading": "The five-card line runs from Cross to Mountain, with Book at the centre. Read as one connected line around the path you are on, Book at the centre gives the response its core theme of knowledge, a secret or something not yet disclosed, and the line points toward real difficulty. The question joins the path you are on and the housing matter, and the reading keeps both in view. The question places the reading around life in the Netherlands, which is treated as relevant context rather than a fixed milestone.\n\nFrom the opening, Cross brings fatigue or a heavy period into the situation, and Moon adds mood, recognition or deep feeling; the second card keeps the first pressure active rather than resolving it. As the line reaches the centre, Moon brings mood, recognition or deep feeling, while Book adds knowledge, a secret or something not yet disclosed; the two themes meet as one qualified movement rather than as separate messages.\n\nFrom there, Book sets out knowledge, a secret or something not yet disclosed, and Clouds adds doubt, confusion or an unclear picture; the second theme gives the first a different practical slant. Toward the close, Mountain adds a slow or heavy period. The two pressures compound rather than ease, so the situation tightens.\n\nTaken as a whole, the line points toward real difficulty. Cross is the heaviest note in the line, and no later card supplies a clear counterweight. Mountain completes the line, leaving a slow or heavy period in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the path you are on",
+            "life in the Netherlands"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 104,
+          "readingWords": 258,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      }
+    },
+    {
+      "id": "conditional-en",
+      "language": "en",
+      "spreadId": "sentence-3",
+      "cardCount": 3,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 702,
+        "outputTokens": 176,
+        "providerLatencyMs": 1045,
+        "nativeLatencyMs": 3,
+        "totalLatencyMs": 1048,
+        "estimatedCostUsd": 0.0000703,
+        "understandingSource": "ai",
+        "analysis": {
+          "subject": "decisions",
+          "intents": [
+            "conditions",
+            "timing"
+          ],
+          "temporalContext": "waiting a month before deciding",
+          "timeframe": "one month",
+          "alternatives": [],
+          "negation": false,
+          "conditional": true,
+          "stakes": null
+        },
+        "answer": "Change around the decision depends on meeting what Mountain brings (an obstacle, delay or blocked path) and actively using what Mice offers (erosion, worry or small ongoing loss). Without that condition, the spread points toward real difficulty. The question refers to something it does not name, so the reading stays with the situation the cards describe and does not guess at the missing reference. Because the question depends on something else happening first, the cards describe the conditions that path would meet rather than promising that the condition itself will occur.",
+        "reading": "Read from left to right, this three-card line moves from Mountain to Cross, and Mice holds the centre. Read as one connected line around the decision, Mice at the centre gives the response its core theme of erosion, worry or small ongoing loss, and the line points toward real difficulty. Because the question leaves its referent open, the reading stays with the card picture rather than guessing at it. The question asks about waiting, and the line is read with that in mind. The question places the reading around waiting a month before deciding, which is treated as relevant context rather than a fixed milestone.\n\nFrom the opening, Mountain brings an obstacle, delay or blocked path, and Mice adds erosion, worry or small ongoing loss. The two pressures compound rather than ease, so the situation tightens. Toward the close, Cross adds a burden, duty or hardship: the two cards feed each other, and the difficulty grows heavier as the line moves on.\n\nTaken as a whole, the line points toward real difficulty. Mountain is the heaviest note in the line, and no later card supplies a clear counterweight. Cross completes the line, leaving a burden, duty or hardship in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 0.6666666666666666,
+          "matchedTerms": [
+            "the decision",
+            "waiting a month before deciding"
+          ],
+          "missingTerms": [
+            "one month"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 91,
+          "readingWords": 207,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 0,
+        "totalLatencyMs": 57,
+        "answer": "The step you are considering for the decision points toward real difficulty in relation to waiting: The line runs from Mountain (an obstacle, delay or blocked path) through Mice (erosion, worry or small ongoing loss) to Cross (a burden, duty or hardship), and the spread shows resistance rather than an open door. Because the question depends on something else happening first, the cards describe the conditions that path would meet rather than promising that the condition itself will occur.",
+        "reading": "Read from left to right, this three-card line moves from Mountain to Cross, and Mice holds the centre. Read as one connected line around the decision, Mice at the centre gives the response its core theme of erosion, worry or small ongoing loss, and the line points toward real difficulty. The question asks about waiting, and the line is read with that in mind. The question places the reading around deciding, which is treated as relevant context rather than a fixed milestone.\n\nFrom the opening, Mountain brings an obstacle, delay or blocked path, and Mice adds erosion, worry or small ongoing loss. The two pressures compound rather than ease, so the situation tightens. Toward the close, Cross adds a burden, duty or hardship: the two cards feed each other, and the difficulty grows heavier as the line moves on.\n\nTaken as a whole, the line points toward real difficulty. Mountain is the heaviest note in the line, and no later card supplies a clear counterweight. Cross completes the line, leaving a burden, duty or hardship in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 0.3333333333333333,
+          "matchedTerms": [
+            "the decision"
+          ],
+          "missingTerms": [
+            "waiting a month before deciding",
+            "one month"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 79,
+          "readingWords": 184,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 1,
+        "inputTokens": 643,
+        "outputTokens": 188,
+        "totalLatencyMs": 1917,
+        "estimatedCostUsd": 0.00006974999999999999,
+        "answer": "Waiting a month is unlikely to ease this decision. The Mountain-to-Mice sequence suggests delay will erode your position and increase worry, while Mice leading to Cross points to a heavier burden rather than clarity. If you can, set a firm decision point sooner and act on the clearest option now.",
+        "reading": "The line opens with Mountain, so the decision already feels blocked or delayed. Mice in the centre shows that waiting does not simply hold things steady: the obstacle erodes into ongoing worry and small accumulating losses, with Mountain and Mice reinforcing that escalation.\n\nMice then leads into Cross, so that erosion gathers into a heavier burden or duty rather than resolving into an open path. The final card is not a guaranteed outcome, but it does mark where the line is heading if nothing changes. The spread offers no clear counterweight, so a month's wait looks more likely to cost you than to clarify.",
+        "quality": {
+          "relevance": 0.3333333333333333,
+          "matchedTerms": [
+            "the decision"
+          ],
+          "missingTerms": [
+            "waiting a month before deciding",
+            "one month"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 50,
+          "readingWords": 104,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      }
+    },
+    {
+      "id": "ambiguous-en",
+      "language": "en",
+      "spreadId": "sentence-3",
+      "cardCount": 3,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 697,
+        "outputTokens": 183,
+        "providerLatencyMs": 957,
+        "nativeLatencyMs": 1,
+        "totalLatencyMs": 959,
+        "estimatedCostUsd": 0.00007145,
+        "understandingSource": "ai",
+        "analysis": {
+          "subject": null,
+          "intents": [
+            "general"
+          ],
+          "temporalContext": null,
+          "timeframe": null,
+          "alternatives": [],
+          "negation": false,
+          "conditional": false,
+          "stakes": null
+        },
+        "answer": "The cards still form a constructive picture for the situation: The line runs from Clover (a small chance or brief piece of luck) through Sun (success, clarity or vitality) to Key (a solution, an opening or a certainty). The wording does not give a reliable subject or actionable intent, so the cards are read as a symbolic picture; rephrasing it more concretely would sharpen the answer, but the drawn cards remain fully valid.",
+        "reading": "Clover opens this three-card line and Key closes it, with Sun at the centre. Read as one connected line around the situation, Sun at the centre gives the response its core theme of success, clarity or vitality, and the line points toward an opening. The wording leaves the subject unspecified, so the reading stays with the symbolic picture without guessing the context.\n\nFrom the opening, Clover brings a small chance or brief piece of luck; Sun adds success, clarity or vitality and makes the opening firmer than it first looked. Toward the close, Sun offers success, clarity or vitality, and Key supplies a solution, an opening or a certainty to steady it. What starts lightly gains enough weight to be acted on.\n\nTaken as a whole, the line points toward an opening. The line's strongest opening comes through Sun (success, clarity or vitality). Key completes the line, leaving a solution, an opening or a certainty in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "picture",
+            "rephras"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 73,
+          "readingWords": 164,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 0,
+        "totalLatencyMs": 12,
+        "answer": "Yes — the spread gives the situation a constructive direction. The line runs from Clover (a small chance or brief piece of luck) through Sun (success, clarity or vitality) to Key (a solution, an opening or a certainty), and the cards lean clearly to the favourable side. The question refers to something it does not name, so the reading stays with the situation the cards describe and does not guess at the missing reference.",
+        "reading": "Clover opens this three-card line and Key closes it, with Sun at the centre. Read as one connected line around the situation, Sun at the centre gives the response its core theme of success, clarity or vitality, and the line points toward an opening. Because the question leaves its referent open, the reading stays with the card picture rather than guessing at it.\n\nFrom the opening, Clover brings a small chance or brief piece of luck; Sun adds success, clarity or vitality and makes the opening firmer than it first looked. Toward the close, Sun offers success, clarity or vitality, and Key supplies a solution, an opening or a certainty to steady it. What starts lightly gains enough weight to be acted on.\n\nTaken as a whole, the line points toward an opening. The line's strongest opening comes through Sun (success, clarity or vitality). Key completes the line, leaving a solution, an opening or a certainty in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 0.5,
+          "matchedTerms": [
+            "picture"
+          ],
+          "missingTerms": [
+            "rephras"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 74,
+          "readingWords": 165,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 1,
+        "inputTokens": 652,
+        "outputTokens": 142,
+        "totalLatencyMs": 1449,
+        "estimatedCostUsd": 0.000061000000000000005,
+        "answer": "Yes, the cards lean clearly toward it working out. Clover suggests a small opening, Sun brings clarity and success, and Key points to a solution. Since the question doesn't name the situation, this stays general.",
+        "reading": "Clover opens the line with a modest chance, and Sun at the centre gives that chance real clarity and momentum. The two together suggest an opportunity that firms up rather than fades.\n\nSun then leads into Key, so the line points toward an opening or a workable solution. Key sits in the final position, which signals a direction rather than a guaranteed outcome.\n\nThe overall lean is favourable, though the unnamed reference keeps this reading general.",
+        "quality": {
+          "relevance": 0,
+          "matchedTerms": [],
+          "missingTerms": [
+            "picture",
+            "rephras"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 35,
+          "readingWords": 76,
+          "bannedPatterns": [],
+          "narrativePassed": false
+        }
+      }
+    },
+    {
+      "id": "career-en",
+      "language": "en",
+      "spreadId": "sentence-5",
+      "cardCount": 5,
+      "new": {
+        "providerCalls": 1,
+        "inputTokens": 697,
+        "outputTokens": 149,
+        "providerLatencyMs": 1080,
+        "nativeLatencyMs": 2,
+        "totalLatencyMs": 1083,
+        "estimatedCostUsd": 0.00006465,
+        "understandingSource": "ai",
+        "analysis": {
+          "subject": "career",
+          "intents": [
+            "yes-no",
+            "future"
+          ],
+          "temporalContext": null,
+          "timeframe": null,
+          "alternatives": [],
+          "negation": false,
+          "conditional": false,
+          "stakes": null
+        },
+        "answer": "Yes — through the difficulty rather than around it. Fox opens with work, employment or workplace strategy, Stars sits at the centre with ambition and a clear professional goal, and Sun closes with success or recognition at work. Tower sets the obstacle, while Stars supplies the way through for the work matter in relation to improvement, so the answer is affirmative with conditions rather than a flat promise. Tower brings an institution, employer or hierarchy, while Stars closes the movement with ambition and a clear professional goal, with Anchor (stable work, a long-term role or security) framing it. No later card turns that opening back into obstruction, so the resolution is sustained rather than temporary.",
+        "reading": "Fox opens this five-card line and Sun closes it, with Stars at the centre. Read as one connected line around the work matter, Stars at the centre gives the response its core theme of ambition and a clear professional goal, and the line points toward an opening. The question asks about improvement, and the line is read with that in mind.\n\nFrom the opening, across the pair, Fox brings work, employment or workplace strategy and Tower adds an institution, employer or hierarchy; the same register continues rather than turning. As the line reaches the centre, Tower brings an institution, employer or hierarchy into the foreground, and Stars supplies ambition and a clear professional goal as the counterweight. What begins as obstruction is answered later in the line.\n\nFrom there, Anchor adds stable work, a long-term role or security and makes the opening firmer than it first looked. Toward the close, Sun adds success or recognition at work and makes the opening firmer than it first looked.\n\nTaken as a whole, the line points toward an opening. The pressure gathers around Tower (an institution, employer or hierarchy), while Stars (ambition and a clear professional goal) offers a way through. Sun completes the line, leaving success or recognition at work in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the work matter"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 115,
+          "readingWords": 217,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldDefault": {
+        "providerCalls": 0,
+        "totalLatencyMs": 11,
+        "answer": "Yes — through the difficulty rather than around it. Fox opens with work, employment or workplace strategy, Stars sits at the centre with ambition and a clear professional goal, and Sun closes with success or recognition at work. Tower sets the obstacle, while Stars supplies the way through for the work matter in relation to improvement, so the answer is affirmative with conditions rather than a flat promise. Tower brings an institution, employer or hierarchy, while Stars closes the movement with ambition and a clear professional goal, with Anchor (stable work, a long-term role or security) framing it. No later card turns that opening back into obstruction, so the resolution is sustained rather than temporary.",
+        "reading": "Fox opens this five-card line and Sun closes it, with Stars at the centre. Read as one connected line around the work matter, Stars at the centre gives the response its core theme of ambition and a clear professional goal, and the line points toward an opening. The question asks about improvement, and the line is read with that in mind.\n\nFrom the opening, across the pair, Fox brings work, employment or workplace strategy and Tower adds an institution, employer or hierarchy; the same register continues rather than turning. As the line reaches the centre, Tower brings an institution, employer or hierarchy into the foreground, and Stars supplies ambition and a clear professional goal as the counterweight. What begins as obstruction is answered later in the line.\n\nFrom there, Anchor adds stable work, a long-term role or security and makes the opening firmer than it first looked. Toward the close, Sun adds success or recognition at work and makes the opening firmer than it first looked.\n\nTaken as a whole, the line points toward an opening. The pressure gathers around Tower (an institution, employer or hierarchy), while Stars (ambition and a clear professional goal) offers a way through. Sun completes the line, leaving success or recognition at work in the final position rather than a resolved answer.",
+        "quality": {
+          "relevance": 1,
+          "matchedTerms": [
+            "the work matter"
+          ],
+          "missingTerms": [],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 115,
+          "readingWords": 217,
+          "bannedPatterns": [],
+          "narrativePassed": true
+        }
+      },
+      "oldEditorial": {
+        "providerCalls": 1,
+        "inputTokens": 686,
+        "outputTokens": 145,
+        "totalLatencyMs": 1586,
+        "estimatedCostUsd": 0.00006330000000000001,
+        "answer": "Yes, your career can improve, though it will likely require navigating workplace strategy and institutional constraints first. Keep your professional goal clear and steady; the line moves from difficulty toward recognition and success.",
+        "reading": "The line opens with Fox, suggesting that workplace strategy and careful positioning matter now. Tower points to institutional pressure or hierarchy as the main obstacle, but Stars at the centre keeps ambition and a clear professional goal in view, offering a way through that constraint.\n\nFrom Stars onward, the line firms up: Anchor suggests stability and persistence, and Sun closes with success or recognition. The movement is therefore from navigating difficulty toward a more secure and visible professional position, though the final card is not a guarantee.",
+        "quality": {
+          "relevance": 0,
+          "matchedTerms": [],
+          "missingTerms": [
+            "the work matter"
+          ],
+          "traditionalCorrectness": true,
+          "undrawnCardNames": [],
+          "answerWords": 33,
+          "readingWords": 87,
+          "bannedPatterns": [],
+          "narrativePassed": false
+        }
+      }
+    }
+  ],
+  "summary": {
+    "newSimplified": {
+      "averageProviderCalls": 1,
+      "totalProviderCallsFor8Cases": 8,
+      "averageLatencyMs": 1141,
+      "averageCostPerReadingUsd": 0.00007350625,
+      "costPer10000ReadingsUsd": 0.7351,
+      "averageRelevance": 0.958,
+      "averageTraditionalCorrectness": 1,
+      "averageNarrativePassRate": 1
+    },
+    "oldDefault": {
+      "averageProviderCalls": 0.25,
+      "totalProviderCallsFor8Cases": 2,
+      "averageLatencyMs": 429,
+      "averageCostPerReadingUsd": 0,
+      "costPer10000ReadingsUsd": 0,
+      "averageRelevance": 0.729,
+      "averageTraditionalCorrectness": 1,
+      "averageNarrativePassRate": 1
+    },
+    "oldEditorialEnabled": {
+      "averageProviderCalls": 1.25,
+      "totalProviderCallsFor8Cases": 10,
+      "averageLatencyMs": 2053,
+      "averageCostPerReadingUsd": 0.00008487499999999999,
+      "costPer10000ReadingsUsd": 0.8487,
+      "averageRelevance": 0.479,
+      "averageTraditionalCorrectness": 1,
+      "averageNarrativePassRate": 0.5
+    }
+  }
+}

@@ -1,40 +1,62 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { routeQuestion, resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
-import { buildEditorialBrief } from "@/lib/editorial/brief";
-import { enhanceReadingWithEditorial } from "@/lib/editorial/service";
-import { resetEditorialCache } from "@/lib/editorial/cache";
-import { resetEditorialMetrics } from "@/lib/editorial/metrics";
-import { validateEditorialResponse } from "@/lib/editorial/validation";
+import {
+  normalizeQuestionWithDeepSeek,
+  readQuestionUnderstandingConfig,
+  resetQuestionUnderstandingCache,
+  resetQuestionUnderstandingMetrics,
+} from "@/lib/question-understanding-service";
 
 /**
  * The release-critical question: relationship context, communication, emotional closeness, future
  * development and the visit as temporal context. It must never be classified as an unrecognised
- * general question. The native reading and the optional AI-edited reading are both evaluated.
+ * general question. The final answer is always produced by the native engine and NLG; DeepSeek
+ * only supplies structured question context.
  */
 const QUESTION =
   "How will communication and emotional closeness between Nova and me develop over the coming weeks, particularly after her visit to Denmark?";
 
-// Existing Grand Tableau fixture (the 36-card reference spread used by the interpretation tests).
 const GRAND_TABLEAU_FIXTURE = [
   24, 6, 14, 31, 3, 18, 27, 21, 10, 29, 33, 5, 16, 11, 25, 2, 34, 19, 8, 22,
   15, 26, 13, 35, 30, 12, 17, 7, 32, 28, 20, 23, 9, 36, 4, 1,
 ];
 
-process.env.EDITORIAL_AI_ENABLED = "true";
-process.env.DEEPSEEK_API = "test-key";
-process.env.DEEPSEEK_MODEL = "deepseek-flash";
+const ENABLED = readQuestionUnderstandingConfig({
+  DEEPSEEK_API_KEY: "test-key",
+  DEEPSEEK_MODEL: "deepseek-flash",
+});
 
-const ENHANCED = JSON.stringify({
-  answer:
-    "Communication and emotional closeness between you and Nova look set to open up over the coming weeks, with her visit to Denmark as relevant context rather than a fixed turning point.",
-  reading:
-    "The spread places communication and emotional closeness at the centre of the question. The stronger cards support a clearer exchange and warmer contact, while the heavier indications mark the moments where distance or uncertainty needs to be named rather than avoided. Read as a whole, the cards describe a developing connection rather than a guaranteed outcome, and they cannot establish another person's private thoughts.",
+const UNDERSTANDING_CONTENT = JSON.stringify({
+  language: "en",
+  isEnglish: true,
+  normalizedQuestion: QUESTION,
+  subject: "love",
+  subjects: ["love", "communication"],
+  intent: "prediction",
+  intents: ["prediction", "future"],
+  requestedAnswerType: "prediction",
+  temporalOrientation: "future",
+  temporalContext: "her visit to Denmark",
+  timeframe: "over the coming weeks",
+  referencedEvents: ["her visit to Denmark"],
+  implicitSubjects: ["communication"],
+  embeddedAssumptions: [],
+  unresolvedAmbiguities: [],
+  missingInformation: [],
+  semanticConfidence: 0.93,
+  uncertain: false,
+  negation: false,
+  conditional: false,
+  stakes: null,
+  alternatives: [],
+  entities: [{ text: "Nova", type: "person" }, { text: "Denmark", type: "place" }],
+  assumption: null,
 });
 
 beforeEach(() => {
-  resetEditorialCache();
-  resetEditorialMetrics();
+  resetQuestionUnderstandingCache();
+  resetQuestionUnderstandingMetrics();
 });
 
 describe("mandatory regression: communication and emotional closeness after the Denmark visit", () => {
@@ -79,84 +101,68 @@ describe("mandatory regression: communication and emotional closeness after the 
     expect(reading.reading).toMatch(/Denmark/i);
   });
 
-  it("builds a compact evidence-grounded brief for the Grand Tableau within the hard token cap", async () => {
-    const native = await buildNativeReading({
-      spreadId: "grand-tableau",
-      question: QUESTION,
-      cardIds: GRAND_TABLEAU_FIXTURE,
-    });
-    const brief = buildEditorialBrief(
+  it("passes DeepSeek context directly into the native engine and produces the final reading natively", async () => {
+    let providerBody = "";
+    const understanding = await normalizeQuestionWithDeepSeek(
+      { question: QUESTION },
       {
-        question: QUESTION,
-        spreadId: "grand-tableau",
-        cardIds: GRAND_TABLEAU_FIXTURE,
-        native: {
-          answer: native.answer,
-          reading: native.reading,
-          direction: native.plan.direction,
-          subjects: native.plan.analysis.subjects,
-          intents: native.plan.analysis.intents,
-          temporalContext: native.plan.analysis.temporalContext ?? null,
-          timeframe: native.plan.analysis.timeframe ?? null,
+        config: ENABLED,
+        fetchImpl: async (_url, init) => {
+          providerBody = String(init?.body ?? "");
+          return new Response(
+            JSON.stringify({
+              choices: [{ message: { content: UNDERSTANDING_CONTENT } }],
+              usage: { prompt_tokens: 300, completion_tokens: 90 },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
         },
       },
-      800,
     );
-    expect(brief.withinBudget).toBe(true);
-    expect(brief.inputTokens).toBeLessThanOrEqual(850);
-    expect(brief.user).toContain(QUESTION);
-    expect(brief.user).toContain("temporalContext=her visit to Denmark");
-    expect(brief.user).toContain("NATIVE ANSWER");
-    expect(brief.user).toContain("NATIVE READING");
-  });
+    expect(understanding.source).toBe("ai");
+    expect(understanding.normalizedQuestion).toBe(QUESTION);
+    expect(understanding.meta?.providerCalled).toBe(true);
+    // The provider receives only the question and structured-output instructions, never cards,
+    // a spread, reading text or a request to interpret.
+    expect(providerBody).toContain(QUESTION);
+    expect(providerBody).not.toContain("cardIds");
+    expect(providerBody).not.toContain("spreadId");
+    expect(providerBody).not.toContain("Grand Tableau");
+    expect(providerBody).not.toContain("Heart");
 
-  it("compares native and AI-enhanced readings and falls back to native on provider or validation failure", async () => {
-    const native = await buildNativeReading({
+    const reading = await buildNativeReading({
       spreadId: "grand-tableau",
       question: QUESTION,
       cardIds: GRAND_TABLEAU_FIXTURE,
+      understanding,
     });
-    const input = {
-      question: QUESTION,
-      spreadId: "grand-tableau" as const,
-      cardIds: GRAND_TABLEAU_FIXTURE,
-      native: {
-        answer: native.answer,
-        reading: native.reading,
-        direction: native.plan.direction,
-        subjects: native.plan.analysis.subjects,
-        intents: native.plan.analysis.intents,
-        temporalContext: native.plan.analysis.temporalContext ?? null,
-        timeframe: native.plan.analysis.timeframe ?? null,
+    expect(reading.plan.analysis.subject).toBe("love");
+    expect(reading.plan.analysis.subjects).toEqual(["love", "communication"]);
+    expect(reading.plan.analysis.temporalContext).toBe("her visit to Denmark");
+    expect(reading.plan.analysis.timeframe).toBe("over the coming weeks");
+    expect(reading.plan.analysis.entities).toEqual([
+      { text: "Nova", type: "person" },
+      { text: "Denmark", type: "place" },
+    ]);
+    expect(reading.answer).toMatch(/communication/i);
+    expect(reading.answer).toMatch(/closeness/i);
+    expect(reading.answer).toMatch(/coming weeks/i);
+    expect(reading.answer).toMatch(/visit to Denmark/i);
+  });
+
+  it("falls back neutrally when the provider fails and makes no second editorial call", async () => {
+    const understanding = await normalizeQuestionWithDeepSeek(
+      { question: QUESTION },
+      {
+        config: ENABLED,
+        fetchImpl: async () => {
+          throw new Error("provider unavailable");
+        },
       },
-    };
-
-    const enhanced = await enhanceReadingWithEditorial(input, {
-      fetchImpl: async () =>
-        new Response(JSON.stringify({ choices: [{ message: { content: ENHANCED } }], usage: { prompt_tokens: 712, completion_tokens: 154 } }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
-    });
-    expect(enhanced.enhanced).toBe(true);
-    expect(enhanced.fallback).toBe(false);
-    expect(enhanced.reading.answer).toMatch(/communication/i);
-    expect(enhanced.reading.answer).toMatch(/closeness/i);
-    expect(enhanced.reading.answer).toMatch(/coming weeks/i);
-    expect(enhanced.reading.answer).toMatch(/visit to Denmark/i);
-    expect(enhanced.reading.answer).not.toBe(native.answer);
-
-    const brief = buildEditorialBrief(input, 800);
-    expect(validateEditorialResponse(enhanced.reading, brief).ok).toBe(true);
-
-    resetEditorialCache();
-    const fallback = await enhanceReadingWithEditorial(input, {
-      fetchImpl: async () => {
-        throw new Error("provider unavailable");
-      },
-    });
-    expect(fallback.enhanced).toBe(false);
-    expect(fallback.fallback).toBe(true);
-    expect(fallback.reading).toEqual({ answer: native.answer, reading: native.reading });
+    );
+    expect(understanding.source).toBe("native-neutral");
+    expect(understanding.fallback).toBe(true);
+    expect(understanding.uncertain).toBe(true);
+    expect(understanding.meta?.providerCalled).toBe(true);
   });
 });

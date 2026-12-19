@@ -63,7 +63,7 @@ function boundedNumber(value: string | undefined, fallback: number, min: number,
 
 /**
  * Question understanding is enabled whenever a server-side key exists and the kill switch is
- * off. There is no editorial rewrite flag: the only paid operation is one question call.
+ * off. The only paid operation is one question-understanding call; no rewriting layer exists.
  */
 export function readQuestionUnderstandingConfig(
   env: NodeJS.ProcessEnv = process.env,

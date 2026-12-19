@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve, join, extname } from "node:path";
 
 const root = resolve(__dirname, "..", "..");
@@ -22,11 +22,10 @@ function allSources(dir: string, base = ""): string[] {
 }
 
 /**
- * Architecture guard: the native engine stays local and deterministic. The optional DeepSeek
- * editorial layer is server-only, feature-flagged and isolated in lib/editorial + its API route;
- * no client component or interpretation module can import an AI SDK or call a provider directly.
+ * Architecture guard: DeepSeek only understands the question on the server. The native engine
+ * and NLG never call a provider, and the editorial rewrite layer is gone.
  */
-describe("no runtime model dependency in the interpretation path", () => {
+describe("single server-side question-understanding boundary", () => {
   const sources = [
     ...allSources(resolve(root, "app"), "app"),
     ...allSources(resolve(root, "lib"), "lib"),
@@ -42,18 +41,23 @@ describe("no runtime model dependency in the interpretation path", () => {
     }
   });
 
-  it("keeps the DeepSeek provider isolated to server-only editorial modules and the API route", () => {
+  it("keeps the DeepSeek provider isolated to the single server service and its route", () => {
     for (const rel of sources) {
-      const isEditorialServerModule =
-        rel.startsWith("lib/editorial/") ||
-        rel === "app/api/readings/editorial/route.ts" ||
+      const isProviderServerModule =
+        rel === "lib/question-understanding-service.ts" ||
         rel === "app/api/readings/question-understanding/route.ts";
-      if (isEditorialServerModule) continue;
+      if (isProviderServerModule) continue;
       const source = read(rel);
       expect(source, rel).not.toMatch(/DEEPSEEK|deepseek|api\.deepseek/i);
     }
-    expect(read("app/api/readings/editorial/route.ts")).toMatch(/runtime = "nodejs"/);
-    expect(read("hooks/useEditorialReading.ts")).not.toMatch(/DEEPSEEK|api\.deepseek|Authorization/i);
+    expect(read("app/api/readings/question-understanding/route.ts")).toMatch(/runtime = "nodejs"/);
+  });
+
+  it("removes the obsolete editorial rewrite stack", () => {
+    expect(existsSync(resolve(root, "lib/editorial"))).toBe(false);
+    expect(existsSync(resolve(root, "app/api/readings/editorial"))).toBe(false);
+    expect(existsSync(resolve(root, "hooks/useEditorialReading.ts"))).toBe(false);
+    expect(existsSync(resolve(root, "scripts/benchmark-editorial.ts"))).toBe(false);
   });
 
   it("keeps the interpretation engine free of network calls", () => {
@@ -70,15 +74,20 @@ describe("no runtime model dependency in the interpretation path", () => {
     }
   });
 
-  it("runs the native reading automatically when cards are placed, with no server round-trip", () => {
-    expect(read("app/read/new/page.tsx")).toMatch(/useNativeReading\(/);
-    expect(read("app/read/new/page.tsx")).not.toMatch(/\/api\/readings\/interpret|\/api\/readings\/followup/);
+  it("the understanding hook only posts to its own route and never sends cards or readings", () => {
+    const client = read("lib/question-understanding-client.ts");
+    expect(client).toContain('fetch("/api/readings/question-understanding"');
+    expect(client).not.toMatch(/cardIds|spreadId|reading:|nativeReading/);
     expect(read("hooks/useNativeReading.ts")).not.toMatch(/fetch\(/);
+    expect(read("hooks/useNativeReading.ts")).not.toMatch(/DeepSeek|api\.deepseek/i);
   });
 
-  it("sends no question or card content to analytics, and the editorial hook only posts to its own route", () => {
-    const hook = read("hooks/useEditorialReading.ts");
-    expect(hook).toContain('fetch("/api/readings/editorial"');
-    expect(hook).not.toMatch(/trackEvent|analytics/);
+  it("does not call the provider for daily cards or blank questions", () => {
+    const hook = read("hooks/useNativeReading.ts");
+    expect(hook).toContain('selectedSpreadId !== "daily-card"');
+    expect(hook).toContain("question.trim().length > 0");
+    const narrative = read("lib/interpretation/narrative.ts");
+    expect(narrative).toContain('input.spreadId !== "daily-card"');
+    expect(narrative).toContain("Boolean(input.question.trim())");
   });
 });

@@ -134,7 +134,7 @@ function renderReading(c: CorpusCase, result: Awaited<ReturnType<typeof buildNat
 async function main() {
   mkdirSync("docs/interpretation", { recursive: true });
 
-  // 1. Representative editorial readings.
+  // 1. Representative native readings.
   const exampleParts: string[] = ["# Representative native readings", ""];
   for (const c of CORPUS.slice(0, 16)) {
     const result = await buildNativeReading(c);
@@ -321,7 +321,7 @@ Training corpus: ${TRAINING_CORPUS.subject.length} subject utterances and ${TRAI
 - Warm NLU classification: ${classifyMs.toFixed(1)} ms average over 50 questions.
 - Model file: ${(modelSize / 1024).toFixed(0)} kB; no network requests, keys or per-reading cost.
 
-## Editorial checks on ${CORPUS.length} complete readings
+## Narrative quality checks on ${CORPUS.length} complete readings
 
 - Banned generic phrases found: ${bannedHits}.
 - Internal machinery terms found: ${internalHits}.

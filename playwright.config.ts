@@ -72,5 +72,11 @@ export default defineConfig({
     url: "http://localhost:4000",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    // Keep E2E deterministic and cost-free by disabling external question understanding
+    // unless E2E_LIVE_AI=1 is explicitly requested.
+    env: {
+      ...process.env,
+      QUESTION_UNDERSTANDING_KILL_SWITCH: process.env.E2E_LIVE_AI === "1" ? "false" : "true",
+    },
   },
 });

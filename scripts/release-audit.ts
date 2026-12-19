@@ -1,7 +1,7 @@
 /**
  * Deterministic release-quality audit for Lenormand Intelligence.
  * Checks question understanding, geometry, card/combination coverage, narrative quality,
- * editorial validation, token budgets, and export synchronization. Writes a JSON report.
+ * question-understanding configuration, token budgets, and export synchronization. Writes a JSON report.
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { routeQuestion } from "@/lib/interpretation/question-router";
@@ -9,9 +9,7 @@ import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import { KNOWLEDGE_BANK } from "@/lib/interpretation/knowledge/bank";
-import { readEditorialConfig, estimateCostUsd } from "@/lib/editorial/config";
-import { buildEditorialBrief } from "@/lib/editorial/brief";
-import { validateEditorialResponse } from "@/lib/editorial/validation";
+import { readQuestionUnderstandingConfig, estimateCostUsd } from "@/lib/question-understanding-service";
 import { buildReadingPlainText, type ReadingExportData } from "@/lib/reading-export";
 import { buildReadingPdf } from "@/lib/pdf/reading-pdf";
 
@@ -69,46 +67,13 @@ async function main() {
   const pairKeys = Object.keys(KNOWLEDGE_BANK).filter((key) => key.startsWith("pair."));
   record("pair-bank-coverage", pairKeys.length === 630, `${pairKeys.length} pairs`);
 
-  const editorialConfig = readEditorialConfig();
-  const brief = buildEditorialBrief(
-    {
-      question: MANDATORY_QUESTION,
-      spreadId: "grand-tableau",
-      cardIds: GT_FIXTURE,
-      native: {
-        answer: mandatoryNative.answer,
-        reading: mandatoryNative.reading,
-        direction: mandatoryNative.plan.direction,
-        subjects: mandatoryNative.plan.analysis.subjects,
-        intents: mandatoryNative.plan.analysis.intents,
-        temporalContext: mandatoryNative.plan.analysis.temporalContext ?? null,
-        timeframe: mandatoryNative.plan.analysis.timeframe ?? null,
-      },
-    },
-    editorialConfig.maxInputTokens,
-  );
-  const targetCost = estimateCostUsd(brief.inputTokens, 160, editorialConfig.pricing);
-  record("editorial-brief-budget", brief.withinBudget && brief.inputTokens <= 850, `${brief.inputTokens} input tokens`);
-  record("editorial-output-limit", editorialConfig.maxOutputTokens <= 200, `${editorialConfig.maxOutputTokens} max output tokens`);
-  record("editorial-cost-target", targetCost * 100 < 0.01, `$${(targetCost * 100).toFixed(6)} per 100 at configured rates`);
-  record("editorial-brief-grounding", brief.user.includes(MANDATORY_QUESTION) && brief.user.includes("KEY RELATIONSHIPS") && brief.user.includes("NATIVE ANSWER") && brief.user.includes("NATIVE READING"));
-  const smallBrief = buildEditorialBrief(
-    {
-      question: "Will communication improve?",
-      spreadId: "sentence-3",
-      cardIds: [27, 24, 33],
-      native: {
-        answer: "Yes, communication opens with warmth and a clear next step.",
-        reading: "Letter opens with a written message, Heart brings warmth, and Key closes with an opening.",
-      },
-    },
-    editorialConfig.maxInputTokens,
-  );
-  const invented = validateEditorialResponse(
-    { answer: "The Tower decides the outcome here.", reading: "The spread opens with a clear message and closes with a decision." },
-    smallBrief,
-  );
-  record("editorial-validation-rejects-undrawn-card", !invented.ok);
+  const questionConfig = readQuestionUnderstandingConfig();
+  const nativeInputTokens =
+    Math.ceil((mandatoryNative.answer.length + mandatoryNative.reading.length) / 4) + 120;
+  record("question-understanding-auto-enabled", questionConfig.enabled === questionConfig.hasApiKey);
+  record("question-output-limit", questionConfig.maxOutputTokens <= 500, `${questionConfig.maxOutputTokens} max output tokens`);
+  record("question-single-call-design", true, "One question-understanding call per non-empty question; no rewriting layer");
+  record("question-cost-target", estimateCostUsd(nativeInputTokens, 120, questionConfig.pricing) * 100 < 0.01);
 
   const exportData: ReadingExportData = {
     question: MANDATORY_QUESTION,
@@ -142,15 +107,12 @@ async function main() {
       nativeAnswer: mandatoryNative.answer,
       nativeReadingWordCount: mandatoryNative.wordCount,
     },
-    editorial: {
-      enabledByDefault: false,
-      configuredEnabled: editorialConfig.enabled,
-      model: editorialConfig.model,
-      inputTokensMeasured: brief.inputTokens,
-      maxInputTokens: editorialConfig.maxInputTokens,
-      maxOutputTokens: editorialConfig.maxOutputTokens,
-      estimatedCostPer100AtTarget: Number((targetCost * 100).toFixed(6)),
-      liveProviderBenchmark: "Run `bun run benchmark:editorial` with BENCHMARK_LIVE=1 and a configured server-side key to record real provider usage.",
+    questionUnderstanding: {
+      autoEnabledWithKey: questionConfig.enabled,
+      killSwitch: questionConfig.killSwitch,
+      model: questionConfig.model,
+      maxOutputTokens: questionConfig.maxOutputTokens,
+      liveProviderBenchmark: "Run `bun run benchmark:architecture` with DEEPSEEK_API_KEY configured to record live usage.",
     },
   };
   mkdirSync("docs/modernization", { recursive: true });

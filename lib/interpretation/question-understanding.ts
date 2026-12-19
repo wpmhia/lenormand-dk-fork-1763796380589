@@ -4,7 +4,8 @@ import {
   type QuestionIntent,
   type QuestionSubject,
 } from "./schema";
-import { detectQuestionLanguage, hasNonLatinScript } from "./language-detection";
+import { routeQuestion } from "./question-router";
+import { detectQuestionLanguage, getLanguageSignals, hasNonLatinScript } from "./language-detection";
 
 export const ANSWER_TYPES = [
   "guidance",
@@ -41,7 +42,7 @@ export interface QuestionEntity {
 }
 
 /**
- * Shared structured question context. DeepSeek produces this shape; the same validation and
+ * Shared structured question context. The question-understanding service produces this shape; the same validation and
  * sanitization path is used by the server parser and the browser client. It stays deliberately
  * small and domain-general: no relationship-specific flags belong here.
  */
@@ -112,20 +113,17 @@ const ENTITY_TYPES: readonly QuestionEntityType[] = ["person", "place", "organiz
  * readings or instructions to interpret or answer.
  */
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
-  "You are the multilingual question-understanding service for an English-language Lenormand card-reading application.",
-  "The user question may be in any language and may contain imperfect grammar, spelling mistakes, colloquial speech, implicit subjects, ambiguous pronouns, references to earlier events, or several simultaneous asks. Preserve all of that meaning; never reject a clear question merely because it has no explicitly named life-area noun.",
-  "Translate or normalise the question into concise natural English (at most 45 words) as a question, preserving its exact intent, polarity, conditions, temporal orientation, referenced events and assumptions. Keep the original question verbatim elsewhere; do not answer it, mention cards, or interpret the situation.",
-  `Classify primary and secondary subjects using only these English keys: ${SUBJECT_KEYS}. If a subject is clearly implied by the action (for example how to respond or communicate), include communication as an implicit subject rather than forcing general.`,
-  `Classify primary and secondary intents using only these English keys: ${INTENT_KEYS}. Prefer behavioural-guidance for how to react/behave/respond, communication-guidance for how to talk/message/reply, decision for choosing between options, event-interpretation for the meaning of a past event, retrospective when asking what can be known about the past, conditions for what must change, comparative for comparing options, and explanation for why something is so.`,
-  `Set requestedAnswerType to one of: ${ANSWER_TYPES.join(", ")}.`,
-  `Set temporalOrientation to one of: ${TEMPORAL_ORIENTATIONS.join(", ")} (past, present, future, mixed when a past event frames a present/future response, or unspecified).`,
-  "Set temporalContext to the short event/period phrase when stated, timeframe to the explicit horizon when stated (for example today, over the coming weeks), and referencedEvents to an array of past events the question refers to.",
-  "Set implicitSubjects to subject keys implied by the wording, embeddedAssumptions to any assumption carried by the question (not facts), unresolvedAmbiguities to references that cannot be resolved, and missingInformation only to information that prevents a meaningful answer (not merely details that limit precision).",
-  "Set negation true when the question explicitly negates a verb or outcome; set conditional true when it depends on an if/whether/condition or asks what happens under a condition.",
-  `Set stakes to medical, legal or financial only for literal health, legal or consequential financial decisions; otherwise null. Set alternatives to short English option phrases when the question asks to compare or choose between options; otherwise []. Set entities to the real named people, places or organisations explicitly mentioned, each {text,type} with type one of ${ENTITY_TYPES.join(", ")}; otherwise []. Set assumption to one of deception-suspected, loss-feared, reconciliation-hoped, success-assumed only when the question treats that premise as fact, otherwise null.`,
-  "Set semanticConfidence to a number from 0 to 1. Set uncertain true only when the intended meaning cannot be established; otherwise false.",
-  "Never invent facts, admissions, wrongdoing, diagnoses or third-party intentions. Never add categories outside the supplied keys.",
-  "Return compact single-line strict JSON only (no markdown, no explanation) with keys: language, isEnglish, normalizedQuestion, subject, subjects, intent, intents, requestedAnswerType, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.",
+  "You convert a user question in any language into validated English question context for a Lenormand card-reading app.",
+  "Normalise the question into concise natural English (at most 45 words), preserving intent, polarity, conditions, temporal orientation, referenced events and assumptions. Handle imperfect grammar, spelling, colloquial speech, implicit subjects, ambiguous pronouns and multiple asks; never reject a clear question just because it lacks an explicit life-area noun. Do not answer the question, mention cards or spread, or interpret the situation.",
+  `Return strict JSON only, no markdown or explanation, with exactly these keys: language, isEnglish, normalizedQuestion, subject, subjects, intent, intents, requestedAnswerType, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.`,
+  `Use only these subject keys: ${SUBJECT_KEYS}. Put the primary first; include communication as an implicit subject when the wording asks how to talk, respond or behave.`,
+  `Use only these intent keys: ${INTENT_KEYS}. Prefer behavioral-guidance for how to react/behave, communication-guidance for how to talk/message/reply, decision for choosing between options, event-interpretation for a past event, retrospective for what can be known about the past, conditions for what must change, comparative for comparing options, and explanation for why.`,
+  `requestedAnswerType is one of: ${ANSWER_TYPES.join(", ")}.`,
+  `temporalOrientation is one of: ${TEMPORAL_ORIENTATIONS.join(", ")}. temporalContext is a short event/period phrase when stated; timeframe is the explicit horizon when stated; referencedEvents lists past events the question refers back to.`,
+  "implicitSubjects are subject keys implied by the wording; embeddedAssumptions are assumptions carried by the question, not facts; unresolvedAmbiguities are unresolved references; missingInformation is only information without which a meaningful answer is impossible. semanticConfidence is 0 to 1; uncertain is true only when the intended meaning cannot be established.",
+  "negation is true only when the question explicitly negates a verb or outcome; conditional is true when it depends on an if/whether/condition or asks what happens under a condition. stakes is medical, legal or financial only for literal health, legal or consequential financial decisions, otherwise null.",
+  "alternatives lists short English option phrases when the question compares or chooses between options, otherwise []. entities lists explicitly named real people, places or organisations as {text,type} with type person, place, organization or other, otherwise []. assumption is deception-suspected, loss-feared, reconciliation-hoped or success-assumed only when the question treats that premise as fact, otherwise null.",
+  "Never invent facts, admissions, wrongdoing, diagnoses or third-party intentions, and never use categories outside the supplied keys.",
 ].join(" ");
 
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = MAX_NORMALIZATION_OUTPUT_TOKENS;
@@ -223,13 +221,27 @@ export function createNeutralQuestionUnderstanding(
 
 export { detectQuestionLanguage } from "./language-detection";
 
-/** Fallback guard used only when the understanding service is unavailable. */
+/**
+ * Fallback guard used only when the understanding service is unavailable. A confident English
+ * local classification overrides the short-text language detectors' false positives, while
+ * genuine non-Latin or non-English input stays on the neutral native path.
+ */
 export function isReliablyNonEnglishQuestion(question: string): boolean {
   const trimmed = question.trim();
   if (!trimmed || !/[\p{L}]/u.test(trimmed)) return false;
   if (hasNonLatinScript(trimmed)) return true;
-  const language = detectQuestionLanguage(trimmed);
-  return language !== "eng" && language !== "und";
+  const analysis = routeQuestion(trimmed);
+  const routeConfident =
+    Boolean(analysis.subject) && analysis.intents.some((intent) => intent !== "general");
+  const { francCode, topCode, topScore, agreementNonEnglish } = getLanguageSignals(trimmed);
+  if (agreementNonEnglish) {
+    if (routeConfident && trimmed.length < 40 && topScore < 0.4) return false;
+    return true;
+  }
+  if (francCode === "eng" || francCode === "und") return false;
+  if (topCode === "eng" || topCode === "und" || topCode === "crp") return false;
+  if (topCode === "latin" || topCode === "mul" || topCode === "zxx") return !routeConfident;
+  return !(routeConfident && trimmed.length < 40);
 }
 
 export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): QuestionUnderstandingHint {
@@ -295,7 +307,7 @@ export interface ParsedQuestionUnderstanding extends QuestionUnderstandingHint {
 }
 
 /**
- * Single parser/validator for the raw DeepSeek JSON. Used by the server and tests so there is
+ * Single parser/validator for the raw provider JSON. Used by the server and tests so there is
  * only one interpretation of the structured contract.
  */
 export function parseQuestionUnderstandingContent(

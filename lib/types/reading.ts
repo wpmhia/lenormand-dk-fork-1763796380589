@@ -16,6 +16,6 @@ export interface SavedReading {
   /** Authoritative effective question analysis and plan used for this reading (when saved). */
   analysis?: unknown;
   plan?: unknown;
-  readingSource?: "native" | "enhanced";
+  readingSource?: "native";
   notes?: string;
 }

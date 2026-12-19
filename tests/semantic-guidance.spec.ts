@@ -28,29 +28,6 @@ const STRUCTURED = {
   fallback: false,
 };
 
-async function mockEditorialDisabled(page: Page) {
-  await page.route("**/api/readings/editorial", async (route) => {
-    if (route.request().method() === "GET") {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ enabled: false, killSwitch: false, hasApiKey: false }),
-      });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        enhanced: false,
-        source: "native",
-        fallback: true,
-        reading: { answer: "", reading: "" },
-      }),
-    });
-  });
-}
-
 async function openFiveCardReading(page: Page, question: string, cards: string) {
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill(question);
@@ -68,7 +45,6 @@ test("multilingual guidance runs through real UI, native engine and Copy for AI 
   page.on("request", (request) => {
     if (/api\.deepseek\.com|api\.openai\.com|anthropic\.com/i.test(request.url())) providerRequests += 1;
   });
-  await mockEditorialDisabled(page);
   await page.route("**/api/readings/question-understanding", async (route) => {
     understandingRequests += 1;
     const body = route.request().postDataJSON() as { question?: string };
@@ -112,7 +88,6 @@ test("multilingual guidance runs through real UI, native engine and Copy for AI 
 });
 
 test("malformed or unavailable multilingual understanding falls back to a coherent native reading", async ({ page }) => {
-  await mockEditorialDisabled(page);
   await page.route("**/api/readings/question-understanding", async (route) => {
     await route.fulfill({
       status: 200,

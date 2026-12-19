@@ -1,12 +1,13 @@
 # Lenormand Intelligence
 
-A Lenormand card reading web application built with Next.js 14 and TypeScript. Readings are generated locally in the browser from a deterministic interpretation engine: no account, no external dependency for normal functionality and no inference cost. An optional, feature-flagged DeepSeek Flash editorial layer can polish clarity and narrative flow on the server; it never replaces the native reading and falls back immediately if unavailable or if validation fails.
+A Lenormand card reading web application built with Next.js 14 and TypeScript. The architecture has three clear responsibilities: DeepSeek Flash understands the user question, the native Lenormand engine interprets the cards, and the native NLG produces the final answer. DeepSeek never interprets cards or rewrites the reading. Readings without a question, daily cards and all fallback paths run entirely locally; there is no editorial rewrite layer.
 
 ## Features
 
 - 36 Lenormand cards with traditional meanings and a 630-pair knowledge bank
 - Single card, daily card, three-card and five-card lines, Petit Tableau and Grand Tableau
-- Locally trained English NLP.js question understanding (life domain + intent)
+- One lightweight DeepSeek question-understanding call (English + multilingual input)
+- Local NLP.js question understanding only as the fallback when DeepSeek is unavailable
 - Context-sensitive card and combination semantics across life domains
 - Whole-spread narrative planner and natural-language realisation
 - Follow-up questions on the same cards and optional Copy for AI
@@ -31,7 +32,7 @@ A Lenormand card reading web application built with Next.js 14 and TypeScript. R
 npm install
 ```
 
-No API keys or model-provider environment variables are required for interpretation. The optional editorial layer stays disabled unless `EDITORIAL_AI_ENABLED=true` and a server-side `DEEPSEEK_API` key are set; `EDITORIAL_AI_KILL_SWITCH=true` disables it immediately.
+No API keys are required for readings. When a server-side `DEEPSEEK_API_KEY` (or legacy `DEEPSEEK_API`) is configured, one lightweight question-understanding call converts any non-empty user question into validated structured English context; `QUESTION_UNDERSTANDING_KILL_SWITCH=true` disables provider calls immediately. Without a key, English questions fall back to the local NLP.js path and non-English questions receive a neutral native reading. Daily cards and blank questions never call a provider or NLP.js.
 
 ### Development
 
@@ -50,13 +51,12 @@ Open http://localhost:4000
 - `npm run test:typecheck` — test TypeScript check
 - `bun run scripts/train-nlu.ts` — retrain the fixed English NLU model after corpus changes
 - `bun run scripts/reading-quality-review.ts` — regenerate reading corpus and quality report
-- `npm run editorial-review` — editorial heuristics over the knowledge bank and representative readings
-- `bun run benchmark:editorial` — measure compact editorial input tokens and estimated cost; set `BENCHMARK_LIVE=1` with a configured key for live usage
-- `bun run release-audit` — deterministic release checks for the mandatory regression, geometry, coverage, editorial budgets and exports
+- `bun run benchmark:architecture` — compare the simplified pipeline with the captured baseline on identical questions/cards for relevance, traditional correctness, narrative quality, latency and cost
+- `bun run release-audit` — deterministic release checks for the mandatory regression, geometry, coverage, question-understanding configuration and exports
 
 ## Architecture
 
-Question understanding, contextual card/combination semantics, whole-spread synthesis and narrative realisation live under `lib/nlu/` and `lib/interpretation/`. The trained model is stored in `lib/nlu/model.json` and loaded lazily. Interpretation is deterministic, offline and free of external inference services. The optional editorial layer lives in `lib/editorial/` behind `app/api/readings/editorial`; it sends a compact 640–770 token brief, caps output at 180 tokens, caches identical requests, records usage/latency/failures/cost, validates every rewrite against the source evidence and never runs for navigation, animations or technical details. See `docs/lenormand-methodology.md`, `docs/interpretation/`, and `docs/modernization/release-audit.md` for the methodology, editorial comparisons, quality report and release audit.
+`lib/question-understanding-service.ts` owns the single server-only DeepSeek call and its cache/metrics/limits, sharing one schema and validation path with the browser client in `lib/interpretation/question-understanding.ts`. The native engine, knowledge bank, relation graph and NLG live under `lib/interpretation/` and never call a provider. `lib/nlu/` is kept exclusively as the lightweight local fallback when DeepSeek is unavailable. The editorial rewrite service, route, hook, brief/validator and benchmark were removed. See `docs/modernization/architecture-benchmark.md`, `docs/modernization/architecture-baseline.json`, and `docs/modernization/release-audit.json` for the measured comparison and release checks.
 
 ## License
 

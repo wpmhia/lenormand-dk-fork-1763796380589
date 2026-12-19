@@ -1,12 +1,26 @@
 import { expect, test } from "@playwright/test";
 
 async function openThreeCardReading(page: import("@playwright/test").Page, question: string) {
-  await page.route("**/api/readings/editorial", async (route) => {
-    if (route.request().method() === "GET") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: false, killSwitch: false, hasApiKey: false }) });
-      return;
-    }
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enhanced: false, source: "native", fallback: true, reading: { answer: "", reading: "" } }) });
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        source: "native-neutral",
+        originalQuestion: question,
+        normalizedQuestion: question,
+        language: null,
+        isEnglish: false,
+        subject: null,
+        subjects: [],
+        intent: null,
+        intents: [],
+        uncertain: true,
+        cached: false,
+        fallback: true,
+        reason: "test-provider-disabled",
+      }),
+    });
   });
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill(question);
@@ -118,7 +132,7 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
   const aiNetworkCalls: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.origin === "http://localhost:4000" && url.pathname.startsWith("/api/") && !url.pathname.endsWith("/api/readings/editorial") && !url.pathname.endsWith("/api/readings/completed")) {
+    if (url.origin === "http://localhost:4000" && url.pathname.startsWith("/api/") && !url.pathname.endsWith("/api/readings/completed")) {
       aiNetworkCalls.push(url.toString());
     }
   });

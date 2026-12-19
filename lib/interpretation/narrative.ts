@@ -43,7 +43,7 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
       ? createNeutralQuestionUnderstanding(input.question, "neutral-fallback")
       : null);
 
-  // Local NLP.js is only a fallback when no DeepSeek context was supplied. Blank questions and
+  // Local NLP.js is only a fallback when no question-understanding context was supplied. Blank questions and
   // the fixed daily-card prompt stay entirely in the native engine.
   let nlu = null;
   const useLocalFallback = !effectiveUnderstanding && Boolean(input.question.trim()) && input.spreadId !== "daily-card";

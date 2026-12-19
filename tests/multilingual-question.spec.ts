@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("non-English question is normalised through the API before native interpretation and enhanced English output is displayed", async ({ page }) => {
+test("non-English question is understood through the API and answered natively", async ({ page }) => {
   const original = "¿Seremos felices en los Países Bajos?";
-  let understandingRequest: { question?: string } | null = null;
-  let editorialRequest: Record<string, unknown> | null = null;
+  let understandingRequest: { question?: string; originalQuestion?: string } | null = null;
+  let editorialCalls = 0;
 
   await page.route("**/api/readings/question-understanding", async (route) => {
     understandingRequest = route.request().postDataJSON();
@@ -14,45 +14,29 @@ test("non-English question is normalised through the API before native interpret
         source: "ai",
         originalQuestion: original,
         normalizedQuestion: "Will we be happy in the Netherlands?",
-        language: "Spanish",
+        language: "spa",
         isEnglish: false,
-        subject: "travel",
-        subjects: ["travel", "development"],
-        intent: "prediction",
-        intents: ["prediction", "future"],
+        subject: "development",
+        subjects: ["development", "love"],
+        intent: "yes-no",
+        intents: ["yes-no", "future"],
         temporalContext: null,
         timeframe: null,
         uncertain: false,
         cached: false,
         fallback: false,
+        negation: false,
+        conditional: false,
+        stakes: null,
+        alternatives: [],
+        entities: [],
+        assumption: null,
       }),
     });
   });
   await page.route("**/api/readings/editorial", async (route) => {
-    if (route.request().method() === "GET") {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ enabled: true, killSwitch: false, hasApiKey: true, model: "deepseek-flash" }),
-      });
-      return;
-    }
-    editorialRequest = route.request().postDataJSON();
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        enhanced: true,
-        source: "deepseek",
-        reading: {
-          answer: "Happiness is possible, though the cards ask for patience and clarity.",
-          reading: "The line moves through uncertainty toward a steadier outlook without promising a fixed outcome.",
-        },
-        fallback: false,
-        cached: false,
-        meta: { model: "deepseek-flash", inputTokens: 500, outputTokens: 40, latencyMs: 100, estimatedCostUsd: 0.00003 },
-      }),
-    });
+    editorialCalls += 1;
+    await route.fulfill({ status: 404, body: "{}" });
   });
 
   await page.goto("/read/new");
@@ -62,15 +46,19 @@ test("non-English question is normalised through the API before native interpret
   await page.getByLabel("Enter your cards").fill("36, 32, 26, 6, 21");
   await page.getByRole("button", { name: "Start Reading", exact: true }).click();
 
-  await page.locator("text=AI-edited").waitFor({ state: "visible", timeout: 15000 });
-  await expect(page.getByTestId("native-answer")).toContainText("Happiness is possible");
+  await expect(page.getByTestId("native-answer")).toBeVisible();
+  const answer = await page.getByTestId("native-answer").innerText();
+  expect(answer.length).toBeGreaterThan(40);
+  expect(answer).toMatch(/path you are on|outcome|answer/i);
   expect(understandingRequest?.question).toBe(original);
-  expect(editorialRequest?.question).toBe(original);
-  expect(editorialRequest?.cardIds).toEqual([36, 32, 26, 6, 21]);
-  expect((editorialRequest?.understanding as { normalizedQuestion?: string } | undefined)?.normalizedQuestion).toBe(
-    "Will we be happy in the Netherlands?",
-  );
-  expect(JSON.stringify(understandingRequest)).not.toContain("communication");
+  expect(JSON.stringify(understandingRequest)).not.toContain("cardIds");
+  expect(JSON.stringify(understandingRequest)).not.toContain("spreadId");
+  expect(editorialCalls).toBe(0);
+  await expect(page.locator("text=AI-edited")).toHaveCount(0);
+  const diagnostics = page.getByTestId("reading-diagnostics");
+  await expect(diagnostics).toBeVisible();
+  await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
+  await expect(diagnostics).toContainText('"normalizedQuestion": "Will we be happy in the Netherlands?"');
 });
 
 test("neutral native fallback is used when question understanding is unavailable", async ({ page }) => {
@@ -103,7 +91,7 @@ test("neutral native fallback is used when question understanding is unavailable
   });
   await page.route("**/api/readings/editorial", async (route) => {
     editorialCalls += 1;
-    await route.fulfill({ status: 500, body: "{}" });
+    await route.fulfill({ status: 404, body: "{}" });
   });
 
   await page.goto("/read/new");

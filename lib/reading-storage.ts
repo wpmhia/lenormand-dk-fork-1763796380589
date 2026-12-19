@@ -52,7 +52,7 @@ export async function attachAIInterpretation(
     full: string;
     analysis?: unknown;
     plan?: unknown;
-    readingSource?: "native" | "enhanced";
+    readingSource?: "native";
   },
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;

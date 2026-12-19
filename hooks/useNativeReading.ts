@@ -70,7 +70,7 @@ export function useNativeReading(
 
     (async () => {
       try {
-        // One DeepSeek question-understanding call for every non-empty question, except the
+        // One question-understanding provider call for every non-empty question, except the
         // fixed daily-card preset. Blank questions and daily cards stay entirely native.
         let usedUnderstanding: QuestionUnderstanding | null = null;
         const shouldUnderstand =
@@ -80,7 +80,7 @@ export function useNativeReading(
           if (requested.source === "ai") {
             usedUnderstanding = requested;
           } else if (isReliablyNonEnglishQuestion(question)) {
-            // DeepSeek is unavailable for non-English input: keep the neutral contextual
+            // The provider is unavailable for non-English input: keep the neutral contextual
             // reading rather than applying the English NLP.js classifier to foreign text.
             usedUnderstanding = requested;
           } else {

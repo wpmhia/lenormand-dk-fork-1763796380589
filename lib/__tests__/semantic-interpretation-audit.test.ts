@@ -14,9 +14,9 @@ import {
   QUESTION_UNDERSTANDING_SYSTEM_PROMPT,
   normalizeQuestionWithDeepSeek,
   parseQuestionNormalization,
+  readQuestionUnderstandingConfig,
   resetQuestionUnderstandingCache,
-} from "@/lib/editorial/question-understanding";
-import { readEditorialConfig } from "@/lib/editorial/config";
+} from "@/lib/question-understanding-service";
 
 const CARDS = [14, 18, 27, 13, 6];
 const DUTCH_QUESTION = "Hoe moet ik me vandaag reageren na de autorit?";
@@ -31,8 +31,7 @@ const BANNED = [
   /changes the emphasis rather than simply repeating/i,
 ];
 
-const ENABLED = readEditorialConfig({
-  EDITORIAL_AI_ENABLED: "true",
+const ENABLED = readQuestionUnderstandingConfig({
   DEEPSEEK_API_KEY: "test-key",
   DEEPSEEK_MODEL: "deepseek-flash",
 });
@@ -59,6 +58,12 @@ function understanding(overrides: Partial<QuestionUnderstanding> = {}): Question
     missingInformation: [],
     semanticConfidence: 0.92,
     uncertain: false,
+    negation: false,
+    conditional: false,
+    stakes: null,
+    alternatives: [],
+    entities: [],
+    assumption: null,
     cached: false,
     fallback: false,
     ...overrides,
@@ -162,7 +167,6 @@ describe("semantic regression: behavioural guidance after an event", () => {
         nativeReading: { answer: reading.answer, reading: reading.reading },
         analysis: reading.plan.analysis as never,
         plan: reading.plan,
-        source: "native",
       },
     );
     expect(exported).toContain("lenormand.ai-context.v3");
@@ -306,7 +310,7 @@ describe("structured multilingual semantic understanding", () => {
       "lib/interpretation/question-router.ts",
       "lib/interpretation/question-parts.ts",
       "lib/interpretation/question-understanding.ts",
-      "lib/editorial/question-understanding.ts",
+      "lib/question-understanding-service.ts",
       "lib/question-understanding-client.ts",
       "lib/interpretation/contextual-narrative.ts",
       "lib/interpretation/contextual.ts",

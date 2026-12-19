@@ -128,7 +128,7 @@ function detectStakesText(subject: QuestionSubject | null, text: string): Questi
 }
 
 /**
- * Convert the validated DeepSeek question context directly into the native engine's analysis
+ * Convert the validated question-understanding context directly into the native engine's analysis
  * view. This is the only primary-path classification; local rule routing is fallback-only.
  */
 function analysisFromUnderstanding(
@@ -288,7 +288,7 @@ function analysisFromUnderstanding(
 /**
  * One authoritative analysis for every downstream consumer.
  *
- * A validated DeepSeek question context is mapped directly. Local rules and NLP.js are used only
+ * A validated question-understanding context is mapped directly. Local rules and NLP.js are used only
  * when no structured understanding is available. A follow-up inherits the original question's
  * context only in that fallback path, and manual focus overrides the chosen dimension.
  */

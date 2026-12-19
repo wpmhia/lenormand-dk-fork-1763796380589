@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { readEditorialConfig, editorialStatus } from "@/lib/editorial/config";
+import {
+  readQuestionUnderstandingConfig,
+  normalizeQuestionWithDeepSeek,
+  resetQuestionUnderstandingCache,
+} from "@/lib/question-understanding-service";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
 import { routeQuestion, resolveQuestionAnalysis, extractAlternatives } from "@/lib/interpretation/question-router";
 import { extractNamedEntities } from "@/lib/interpretation/entities";
@@ -13,62 +17,51 @@ import { PAIR_OVERRIDES } from "@/lib/interpretation/knowledge/pairs/overrides";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import { contextualMeaning } from "@/lib/interpretation/knowledge/context";
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
-import { enhanceReadingWithEditorial } from "@/lib/editorial/service";
-import { normalizeQuestionWithDeepSeek } from "@/lib/editorial/question-understanding";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
 import { rankSignificatorNeighbours, buildContextualNarrative } from "@/lib/interpretation/contextual-narrative";
-import { enhanceReadingWithEditorial as enhance } from "@/lib/editorial/service";
-import { normalizeQuestionWithDeepSeek as normalizeQ } from "@/lib/editorial/question-understanding";
-import { resetQuestionUnderstandingCache } from "@/lib/editorial/question-understanding";
 
 const GT_IDS = [19,3,10,18,16,21,5,15,25,17,11,20,34,29,31,6,2,24,1,7,26,27,22,14,28,36,4,8,12,30,23,32,33,35,13,9];
 const BANNED = [/the situation moves forward/i, /neither keeps its own shape/i, /the lines do not all pull one way/i, /the spread holds an opening and a real obstacle together/i, /holds its centre with/i, /completes the grid with/i];
 
-describe("native-first zero-cost default", () => {
-  it("requires explicit opt-in and native-only mode blocks existing flags/keys", () => {
-    expect(readEditorialConfig({}).enabled).toBe(false);
-    expect(readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API_KEY: "key" }).enabled).toBe(false);
-    expect(readEditorialConfig({ NODE_ENV: "production", DEEPSEEK_API_KEY: "key", EDITORIAL_AI_ENABLED: "true" }).enabled).toBe(true);
-    expect(readEditorialConfig({ DEEPSEEK_API_KEY: "key", EDITORIAL_AI_ENABLED: "true" }).enabled).toBe(true);
-    expect(readEditorialConfig({ DEEPSEEK_API_KEY: "key", EDITORIAL_AI_ENABLED: "true", LENORMAND_NATIVE_ONLY: "true" }).enabled).toBe(false);
-    expect(readEditorialConfig({ DEEPSEEK_API_KEY: "key", EDITORIAL_AI_ENABLED: "true", NATIVE_ONLY_MODE: "true" }).enabled).toBe(false);
-    expect(readEditorialConfig({ DEEPSEEK_API_KEY: "key", EDITORIAL_AI_ENABLED: "true", EDITORIAL_AI_KILL_SWITCH: "true" }).enabled).toBe(false);
-    const status = editorialStatus(readEditorialConfig({ DEEPSEEK_API_KEY: "key", EDITORIAL_AI_ENABLED: "true", LENORMAND_NATIVE_ONLY: "true" }));
-    expect(status.enabled).toBe(false);
-    expect(status.nativeOnly).toBe(true);
+describe("question-understanding configuration", () => {
+  it("enables automatically when a key is configured and the kill switch is off", () => {
+    expect(readQuestionUnderstandingConfig({}).enabled).toBe(false);
+    expect(readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "key" }).enabled).toBe(true);
+    expect(readQuestionUnderstandingConfig({ DEEPSEEK_API: "key" }).enabled).toBe(true);
+    expect(
+      readQuestionUnderstandingConfig({
+        DEEPSEEK_API_KEY: "key",
+        QUESTION_UNDERSTANDING_KILL_SWITCH: "true",
+      }).enabled,
+    ).toBe(false);
+    expect(
+      readQuestionUnderstandingConfig({
+        DEEPSEEK_API_KEY: "key",
+        DEEPSEEK_QUESTION_KILL_SWITCH: "true",
+      }).enabled,
+    ).toBe(false);
   });
 
-  it("native-only mode makes zero provider calls even when legacy flags and keys are present", async () => {
+  it("kill switch makes zero provider calls", async () => {
     let calls = 0;
-    const config = readEditorialConfig({
-      NODE_ENV: "production",
+    const config = readQuestionUnderstandingConfig({
       DEEPSEEK_API_KEY: "key",
-      EDITORIAL_AI_ENABLED: "true",
-      LENORMAND_NATIVE_ONLY: "true",
+      QUESTION_UNDERSTANDING_KILL_SWITCH: "true",
     });
-    const editorial = await enhanceReadingWithEditorial(
-      {
-        question: "Will my relationship improve?",
-        spreadId: "sentence-3",
-        cardIds: [24, 21, 33],
-        native: { answer: "Native answer.", reading: "Native reading." },
-      },
-      {
-        config,
-        fetchImpl: (async () => { calls += 1; throw new Error("must not call provider"); }) as unknown as typeof fetch,
-      },
-    );
-    expect(calls).toBe(0);
-    expect(editorial.enhanced).toBe(false);
-    expect(editorial.fallback).toBe(true);
-    expect(editorial.meta?.providerCalled).toBe(false);
     const normalization = await normalizeQuestionWithDeepSeek(
       { question: "Worden we gelukkig in Nederland?" },
-      { config, fetchImpl: (async () => { calls += 1; throw new Error("must not call provider"); }) as unknown as typeof fetch },
+      {
+        config,
+        fetchImpl: (async () => {
+          calls += 1;
+          throw new Error("must not call provider");
+        }) as unknown as typeof fetch,
+      },
     );
     expect(calls).toBe(0);
     expect(normalization.source).toBe("native-neutral");
     expect(normalization.fallback).toBe(true);
+    expect(normalization.meta?.providerCalled).toBe(false);
   });
 
   it("full native reading works with no AI configuration", async () => {
@@ -464,34 +457,27 @@ describe("review follow-up fixes", () => {
     expect(analysis.understandingSource).toBe("understanding-service");
   });
 
-  it("reports provider invocation status explicitly for normalization and editorial", async () => {
+  it("reports provider invocation status explicitly for question understanding", async () => {
     resetQuestionUnderstandingCache();
-    const enabled = readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API_KEY: "key" });
+    const enabled = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "key" });
     const created = new Response(JSON.stringify({
       choices: [{ message: { content: JSON.stringify({ language: "nl", isEnglish: false, normalizedQuestion: "Will we be happy?", subject: null, subjects: [], intent: null, intents: [], uncertain: false }) } }],
       usage: { prompt_tokens: 200, completion_tokens: 50 },
     }), { status: 200, headers: { "Content-Type": "application/json" } });
-    const normalized = await normalizeQ({ question: "Zullen we gelukkig zijn?" }, { config: enabled, fetchImpl: async () => created });
+    const normalized = await normalizeQuestionWithDeepSeek({ question: "Zullen we gelukkig zijn?" }, { config: enabled, fetchImpl: async () => created });
     expect(normalized.source).toBe("ai");
     expect(normalized.meta?.providerCalled).toBe(true);
     resetQuestionUnderstandingCache();
-    const disabled = await normalizeQ({ question: "Zullen we gelukkig zijn?" }, { config: readEditorialConfig({}) });
+    const disabled = await normalizeQuestionWithDeepSeek(
+      { question: "Zullen we gelukkig zijn?" },
+      { config: readQuestionUnderstandingConfig({}), fetchImpl: async () => { throw new Error("must not call"); } },
+    );
     expect(disabled.meta?.providerCalled).toBe(false);
-
-    const editorial = await enhance({
-      question: "Will my relationship improve?",
-      spreadId: "sentence-3",
-      cardIds: [24, 21, 33],
-      native: { answer: "A.", reading: "B." },
-    }, { config: readEditorialConfig({}), fetchImpl: async () => { throw new Error("must not call"); } });
-    expect(editorial.meta?.providerCalled).toBe(false);
-    expect(editorial.enhanced).toBe(false);
-    expect(editorial.fallback).toBe(true);
+    expect(disabled.fallback).toBe(true);
   });
 
   it("removes identifiable personal names from the regression corpus and tests", () => {
     const files = [
-      "lib/__tests__/editorial.test.ts",
       "lib/__tests__/modernization-regression.test.ts",
       "lib/__tests__/native-quality-audit.test.ts",
       "lib/__tests__/interpretation/nlu.test.ts",
@@ -526,10 +512,9 @@ describe("Copy for AI uses the authoritative engine data", () => {
       nativeReading: { answer: native.answer, reading: native.reading },
       analysis,
       plan: local.plan,
-      source: "enhanced",
     });
     expect(text).toContain("lenormand.ai-context.v3");
-    expect(text).toContain("Displayed reading source: AI-enhanced editorial layer");
+    expect(text).toContain("Displayed reading source: native deterministic engine");
     // actual card meaning from the knowledge bank, not a placeholder key
     expect(text).not.toContain("paragraph from the native knowledge bank");
     expect(text).toContain("The Tree grows slowly");
