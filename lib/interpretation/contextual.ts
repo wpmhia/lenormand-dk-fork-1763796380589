@@ -27,6 +27,31 @@ function nameOf(cardId: number): string {
   return CARD_PROFILES[cardId]?.name ?? "the card";
 }
 
+const PLURAL_CARD_NAMES = /^(?:Birds|Crossroads|Mice)$/;
+const PLURAL_VERBS: Record<string, string> = {
+  brings: "bring", leaves: "leave", follows: "follow", adds: "add", offers: "offer",
+  gives: "give", closes: "close", opens: "open", keeps: "keep", holds: "hold",
+  makes: "make", takes: "take", turns: "turn", points: "point", supplies: "supply",
+  meets: "meet", introduces: "introduce", answers: "answer", marks: "mark", shows: "show",
+  has: "have", is: "are", was: "were", does: "do", sets: "set", comes: "come",
+  enters: "enter", reinforces: "reinforce", presses: "press", reaches: "reach",
+  sits: "sit", tells: "tell", cuts: "cut", carries: "carry", creates: "create",
+  remains: "remain", appears: "appear", passes: "pass", stands: "stand", begins: "begin",
+  needs: "need", feels: "feel", looks: "look", strengthens: "strengthen", echoes: "echo",
+  confirms: "confirm", completes: "complete", supports: "support", lives: "live",
+};
+
+/** Keep card-name agreement natural ("Birds bring", not "Birds brings"). */
+function agreePluralCardNames(text: string): string {
+  return text.replace(
+    /\b(Birds|Crossroads|Mice)\s+([a-z]+)\b/g,
+    (match, name: string, verb: string) => {
+      const replacement = PLURAL_VERBS[verb];
+      return replacement && PLURAL_CARD_NAMES.test(name) ? `${name} ${replacement}` : match;
+    },
+  );
+}
+
 interface PairTokens {
   A: string;
   B: string;
@@ -48,8 +73,8 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${A} marks a full stop through ${a}, and ${B} begins the next sentence with ${b}. The direction is from completion toward a fresh opening.`,
   ],
   "clarity-after-doubt": [
-    ({ A, B, a, b }) => `${A} leaves ${a} in the picture, and ${B} follows with ${b}. The uncertainty is answered by what comes after, so the later position is clearer than the first.`,
-    ({ A, B, a, b }) => `First ${A} brings ${a}, and then ${B} brings ${b}. What was obscured starts to resolve as the line moves on.`,
+    ({ A, B, a, b }) => `${A} leaves ${a} in the picture, and ${B} follows with ${b}. The later card steadies the picture without erasing what came before.`,
+    ({ A, B, a, b }) => `First ${A} brings ${a}, and then ${B} brings ${b}. What was obscured starts to clear as the line moves on.`,
   ],
   reopening: [
     ({ A, B, a, b }) => `${A} had brought ${a}; ${B} adds ${b}, and something that looked closed begins to open again.`,
@@ -101,7 +126,7 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${a} from ${A} finds support in ${b} from ${B}. The pair repeats one signal in two related forms.`,
   ],
   "opportunity-firming": [
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} gives it ${b}. A small or tentative chance becomes more concrete as it is held.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}, so the constructive note is steadied rather than left as a passing chance.`,
     ({ A, B, a, b }) => `${A} brings ${a}; ${B} adds ${b} and makes the opening firmer than it first looked.`,
     ({ A, B, a, b }) => `${A} offers ${a}, and ${B} supplies ${b} to steady it. What starts lightly gains enough weight to be acted on.`,
   ],
@@ -198,12 +223,12 @@ export function interpretPairContext(
   const frames = PAIR_FRAMES[relation] ?? UNKNOWN_RELATION_FRAMES;
   const seed = `${cardA}-${cardB}-${relation}-${domain}`;
   const frameIndex = (hash(seed) + variantOffset) % frames.length;
-  const text = frames[frameIndex]!({
+  const text = agreePluralCardNames(frames[frameIndex]!({
     A: nameOf(cardA),
     B: nameOf(cardB),
     a: a.noun,
     b: b.noun,
-  });
+  }));
   const profileA = CARD_PROFILES[cardA];
   const profileB = CARD_PROFILES[cardB];
   const resolvedText = semanticPairResolution(cardA, cardB, relation, domain, a.noun, b.noun);
@@ -216,7 +241,7 @@ export function interpretPairContext(
       relation,
       direction,
       proposition: `${relation}:${direction}:${domain}:${conceptKey}`,
-      text: resolvedText,
+      text: agreePluralCardNames(resolvedText),
     };
   }
   const conceptKey = [profileA?.concepts[0] ?? cardA, profileB?.concepts[0] ?? cardB]
@@ -380,7 +405,7 @@ export function interpretTripleContext(
     relation: semantics.relation,
     direction: semantics.direction,
     proposition: `${semantics.relation}:${semantics.direction}:${domain}:${conceptKey}`,
-    text,
+    text: agreePluralCardNames(text),
   };
 }
 

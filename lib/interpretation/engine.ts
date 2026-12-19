@@ -57,8 +57,13 @@ function sequenceWeight(evidence: RelationEvidence): number {
 /** Relations that genuinely resolve adversity, as opposed to merely softening it. */
 const RESCUE_RELATIONS = new Set(["adverse-resolved", "closure-then-renewal", "clarity-after-doubt", "reopening", "reinforcement", "opportunity-firming"]);
 const RESOLVING_TRIPLES = new Set(["triple-resolves"]);
-const QUALIFYING_TRIPLES = new Set(["triple-blocked", "triple-interrupted-renewal", "triple-fragile-renewal"]);
-const COMPOUNDING_TRIPLES = new Set(["triple-compounds", "triple-closure", "triple-adverse-mitigated"]);
+const QUALIFYING_TRIPLES = new Set([
+  "triple-blocked",
+  "triple-interrupted-renewal",
+  "triple-fragile-renewal",
+  "triple-adverse-mitigated",
+]);
+const COMPOUNDING_TRIPLES = new Set(["triple-compounds", "triple-closure"]);
 const CONFIRMING_TRIPLES = new Set(["triple-confirms", "triple-reinforces"]);
 const PROCESS_TRIPLES = new Set(["triple-develops"]);
 
@@ -105,10 +110,14 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
     } else if (QUALIFYING_TRIPLES.has(triple.relation)) {
       const inside = edgesWithin(rel.edges, triple.positions);
       for (const edge of inside) consumed.add(edgeKey(edge));
+      const qualifiedDirection: Band =
+        triple.relation === "triple-adverse-mitigated" && triple.direction === "unfavourable"
+          ? "unfavourable"
+          : "mixed";
       clusters.push({
         id: `qualified-${triple.positions.join("-")}`,
-        kind: "qualified",
-        direction: "mixed",
+        kind: qualifiedDirection === "unfavourable" ? "standing-adversity" : "qualified",
+        direction: qualifiedDirection,
         weight: sequenceWeight(triple.evidence),
         evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
         proposition,

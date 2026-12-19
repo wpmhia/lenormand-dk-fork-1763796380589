@@ -103,8 +103,26 @@ function isIntent(value: string | null): value is QuestionIntent {
   return Boolean(value) && (QUESTION_INTENTS as readonly string[]).includes(value as string);
 }
 
+const ASK_START = /^(?:should|shall|will|would|can|could|do|does|did|is|are|am|was|were|has|have|had|what|when|where|why|how|who|which|whether)\b/i;
+
+/**
+ * Negation and conditionals belong to the ask itself. A declarative background statement
+ * ("she has not yet let me know...") must not turn the whole question negative.
+ */
+function mainQuestionText(question: string): string {
+  const trimmed = question.trim();
+  if (!trimmed) return "";
+  const sentences = trimmed.split(/(?<=[?.!;])\s+|\n+/).map((part) => part.trim()).filter(Boolean);
+  const asks = sentences.filter((sentence) => sentence.endsWith("?") || ASK_START.test(sentence));
+  return (asks.length ? asks : sentences).join(" ");
+}
+
 function detectNegationText(text: string): boolean {
   return NEGATION_WORDS.some((word) => text.includes(word));
+}
+
+function detectNegationInQuestion(question: string): boolean {
+  return detectNegationText(normalize(normalizeDomainSpelling(mainQuestionText(question))));
 }
 
 function detectConditionalText(text: string): boolean {
@@ -163,8 +181,14 @@ function analysisFromUnderstanding(
       : typeof hint.assumption === "string" && hint.assumption.trim()
         ? hint.assumption.trim().slice(0, 80)
         : null;
-  const negation = typeof hint.negation === "boolean" ? hint.negation : detectNegationText(text);
-  const conditional = typeof hint.conditional === "boolean" ? hint.conditional : detectConditionalText(text);
+  const negation =
+    typeof hint.negation === "boolean"
+      ? hint.negation
+        ? detectNegationInQuestion(sourceQuestion)
+        : false
+      : detectNegationInQuestion(sourceQuestion);
+  const conditional =
+    typeof hint.conditional === "boolean" ? hint.conditional : detectConditionalText(mainQuestionText(sourceQuestion));
   const temporalContext =
     hint.temporalContext !== undefined ? hint.temporalContext : extractTemporalContext(sourceQuestion)?.phrase ?? null;
   const timeframe = hint.timeframe !== undefined ? hint.timeframe : extractTimeframe(sourceQuestion);
@@ -357,7 +381,13 @@ export function resolveQuestionAnalysis(
   }
 
   if (nlu && !ood && !options.understanding) {
+    const temporalDescriptiveOnly =
+      !baseline.subject &&
+      baseline.subjects.length === 0 &&
+      /\b(?:doing|happening|going on|up to)\b/i.test(sourceQuestion) &&
+      /\b(?:now|tonight|today|tomorrow|will)\b/i.test(sourceQuestion);
     const vagueReference =
+      temporalDescriptiveOnly ||
       (/\b(it|them)\b/i.test(sourceQuestion) ||
         /\b(this|that)\b(?!\s+(?:week|month|year|time|morning|evening|day|situation|relationship|job|house|move|decision|question|period|coming|summer|winter|spring|autumn))\b/i.test(sourceQuestion)) &&
       !effective.subject;
@@ -949,6 +979,7 @@ function temporalOrientationFor(
   const futureSignal =
     intents.includes("future") || intents.includes("prediction") || intents.includes("timing");
   if (pastSignal && (presentSignal || futureSignal)) return "mixed";
+  if (presentSignal && futureSignal) return "mixed";
   if (temporalContext && /\b(?:after|following|since)\b/i.test(temporalContext) && !futureSignal) return "mixed";
   if (futureSignal && !presentSignal) return "future";
   if (presentSignal && !pastSignal) return "present";
@@ -1033,6 +1064,15 @@ export function routeQuestion(question: string): QuestionAnalysis {
       ? [primary, ...subjectList.filter((s) => s !== primary && !relationSubjects.includes(s))]
       : subjectList;
 
+  // "She is home again" / "let me know she is home" is a location or state, not a housing matter.
+  const homeOnlyState =
+    /\b(?:he|she|they|i|we|you|[A-Z][a-z]+)\s+(?:is|are|was|were|got|gets|arrived|arrives|comes?|coming|stays?|staying)\s+home\b|\b(?:is|are|was|were)\s+(?:he|she|they)\s+home\b|\bhome again\b/i.test(routedQuestion) &&
+    !/\b(?:house|apartment|flat|move|moving|relocat\w*|rent|renting|landlord|tenant|property|mortgage|buy|buying|sell|selling|renovat\w*|evict\w*|things at home)\b/i.test(routedQuestion);
+  if (homeOnlyState) {
+    const at = subjects.indexOf("housing");
+    if (at !== -1) subjects.splice(at, 1);
+  }
+
   const intents: QuestionIntent[] = [];
   for (const intent of INTENT_PRIORITY) {
     if (intent === "general") continue;
@@ -1063,6 +1103,20 @@ export function routeQuestion(question: string): QuestionAnalysis {
   ) {
     const at = intents.indexOf("decision");
     if (at !== -1) intents.splice(at, 1);
+  }
+  const contactAction = /\b(?:send|sending|message|text|write|call|contact|reach out|reply|replying|respond|responding|apolog(?:ise|ize)|ask(?:ing)?|wait|waiting)\b/i.test(routedQuestion);
+  const explicitChoice = /\b(?:or|versus|instead of|rather than)\b/i.test(routedQuestion) || extractAlternatives(routedQuestion).length >= 2;
+  if (
+    contactAction &&
+    !explicitChoice &&
+    /\b(?:should|shall|can|could|would|what should|how should|is it (?:better|wise))\b/i.test(routedQuestion)
+  ) {
+    for (const drop of ["decision", "action", "advice"] as const) {
+      const at = intents.indexOf(drop);
+      if (at !== -1) intents.splice(at, 1);
+    }
+    if (!intents.includes("communication-guidance")) intents.unshift("communication-guidance");
+    if (!subjects.includes("communication")) subjects.unshift("communication");
   }
   // A question that names a concrete intent keeps that intent: the opening auxiliary only
   // signals a yes/no shape, it does not override what the question actually asks.
@@ -1103,8 +1157,8 @@ export function routeQuestion(question: string): QuestionAnalysis {
     subjects.push("communication");
   }
 
-  const negation = NEGATION_WORDS.some((w) => text.includes(w));
-  const conditional = CONDITIONAL_WORDS.some((w) => indexOfWord(text, w) !== -1 || text.includes(` ${w} `));
+  const negation = detectNegationInQuestion(routedQuestion);
+  const conditional = detectConditionalText(mainQuestionText(routedQuestion));
 
   let assumption: string | null = null;
   for (const candidate of ASSUMPTION_FLAGS) {
@@ -1137,8 +1191,12 @@ export function routeQuestion(question: string): QuestionAnalysis {
       }
     }
   }
+  const descriptiveTemporal =
+    !subjects.length &&
+    /\b(?:what|how)\b.*\b(?:doing|happening|going on|up to)\b/i.test(routedQuestion) &&
+    /\b(?:now|tonight|today|tomorrow|will)\b/i.test(routedQuestion);
   const concreteIntent = intents.some((i) => i !== "current" && CONCRETE_INTENTS.includes(i));
-  const understood = subjects.length > 0 || concreteIntent || personal;
+  const understood = subjects.length > 0 || concreteIntent || personal || descriptiveTemporal;
 
   let stakes: "medical" | "legal" | "financial" | null = null;
   if (subjects.includes("health")) stakes = "medical";

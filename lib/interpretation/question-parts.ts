@@ -73,7 +73,7 @@ export function analyzeQuestionParts(question: string): QuestionPart[] {
       /\b(?:explain|admit|confess|apolog(?:ise|ize)|be honest|answer for|account for|tell (?:me|us)|own up)\b/i.test(text) ||
       (/\bwhat happened\b/i.test(text) && /\b(?:will|would|can|could|does|did)\s+(?:she|he|they|my partner|my husband|my wife|my boyfriend|my girlfriend)\b/i.test(text));
     const otherPersonDevelopment =
-      /\b(?:will|would|can|could|is going to|are going to)\s+(?:she|he|they|my partner|my husband|my wife|my boyfriend|my girlfriend|the other person)\b/i.test(text) ||
+      /\b(?:will|would|can|could|is going to|are going to)\s+(?:she|he|they|my partner|my husband|my wife|my boyfriend|my girlfriend|the other person)\s+(?:explain|admit|confess|apolog(?:ise|ize)|tell|reply|respond|contact|come back|return|leave|stay|choose|decide|change|feel|want|be honest|let\b)/i.test(text) ||
       (explanationRequested && /\b(?:will|would)\b/i.test(text));
     const obstacleQuestion =
       /\b(?:obstacle|obstacles|block|blocked|blocking|barrier|hindrance|sticking point|stand(?:s|ing)? in (?:the|my|our) way|get(?:s|ting)? in (?:the|my|our) way|difficult(?:y|ies)|problem|what is wrong|what's wrong|why can't|why won't|holding (?:me|us) back)\b/i.test(
@@ -97,6 +97,14 @@ export function analyzeQuestionParts(question: string): QuestionPart[] {
       relationshipAdvice,
     };
   });
+}
+
+export function isPresentTemporalClause(text: string): boolean {
+  return /\b(?:now|currently|right now|at the moment|at present|these days|today|this morning|this afternoon)\b/i.test(text);
+}
+
+export function isFutureTemporalClause(text: string): boolean {
+  return /\b(?:will|going to|tonight|tomorrow|later|this evening|next (?:day|week|weekend|month|year)|in the future|from now on)\b/i.test(text);
 }
 
 export function isCompoundQuestion(question: string): boolean {

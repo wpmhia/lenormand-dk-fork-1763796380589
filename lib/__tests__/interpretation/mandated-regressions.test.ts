@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
 import type { SpreadId } from "@/lib/spread-definitions";
+import { classifyPairRelation, classifyTriple, RELATION_DIRECTION } from "@/lib/interpretation/engine-relations";
+import { parseQuestionUnderstandingContent, QUESTION_UNDERSTANDING_SYSTEM_PROMPT, type QuestionUnderstandingHint } from "@/lib/interpretation/question-understanding";
+import { buildCopyForAiContext } from "@/lib/copy-for-ai";
 
 /**
  * Mandated regressions: the two reference spreads must be interpreted as wholes, and a
@@ -117,3 +120,184 @@ describe("mandated regression: petit tableau", () => {
     expect(recognised.plan.analysis.understood).toBe(true);
   });
 });
+
+const CASE_A_QUESTION = "What is Mahican doing now, and what will she still do tonight?";
+const CASE_A_CARDS = [25, 30, 19, 4, 18];
+const CASE_A_UNDERSTANDING: QuestionUnderstandingHint = {
+  normalizedQuestion: CASE_A_QUESTION,
+  subject: "family",
+  subjects: ["family"],
+  intent: "current",
+  intents: ["current", "future"],
+  requestedAnswerType: "interpretation",
+  temporalOrientation: "mixed",
+  timeframe: "tonight",
+  entities: [{ text: "Mahican", type: "person" }],
+  negation: false,
+  conditional: false,
+  assumption: null,
+};
+
+const CASE_B_QUESTION =
+  "Should I still send her something after I misbehaved? She has not yet let me know that she is home again.";
+const CASE_B_CARDS = [12, 9, 7, 30, 32];
+const CASE_B_UNDERSTANDING: QuestionUnderstandingHint = {
+  normalizedQuestion: CASE_B_QUESTION,
+  subject: "communication",
+  subjects: ["communication"],
+  intent: "communication-guidance",
+  intents: ["communication-guidance"],
+  requestedAnswerType: "communication-guidance",
+  temporalOrientation: "mixed",
+  temporalContext: "I misbehaved",
+  referencedEvents: ["I misbehaved"],
+  negation: false,
+  conditional: false,
+  assumption: null,
+};
+
+describe("mandated regression: current and future situation", () => {
+  it("answers both temporal parts, keeps closing mitigation and avoids unsupported claims", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_A_QUESTION,
+      cardIds: CASE_A_CARDS,
+      understanding: CASE_A_UNDERSTANDING,
+    });
+    const text = `${reading.answer}\n${reading.reading}`;
+    expect(reading.plan.analysis.temporalOrientation).toBe("mixed");
+    expect(reading.plan.direction).not.toBe("unfavourable");
+    expect(reading.answer).toMatch(/now/i);
+    expect(reading.answer).toMatch(/tonight/i);
+    expect(reading.answer).toMatch(/routine/i);
+    expect(reading.answer).toMatch(/calm|maturity/i);
+    expect(reading.answer).toMatch(/privacy/i);
+    expect(reading.answer).toMatch(/familiar surroundings|home/i);
+    expect(reading.answer).toMatch(/companionship|loyalty/i);
+    expect(reading.answer).toMatch(/House/);
+    expect(reading.answer).toMatch(/Dog/);
+    expect(reading.answer).toMatch(/symbolic|not a factual report/i);
+    expect(text).not.toMatch(/explanation is not guaranteed|guarantee an explanation|prove wrongdoing/i);
+    expect(text).not.toMatch(/taking action/i);
+    expect(text).not.toMatch(/no later card supplies a clear counterweight/i);
+    expect(reading.reading).toMatch(/House.*Dog.*counterweight|House.*Dog.*mitigated/i);
+    for (const name of ["Ring", "Lily", "Tower", "House", "Dog"]) expect(text).toContain(name);
+  });
+
+  it("keeps the same temporal synthesis in the local fallback", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_A_QUESTION,
+      cardIds: CASE_A_CARDS,
+    });
+    expect(reading.answer).toMatch(/now/i);
+    expect(reading.answer).toMatch(/tonight/i);
+    expect(reading.answer).not.toMatch(/taking action|explanation/i);
+    expect(reading.plan.direction).not.toBe("unfavourable");
+  });
+});
+
+describe("mandated regression: communication decision", () => {
+  it("answers initiating contact directly and gives conditional apology guidance", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_B_QUESTION,
+      cardIds: CASE_B_CARDS,
+      understanding: CASE_B_UNDERSTANDING,
+    });
+    const text = `${reading.answer}\n${reading.reading}`;
+    expect(reading.plan.analysis.negation).toBe(false);
+    expect(reading.answer).toMatch(/yes.*(?:send|reach out)|(?:send|reach out).*with care/i);
+    expect(reading.answer).toMatch(/nervous conversation/i);
+    expect(reading.answer).toMatch(/conciliatory gesture/i);
+    expect(reading.answer).toMatch(/complication|detour/i);
+    expect(reading.answer).toMatch(/calm|maturity/i);
+    expect(reading.answer).toMatch(/mood|feeling/i);
+    expect(reading.answer).toMatch(/if you have not yet apologised/i);
+    expect(reading.answer).toMatch(/if you already have/i);
+    expect(reading.answer).not.toMatch(/about I misbehaved|around I misbehaved/i);
+    expect(text).not.toMatch(/guarantee an explanation|prove wrongdoing|no later card supplies a clear counterweight/i);
+    expect(reading.reading).not.toMatch(/Birds leaves/i);
+    expect(reading.reading).not.toMatch(/The uncertainty is answered/);
+    expect(reading.reading).not.toMatch(/Snake[^.]*(?:other woman|another person|lover)/i);
+    for (const name of ["Birds", "Bouquet", "Snake", "Lily", "Moon"]) expect(text).toContain(name);
+  });
+
+  it("keeps adjacent favourable relations from forcing Snake–Lily–Moon unfavourable", () => {
+    expect(classifyPairRelation(7, 30)).toBe("clarity-after-doubt");
+    expect(classifyPairRelation(30, 32)).toBe("opportunity-firming");
+    expect(RELATION_DIRECTION[classifyPairRelation(7, 30)]).toBe("favourable");
+    expect(RELATION_DIRECTION[classifyPairRelation(30, 32)]).toBe("favourable");
+    const triple = classifyTriple([7, 30, 32]);
+    expect(triple.direction).not.toBe("unfavourable");
+    expect(triple.relation).toBe("triple-adverse-mitigated");
+  });
+
+  it("ignores a negative background statement when the main ask is not negated", () => {
+    const analysis = {
+      ...CASE_B_UNDERSTANDING,
+      negation: true,
+    };
+    expect(parseQuestionUnderstandingContent(JSON.stringify({
+      language: "en",
+      isEnglish: true,
+      normalizedQuestion: CASE_B_QUESTION,
+      subject: "communication",
+      subjects: ["communication"],
+      intent: "communication-guidance",
+      intents: ["communication-guidance"],
+      requestedAnswerType: "communication-guidance",
+      temporalOrientation: "mixed",
+      temporalContext: "I misbehaved",
+      timeframe: null,
+      referencedEvents: ["I misbehaved"],
+      implicitSubjects: [],
+      embeddedAssumptions: [],
+      unresolvedAmbiguities: [],
+      missingInformation: [],
+      semanticConfidence: 0.9,
+      uncertain: false,
+      conditional: false,
+      stakes: null,
+      alternatives: [],
+      entities: [],
+      assumption: null,
+    })).ok).toBe(true);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/negative statement in background context/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/initiating contact, replying, apologising, waiting, or requesting information/i);
+    return buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_B_QUESTION,
+      cardIds: CASE_B_CARDS,
+      understanding: analysis,
+    }).then((reading) => {
+      expect(reading.plan.analysis.negation).toBe(false);
+      expect(reading.answer).not.toMatch(/framed negatively|framed around something not happening/i);
+    });
+  });
+
+  it("keeps the displayed reading and Copy for AI export on the same interpretation", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_B_QUESTION,
+      cardIds: CASE_B_CARDS,
+      understanding: CASE_B_UNDERSTANDING,
+    });
+    const exported = buildCopyForAiContext(
+      "sentence-5",
+      CASE_B_QUESTION,
+      CASE_B_CARDS.map((id, index) => ({ id, position: index + 1 })),
+      "both",
+      {
+        nativeReading: { answer: reading.answer, reading: reading.reading },
+        analysis: reading.plan.analysis as never,
+        plan: reading.plan,
+      },
+    );
+    expect(exported).toContain(reading.answer);
+    expect(exported).toContain(reading.reading);
+    expect(exported).toContain("communication-guidance");
+    expect(exported).not.toContain("No reviewed combination text is catalogued");
+  });
+});
+
