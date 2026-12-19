@@ -159,14 +159,14 @@ From the opening, Clover brings a small chance or brief piece of luck; Sun adds 
 
 Taken as a whole, the line points toward an opening. The line's strongest opening comes through Sun (success, clarity or vitality). Key completes the line rather than standing alone: it brings a solution, an opening or a certainty as the final note around the situation.
 
-### named person — How does Anna feel about me?
+### named person — How does Casey feel about me?
 Spread: sentence-3 · Cards: 1. Heart, 2. Dog, 3. Ring · Direction: favourable
 
 **Answer:** The emotional picture around the relationship carries warmth, openness and a helpful current: The line runs from Heart (love, affection or an emotional connection) through Dog (loyalty or a dependable partner) to Ring (commitment, a promise or a repeating bond). The cards describe the quality of the connection rather than confirming another person's private thoughts.
 
 **Your reading:**
 
-Read from left to right, this three-card line moves from Heart to Ring, and Dog holds the centre. It opens with Heart bringing love, affection or an emotional connection; at the centre, Dog brings loyalty or a dependable partner: the bond rests on trust and steady companionship; and Ring closes the line with commitment, a promise or a repeating bond. Read from left to right in relation to the relationship, the line points toward an opening. The name Anna gives the question a personal reference; the cards describe the situation around that person without assigning them a private motive or relationship role.
+Read from left to right, this three-card line moves from Heart to Ring, and Dog holds the centre. It opens with Heart bringing love, affection or an emotional connection; at the centre, Dog brings loyalty or a dependable partner: the bond rests on trust and steady companionship; and Ring closes the line with commitment, a promise or a repeating bond. Read from left to right in relation to the relationship, the line points toward an opening. The name Casey gives the question a personal reference; the cards describe the situation around that person without assigning them a private motive or relationship role.
 
 From the opening, Heart brings love, affection or an emotional connection; Dog adds loyalty or a dependable partner and makes the opening firmer than it first looked. Toward the close, Dog offers loyalty or a dependable partner, and Ring supplies commitment, a promise or a repeating bond to steady it. What starts lightly gains enough weight to be acted on.
 

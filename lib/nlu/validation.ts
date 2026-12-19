@@ -33,7 +33,7 @@ export const VALIDATION_CASES: ValidationCase[] = [
   { question: "What is Priya's impression of me?", subject: "love", intent: "emotional", kind: "unseen-name" },
   { question: "Should I message Tomas?", subject: "communication", intent: "action", kind: "unseen-name" },
   { question: "Will Elif accept my apology?", subject: "friendship", intent: "yes-no", kind: "unseen-name" },
-  { question: "What is Liam hoping to get from me?", subject: "love", intent: "intentions", kind: "unseen-name" },
+  { question: "What is Nova hoping to get from me?", subject: "love", intent: "intentions", kind: "unseen-name" },
   { question: "Why has Noor stopped writing back?", subject: "communication", intent: "explanation", kind: "unseen-name" },
   { question: "Should I lend Jonah the money?", subject: "money", intent: "action", kind: "unseen-name" },
   { question: "Is Sofia committed to us?", subject: "love", intent: "yes-no", kind: "unseen-name" },
@@ -59,7 +59,7 @@ export const VALIDATION_CASES: ValidationCase[] = [
 
   // Spelling variations.
   { question: "Will my reltionship get better?", subject: "love", intent: "yes-no", kind: "spelling" },
-  { question: "How does Anna fell about me?", subject: "love", intent: "emotional", kind: "spelling" },
+  { question: "How does Casey fell about me?", subject: "love", intent: "emotional", kind: "spelling" },
   { question: "Should I send him a mesage?", subject: "communication", intent: "action", kind: "spelling" },
   { question: "Will I get the jb?", subject: "career", intent: "yes-no", kind: "spelling" },
   { question: "Is the busness struggling?", subject: "business", intent: "yes-no", kind: "spelling" },

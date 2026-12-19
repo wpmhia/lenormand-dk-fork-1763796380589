@@ -180,6 +180,7 @@ export function interpretTripleContext(
   cardIds: number[],
   semantics: TripleSemantics,
   domain: MeaningDomain,
+  mode: "sequence" | "grid" = "sequence",
 ): ContextualCombination {
   const names = cardIds.map(nameOf);
   const meanings = cardIds.map((id) => contextualMeaning(id, domain));
@@ -207,9 +208,64 @@ export function interpretTripleContext(
     .map((_, index) => index)
     .filter((index) => index !== semantics.resolutionAt && index !== semantics.difficultyAt);
   const otherCards = otherIndexes.map((index) => `${names[index]} (${meanings[index]!.noun})`);
+  const nonAdverseIndexes = names.map((_, index) => index).filter((index) => !semantics.adverseAt.includes(index));
+  const nonAdverseNames = nonAdverseIndexes.map((index) => names[index]!);
+  const nonAdverseNouns = nonAdverseIndexes.map((index) => meanings[index]!.noun);
+  const difficultyNoun =
+    semantics.difficultyAt !== null ? meanings[semantics.difficultyAt]!.noun : adverseNouns[0] ?? a.noun;
+  const closureName =
+    semantics.closureAt !== null ? names[semantics.closureAt]! : laterAdverseCard;
+  const closureNoun =
+    semantics.closureAt !== null ? meanings[semantics.closureAt]!.noun : laterAdverseNoun;
 
   let text: string;
-  switch (semantics.relation) {
+  if (mode === "grid") {
+    // A Grand Tableau line is a spatial combination (row/column window), not a sentence in a
+    // chronological story: never call a cell "closing" or "final".
+    switch (semantics.relation) {
+      case "triple-resolves":
+        text = resolutionCard
+          ? `${resolutionCard} answers with ${resolutionNoun ?? "an opening"} alongside ${names.filter((name) => name !== resolutionCard).join(" and ")}${adverseNames.length ? `, meeting ${joinNatural(adverseNouns)}` : ""}; no other card here turns that opening back into obstruction.`
+          : `${list} combine ${a.noun}, ${b.noun} and ${c.noun} toward an opening, and no card in this line opposes that direction.`;
+        break;
+      case "triple-confirms":
+        text = resolutionCard
+          ? `${resolutionCard} brings ${resolutionNoun}, and ${nonAdverseNames.filter((name) => name !== resolutionCard).join(" and ") || list} ${nonAdverseNames.filter((name) => name !== resolutionCard).length > 1 ? "add" : "adds"} ${joinNatural(nonAdverseNouns.filter((_, index) => names[nonAdverseIndexes[index]!] !== resolutionCard)) || "support"} without an opposing weight in this line.`
+          : `${list} combine ${a.noun}, ${b.noun} and ${c.noun} in a constructive line without an opposing card.`;
+        break;
+      case "triple-interrupted-renewal": {
+        const other = names.filter((name) => name !== resolutionCard && name !== laterAdverseCard);
+        text = `${resolutionCard ?? renewalCard ?? B} brings ${resolutionNoun ?? renewalNoun ?? b.noun} into this line, while ${laterAdverseCard} adds ${laterAdverseNoun}${other.length ? ` alongside ${joinNatural(other)}` : ""}: the opening is interrupted rather than cancelled and has to be carried through that pressure.`;
+        break;
+      }
+      case "triple-fragile-renewal":
+        text = renewalCard
+          ? `${renewalCard} brings ${renewalNoun ?? b.noun} alongside ${names.filter((name) => name !== renewalCard).join(" and ")}; the other cards keep the new beginning exposed, so it remains fragile rather than resolved.`
+          : `${list} hold a fragile opening (${b.noun}) while ${joinNatural(adverseNouns.length ? adverseNouns : [a.noun, c.noun])} keep it exposed.`;
+        break;
+      case "triple-adverse-mitigated":
+        text = `${difficultyCard ?? A} brings ${difficultyConcept}, while ${names.filter((name) => name !== difficultyCard).join(" and ") || list} offer a partial counterweight in this line; the difficulty is softened rather than removed.`;
+        break;
+      case "triple-closure":
+        text = `${closureName} brings ${closureNoun} alongside ${names.filter((name) => name !== closureName).join(" and ")}: closure presses through this line${renewalCard && renewalCard !== closureName ? `, while ${renewalCard} is an opening that is not carried through` : ""}, and nothing here reopens it.`;
+        break;
+      case "triple-compounds":
+        text = nonAdverseNames.length
+          ? `${joinNatural(nonAdverseNames)} ${nonAdverseNames.length > 1 ? "bring" : "brings"} ${joinNatural(nonAdverseNouns)}, while ${joinNatural(adverseNames)} ${adverseNames.length > 1 ? "add" : "adds"} ${joinNatural(adverseNouns)}; no card in this line offers a counterweight.`
+          : `${list} combine ${joinNatural(adverseNouns)}, and no card in this line offers a counterweight.`;
+        break;
+      case "triple-reinforces":
+        text = `${list} combine ${a.noun}, ${b.noun} and ${c.noun} in support of one another, without an opposing weight in this line.`;
+        break;
+      default:
+        if (cardIds.includes(28) && cardIds.includes(29)) {
+          const others = cardIds.filter((id) => id !== 28 && id !== 29).map(nameOf);
+          text = `Woman and Man are linked${others.length ? ` through ${joinNatural(others)}` : ""} in this line: the placement frames the connection between the named people without assigning identities or inventing a third party, and it does not force a verdict on that bond.`;
+        } else {
+          text = `${list} combine ${a.noun}, ${b.noun} and ${c.noun} without a clear resolution or an adverse verdict, so the line stays open.`;
+        }
+    }
+  } else switch (semantics.relation) {
     case "triple-resolves":
       text = resolutionCard
         ? `${adverseNames.length ? `${joinNatural(adverseNames)} ${adverseNames.length > 1 ? "bring" : "brings"} ${joinNatural(adverseNouns)}` : `${A} brings ${a.noun}`}, while ${resolutionCard} closes the movement with ${resolutionNoun}${otherCards.length ? `, with ${joinNatural(otherCards)} framing it` : ""}. No later card turns that opening back into obstruction, so the resolution is sustained rather than temporary.`

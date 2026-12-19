@@ -109,11 +109,11 @@ describe("controlled readings: the question and the cards both change the result
     expect([null, "general"]).toContain(ambiguous.plan.analysis.subject);
     expect(ambiguous.answer).toMatch(/the situation/i);
 
-    const named = await reading("How does Anna feel about me?", [24, 18, 25]);
+    const named = await reading("How does Casey feel about me?", [24, 18, 25]);
     expect(named.plan.analysis.intent).toMatch(/emotional|yes-no/);
     expect(named.answer).toMatch(/relationship|connection|feelings/i);
     expect(named.answer).toMatch(/private thoughts|rather than confirming/i);
-    expect(named.reading).toMatch(/Anna/);
+    expect(named.reading).toMatch(/Casey/);
   });
 
   it("keeps a follow-up on the same cards and inherits context", async () => {

@@ -21,6 +21,7 @@ export interface QuestionUnderstandingHint {
 }
 
 export interface QuestionUnderstandingMeta {
+  providerCalled?: boolean;
   model?: string;
   inputTokens?: number;
   outputTokens?: number;

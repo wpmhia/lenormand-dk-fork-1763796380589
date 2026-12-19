@@ -3,6 +3,7 @@ import { normalizeDomainSpelling } from "../nlu/spelling";
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { detectQuestionLanguage } from "./language-detection";
 import { extractNamedEntities, type NamedEntity } from "./entities";
+import { isTimingChoice, splitQuestionClauses } from "./question-parts";
 
 export type {
   QuestionSubject,
@@ -30,6 +31,7 @@ export interface QuestionAnalysis {
   originalQuestion?: string;
   normalizedQuestion?: string | null;
   detectedLanguage?: string;
+  normalizedLanguage?: string | null;
   entities?: NamedEntity[];
   alternatives?: string[];
   focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
@@ -78,6 +80,8 @@ export function extractTemporalContext(question: string): { phrase: string; full
 }
 
 export function extractTimeframe(question: string): string | null {
+  // "tonight or tomorrow" is a choice between timing options, not an established horizon.
+  if (splitQuestionClauses(question).some((clause) => isTimingChoice(clause))) return null;
   const match = TIMEFRAME_PATTERN.exec(question);
   return match ? match[0].trim().toLowerCase() : null;
 }
@@ -345,7 +349,8 @@ export function resolveQuestionAnalysis(
     question,
     originalQuestion: options.originalQuestion ?? question,
     normalizedQuestion: effectiveNormalized,
-    detectedLanguage: detectQuestionLanguage(sourceForLanguage),
+    detectedLanguage: detectQuestionLanguage(question),
+    normalizedLanguage: effectiveNormalized ? detectQuestionLanguage(effectiveNormalized) : null,
     entities: extractNamedEntities(sourceForLanguage),
     alternatives: extractAlternatives(sourceForLanguage),
     focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
@@ -627,11 +632,20 @@ function startsWithStarter(text: string): boolean {
   return YES_NO_STARTERS.includes(first);
 }
 
-/** Recognize explicit "A or B" alternatives in a decision/explanation question. */
+/** Recognize explicit "A or B" alternatives inside a single question clause. */
 export function extractAlternatives(question: string): string[] {
   if (!/\bor\b/i.test(question) || /\bor not\b/i.test(question)) return [];
   if (!/\b(?:should|whether|choose|choice|either|which|better|is|are|does|do|will|would|can|could)\b/i.test(question)) return [];
-  const raw = question.replace(/[?]+$/g, "").split(/\s+or\s+/i).map((part) => part.trim()).filter(Boolean);
+  // Only the clause that actually poses the choice: a later sentence ("Will she explain...?")
+  // is a separate question, not the second alternative.
+  const clause = splitQuestionClauses(question).find(
+    (part) =>
+      /\bor\b/i.test(part) &&
+      !/\bor not\b/i.test(part) &&
+      /\b(?:should|whether|choose|choice|either|which|better|is|are|does|do|will|would|can|could)\b/i.test(part),
+  );
+  if (!clause) return [];
+  const raw = clause.replace(/[?]+$/g, "").split(/\s+or\s+/i).map((part) => part.trim()).filter(Boolean);
   if (raw.length < 2 || raw.length > 4) return [];
   return raw
     .map((part, index) => {
@@ -727,7 +741,12 @@ export function routeQuestion(question: string): QuestionAnalysis {
       intents.push(intent);
     }
   }
-  if (intents.includes("advice") && intents.includes("decision") && text.includes(" what should i do ")) {
+  if (
+    intents.includes("advice") &&
+    intents.includes("decision") &&
+    text.includes(" what should i do ") &&
+    !/\bshould\s+(?:i|we)\b[^?;.!]*\bor\b/i.test(routedQuestion)
+  ) {
     const at = intents.indexOf("decision");
     intents.splice(at, 1);
   }
@@ -822,6 +841,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
     originalQuestion: question,
     normalizedQuestion: null,
     detectedLanguage: detectQuestionLanguage(question),
+    normalizedLanguage: null,
     entities: extractNamedEntities(question),
     alternatives: extractAlternatives(question),
     focus: null,

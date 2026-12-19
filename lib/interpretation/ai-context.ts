@@ -5,7 +5,9 @@ import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
 import { routeQuestion, SUBJECT_CARD_RELEVANCE, type QuestionAnalysis } from "./question-router";
 import { buildSpreadFacts, pairKey } from "./structured-facts";
 import { buildRelationGraph } from "./relation-graph";
-import { RELATION_PROVENANCE } from "./engine-relations";
+import { RELATION_DIRECTION, RELATION_PROVENANCE } from "./engine-relations";
+import { interpretPairContext } from "./contextual";
+import { meaningDomain } from "./knowledge/context";
 import { SUBJECT_LABELS, INTENT_LABELS, type InterpretationPlan } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
 
@@ -75,6 +77,7 @@ export interface AiContext {
     originalQuestion: string;
     normalizedQuestion: string | null;
     detectedLanguage: string;
+    normalizedLanguage: string | null;
     subjects: string[];
     subject: string | null;
     intent: string | null;
@@ -99,10 +102,6 @@ export interface AiContext {
   nativeAnswer: string | null;
   nativeReading: string | null;
   instructions: string[];
-}
-
-function pairMeaningText(a: number, b: number): string {
-  return KNOWLEDGE_BANK[`pair.${pairKey(a, b)}`] ?? "No reviewed combination text is catalogued for this pair; read the two card meanings in context.";
 }
 
 export function buildAiContext(input: AiContextInput): AiContext {
@@ -152,18 +151,20 @@ export function buildAiContext(input: AiContextInput): AiContext {
     provenance: REVIEW_STATUS_LABELS["source-compared"],
   }));
 
+  const domain = meaningDomain(analysis.subject);
   const combinationMeanings: AiContext["combinationMeanings"] = rel.edges.map((edge) => {
     const { cardA, cardB } = edge.pair;
-    const override = PAIR_OVERRIDES[`${cardA}.${cardB}`] ?? PAIR_OVERRIDES[pairKey(cardA, cardB)];
-    const provenance = override
-      ? REVIEW_STATUS_LABELS[override.reviewStatus] ?? override.reviewStatus
-      : "canonical pair text from the reviewed knowledge base";
+    const directedOverride = PAIR_OVERRIDES[`${cardA}.${cardB}`];
+    const provenance = directedOverride
+      ? REVIEW_STATUS_LABELS[directedOverride.reviewStatus] ?? directedOverride.reviewStatus
+      : `ordered semantics derived from card profiles (${RELATION_PROVENANCE[edge.relation] ?? "card-concepts"}); not a historical source claim`;
+    const ordered = interpretPairContext(cardA, cardB, edge.relation, domain, 0);
     return {
       positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
       cards: `${name(cardA)} → ${name(cardB)}`,
       relation: edge.relation,
-      directionBand: edge.direction,
-      meaning: pairMeaningText(cardA, cardB),
+      directionBand: RELATION_DIRECTION[edge.relation] ?? edge.direction,
+      meaning: ordered.text,
       provenance,
     };
   });
@@ -203,6 +204,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
       originalQuestion: analysis.originalQuestion ?? analysis.question ?? activeQuestion,
       normalizedQuestion: analysis.normalizedQuestion ?? null,
       detectedLanguage: analysis.detectedLanguage ?? "unknown",
+      normalizedLanguage: analysis.normalizedLanguage ?? (analysis.normalizedQuestion ? "eng" : null),
       subjects: analysis.subjects.map((s) => SUBJECT_LABELS[s]),
       subject: analysis.subject ? SUBJECT_LABELS[analysis.subject] : null,
       intent: analysis.intent ? INTENT_LABELS[analysis.intent] : null,
@@ -328,6 +330,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Original question: ${context.questionAnalysis.originalQuestion}`);
   lines.push(`- Normalized question: ${context.questionAnalysis.normalizedQuestion ?? "none"}`);
   lines.push(`- Detected language: ${context.questionAnalysis.detectedLanguage}`);
+  lines.push(`- Normalized language: ${context.questionAnalysis.normalizedLanguage ?? "none (not normalized)"}`);
   lines.push(`- Subjects: ${context.questionAnalysis.subjects.join(", ") || "none recognised"}`);
   lines.push(`- Primary subject: ${context.questionAnalysis.subject ?? "none"}`);
   lines.push(`- Primary intent: ${context.questionAnalysis.intent ?? "none"}`);

@@ -47,7 +47,7 @@ const CORPUS: CorpusCase[] = [
   { label: "five-card", spreadId: "sentence-5", question: "Where is this relationship going?", cardIds: [24, 21, 33, 2, 25] },
   { label: "petit-tableau", spreadId: "comprehensive", question: "What does the next stretch of my career look like?", cardIds: [4, 22, 17, 8, 33, 2, 25, 31, 35] },
   { label: "grand-tableau", spreadId: "grand-tableau", question: "What is the outlook for my finances?", cardIds: Array.from({ length: 36 }, (_, index) => index + 1) },
-  { label: "unseen-name", spreadId: "sentence-3", question: "How does Anna feel about me?", cardIds: [24, 18, 25] },
+  { label: "unseen-name", spreadId: "sentence-3", question: "How does Casey feel about me?", cardIds: [24, 18, 25] },
   { label: "ambiguous", spreadId: "sentence-3", question: "Will it work out?", cardIds: [2, 31, 33] },
   { label: "conditional", spreadId: "sentence-3", question: "What happens if I wait a month before deciding?", cardIds: [21, 23, 36] },
   { label: "unrelated", spreadId: "sentence-3", question: "How is the weather on Mars?", cardIds: [2, 31, 33] },
@@ -98,7 +98,7 @@ const COMPARISONS: Comparison[] = [
     label: "Ambiguous and unseen-name questions",
     cases: [
       { label: "ambiguous", spreadId: "sentence-3", question: "Will it work out?", cardIds: [2, 31, 33] },
-      { label: "named person", spreadId: "sentence-3", question: "How does Anna feel about me?", cardIds: [24, 18, 25] },
+      { label: "named person", spreadId: "sentence-3", question: "How does Casey feel about me?", cardIds: [24, 18, 25] },
     ],
   },
 ];

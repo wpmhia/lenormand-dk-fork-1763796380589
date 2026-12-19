@@ -285,14 +285,14 @@ Man at position 28 falls in the house of the man in the situation, where a male 
 
 Taken as a whole, the tableau holds an opening and a real obstacle together. The heavier current gathers around Clouds (unclear finances or uncertainty about money), while Child (a new beginning, something small or inexperience) supplies a counterweight without cancelling the difficulty. The centre card Tower remains the point to return to when weighing the Grand Tableau's different lines around the money matter. The lines do not all pull one way; the conflict is part of the reading rather than something to smooth over.
 
-### unseen-name — How does Anna feel about me?
+### unseen-name — How does Casey feel about me?
 Spread: sentence-3 · Cards: 1. Heart, 2. Dog, 3. Ring · Direction: favourable
 
 **Answer:** The emotional picture around the relationship carries warmth, openness and a helpful current: The line runs from Heart (love, affection or an emotional connection) through Dog (loyalty or a dependable partner) to Ring (commitment, a promise or a repeating bond). The cards describe the quality of the connection rather than confirming another person's private thoughts.
 
 **Your reading:**
 
-Read from left to right, this three-card line moves from Heart to Ring, and Dog holds the centre. It opens with Heart bringing love, affection or an emotional connection; at the centre, Dog brings loyalty or a dependable partner: the bond rests on trust and steady companionship; and Ring closes the line with commitment, a promise or a repeating bond. Read from left to right in relation to the relationship, the line points toward an opening. The name Anna gives the question a personal reference; the cards describe the situation around that person without assigning them a private motive or relationship role.
+Read from left to right, this three-card line moves from Heart to Ring, and Dog holds the centre. It opens with Heart bringing love, affection or an emotional connection; at the centre, Dog brings loyalty or a dependable partner: the bond rests on trust and steady companionship; and Ring closes the line with commitment, a promise or a repeating bond. Read from left to right in relation to the relationship, the line points toward an opening. The name Casey gives the question a personal reference; the cards describe the situation around that person without assigning them a private motive or relationship role.
 
 From the opening, Heart brings love, affection or an emotional connection; Dog adds loyalty or a dependable partner and makes the opening firmer than it first looked. Toward the close, Dog offers loyalty or a dependable partner, and Ring supplies commitment, a promise or a repeating bond to steady it. What starts lightly gains enough weight to be acted on.
 

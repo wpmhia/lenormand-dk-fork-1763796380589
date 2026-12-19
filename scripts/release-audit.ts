@@ -16,7 +16,7 @@ import { buildReadingPlainText, type ReadingExportData } from "@/lib/reading-exp
 import { buildReadingPdf } from "@/lib/pdf/reading-pdf";
 
 const MANDATORY_QUESTION =
-  "How will communication and emotional closeness between Mahican and me develop over the coming weeks, particularly after her visit to Denmark?";
+  "How will communication and emotional closeness between Nova and me develop over the coming weeks, particularly after her visit to Denmark?";
 const GT_FIXTURE = [
   24, 6, 14, 31, 3, 18, 27, 21, 10, 29, 33, 5, 16, 11, 25, 2, 34, 19, 8, 22,
   15, 26, 13, 35, 30, 12, 17, 7, 32, 28, 20, 23, 9, 36, 4, 1,

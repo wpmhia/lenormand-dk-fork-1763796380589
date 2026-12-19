@@ -125,3 +125,78 @@ Grand Tableau fixture:
 - Production build: succeeds.
 - Browser: focused Playwright actual reading/export/native-only flow passed; multilingual browser
   tests passed.
+
+
+## 6. Independent review follow-up corrections
+
+- Grand Tableau significator neighbours are ranked by question relevance, relation strength,
+  directional clarity and positional importance (`rankSignificatorNeighbours`) instead of the
+  first two edges.
+- Five-card central triple explicitly selects positions `[2,3,4]`; test confirms Rider
+  (position 4) reaches the direct answer.
+- Directed combination export uses ordered contextual meaning (`interpretPairContext`) with the
+  exact ordered relation, direction band and matching provenance; canonical unordered text is no
+  longer mixed into reversed pairs.
+- Alternative questions compare option-specific evidence from card vocabulary and acknowledge
+  when a spread cannot discriminate; travel/children/Tesla regressions added.
+- Language diagnostics keep `detectedLanguage` (original) distinct from `normalizedLanguage`
+  (`eng` only when normalized).
+- Provider diagnostics track normalization and editorial invocations separately plus total,
+  with `null`/unknown when the status is not known; explicit false reports 0.
+- Regression names replaced with fictional Nova/Casey across tests, validation corpus, model text
+  and docs; repository scan confirms old names removed.
+- Additional follow-up tests: **502/502 unit tests passing** (36 native-quality audit tests).
+
+## 7. Final narrative quality and methodological audit
+
+Regression fixture: Grand Tableau 4×9 (`10,1,12,5,19,11,26,32,9 / 15,35,14,36,2,30,21,27,4 /
+22,17,7,31,6,3,16,28,34 / 18,33,8,20,13,24,25,23,29`), question “Should I contact my partner
+tonight or tomorrow? Will she explain what happened, and what should I do about our relationship?”
+
+### Semantic causes corrected
+
+- **Compound question parsing:** alternatives were extracted across the whole question, so the
+  second sentence became the second option. Choices are now taken only from the clause that poses
+  the choice; time-choice clauses (“tonight or tomorrow”) are not stored as a fixed timeframe.
+  Compound questions retain distinct decision, advice, future and explanation intents.
+- **Grand Tableau geometry:** the 4×9 centre remains positions 14/23 (never 19). Vertical
+  three-card windows were corrected to valid row spans (rows 1–3 and 2–4), removing out-of-range
+  positions 37–45 and adding the missing top-row column windows.
+- **Non-chronological grid prose:** grid triple interpretations never call a cell “closing” or
+  “final”, never use “sequence” in a chronological sense, and read rows/columns as spatial
+  combinations. The editorial brief no longer supplies opening/final-drawn cues for grids.
+- **Semantic prioritisation:** card relevance now includes the card’s subjects and thematic
+  concepts (so Ring and Mice are relevant to relationship strain), the primary significator is
+  weighted above other positions, and meaningful tense combinations are ranked above mechanical
+  neighbour order. Ring–Mice–Woman (positions 34–35–36) is the dominant evidence for the fixture
+  and Letter–Man–Mice links the communication thread to the same strain.
+- **Compound answers:** the answer separately addresses the contact decision without inventing a
+  time, the possible explanation without guaranteeing it, the obstacle, relationship guidance,
+  and what the cards cannot establish. A requested explanation is not treated as proof of
+  wrongdoing.
+
+### Before / after (answer)
+
+- **Before:** “The question contrasts contact my partner tonight with tomorrow? Will she explain
+  what happened, and what should I do about our relationship. … For tomorrow? Will she explain
+  what happened, and what should I do about our relationship, the nearest placed evidence is
+  Woman and Man …”
+- **After:** “Making contact is possible with care, but the cards do not prescribe a specific time;
+  choose a calm moment rather than treating either option as favoured. An explanation is not
+  guaranteed on this showing: Ring–Mice–Woman shows commitment, a promise or a repeating bond
+  worn down by worry or small ongoing hurts in the bond, with Woman at the centre of that strain.
+  That obstacle matters for contact: Letter–Man–Mice links communication to the same strain, so
+  words help most when they stay simple and unhurried. For the relationship, keep the next
+  conversation specific and low-pressure: name the worry, ask whether they are willing to talk,
+  and let the response show whether they will meet you halfway. The cards cannot establish what
+  happened or guarantee an explanation, and an explanation would not by itself prove wrongdoing.”
+
+### Verification
+
+- New final-audit regression tests cover compound analysis, centre axis and valid grid windows,
+  Ring–Mice–Woman prioritisation, no invented timing/chronology, conditional compound guidance,
+  non-hardcoded output across different cards, and the v3 Copy for AI export.
+- Full Vitest: **509/509 passed** across 45 files.
+- TypeScript clean; lint 0 errors (Tailwind ordering warnings only); production build succeeds.
+- Focused Chromium browser flow (`tests/reading-layout-actions.spec.ts`) passed after restarting the
+  stale development server.

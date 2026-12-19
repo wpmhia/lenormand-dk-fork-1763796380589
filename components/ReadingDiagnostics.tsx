@@ -51,7 +51,7 @@ export function ReadingDiagnostics({
     editorial: {
       status: editorialDiagnostic.status,
       enabled: editorialDiagnostic.enabled ?? null,
-      providerInvocations: editorialDiagnostic.providerInvocations ?? 0,
+      providerInvocations: editorialDiagnostic.providerInvocations ?? null,
       reason: editorialDiagnostic.reason ?? null,
       validationIssues: editorialDiagnostic.issues ?? null,
       cached: editorialDiagnostic.cached ?? false,
@@ -63,7 +63,15 @@ export function ReadingDiagnostics({
     },
     normalization: {
       source: understanding?.source ?? (reading ? "native-english" : "pending"),
-      providerInvocations: understanding?.source === "ai" && !understanding.cached ? 1 : 0,
+      detectedLanguage: analysis?.detectedLanguage ?? (question ? detectQuestionLanguage(question) : null),
+      normalizedLanguage: analysis?.normalizedLanguage ?? null,
+      providerInvocations: understanding
+        ? understanding.meta?.providerCalled === true
+          ? 1
+          : understanding.meta?.providerCalled === false
+            ? 0
+            : null
+        : 0,
       uncertain: understanding?.uncertain ?? false,
       fallback: understanding?.fallback ?? false,
       reason: understanding?.reason ?? null,
@@ -71,8 +79,22 @@ export function ReadingDiagnostics({
         ? { input: understanding.meta.inputTokens ?? null, output: understanding.meta.outputTokens ?? null, latencyMs: understanding.meta.latencyMs ?? null, estimatedCostUsd: understanding.meta.estimatedCostUsd ?? null }
         : null,
     },
+    providerInvocations: {
+      normalization: understanding
+        ? understanding.meta?.providerCalled === true
+          ? 1
+          : understanding.meta?.providerCalled === false
+            ? 0
+            : null
+        : 0,
+      editorial: editorialDiagnostic.providerInvocations ?? null,
+      total: null as number | null,
+    },
     finalRenderedSource: finalSource,
   };
+  const nCount = data.providerInvocations.normalization;
+  const eCount = data.providerInvocations.editorial;
+  data.providerInvocations.total = nCount === null || eCount === null ? null : nCount + eCount;
 
   return (
     <details

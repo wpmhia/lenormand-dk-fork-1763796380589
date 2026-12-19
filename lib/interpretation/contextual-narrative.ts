@@ -8,12 +8,14 @@ import {
   interpretTripleContext,
   joinNatural,
 } from "./contextual";
-import { classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard } from "./engine-relations";
+import { classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, RELATION_PRIORITY } from "./engine-relations";
 import { analyzeQuestionNuance, nuanceLabels, type QuestionNuance } from "./question-nuance";
 import { extractNamedEntities } from "./entities";
 import type { InterpretationPlan, SymbolicDirection } from "./schema";
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
+import { SUBJECT_CARD_RELEVANCE } from "./question-router";
+import { analyzeQuestionParts, isCompoundQuestion, type QuestionPart } from "./question-parts";
 import type { Section } from "@/lib/nlg/schema";
 
 type Aggregation = ReturnType<typeof import("./engine").aggregateEvidence>;
@@ -274,12 +276,7 @@ function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): str
     return `${opening.name} opens with ${o}, ${centre.name} sits at the centre with ${c}, and ${closing.name} closes with ${e}`;
   }
   const top = rankGridFindings(facts, input.rel)[0];
-  if (top) {
-    const names = top.triple.cardIds
-      .map((id) => `${CARD_PROFILES[id]?.name ?? "the card"} (${contextualMeaning(id, domain).noun})`)
-      .join(", then ");
-    return `The strongest line in the spread links ${names}`;
-  }
+  if (top) return conciseGridFinding(top.triple, domain);
   const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
   return `The reading gathers around ${centre.name} (${contextualMeaning(centre.cardId, domain).noun}) and its surrounding lines`;
 }
@@ -447,6 +444,293 @@ function nuanceAnswer(
   return null;
 }
 
+const OPTION_STOP_WORDS = new Set([
+  "a", "an", "the", "to", "of", "or", "and", "my", "your", "her", "his", "their", "our",
+  "i", "me", "we", "us", "is", "are", "be", "do", "does", "should", "would", "could", "with",
+  "for", "in", "on", "at", "from", "by", "about", "as", "it", "this", "that", "than",
+]);
+const OPTION_SYNONYMS: Record<string, string[]> = {
+  alone: ["isolation", "distance", "boundaries", "self"],
+  solo: ["isolation", "distance", "boundaries", "self"],
+  someone: ["person", "friendship", "community", "public", "social", "support"],
+  together: ["connection", "friendship", "community", "support", "couple"],
+  company: ["friendship", "community", "public", "social"],
+  children: ["child", "family", "household"],
+  child: ["child", "family", "household"],
+  family: ["family", "home", "household"],
+  money: ["money", "finance", "resources", "flow"],
+  work: ["work", "career", "employment", "job"],
+  job: ["work", "career", "employment", "job"],
+  travel: ["travel", "journey", "departure", "arrival", "trip"],
+  home: ["home", "house", "housing", "security"],
+  house: ["home", "house", "housing", "security"],
+};
+
+function optionTokens(option: string): string[] {
+  return [...new Set(option.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 1 && !OPTION_STOP_WORDS.has(word)))];
+}
+
+function optionEvidence(
+  option: string,
+  sharedTokens: Set<string>,
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  domain: MeaningDomain,
+): { cards: { name: string; noun: string; lean: string }[]; matched: boolean } {
+  const tokens = optionTokens(option).filter((token) => !sharedTokens.has(token));
+  const terms = [...new Set(tokens.flatMap((token) => [token, ...(OPTION_SYNONYMS[token] ?? [])]))];
+  if (!terms.length) return { cards: [], matched: false };
+  const scored = facts.cards
+    .map((card) => {
+      const profile = CARD_PROFILES[card.cardId];
+      const meaning = contextualMeaning(card.cardId, domain);
+      if (!profile) return null;
+      const haystack = `${profile.name} ${profile.concepts.join(" ")} ${profile.subjects.join(" ")} ${meaning.noun} ${meaning.clause}`.toLowerCase();
+      const score = terms.reduce((total, term) => total + (term.length >= 3 && haystack.includes(term) ? 1 : 0), 0);
+      return score > 0 ? { card, score, meaning } : null;
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    .sort((a, b) => b.score - a.score);
+
+  return {
+    matched: scored.length > 0,
+    cards: scored.slice(0, 2).map(({ card, meaning }) => {
+      const edges = rel.edges.filter((edge) => edge.evidence.positions.includes(card.position));
+      const favourable = edges.filter((edge) => edge.direction === "favourable").length;
+      const adverse = edges.filter((edge) => edge.direction === "unfavourable").length;
+      const mixed = edges.filter((edge) => edge.direction === "mixed").length;
+      const lean = favourable > adverse && favourable >= mixed ? "leans constructive" : adverse > favourable ? "leans strained" : mixed > 0 ? "is mixed" : "is neutral";
+      return { name: card.name, noun: meaning.noun, lean };
+    }),
+  };
+}
+
+function compareAlternativeEvidence(
+  options: string[],
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  domain: MeaningDomain,
+): string {
+  const tokenSets = options.map((option) => new Set(optionTokens(option)));
+  const shared = new Set<string>();
+  for (const token of tokenSets[0] ?? []) {
+    if (tokenSets.slice(1).every((set) => set.has(token))) shared.add(token);
+  }
+  const analysed = options.map((option) => ({ option, evidence: optionEvidence(option, shared, facts, rel, domain) }));
+  const clauses = analysed.map(({ option, evidence }) => {
+    if (!evidence.matched) return `No placed card maps directly to ${option}; the spread leaves that option less defined.`;
+    const list = evidence.cards.map((card) => `${card.name} (${card.noun}; ${card.lean})`).join(" and ");
+    return `For ${option}, the nearest placed evidence is ${list}.`;
+  });
+  const matched = analysed.filter((item) => item.evidence.matched);
+  let conclusion: string;
+  if (matched.length === 0) {
+    conclusion = "The spread therefore cannot distinguish between these options; it describes the shared conditions of the decision instead.";
+  } else if (matched.length < analysed.length) {
+    conclusion = "The spread gives a clearer symbolic echo to one option than the other, but this is a lean rather than a fixed assignment.";
+  } else {
+    const leans = analysed.map((item) => `${item.option}: ${item.evidence.cards.map((card) => card.lean).join("/")}`);
+    conclusion = `Both options have symbolic echoes (${leans.join("; ")}), so the cards distinguish them by emphasis and condition rather than by certainty.`;
+  }
+  return `${clauses.join(" ")} ${conclusion}`;
+}
+
+function selectPrimarySignificator(facts: SpreadFacts, question: string) {
+  if (facts.significators.length <= 1) return facts.significators[0] ?? null;
+  const female = /\b(she|her|hers|woman|wife|girlfriend)\b/i.test(question);
+  const male = /\b(he|him|his|man|husband|boyfriend)\b/i.test(question);
+  if (female && !male) return facts.significators.find((sig) => sig.role === "anima") ?? facts.significator;
+  if (male && !female) return facts.significators.find((sig) => sig.role === "animus") ?? facts.significator;
+  return facts.significator ?? facts.significators[0] ?? null;
+}
+
+function conciseGridFinding(triple: RelationGraph["triples"][number], domain: MeaningDomain): string {
+  const names = triple.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
+  const nouns = triple.cardIds.map((id) => contextualMeaning(id, domain).noun);
+  const [A, B, C] = names as [string, string, string];
+  const [a, b, c] = nouns as [string, string, string];
+  const label = names.join("–");
+  const adverseNames = triple.adverseAt.map((index) => names[index]!);
+  const adverseNouns = triple.adverseAt.map((index) => nouns[index]!);
+  const personIndexes = triple.cardIds
+    .map((id, index) => ({ id, index }))
+    .filter(({ id }) => Boolean(CARD_PROFILES[id]?.person))
+    .map(({ index }) => index);
+  const personNames = personIndexes.map((index) => names[index]!);
+  const themeIndexes = triple.cardIds
+    .map((_, index) => index)
+    .filter((index) => !triple.adverseAt.includes(index) && !personIndexes.includes(index));
+  const themeNames = themeIndexes.map((index) => names[index]!);
+  const themeNouns = themeIndexes.map((index) => nouns[index]!);
+  const personPhrase = personNames.length ? `, with ${joinNatural(personNames)} at the centre of that strain` : "";
+  const resolutionIndex = triple.resolutionAt;
+  const resolutionNoun = resolutionIndex !== null ? nouns[resolutionIndex]! : null;
+  const renewalNoun = triple.renewalAt !== null ? nouns[triple.renewalAt]! : null;
+
+  switch (triple.relation) {
+    case "triple-compounds":
+      if (adverseNouns.length && themeNouns.length) {
+        return `${label} shows ${joinNatural(themeNouns)} worn down by ${joinNatural(adverseNouns)}${personPhrase}`;
+      }
+      if (adverseNouns.length) {
+        return `${label} places ${joinNatural(adverseNouns)} at the centre of the strain${personPhrase}`;
+      }
+      return `${label} joins ${joinNatural(nouns)} without a resolving counterweight`;
+    case "triple-closure":
+      return `${label} carries ${joinNatural(themeNouns.length ? themeNouns : [a, b, c])} into closure without a reopening card`;
+    case "triple-resolves":
+      return adverseNouns.length && resolutionNoun
+        ? `${label} meets ${joinNatural(adverseNouns)} with ${resolutionNoun}, so the line opens rather than stopping at the difficulty`
+        : `${label} links ${joinNatural(nouns)} toward an opening`;
+    case "triple-interrupted-renewal":
+      return `${label} sets ${renewalNoun ?? resolutionNoun ?? b} against ${joinNatural(adverseNouns.length ? adverseNouns : [a, c])}, so the opening is real but interrupted`;
+    case "triple-fragile-renewal":
+      return `${label} sets a real opening (${renewalNoun ?? b}) against ${joinNatural(adverseNouns.length ? adverseNouns : [a, c])}, leaving it fragile rather than resolved`;
+    case "triple-adverse-mitigated":
+      return `${label} sets ${joinNatural(adverseNouns.length ? adverseNouns : [a])} against a partial counterweight, so the difficulty is softened rather than removed`;
+    case "triple-reinforces":
+    case "triple-confirms":
+      return `${label} brings ${joinNatural(nouns)} together in support of one another`;
+    default:
+      if (triple.cardIds.includes(28) && triple.cardIds.includes(29)) {
+        const others = triple.cardIds.filter((id) => id !== 28 && id !== 29).map((id) => CARD_PROFILES[id]?.name ?? "the card");
+        return `Woman and Man are linked${others.length ? ` through ${joinNatural(others)}` : ""} in this line, framing the connection without inventing a third party`;
+      }
+      return `${label} links ${joinNatural(nouns)} without a settled verdict`;
+  }
+}
+
+function communicationTripleLine(triple: RelationGraph["triples"][number]): string {
+  const names = triple.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
+  if (triple.direction === "favourable" && !triple.hasDifficulty) {
+    return `${names.join("–")} gives the conversation a constructive opening, so a simple, direct message is more likely to help than a long confrontation.`;
+  }
+  return `${names.join("–")} links communication to the same strain, so words help most when they stay simple and unhurried.`;
+}
+
+function buildCompoundAnswer(
+  input: ContextualNarrativeInput,
+  domain: MeaningDomain,
+  parts: QuestionPart[],
+): string[] {
+  const { facts, rel, plan, question } = input;
+  const analysis = plan.analysis;
+  const direction = plan.direction;
+  const sentences: string[] = [];
+  const ranked = rankGridFindings(facts, rel);
+  const top = ranked[0]?.triple ?? null;
+  const timingChoice = parts.some((part) => part.timingChoice);
+  const contactDecision = parts.some(
+    (part) =>
+      part.action &&
+      /\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet)\b/i.test(part.text),
+  );
+  const otherAction = parts.some((part) => part.action && !part.relationshipAdvice);
+  const explanationRequested = parts.some((part) => part.explanationRequested);
+  const otherPersonDevelopment = parts.some((part) => part.otherPersonDevelopment);
+  const relationshipAdvice =
+    parts.some((part) => part.relationshipAdvice) ||
+    (analysis.subjects.includes("love") && parts.some((part) => part.action));
+
+  if (timingChoice || contactDecision) {
+    if (direction === "favourable") {
+      sentences.push(
+        "Making contact is supported by the spread, but the cards do not prescribe a specific time; choose a calm moment rather than treating either option as favoured.",
+      );
+    } else if (direction === "unfavourable") {
+      sentences.push(
+        "Making contact is possible, but the spread shows strain around it, so do not treat either option as specially favoured; wait until you can speak calmly.",
+      );
+    } else if (direction === "mixed") {
+      sentences.push(
+        "Making contact is possible with care, but the cards do not prescribe a specific time; choose a calm moment rather than treating either option as favoured.",
+      );
+    } else {
+      sentences.push(
+        "The cards do not prescribe a specific time for contact; choose the moment when you can be calm and clear.",
+      );
+    }
+  } else if (otherAction) {
+    const stance =
+      direction === "favourable"
+        ? "the step is supported, though it still needs care"
+        : direction === "unfavourable"
+          ? "the step meets resistance and should not be forced"
+          : direction === "mixed"
+            ? "the step is possible but conditional on how the other person responds"
+            : "the spread shows no settled timing or outcome for the step";
+    sentences.push(`On the action you are weighing, ${stance}.`);
+  }
+
+  if (explanationRequested || otherPersonDevelopment) {
+    const opening =
+      direction === "favourable"
+        ? "An explanation may be easier to reach than the rest of the spread suggests, but it is not guaranteed"
+        : direction === "unfavourable"
+          ? "An explanation is not guaranteed on this showing"
+          : direction === "mixed"
+            ? "An explanation is not guaranteed on this showing"
+            : "Whether there will be an explanation remains open";
+    sentences.push(`${opening}${top ? `: ${conciseGridFinding(top, domain)}.` : "."}`);
+  } else if (top) {
+    sentences.push(`${conciseGridFinding(top, domain)}.`);
+  }
+
+  const communicationCards = new Set<number>([
+    ...SUBJECT_CARD_RELEVANCE.communication,
+    ...Object.values(CARD_PROFILES)
+      .filter((profile) => profile.subjects.includes("communication"))
+      .map((profile) => profile.id),
+  ]);
+  const topPositions = top?.positions.join("-");
+  const communicationFinding =
+    ranked
+      .map((item) => item.triple)
+      .find(
+        (triple) =>
+          triple.positions.join("-") !== topPositions &&
+          triple.cardIds.some((id) => communicationCards.has(id)) &&
+          (triple.direction !== "unclear" || triple.relation !== "triple-develops"),
+      ) ?? null;
+  const obstacleNouns = top
+    ? top.adverseAt.map((index) => contextualMeaning(top.cardIds[index]!, domain).noun)
+    : [];
+  const fallbackAdverse = adverseCard(facts);
+  const obstacleText = obstacleNouns.length
+    ? joinNatural(obstacleNouns)
+    : fallbackAdverse
+      ? contextualMeaning(fallbackAdverse.cardId, domain).noun
+      : null;
+
+  if (communicationFinding && (contactDecision || explanationRequested)) {
+    sentences.push(`That obstacle matters for contact: ${communicationTripleLine(communicationFinding)}`);
+  } else if (obstacleText) {
+    sentences.push(`The main obstacle is ${obstacleText}.`);
+  } else {
+    sentences.push("No single card carries the main obstacle; the uncertainty itself is what makes the next step unclear.");
+  }
+
+  if (relationshipAdvice) {
+    const guidance =
+      direction === "favourable"
+        ? "build on the opening with one clear, low-pressure conversation, and let consistent openness carry it forward."
+        : direction === "unfavourable"
+          ? "avoid forcing a full answer; state one specific concern, set a calm boundary, and watch whether the other person meets you with consistent openness."
+          : direction === "mixed"
+            ? "keep the next conversation specific and low-pressure: name the worry, ask whether they are willing to talk, and let the response show whether they will meet you halfway."
+            : "let the situation settle a little before asking for more, and keep the next conversation short, specific and calm.";
+    sentences.push(`For the relationship, ${guidance}`);
+  }
+
+  if (explanationRequested || otherPersonDevelopment || direction === "mixed" || direction === "unclear") {
+    sentences.push(
+      "The cards cannot establish what happened or guarantee an explanation, and an explanation would not by itself prove wrongdoing.",
+    );
+  }
+
+  return sentences;
+}
+
 function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, frame: QuestionFrame): string {
   const { plan, facts, rel, aggregation, question, spreadId } = input;
   const analysis = plan.analysis;
@@ -468,6 +752,8 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   const sentences: string[] = [];
   const nuance = analyzeQuestionNuance(question, plan.analysis);
   const nuanced = nuanceAnswer(input, domain, nuance);
+  const questionParts = analyzeQuestionParts(question);
+  const compound = isCompoundQuestion(question) && questionParts.length >= 2;
   const seed = `${question}|${input.cardIds.join(",")}|${domain}|${intent}|${direction}`;
   const keyReference = `${keyCard.name} brings ${keyMeaning.noun} into the reading`;
   const closingReference = `${closing.name} brings ${closingMeaning.noun}`;
@@ -482,6 +768,8 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
             ? "The cards still hold an opening and a difficulty together"
             : "The cards still show a process in motion";
     sentences.push(`${generalDirection} for ${subjectPhrase}: ${beat}.`);
+  } else if (compound) {
+    sentences.push(...buildCompoundAnswer(input, domain, questionParts));
   } else if ((plan.analysis.alternatives?.length ?? 0) >= 2) {
     const describeOption = (option: string): string =>
       option
@@ -499,12 +787,15 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       sentences.push(
         `The question contrasts ${options[0]} with ${options[1]}. The cards do not establish another person's private motive or confirm either explanation; around ${subjectPhrase}, the spread ${directionPhrase(direction)}: ${beat}.`,
       );
+      const evidence = compareAlternativeEvidence(options, facts, rel, domain);
+      if (evidence) sentences.push(evidence);
     } else {
       sentences.push(
-        `The question weighs ${options[0]} against ${options[1]}. The selected spread does not assign specific cards to each alternative, so it cannot simply choose between them; the evidence around ${subjectPhrase} ${directionPhrase(direction)}: ${beat}.`,
+        `The question weighs ${options[0]} against ${options[1]} in the decision around ${subjectPhrase}. The spread does not assign fixed cards to either option, so the comparison is symbolic resonance rather than a forced verdict.`,
       );
+      sentences.push(compareAlternativeEvidence(options, facts, rel, domain));
       sentences.push(
-        `Whichever option is chosen, the condition to watch is ${keyCard.name} (${keyMeaning.noun}); the cards support a conditional decision rather than a guaranteed outcome.`,
+        `Whichever option is chosen, the condition to watch is ${keyCard.name} (${keyMeaning.noun}); treat the cards as conditional guidance, not a guaranteed outcome.`,
       );
     }
   } else if (nuanced) {
@@ -702,7 +993,14 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   }
 
   if (facts.layout === "line" && facts.cardCount === 5 && !nuanced && (plan.analysis.alternatives?.length ?? 0) < 2) {
-    const centralTriple = rel.triples.find((triple) => triple.positions.includes(3)) ?? rel.triples[0];
+    const centralTriple =
+      rel.triples.find(
+        (triple) =>
+          triple.positions.length === 3 &&
+          triple.positions[0] === 2 &&
+          triple.positions[1] === 3 &&
+          triple.positions[2] === 4,
+      ) ?? rel.triples[0];
     if (centralTriple) {
       const centralText = interpretTripleContext(centralTriple.cardIds, centralTriple, domain).text;
       if (!sentences.some((sentence) => sentence.includes(centralText))) sentences.push(centralText);
@@ -721,7 +1019,17 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   }
 
   void opening;
-  sentences.push(...qualificationSentences(plan, question, nuance));
+  const qualifications = qualificationSentences(plan, question, nuance);
+  if (compound) {
+    const alreadyCoversPast = /cannot establish what happened|cannot establish|do not establish/i.test(sentences.join(" "));
+    sentences.push(
+      ...qualifications.filter(
+        (sentence) => !(alreadyCoversPast && /Because the question refers to something that has already happened/i.test(sentence)),
+      ),
+    );
+  } else {
+    sentences.push(...qualifications);
+  }
 
   if (input.originalQuestion) {
     sentences.unshift(
@@ -1004,6 +1312,7 @@ interface RankedGridLine {
 
 function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLine[] {
   const centerPos = facts.centre?.position ?? 5;
+  const primarySigPosition = facts.significator?.position ?? null;
   const significatorPositions = new Set(facts.significators.map((sig) => sig.position));
   const axisPositions = new Set(facts.centreAxis.map((card) => card.position));
   const conventionPositions = new Set(facts.centreConvention.map((card) => card.position));
@@ -1025,14 +1334,19 @@ function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLin
       const axisHits = triple.positions.filter((position) => axisPositions.has(position)).length;
       const conventionHits = triple.positions.filter((position) => conventionPositions.has(position)).length;
       const sigHits = triple.positions.filter((position) => significatorPositions.has(position)).length;
+      const primarySigHit = primarySigPosition !== null && triple.positions.includes(primarySigPosition);
       const strength = relationStrength(triple.relation, triple.direction);
+      const semanticTension =
+        triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => CARD_PROFILES[id]?.polarity === "supportive")) ? 2 : 0;
       const score =
         triple.evidence.relevance * 5 +
         triple.evidence.focal * 3 +
         strength * 2 +
+        semanticTension +
         axisHits * 2 +
         conventionHits +
         sigHits +
+        (primarySigHit ? 5 : 0) +
         (triple.positions.includes(centerPos) ? 1 : 0);
       const label = group?.label ?? `Positions ${triple.positions.join("-")}`;
       return { score, triple, group, label };
@@ -1115,6 +1429,32 @@ function houseSentence(house: RelationGraph["houses"][number], domain: MeaningDo
   return pick(variants, `${house.position}-${house.house}-${house.cardName}`);
 }
 
+export function rankSignificatorNeighbours(
+  edges: RelationGraph["edges"],
+  significatorPosition: number,
+  significatorPositions: number[] = [significatorPosition],
+) {
+  const strength = (relation: string): number => {
+    const index = RELATION_PRIORITY.indexOf(relation);
+    if (index === -1) return 0;
+    return Math.max(1, RELATION_PRIORITY.length - index);
+  };
+  return [...edges]
+    .filter((edge) => edge.evidence.positions.includes(significatorPosition))
+    .sort((a, b) => {
+      const score = (edge: RelationGraph["edges"][number]) => {
+        const questionRelevance = edge.evidence.relevance * 5;
+        const positionalImportance =
+          edge.evidence.focal * 3 +
+          (edge.evidence.positions.filter((position) => significatorPositions.includes(position)).length * 2);
+        const relationStrength = strength(edge.relation) * 2;
+        const directional = edge.direction === "unclear" ? 0 : 2;
+        return questionRelevance + positionalImportance + relationStrength + directional;
+      };
+      return score(b) - score(a) || a.evidence.positions[0]! - b.evidence.positions[0]!;
+    });
+}
+
 function gridSections(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
@@ -1140,8 +1480,8 @@ function gridSections(
         )
       : pick(
           [
-            `In this Grand Tableau, the geometric centre axis holds ${joinNatural(facts.centreAxis.map((card) => `${card.name} at position ${card.position} (${contextualMeaning(card.cardId, domain).noun})`))}; the grid is read through valid rows, columns, houses and focal cards rather than a timeline.`,
-            `The exact geometric centre axis of this Grand Tableau runs through ${joinNatural(facts.centreAxis.map((card) => `${card.name} at position ${card.position}`))}; rows, columns, houses and focal cards carry the interpretation rather than a timeline.`,
+            `In this Grand Tableau, the geometric centre axis holds ${joinNatural(facts.centreAxis.map((card) => `${card.name} at position ${card.position} (${contextualMeaning(card.cardId, domain).noun})`))}; the grid is read through valid rows, columns, houses and focal cards, not as one running story.`,
+            `The exact geometric centre axis of this Grand Tableau runs through ${joinNatural(facts.centreAxis.map((card) => `${card.name} at position ${card.position}`))}; rows, columns, houses and focal cards carry the interpretation, not one running story.`,
           ],
           gridSeed,
         ),
@@ -1202,7 +1542,7 @@ function gridSections(
   for (let i = 0; i < selectedLines.length; i += 2) {
     const group = selectedLines.slice(i, i + 2).map(({ triple }) => {
       // Reuse the graph's classified sequence; never reclassify a combination in a second path.
-      const result = interpretTripleContext(triple.cardIds, triple, domain);
+      const result = interpretTripleContext(triple.cardIds, triple, domain, facts.layout === "grid" ? "grid" : "sequence");
       return result.text;
     });
     if (group.length) lineParagraphs.push(group.join(" "));
@@ -1214,8 +1554,11 @@ function gridSections(
       const sigText = facts.significators.map((sig) => {
         const card = facts.cards[sig.position - 1]!;
         const meaning = contextualMeaning(card.cardId, domain);
-        const neighbours = rel.edges
-          .filter((edge) => edge.evidence.positions.includes(sig.position))
+        const neighbours = rankSignificatorNeighbours(
+          rel.edges,
+          sig.position,
+          facts.significators.map((item) => item.position),
+        )
           .slice(0, 2)
           .map((edge, edgeIndex) =>
             interpretPairContext(

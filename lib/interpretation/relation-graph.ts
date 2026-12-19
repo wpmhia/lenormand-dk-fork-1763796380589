@@ -61,6 +61,87 @@ export interface RelationGraph {
   houses: CardInHouseRelation[];
 }
 
+
+/**
+ * Thematic relevance uses the card's own concepts and subjects, not just a short hard-coded
+ * card list. This keeps cards such as Ring (commitment) and Mice (erosion/worry) relevant to
+ * relationship questions and to communication questions where anxiety or friction matters.
+ */
+const SUBJECT_CONCEPT_RELEVANCE: Partial<Record<QuestionSubject, string[]>> = {
+  love: [
+    "connection-emotional", "affection", "desire", "commitment", "agreement", "couple", "loyalty",
+    "support", "person-female", "person-male", "erosion", "anxiety", "loss-small", "uncertainty",
+    "doubt", "conflict", "repetition", "ending", "withdrawal", "distance", "boundaries", "obstacle",
+    "delay", "burden", "obstruction",
+  ],
+  marriage: [
+    "commitment", "agreement", "cycle", "couple", "connection-emotional", "loyalty", "person-female",
+    "person-male", "erosion", "conflict", "repetition", "uncertainty", "ending", "burden",
+  ],
+  attraction: [
+    "affection", "desire", "connection-emotional", "recognition", "mood", "person-female",
+    "person-male", "erosion", "uncertainty", "doubt",
+  ],
+  communication: [
+    "news", "arrival", "movement", "conversation", "couple", "message-written", "information",
+    "document", "secret", "knowledge", "uncertainty", "doubt", "conflict", "repetition", "anxiety",
+    "erosion", "distance", "boundaries", "obstacle", "delay",
+  ],
+  family: [
+    "home", "household", "family", "child", "loyalty", "support", "growth", "person-child",
+    "person-female", "person-male", "conflict", "repetition", "burden",
+  ],
+  friendship: ["loyalty", "support", "friendship", "gathering", "community", "public", "conflict", "repetition"],
+  career: [
+    "work", "employment", "contract", "agreement", "authority", "resources", "success",
+    "recognition", "institution", "conflict", "repetition", "obstacle", "delay", "burden",
+  ],
+  business: [
+    "business", "trade", "market", "clients", "agreement", "partnership", "resources", "money-flow",
+    "success", "recognition", "conflict", "obstacle", "delay",
+  ],
+  money: [
+    "money-flow", "resources", "flow", "abundance", "gain", "loss-small", "erosion", "debt",
+    "agreement", "work", "obstacle", "delay",
+  ],
+  housing: [
+    "home", "property", "relocation", "journey", "security", "stability", "boundaries",
+    "obstacle", "delay", "agreement",
+  ],
+  education: [
+    "learning", "knowledge", "study", "document", "information", "recognition", "success",
+    "uncertainty", "doubt", "obstacle", "delay",
+  ],
+  travel: [
+    "journey", "distance", "departure", "arrival", "movement", "relocation", "news",
+    "obstacle", "delay", "boundaries",
+  ],
+  development: [
+    "growth", "hope", "clarity", "success", "recognition", "vitality", "support",
+    "uncertainty", "doubt", "obstacle", "burden", "erosion",
+  ],
+  health: [
+    "health-vitality", "growth", "rest", "vitality", "erosion", "anxiety", "loss-small",
+    "uncertainty", "doubt", "burden", "delay", "obstruction",
+  ],
+  decisions: [
+    "choice", "alternatives", "sudden-cut", "decision", "certainty", "uncertainty", "doubt",
+    "obstacle", "delay", "complication", "risk",
+  ],
+};
+
+export function isCardRelevantToSubjects(cardId: number, subjects: QuestionSubject[]): boolean {
+  if (subjects.length === 0) return false;
+  const profile = CARD_PROFILES[cardId];
+  for (const subject of subjects) {
+    if (SUBJECT_CARD_RELEVANCE[subject].includes(cardId)) return true;
+    if (profile?.subjects.includes(subject)) return true;
+    const concepts = SUBJECT_CONCEPT_RELEVANCE[subject];
+    if (concepts && profile?.concepts.some((concept) => concepts.includes(concept))) return true;
+  }
+  return false;
+}
+
 const HOUSE_THEMES: Record<number, string> = {
   1: "news and movement", 2: "small luck and chance", 3: "journeys and distance",
   4: "home and family", 5: "health and slow growth", 6: "doubt and confusion",
@@ -87,13 +168,17 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   const conventionPositions = new Set(facts.centreConvention.map((card) => card.position));
   const centrePos = facts.centre?.position ?? Math.ceil(facts.cardCount / 2);
   const significatorPositions = new Set(facts.significators.map((s) => s.position));
+  const primarySignificatorPosition = facts.significator?.position ?? null;
+  const isRelevant = (cardId: number) => relevantCards.has(cardId) || isCardRelevantToSubjects(cardId, subjects);
+  const significatorFocal = (position: number) =>
+    primarySignificatorPosition === position ? 2.5 : significatorPositions.has(position) ? 1.5 : 0;
 
   for (const card of facts.cards) {
     graph.addNode(`card:${card.position}`, {
       cardId: card.cardId,
       position: card.position,
-      focal: centrePositions.has(card.position) ? 2 : significatorPositions.has(card.position) ? 2 : conventionPositions.has(card.position) ? 1 : 0,
-      relevant: relevantCards.has(card.cardId) ? 1 : 0,
+      focal: centrePositions.has(card.position) ? 2 : significatorFocal(card.position) || (conventionPositions.has(card.position) ? 1 : 0),
+      relevant: isRelevant(card.cardId) ? 1 : 0,
     });
   }
 
@@ -102,9 +187,9 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     const direction = band(relation);
     const focal =
       (centrePositions.has(pair.positionA) || centrePositions.has(pair.positionB) ? 1 : 0) +
-      (significatorPositions.has(pair.positionA) || significatorPositions.has(pair.positionB) ? 1 : 0) +
+      Math.max(significatorFocal(pair.positionA), significatorFocal(pair.positionB)) +
       (conventionPositions.has(pair.positionA) || conventionPositions.has(pair.positionB) ? 0.5 : 0);
-    const relevance = (relevantCards.has(pair.cardA) ? 1 : 0) + (relevantCards.has(pair.cardB) ? 1 : 0);
+    const relevance = (isRelevant(pair.cardA) ? 1 : 0) + (isRelevant(pair.cardB) ? 1 : 0);
     const evidence: RelationEvidence = {
       cardIds: [pair.cardA, pair.cardB],
       positions: [pair.positionA, pair.positionB],
@@ -123,14 +208,15 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     const throughCentre = triple.positions.some((p) => centrePositions.has(p));
     const throughConvention = triple.positions.some((p) => conventionPositions.has(p));
     const throughSignificator = triple.positions.some((p) => significatorPositions.has(p));
+    const throughPrimarySignificator = primarySignificatorPosition !== null && triple.positions.includes(primarySignificatorPosition);
     const evidence: RelationEvidence = {
       cardIds: triple.cardIds,
       positions: triple.positions,
       scope: `positions ${triple.positions.join("-")}`,
       relation: classification.relation,
       direction: classification.direction,
-      focal: throughCentre ? 2 : throughSignificator ? 1.5 : throughConvention ? 1 : 0,
-      relevance: triple.cardIds.filter((id) => relevantCards.has(id)).length,
+      focal: throughPrimarySignificator ? 2.5 : throughCentre ? 2 : throughSignificator ? 1.5 : throughConvention ? 1 : 0,
+      relevance: triple.cardIds.filter((id) => isRelevant(id)).length,
     };
     return { ...triple, label: `positions ${triple.positions.join("-")}`, ...classification, evidence };
   });
@@ -139,8 +225,8 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     const cardProfile = CARD_PROFILES[house.cardId];
     const affinity = houseAffinity(house.house, cardProfile);
     const text = houseRelationText(house.house, cardProfile?.name ?? "", cardProfile?.concepts ?? [], affinity);
-    const focal = significatorPositions.has(house.position) ? 2 : house.position === centrePos ? 1 : 0;
-    const relevance = relevantCards.has(house.cardId) ? 1 : 0;
+    const focal = significatorFocal(house.position) || (house.position === centrePos ? 1 : 0);
+    const relevance = isRelevant(house.cardId) ? 1 : 0;
     graph.addNode(`house:${house.house}`, { house: house.house });
     graph.addEdge(`card:${house.position}`, `house:${house.house}`, { type: "house", affinity });
     const direction: Band = affinity === "favourable" ? "favourable" : affinity === "adverse" ? "unfavourable" : "unclear";

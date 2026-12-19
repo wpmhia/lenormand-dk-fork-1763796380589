@@ -4,7 +4,7 @@ import type { QuestionUnderstandingHint } from "./question-understanding";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
-import { buildRelationGraph, type RelationGraph, type RelationEvidence } from "./relation-graph";
+import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type RelationEvidence } from "./relation-graph";
 import { classifyPairRelation, classifyTriple, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile } from "./schema";
@@ -305,6 +305,9 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
   const units: PlannedUnit[] = [];
   const relevantCards = new Set<number>();
   for (const s of subjects) for (const id of SUBJECT_CARD_RELEVANCE[s]) relevantCards.add(id);
+  for (const card of facts.cards) {
+    if (isCardRelevantToSubjects(card.cardId, subjects)) relevantCards.add(card.cardId);
+  }
 
   if (facts.layout === "single") {
     units.push({
@@ -359,18 +362,26 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
 
   if (facts.spreadId === "grand-tableau") {
     const sigPositions = facts.significators.map((s) => s.position);
+    const primarySigPosition = facts.significator?.position ?? null;
     const anchors = new Set<number>(sigPositions);
     const relevantPositions = facts.cards.filter((c) => relevantCards.has(c.cardId)).map((c) => c.position);
     for (const position of relevantPositions.slice(0, 6)) anchors.add(position);
+    const tripleUnits: PlannedUnit[] = [];
+    const pairUnits: PlannedUnit[] = [];
+    const houseUnits: PlannedUnit[] = [];
 
     for (const anchor of anchors) {
       const anchorCard = facts.cards[anchor - 1];
       const isSig = sigPositions.includes(anchor);
+      const isPrimarySig = anchor === primarySigPosition;
       const neighbours = rel.edges.filter((edge) => edge.evidence.positions.includes(anchor));
       for (const edge of neighbours) {
-        units.push({ key: `pair.${pairKey(edge.pair.cardA, edge.pair.cardB)}`, cardIds: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", relation: edge.relation, role: edge.relation === "contradiction" || edge.relation === "escalation" ? "tension" : isSig ? "core" : "movement", evidence: { cards: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", description: `the neighbouring pair at positions ${edge.evidence.positions.join(" and ")}, read as ${edge.relation}` }, weight: relationWeight(edge.evidence) });
+        pairUnits.push({ key: `pair.${pairKey(edge.pair.cardA, edge.pair.cardB)}`, cardIds: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", relation: edge.relation, role: edge.relation === "contradiction" || edge.relation === "escalation" ? "tension" : isSig ? "core" : "movement", evidence: { cards: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", description: `the neighbouring pair at positions ${edge.evidence.positions.join(" and ")}, read as ${edge.relation}` }, weight: relationWeight(edge.evidence) });
       }
-      for (const [kind, weight] of [["row", isSig ? 10 : 6], ["column", isSig ? 8 : 5]] as const) {
+      for (const [kind, weight] of [
+        ["row", isPrimarySig ? 12 : isSig ? 9 : 6],
+        ["column", isPrimarySig ? 9 : isSig ? 7 : 5],
+      ] as const) {
         const windows = rel.triples.filter((triple) => {
           if (!triple.positions.includes(anchor)) return false;
           if (kind === "row") return triple.positions[1] === triple.positions[0] + 1 && triple.positions[2] === triple.positions[0] + 2;
@@ -378,7 +389,7 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
         });
         for (const window of windows.slice(0, 2)) {
           const prefix = kind === "row" ? `${anchorCard.name}'s line: ` : `${anchorCard.name}'s column: `;
-          units.push({ key: `triple.${window.relation}`, cardIds: window.cardIds, positions: window.positions, relationType: "sequence", relation: window.relation, role: isSig && kind === "row" ? "core" : "movement", text: prefix + tripleText(window, window.cardIds), evidence: { cards: window.cardIds, positions: window.positions, relationType: "sequence", description: `the ${kind} through position ${anchor}, positions ${window.positions.join("-")}` }, weight });
+          tripleUnits.push({ key: `triple.${window.relation}`, cardIds: window.cardIds, positions: window.positions, relationType: "sequence", relation: window.relation, role: isSig && kind === "row" ? "core" : "movement", text: prefix + tripleText(window, window.cardIds), evidence: { cards: window.cardIds, positions: window.positions, relationType: "sequence", description: `the ${kind} through position ${anchor}, positions ${window.positions.join("-")}` }, weight: weight + window.evidence.relevance * 0.5 + (window.hasDifficulty && window.hasResolution ? 0.5 : 0) });
         }
       }
     }
@@ -388,9 +399,24 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
       .sort((a, b) => b.focal + b.relevance - (a.focal + a.relevance) || a.house - b.house)
       .slice(0, 6);
     for (const house of selectedHouses) {
-      units.push({ key: `house.relation.${house.house}`, cardIds: [house.cardId], positions: [house.position], relationType: "house-relation", relation: `card-in-house-${house.affinity}`, role: "houses", text: house.text, evidence: { cards: [house.cardId], positions: [house.position], relationType: "house-relation", description: house.evidence.scope }, weight: 4 });
+      houseUnits.push({ key: `house.relation.${house.house}`, cardIds: [house.cardId], positions: [house.position], relationType: "house-relation", relation: `card-in-house-${house.affinity}`, role: "houses", text: house.text, evidence: { cards: [house.cardId], positions: [house.position], relationType: "house-relation", description: house.evidence.scope }, weight: 4 });
     }
-    return units;
+    const byPriority = (a: PlannedUnit, b: PlannedUnit) =>
+      b.weight - a.weight || a.positions[0]! - b.positions[0]!;
+    const dedupe = (items: PlannedUnit[]) => {
+      const seen = new Set<string>();
+      return items.filter((item) => {
+        const key = `${item.key}@${item.positions.join("-")}@${item.cardIds.join(",")}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    };
+    return [
+      ...dedupe(tripleUnits).sort(byPriority),
+      ...dedupe(pairUnits).sort(byPriority),
+      ...houseUnits,
+    ];
   }
 
   const centrePos = facts.centre?.position ?? 5;
@@ -636,6 +662,7 @@ export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null
       originalQuestion: analysis.originalQuestion,
       normalizedQuestion: analysis.normalizedQuestion ?? null,
       detectedLanguage: analysis.detectedLanguage,
+      normalizedLanguage: analysis.normalizedLanguage ?? null,
       entities: analysis.entities,
       alternatives: analysis.alternatives,
       focus: analysis.focus ?? null,

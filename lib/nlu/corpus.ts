@@ -586,7 +586,7 @@ export const INTENT_CORPUS: CorpusItem[] = [
     "how will person react emotionally",
     "what does my heart need",
     "does person feel the same way",
-    "how does anna feel about me",
+    "how does casey feel about me",
     "how does person feel",
     "what is person feeling",
     "is person upset",

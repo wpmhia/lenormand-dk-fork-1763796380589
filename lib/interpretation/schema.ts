@@ -205,6 +205,7 @@ export interface InterpretationPlan {
     originalQuestion?: string;
     normalizedQuestion?: string | null;
     detectedLanguage?: string;
+    normalizedLanguage?: string | null;
     entities?: { text: string; type: string }[];
     alternatives?: string[];
     focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
@@ -242,6 +243,7 @@ export const interpretationPlanSchema = z.object({
     originalQuestion: z.string().optional(),
     normalizedQuestion: z.string().nullable().optional(),
     detectedLanguage: z.string().optional(),
+    normalizedLanguage: z.string().nullable().optional(),
     entities: z.array(z.object({ text: z.string(), type: z.string() })).optional(),
     alternatives: z.array(z.string()).optional(),
     focus: z.object({ subject: z.string().nullable().optional(), intent: z.string().nullable().optional() }).nullable().optional(),

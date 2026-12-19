@@ -191,7 +191,11 @@ export function buildSpreadFacts(
       }
       for (let c = 0; c < geometry.columns; c++) {
         for (let r = 0; r + 2 < geometry.rows; r++) {
-          const positions = [(r + 1) * geometry.columns + c + 1, (r + 2) * geometry.columns + c + 1, (r + 3) * geometry.columns + c + 1];
+          const positions = [
+            r * geometry.columns + c + 1,
+            (r + 1) * geometry.columns + c + 1,
+            (r + 2) * geometry.columns + c + 1,
+          ];
           triples.push({ positions, cardIds: positions.map((p) => cardIds[p - 1]) });
         }
       }

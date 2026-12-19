@@ -185,12 +185,12 @@ export async function normalizeQuestionWithDeepSeek(
 
   if (config.killSwitch) {
     record({ reason: "kill-switch" });
-    return fallback("kill-switch", undefined, { model: config.model, reason: "kill-switch" });
+    return fallback("kill-switch", undefined, { model: config.model, reason: "kill-switch", providerCalled: false });
   }
   if (!config.enabled) {
     const reason = config.hasApiKey ? "flag-disabled" : "missing-api-key";
     record({ reason });
-    return fallback(reason, undefined, { model: config.model, reason });
+    return fallback(reason, undefined, { model: config.model, reason, providerCalled: false });
   }
 
   const system = QUESTION_UNDERSTANDING_SYSTEM_PROMPT;
@@ -236,6 +236,7 @@ export async function normalizeQuestionWithDeepSeek(
         latencyMs: 0,
         estimatedCostUsd: 0,
         cacheHit: true,
+        providerCalled: false,
       },
     };
   }
@@ -243,7 +244,7 @@ export async function normalizeQuestionWithDeepSeek(
 
   if (!fetchImpl) {
     record({ reason: "fetch-unavailable", providerFailed: true, inputTokens: estimatedInputTokens });
-    return fallback("fetch-unavailable", undefined, { model: config.model, reason: "fetch-unavailable" });
+    return fallback("fetch-unavailable", undefined, { model: config.model, reason: "fetch-unavailable", providerCalled: false });
   }
 
   const started = now();
@@ -275,7 +276,7 @@ export async function normalizeQuestionWithDeepSeek(
     const reason = error instanceof Error && error.name === "AbortError" ? "timeout" : "provider-failure";
     const latencyMs = now() - started;
     record({ reason, providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
-    return fallback(reason, undefined, { model: config.model, inputTokens: estimatedInputTokens, latencyMs, reason });
+    return fallback(reason, undefined, { model: config.model, inputTokens: estimatedInputTokens, latencyMs, reason, providerCalled: true });
   } finally {
     clearTimeout(timeout);
   }
@@ -284,7 +285,7 @@ export async function normalizeQuestionWithDeepSeek(
     const latencyMs = now() - started;
     const reason = response.status === 429 ? "provider-rate-limit" : response.status === 401 || response.status === 403 ? "provider-auth" : "provider-failure";
     record({ reason, providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
-    return fallback(reason, undefined, { model: config.model, inputTokens: estimatedInputTokens, latencyMs, reason });
+    return fallback(reason, undefined, { model: config.model, inputTokens: estimatedInputTokens, latencyMs, reason, providerCalled: true });
   }
 
   let payload: ProviderPayload;
@@ -293,7 +294,7 @@ export async function normalizeQuestionWithDeepSeek(
   } catch {
     const latencyMs = now() - started;
     record({ reason: "provider-invalid-json", providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
-    return fallback("provider-invalid-json", undefined, { model: config.model, latencyMs });
+    return fallback("provider-invalid-json", undefined, { model: config.model, latencyMs, providerCalled: true });
   }
 
   const content = payload.choices?.[0]?.message?.content;
@@ -311,7 +312,7 @@ export async function normalizeQuestionWithDeepSeek(
     record({ reason: "validation-failed", validationFailed: true, inputTokens, outputTokens, latencyMs, cost });
     return fallback("validation-failed", { issues: parsed.issues }, {
       model: config.model, inputTokens, outputTokens, latencyMs, estimatedCostUsd: cost,
-      reason: "validation-failed", issues: parsed.issues,
+      reason: "validation-failed", issues: parsed.issues, providerCalled: true,
     });
   }
 
@@ -340,6 +341,6 @@ export async function normalizeQuestionWithDeepSeek(
     uncertain: value.uncertain,
     cached: false,
     fallback: false,
-    meta: { model: config.model, inputTokens, outputTokens, latencyMs, estimatedCostUsd: cost },
+    meta: { model: config.model, inputTokens, outputTokens, latencyMs, estimatedCostUsd: cost, providerCalled: true },
   };
 }

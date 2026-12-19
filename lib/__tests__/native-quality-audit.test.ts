@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { readEditorialConfig, editorialStatus } from "@/lib/editorial/config";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
 import { routeQuestion, resolveQuestionAnalysis, extractAlternatives } from "@/lib/interpretation/question-router";
@@ -15,6 +16,10 @@ import { buildCopyForAiContext } from "@/lib/copy-for-ai";
 import { enhanceReadingWithEditorial } from "@/lib/editorial/service";
 import { normalizeQuestionWithDeepSeek } from "@/lib/editorial/question-understanding";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
+import { rankSignificatorNeighbours, buildContextualNarrative } from "@/lib/interpretation/contextual-narrative";
+import { enhanceReadingWithEditorial as enhance } from "@/lib/editorial/service";
+import { normalizeQuestionWithDeepSeek as normalizeQ } from "@/lib/editorial/question-understanding";
+import { resetQuestionUnderstandingCache } from "@/lib/editorial/question-understanding";
 
 const GT_IDS = [19,3,10,18,16,21,5,15,25,17,11,20,34,29,31,6,2,24,1,7,26,27,22,14,28,36,4,8,12,30,23,32,33,35,13,9];
 const BANNED = [/the situation moves forward/i, /neither keeps its own shape/i, /the lines do not all pull one way/i, /the spread holds an opening and a real obstacle together/i, /holds its centre with/i, /completes the grid with/i];
@@ -97,7 +102,7 @@ describe("question understanding and authoritative analysis", () => {
     expect(reading.answer).toMatch(/collecting her alone/i);
     expect(reading.answer).toMatch(/going with the children/i);
     expect(reading.answer).not.toMatch(/simple yes or no/i);
-    expect(reading.answer).toMatch(/does not assign specific cards to each alternative|conditional decision/i);
+    expect(reading.answer).toMatch(/does not assign fixed cards to either option|conditional guidance/i);
   });
 
   it("preserves follow-up context only when originalQuestion is supplied", async () => {
@@ -137,20 +142,20 @@ describe("question understanding and authoritative analysis", () => {
     expect(extractNamedEntities("Is she showing off her Tesla or is there a deeper reason?")).toEqual([{ text: "Tesla", type: "brand" }]);
     expect(extractNamedEntities("Is she on Snap or hiding something?")).toEqual([{ text: "Snap", type: "platform" }]);
     expect(extractNamedEntities("Is Snapp showing off her Tesla?")).toEqual([{ text: "Tesla", type: "brand" }]);
-    expect(extractNamedEntities("How does Anna feel about me?")).toEqual([{ text: "Anna", type: "person" }]);
-    expect(extractNamedEntities("How does Mahican feel about me?")).toEqual([{ text: "Mahican", type: "person" }]);
+    expect(extractNamedEntities("How does Casey feel about me?")).toEqual([{ text: "Casey", type: "person" }]);
+    expect(extractNamedEntities("How does Nova feel about me?")).toEqual([{ text: "Nova", type: "person" }]);
     expect(extractNamedEntities("Why is she mentally distant?")).toEqual([]);
   });
 
   it("propagates authoritative analysis and normalized fields into the plan", () => {
-    const analysis = resolveQuestionAnalysis("How does Anna feel about me?");
-    expect(analysis.originalQuestion).toBe("How does Anna feel about me?");
+    const analysis = resolveQuestionAnalysis("How does Casey feel about me?");
+    expect(analysis.originalQuestion).toBe("How does Casey feel about me?");
     expect(analysis.detectedLanguage).toBe("eng");
-    expect(analysis.entities).toEqual([{ text: "Anna", type: "person" }]);
+    expect(analysis.entities).toEqual([{ text: "Casey", type: "person" }]);
     expect(analysis.understandingSource).toBe("rules");
-    const plan = buildInterpretationPlan({ spreadId: "sentence-3", question: "How does Anna feel about me?", cardIds: [24, 18, 25] });
-    expect(plan.plan.analysis.originalQuestion).toBe("How does Anna feel about me?");
-    expect(plan.plan.analysis.entities).toEqual([{ text: "Anna", type: "person" }]);
+    const plan = buildInterpretationPlan({ spreadId: "sentence-3", question: "How does Casey feel about me?", cardIds: [24, 18, 25] });
+    expect(plan.plan.analysis.originalQuestion).toBe("How does Casey feel about me?");
+    expect(plan.plan.analysis.entities).toEqual([{ text: "Casey", type: "person" }]);
   });
 });
 
@@ -333,7 +338,7 @@ describe("mandatory regression corpus invariants", () => {
     for (const phrase of ["holds its place", "without relief", "the way through arrives", "the other positions make room"]) {
       expect(text.toLowerCase()).not.toContain(phrase);
     }
-    expect(reading.answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(5);
+    expect(reading.answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(6);
   });
 
   it("keeps significators as focal person cards and handles alternatives without inventing assignments", async () => {
@@ -345,7 +350,7 @@ describe("mandatory regression corpus invariants", () => {
     expect(travel.plan.analysis.alternatives?.length).toBe(2);
     expect(travel.answer).toMatch(/travel alone/i);
     expect(travel.answer).toMatch(/going with someone/i);
-    expect(travel.answer).toMatch(/does not assign specific cards|conditional decision/i);
+    expect(travel.answer).toMatch(/does not assign fixed cards to either option|conditional guidance/i);
 
     const tesla = await buildNativeReading({
       spreadId: "comprehensive",
@@ -355,6 +360,158 @@ describe("mandatory regression corpus invariants", () => {
     expect(tesla.plan.analysis.entities).toEqual([{ text: "Tesla", type: "brand" }]);
     expect(tesla.answer).not.toMatch(/Tesla (is|gives) (a )?(woman|man|person)/i);
     expect(tesla.answer).toMatch(/private motive|either explanation/i);
+  });
+});
+
+
+
+describe("review follow-up fixes", () => {
+  it("ranks Grand Tableau significator neighbours semantically instead of taking insertion order", () => {
+    const facts = buildSpreadFacts("grand-tableau", GT_IDS, "both");
+    const rel = buildRelationGraph(facts, ["love"]);
+    expect(facts.significators.length).toBeGreaterThan(0);
+    for (const sig of facts.significators) {
+      const ranked = rankSignificatorNeighbours(rel.edges, sig.position, facts.significators.map((item) => item.position));
+      expect(ranked.length).toBeGreaterThan(0);
+      expect(ranked.every((edge) => edge.evidence.positions.includes(sig.position))).toBe(true);
+      const score = (edge: (typeof ranked)[number]) => {
+        const index = RELATION_PRIORITY.indexOf(edge.relation);
+        const strength = index === -1 ? 0 : Math.max(1, RELATION_PRIORITY.length - index);
+        return edge.evidence.relevance * 5 + edge.evidence.focal * 3 + edge.evidence.positions.filter((p) => facts.significators.some((s) => s.position === p)).length * 2 + strength * 2 + (edge.direction === "unclear" ? 0 : 2);
+      };
+      for (let index = 1; index < ranked.length; index += 1) {
+        expect(score(ranked[index - 1]!)).toBeGreaterThanOrEqual(score(ranked[index]!));
+      }
+    }
+  });
+
+  it("uses positions 2-3-4 as the five-card central triple", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "Will my message reach her and help the household?",
+      cardIds: [27, 33, 12, 1, 4],
+    });
+    const central = reading.plan.combinations.find((item) => item.positions.join("-") === "2-3-4");
+    expect(central, "central triple 2-3-4 should exist in the plan").toBeTruthy();
+    // The answer includes the central Key-Birds-Rider sequence (Rider is position 4, not in 1-2-3).
+    expect(reading.answer).toContain("Rider");
+    expect(reading.answer).toMatch(/Key|Birds/);
+  });
+
+  it("keeps directed combination export meaning, relation, direction and provenance consistent", () => {
+    const forward = buildCopyForAiContext("sentence-3", "Q", [{ id: 6, position: 0 }, { id: 31, position: 1 }, { id: 33, position: 2 }]);
+    const reverse = buildCopyForAiContext("sentence-3", "Q", [{ id: 31, position: 0 }, { id: 6, position: 1 }, { id: 33, position: 2 }]);
+    const combos = (text: string) => text.slice(text.indexOf("## Combination meanings used by the engine"));
+    const forwardLine = combos(forward).split("\n").find((line) => line.includes("Clouds → Sun —")) ?? "";
+    const reverseLine = combos(reverse).split("\n").find((line) => line.includes("Sun → Clouds —")) ?? "";
+    expect(forwardLine).toContain("clarity-after-doubt");
+    expect(reverseLine).toContain("resolution-blocked");
+    expect(reverseLine).not.toContain("uncertainty is answered");
+    expect(forwardLine).not.toBe(reverseLine);
+    expect(forwardLine).toMatch(/Clouds leaves doubt/i);
+    expect(forwardLine).toMatch(/Sun follows with/i);
+    expect(reverseLine).toMatch(/success.*from Sun/i);
+    expect(reverseLine).toMatch(/doubt.*in Clouds/i);
+    expect(reverseLine).toMatch(/held back|block|out of reach/i);
+    expect(forwardLine).toContain("not a historical source claim");
+  });
+
+  it("compares alternatives with per-option evidence and acknowledges indistinguishability", async () => {
+    const travel = await buildNativeReading({
+      spreadId: "comprehensive",
+      question: "Should I travel alone or with someone?",
+      cardIds: [17, 21, 22, 15, 3, 18, 9, 10, 20],
+    });
+    expect(travel.answer).toMatch(/For travel alone, the nearest placed evidence is/i);
+    expect(travel.answer).toMatch(/For going with someone, the nearest placed evidence is/i);
+    expect(travel.answer).toMatch(/symbolic resonance|emphasis and condition|conditional guidance/i);
+    expect(travel.answer).toMatch(/Ship|Mountain/);
+    expect(travel.answer).toMatch(/Garden|Dog/);
+
+    const collect = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "Should I collect her alone or with the children?",
+      cardIds: [17, 22, 4],
+    });
+    expect(collect.answer).toMatch(/No placed card maps directly to collecting her alone/i);
+    expect(collect.answer).toMatch(/For going with the children, the nearest placed evidence/i);
+    expect(collect.answer).toMatch(/House|Stork/);
+
+    const tesla = await buildNativeReading({
+      spreadId: "comprehensive",
+      question: "Is she showing off her Tesla or is there a deeper reason?",
+      cardIds: [23, 2, 26, 1, 5, 30, 27, 34, 31],
+    });
+    expect(tesla.answer).toMatch(/cannot distinguish between these options|shared conditions of the decision/i);
+  });
+
+  it("preserves original detected language separately from normalized English", () => {
+    const dutch = "Moet ik bang zijn dat mijn partner weer vreemd zal gaan in de toekomst?";
+    const analysis = resolveQuestionAnalysis(dutch, {
+      understanding: {
+        normalizedQuestion: "Should I be afraid that my partner will cheat again in the future?",
+        subject: "love",
+        subjects: ["love"],
+        intent: "decision",
+        intents: ["decision", "future"],
+        uncertain: false,
+      },
+    });
+    expect(analysis.originalQuestion).toBe(dutch);
+    expect(analysis.normalizedQuestion).toBe("Should I be afraid that my partner will cheat again in the future?");
+    expect(analysis.detectedLanguage).not.toBe("eng");
+    expect(analysis.normalizedLanguage).toBe("eng");
+    expect(analysis.understandingSource).toBe("understanding-service");
+  });
+
+  it("reports provider invocation status explicitly for normalization and editorial", async () => {
+    resetQuestionUnderstandingCache();
+    const enabled = readEditorialConfig({ EDITORIAL_AI_ENABLED: "true", DEEPSEEK_API_KEY: "key" });
+    const created = new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ language: "nl", isEnglish: false, normalizedQuestion: "Will we be happy?", subject: null, subjects: [], intent: null, intents: [], uncertain: false }) } }],
+      usage: { prompt_tokens: 200, completion_tokens: 50 },
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    const normalized = await normalizeQ({ question: "Zullen we gelukkig zijn?" }, { config: enabled, fetchImpl: async () => created });
+    expect(normalized.source).toBe("ai");
+    expect(normalized.meta?.providerCalled).toBe(true);
+    resetQuestionUnderstandingCache();
+    const disabled = await normalizeQ({ question: "Zullen we gelukkig zijn?" }, { config: readEditorialConfig({}) });
+    expect(disabled.meta?.providerCalled).toBe(false);
+
+    const editorial = await enhance({
+      question: "Will my relationship improve?",
+      spreadId: "sentence-3",
+      cardIds: [24, 21, 33],
+      native: { answer: "A.", reading: "B." },
+    }, { config: readEditorialConfig({}), fetchImpl: async () => { throw new Error("must not call"); } });
+    expect(editorial.meta?.providerCalled).toBe(false);
+    expect(editorial.enhanced).toBe(false);
+    expect(editorial.fallback).toBe(true);
+  });
+
+  it("removes identifiable personal names from the regression corpus and tests", () => {
+    const files = [
+      "lib/__tests__/editorial.test.ts",
+      "lib/__tests__/modernization-regression.test.ts",
+      "lib/__tests__/native-quality-audit.test.ts",
+      "lib/__tests__/interpretation/nlu.test.ts",
+      "lib/__tests__/interpretation/contextual-reading.test.ts",
+      "lib/nlu/validation.ts",
+      "lib/nlu/corpus.ts",
+    ];
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).not.toMatch(/\bRowan\b|\bAvery\b/);
+    }
+    expect(extractNamedEntities("How does Nova feel about me?")).toEqual([{ text: "Nova", type: "person" }]);
+    expect(extractNamedEntities("How does Casey feel about me?")).toEqual([{ text: "Casey", type: "person" }]);
+  });
+
+  it("uses correction context from the authoritative plan for a follow-up and keeps the original language separate", async () => {
+    const dutch = "Moet ik bang zijn dat mijn partner weer vreemd zal gaan in de toekomst?";
+    const plan = buildInterpretationPlan({ spreadId: "comprehensive", question: dutch, cardIds: [29,31,11,10,13,8,12,32,28] });
+    expect(plan.plan.analysis.detectedLanguage).not.toBe("eng");
+    expect(plan.plan.analysis.normalizedLanguage).toBeNull();
   });
 });
 

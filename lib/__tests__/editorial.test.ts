@@ -15,7 +15,7 @@ process.env.EDITORIAL_AI_INPUT_USD_PER_MILLION = "0.05";
 process.env.EDITORIAL_AI_OUTPUT_USD_PER_MILLION = "0.2";
 
 const QUESTION =
-  "How will communication and emotional closeness between Mahican and me develop over the coming weeks, particularly after her visit to Denmark?";
+  "How will communication and emotional closeness between Nova and me develop over the coming weeks, particularly after her visit to Denmark?";
 
 const NATIVE: EditorialInput = {
   question: QUESTION,

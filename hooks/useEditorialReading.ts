@@ -38,7 +38,7 @@ interface EditorialApiResponse {
 export interface EditorialDiagnostic {
   status: "idle" | "disabled" | "skipped" | "pending" | "enhanced" | "fallback" | "error";
   enabled?: boolean;
-  providerInvocations?: number;
+  providerInvocations?: number | null;
   killSwitch?: boolean;
   reason?: string;
   issues?: string[];
@@ -149,7 +149,7 @@ export function useEditorialReading({
     if (!reading || !signature || drawnCards.length === 0) {
       setEditorial(null);
       setIsPending(false);
-      setDiagnostic({ status: "idle" });
+      setDiagnostic({ status: "idle", providerInvocations: 0 });
       return;
     }
     let cancelled = false;
@@ -182,7 +182,7 @@ export function useEditorialReading({
         return;
       }
       setIsPending(true);
-      setDiagnostic({ status: "pending", enabled: true, killSwitch: status.killSwitch, providerInvocations: 0 });
+      setDiagnostic({ status: "pending", enabled: true, killSwitch: status.killSwitch, providerInvocations: null });
       try {
         const result = await requestEditorial(signature, {
           question,
@@ -227,7 +227,7 @@ export function useEditorialReading({
             reason: result.reason ?? (result.cached ? "cache-hit" : undefined),
             cached: Boolean(result.cached),
             meta: result.meta,
-            providerInvocations: result.meta?.providerCalled ? 1 : 0,
+            providerInvocations: result.meta?.providerCalled === true ? 1 : result.meta?.providerCalled === false ? 0 : null,
           });
         } else {
           setEditorial(null);
@@ -238,13 +238,13 @@ export function useEditorialReading({
             issues: result.issues ?? result.meta?.issues,
             cached: Boolean(result.cached),
             meta: result.meta,
-            providerInvocations: result.meta?.providerCalled ? 1 : 0,
+            providerInvocations: result.meta?.providerCalled === true ? 1 : result.meta?.providerCalled === false ? 0 : null,
           });
         }
       } catch {
         if (!cancelled) {
           setEditorial(null);
-          setDiagnostic({ status: "error", enabled: true, reason: "request-failed", providerInvocations: 0 });
+          setDiagnostic({ status: "error", enabled: true, reason: "request-failed", providerInvocations: null });
         }
       } finally {
         if (!cancelled) setIsPending(false);

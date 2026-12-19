@@ -121,11 +121,14 @@ function keyRelationships(input: EditorialInput, subjects: QuestionSubject[]): {
     return `${edge.evidence.positions.join("-")}: ${name(a)} + ${name(b)} (${classifyPairRelation(a, b)}, ${edge.direction})`;
   });
 
+  const primarySigPosition = facts.significator?.position ?? null;
   const tripleScore = (triple: RelationGraph["triples"][number]) =>
     triple.evidence.relevance * 5 +
     triple.evidence.focal * 3 +
     relationPriority(triple.relation) * 3 +
-    (triple.direction !== "unclear" ? 2 : 0);
+    (triple.direction !== "unclear" ? 2 : 0) +
+    (primarySigPosition !== null && triple.positions.includes(primarySigPosition) ? 5 : 0) +
+    (triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => CARD_PROFILES[id]?.polarity === "supportive")) ? 2 : 0);
   const rankedTriples = [...rel.triples].sort((a, b) => tripleScore(b) - tripleScore(a) || a.positions[0]! - b.positions[0]!);
   const selectedTriples: RelationGraph["triples"] = [];
   const addTriple = (triple: RelationGraph["triples"][number] | undefined) => {
@@ -151,11 +154,11 @@ function keyRelationships(input: EditorialInput, subjects: QuestionSubject[]): {
   const opening = facts.cards[0];
   const closing = facts.cards[facts.cards.length - 1];
   const terminalParts = [
-    opening ? `opening=${opening.position}.${opening.name}` : null,
+    facts.layout === "grid" ? null : opening ? `opening=${opening.position}.${opening.name}` : null,
     facts.centreAxis.length > 1
-      ? `centre-axis=${facts.centreAxis.map((card) => `${card.position}.${card.name}`).join("/")} (convention block 14,15,23,24)`
+      ? `centre-axis=${facts.centreAxis.map((card) => `${card.position}.${card.name}`).join("/")} (convention block 14,15,23,24; no chronological endpoint)`
       : centre ? `centre=${centre.position}.${centre.name}` : null,
-    closing ? `final-drawn=${closing.position}.${closing.name} (not assumed outcome)` : null,
+    facts.layout === "grid" ? null : closing ? `final-drawn=${closing.position}.${closing.name} (not assumed outcome)` : null,
     ...facts.significators.map((sig) => {
       const card = facts.cards[sig.position - 1];
       return card ? `significator=${sig.role}:${card.position}.${card.name}` : null;

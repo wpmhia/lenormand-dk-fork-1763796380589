@@ -12,7 +12,7 @@ import { resetEditorialCache } from "@/lib/editorial/cache";
 import { writeFileSync, mkdirSync } from "node:fs";
 
 const MANDATORY_QUESTION =
-  "How will communication and emotional closeness between Mahican and me develop over the coming weeks, particularly after her visit to Denmark?";
+  "How will communication and emotional closeness between Nova and me develop over the coming weeks, particularly after her visit to Denmark?";
 
 const CASES: { id: string; question: string; spreadId: "sentence-3" | "sentence-5" | "comprehensive" | "grand-tableau"; cardIds: number[] }[] = [
   {

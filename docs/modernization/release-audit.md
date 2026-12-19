@@ -47,7 +47,7 @@ question
 
 Question:
 
-> How will communication and emotional closeness between Mahican and me develop over the coming
+> How will communication and emotional closeness between Nova and me develop over the coming
 > weeks, particularly after her visit to Denmark?
 
 Fixture: the existing 36-card Grand Tableau fixture used by the interpretation tests.

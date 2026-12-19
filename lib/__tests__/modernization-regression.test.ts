@@ -13,7 +13,7 @@ import { validateEditorialResponse } from "@/lib/editorial/validation";
  * general question. The native reading and the optional AI-edited reading are both evaluated.
  */
 const QUESTION =
-  "How will communication and emotional closeness between Mahican and me develop over the coming weeks, particularly after her visit to Denmark?";
+  "How will communication and emotional closeness between Nova and me develop over the coming weeks, particularly after her visit to Denmark?";
 
 // Existing Grand Tableau fixture (the 36-card reference spread used by the interpretation tests).
 const GRAND_TABLEAU_FIXTURE = [
@@ -27,7 +27,7 @@ process.env.DEEPSEEK_MODEL = "deepseek-flash";
 
 const ENHANCED = JSON.stringify({
   answer:
-    "Communication and emotional closeness between you and Mahican look set to open up over the coming weeks, with her visit to Denmark as relevant context rather than a fixed turning point.",
+    "Communication and emotional closeness between you and Nova look set to open up over the coming weeks, with her visit to Denmark as relevant context rather than a fixed turning point.",
   reading:
     "The spread places communication and emotional closeness at the centre of the question. The stronger cards support a clearer exchange and warmer contact, while the heavier indications mark the moments where distance or uncertainty needs to be named rather than avoided. Read as a whole, the cards describe a developing connection rather than a guaranteed outcome, and they cannot establish another person's private thoughts.",
 });

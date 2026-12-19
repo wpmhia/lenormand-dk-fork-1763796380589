@@ -40,12 +40,12 @@ describe("English NLU model and corpus", () => {
 
   it("classifies deterministically and masks unseen names", async () => {
     resetNluReaders();
-    const first = await classifyQuestion("How does Anna feel about me?");
-    const second = await classifyQuestion("How does Anna feel about me?");
+    const first = await classifyQuestion("How does Casey feel about me?");
+    const second = await classifyQuestion("How does Casey feel about me?");
     expect(second).toEqual(first);
-    expect(detectPersonNames("How does Anna feel about me?")).toContain("Anna");
+    expect(detectPersonNames("How does Casey feel about me?")).toContain("Casey");
     expect(first.maskedQuestion).toContain("person");
-    expect(first.maskedQuestion).not.toContain("Anna");
+    expect(first.maskedQuestion).not.toContain("Casey");
     expect(first.intent.intent).toBe("emotional");
   });
 
