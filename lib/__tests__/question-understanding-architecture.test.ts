@@ -199,7 +199,7 @@ describe("one lightweight question-understanding call", () => {
     expect(getQuestionUnderstandingMetrics().requests).toBe(1);
     expect(getQuestionUnderstandingMetrics().inputTokens).toBe(380);
 
-    const request = body as {
+    const request = body as unknown as {
       model: string;
       max_tokens: number;
       thinking: { type: string };

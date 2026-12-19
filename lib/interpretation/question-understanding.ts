@@ -117,7 +117,10 @@ export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "Normalise the question into concise natural English (at most 45 words), preserving intent, polarity, conditions, temporal orientation, referenced events and assumptions. Handle imperfect grammar, spelling, colloquial speech, implicit subjects, ambiguous pronouns and multiple asks; never reject a clear question just because it lacks an explicit life-area noun. Do not answer the question, mention cards or spread, or interpret the situation.",
   `Return strict JSON only, no markdown or explanation, with exactly these keys: language, isEnglish, normalizedQuestion, subject, subjects, intent, intents, requestedAnswerType, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.`,
   `Use only these subject keys: ${SUBJECT_KEYS}. Put the primary first; include communication as an implicit subject when the wording asks how to talk, respond or behave.`,
-  `Use only these intent keys: ${INTENT_KEYS}. Prefer behavioral-guidance for how to react/behave, communication-guidance for how to talk/message/reply, decision for choosing between options, event-interpretation for a past event, retrospective for what can be known about the past, conditions for what must change, comparative for comparing options, and explanation for why.`,
+  `Use only these intent keys: ${INTENT_KEYS}. Prefer behavioral-guidance for how to react/behave, communication-guidance for how to talk/message/reply, decision only when the question explicitly compares options, event-interpretation for a past event or what changed after an event, retrospective for what can be known about the past, conditions for what must change, comparative for comparing options, explanation only for why something is so. Add only directly relevant secondary intents; relationship-dynamics only for questions about relationship dynamics, advice only when asking what to do.`,
+  "Write normalizedQuestion as a direct standard-English equivalent of the source meaning. Do not add interpretation or synonyms; preserve explicit words. For any question beginning Will/Is/Are/Does/Do/Did/Can/Could/Would, make intent yes-no (other relevant intents stay in intents). A single proposed action such as 'Should I send a message?' uses communication-guidance or behavioral-guidance, not decision, and must not invent 'do not ...' alternatives. Use alternatives only for options explicitly named with or/versus/which.",
+  "Do not assign a life-area subject from an unresolved pronoun, a generic 'what changed' question, or a temporal phrase. If the question only says 'it', 'this' or 'things' with no antecedent, keep subject null and subjects empty and set uncertain true with unresolvedAmbiguities; never guess a life area. Temporal context words such as car/visit/trip must not create a travel subject.",
+  "temporalContext is the shortest event noun phrase only, with no after/before/during/following prefix (put the full reference in referencedEvents). Translate event phrases literally and consistently. timeframe is only an explicit horizon stated in the question.",
   `requestedAnswerType is one of: ${ANSWER_TYPES.join(", ")}.`,
   `temporalOrientation is one of: ${TEMPORAL_ORIENTATIONS.join(", ")}. temporalContext is a short event/period phrase when stated; timeframe is the explicit horizon when stated; referencedEvents lists past events the question refers back to.`,
   "implicitSubjects are subject keys implied by the wording; embeddedAssumptions are assumptions carried by the question, not facts; unresolvedAmbiguities are unresolved references; missingInformation is only information without which a meaningful answer is impossible. semanticConfidence is 0 to 1; uncertain is true only when the intended meaning cannot be established.",
@@ -270,6 +273,28 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
   const stakes = hint.stakes === null || hint.stakes === undefined
     ? null
     : isValidQuestionStakes(hint.stakes) ? hint.stakes : null;
+  const cleanedTemporalContext =
+    typeof hint.temporalContext === "string"
+      ? hint.temporalContext
+          .trim()
+          .replace(/^(?:after|before|during|following|since|around|until|by the time of|leading up to)\s+/i, "")
+          .slice(0, 200) || null
+      : null;
+  if (subjects.length > 1 && subjects.includes("decisions") && subjects.some((item) => item !== "decisions")) {
+    const concrete = subjects.filter((item) => item !== "decisions");
+    const primary = subject && subject !== "decisions" && concrete.includes(subject) ? subject : concrete[0] ?? null;
+    subjects.splice(0, subjects.length, ...concrete);
+    if (primary && subjects[0] !== primary) {
+      const at = subjects.indexOf(primary);
+      if (at > 0) subjects.unshift(...subjects.splice(at, 1));
+    }
+    return sanitizeUnderstandingHint({
+      ...hint,
+      subject: primary,
+      subjects,
+      temporalContext: cleanedTemporalContext,
+    });
+  }
   const assumption =
     typeof hint.assumption === "string" && hint.assumption.trim()
       ? hint.assumption.trim().slice(0, 80)
@@ -281,7 +306,7 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     subjects,
     intent: intent ?? (intents[0] ?? null),
     intents,
-    temporalContext: typeof hint.temporalContext === "string" ? hint.temporalContext.trim().slice(0, 200) || null : null,
+    temporalContext: cleanedTemporalContext,
     timeframe: typeof hint.timeframe === "string" ? hint.timeframe.trim().slice(0, 120) || null : null,
     requestedAnswerType,
     temporalOrientation,

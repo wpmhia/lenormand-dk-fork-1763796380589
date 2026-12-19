@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-19T15:50:24.580Z",
-  "passed": 23,
-  "total": 23,
+  "generatedAt": "2026-12-19T16:25:45.500Z",
+  "passed": 34,
+  "total": 34,
   "checks": [
     {
       "id": "mandatory-question-relationship-context",
@@ -91,6 +91,52 @@
       "passed": true
     },
     {
+      "id": "editorial-rewrite-removed",
+      "passed": true
+    },
+    {
+      "id": "single-question-understanding-service",
+      "passed": true
+    },
+    {
+      "id": "provider-prompt-scope",
+      "passed": true
+    },
+    {
+      "id": "empty-question-zero-provider-calls",
+      "passed": true
+    },
+    {
+      "id": "security-csp-production",
+      "passed": true
+    },
+    {
+      "id": "no-third-party-recording",
+      "passed": true
+    },
+    {
+      "id": "privacy-disclosure-accurate",
+      "passed": true
+    },
+    {
+      "id": "commercial-terms-prepared",
+      "passed": true
+    },
+    {
+      "id": "private-pages-noindex",
+      "passed": true
+    },
+    {
+      "id": "multilingual-fixture-matrix",
+      "passed": true,
+      "detail": "10 languages × 15 categories"
+    },
+    {
+      "id": "multilingual-live-benchmark",
+      "passed": true,
+      "detail": "success=1, semantic=0.98, equivalence=0.98, $0.8284/10k"
+    },
+    {
       "id": "copy-synchronized",
       "passed": true
     },
@@ -126,6 +172,22 @@
     "killSwitch": false,
     "model": "deepseek-flash",
     "maxOutputTokens": 300,
-    "liveProviderBenchmark": "Run `bun run benchmark:architecture` with DEEPSEEK_API_KEY configured to record live usage."
+    "liveProviderBenchmark": "Run `bun run benchmark:architecture` and `bun x tsx scripts/benchmark-multilingual.ts` with DEEPSEEK_API_KEY configured to record live usage."
+  },
+  "multilingual": {
+    "cases": 50,
+    "providerSuccesses": 50,
+    "fallbackCases": 0,
+    "providerSuccessRate": 1,
+    "semanticMatchRate": 0.98,
+    "englishEquivalenceRate": 0.98,
+    "averageProviderLatencyMs": 1122,
+    "inputTokens": 49251,
+    "outputTokens": 8396,
+    "estimatedCostUsd": 0.004141750000000001,
+    "estimatedCostPer10000Usd": 0.8284,
+    "targetCostPer10000EurMet": true,
+    "validationFailures": 0,
+    "note": "Measured from live provider responses; pricing uses configured per-million-token rates."
   }
 }

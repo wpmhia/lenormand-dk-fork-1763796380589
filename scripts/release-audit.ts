@@ -3,13 +3,18 @@
  * Checks question understanding, geometry, card/combination coverage, narrative quality,
  * question-understanding configuration, token budgets, and export synchronization. Writes a JSON report.
  */
-import { writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { routeQuestion } from "@/lib/interpretation/question-router";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import { KNOWLEDGE_BANK } from "@/lib/interpretation/knowledge/bank";
-import { readQuestionUnderstandingConfig, estimateCostUsd } from "@/lib/question-understanding-service";
+import {
+  normalizeQuestionWithDeepSeek,
+  readQuestionUnderstandingConfig,
+  estimateCostUsd,
+} from "@/lib/question-understanding-service";
+import { CATEGORIES as MULTILINGUAL_CATEGORIES, LANGUAGES as MULTILINGUAL_LANGUAGES } from "../lib/__tests__/fixtures/multilingual-semantic-fixtures";
 import { buildReadingPlainText, type ReadingExportData } from "@/lib/reading-export";
 import { buildReadingPdf } from "@/lib/pdf/reading-pdf";
 
@@ -75,6 +80,95 @@ async function main() {
   record("question-single-call-design", true, "One question-understanding call per non-empty question; no rewriting layer");
   record("question-cost-target", estimateCostUsd(nativeInputTokens, 120, questionConfig.pricing) * 100 < 0.01);
 
+
+  // P0 production architecture and security checks.
+  record(
+    "editorial-rewrite-removed",
+    !existsSync("lib/editorial") &&
+      !existsSync("app/api/readings/editorial/route.ts") &&
+      !existsSync("hooks/useEditorialReading.ts") &&
+      !existsSync("scripts/benchmark-editorial.ts"),
+  );
+  const serviceSource = readFileSync("lib/question-understanding-service.ts", "utf8");
+  const promptSource = readFileSync("lib/interpretation/question-understanding.ts", "utf8");
+  record(
+    "single-question-understanding-service",
+    serviceSource.includes("normalizeQuestionWithDeepSeek") &&
+      serviceSource.includes("/chat/completions") &&
+      promptSource.includes("QUESTION_UNDERSTANDING_SYSTEM_PROMPT"),
+  );
+  record(
+    "provider-prompt-scope",
+    serviceSource.includes("ORIGINAL QUESTION") &&
+      !/cardIds|spreadId|nativeReading/.test(serviceSource.slice(serviceSource.indexOf("const userLines"))),
+  );
+  let emptyProviderCalls = 0;
+  const emptyUnderstanding = await normalizeQuestionWithDeepSeek(
+    { question: "" },
+    {
+      config: questionConfig,
+      fetchImpl: (async () => {
+        emptyProviderCalls += 1;
+        throw new Error("empty question must not call provider");
+      }) as unknown as typeof fetch,
+    },
+  );
+  record(
+    "empty-question-zero-provider-calls",
+    emptyProviderCalls === 0 && emptyUnderstanding.source === "native-neutral" && emptyUnderstanding.reason === "empty-question",
+  );
+  const nextConfigSource = readFileSync("next.config.js", "utf8");
+  record(
+    "security-csp-production",
+    nextConfigSource.includes("object-src 'none'") &&
+      nextConfigSource.includes("base-uri 'self'") &&
+      nextConfigSource.includes("form-action 'self'") &&
+      nextConfigSource.includes('isDev ? " \'unsafe-eval\'" : ""') &&
+      !nextConfigSource.includes("gstat.up.railway.app"),
+  );
+  const layoutSource = readFileSync("app/layout.tsx", "utf8");
+  record("no-third-party-recording", !/gstat|recorder\.js|data-website-id/.test(layoutSource));
+  const privacySource = readFileSync("app/privacy/page.tsx", "utf8");
+  const termsSource = readFileSync("app/terms/page.tsx", "utf8");
+  record(
+    "privacy-disclosure-accurate",
+    privacySource.includes("DeepSeek") &&
+      privacySource.includes("reading_session") &&
+      !/not sent to any AI service|does NOT use cookies/i.test(privacySource),
+  );
+  record(
+    "commercial-terms-prepared",
+    !termsSource.includes("Non-Commercial Use Only") && /paid plans/i.test(termsSource) && /explicit\s+consent/i.test(termsSource),
+  );
+  record(
+    "private-pages-noindex",
+    readFileSync("app/history/layout.tsx", "utf8").includes("index: false") &&
+      readFileSync("app/read/shared/[encoded]/layout.tsx", "utf8").includes("index: false") &&
+      readFileSync("app/robots.ts", "utf8").includes("/read/shared/"),
+  );
+  record(
+    "multilingual-fixture-matrix",
+    MULTILINGUAL_LANGUAGES.length === 10 && MULTILINGUAL_CATEGORIES.length >= 15,
+    `${MULTILINGUAL_LANGUAGES.length} languages × ${MULTILINGUAL_CATEGORIES.length} categories`,
+  );
+  const multilingualBenchmark = existsSync("docs/modernization/multilingual-benchmark.json")
+    ? JSON.parse(readFileSync("docs/modernization/multilingual-benchmark.json", "utf8"))
+    : null;
+  record(
+    "multilingual-live-benchmark",
+    Boolean(
+      multilingualBenchmark &&
+        multilingualBenchmark.summary.cases === 50 &&
+        multilingualBenchmark.summary.providerSuccessRate >= 0.98 &&
+        multilingualBenchmark.summary.semanticMatchRate >= 0.95 &&
+        multilingualBenchmark.summary.englishEquivalenceRate >= 0.95 &&
+        multilingualBenchmark.summary.estimatedCostPer10000Usd <= 1,
+    ),
+    multilingualBenchmark
+      ? `success=${multilingualBenchmark.summary.providerSuccessRate}, semantic=${multilingualBenchmark.summary.semanticMatchRate}, equivalence=${multilingualBenchmark.summary.englishEquivalenceRate}, $${multilingualBenchmark.summary.estimatedCostPer10000Usd}/10k`
+      : "missing measured live benchmark",
+  );
+
   const exportData: ReadingExportData = {
     question: MANDATORY_QUESTION,
     spreadLabel: "Grand Tableau",
@@ -112,8 +206,9 @@ async function main() {
       killSwitch: questionConfig.killSwitch,
       model: questionConfig.model,
       maxOutputTokens: questionConfig.maxOutputTokens,
-      liveProviderBenchmark: "Run `bun run benchmark:architecture` with DEEPSEEK_API_KEY configured to record live usage.",
+      liveProviderBenchmark: "Run `bun run benchmark:architecture` and `bun x tsx scripts/benchmark-multilingual.ts` with DEEPSEEK_API_KEY configured to record live usage.",
     },
+    multilingual: multilingualBenchmark?.summary ?? null,
   };
   mkdirSync("docs/modernization", { recursive: true });
   writeFileSync("docs/modernization/release-audit.json", `${JSON.stringify(report, null, 2)}\n`);
