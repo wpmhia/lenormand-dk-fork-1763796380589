@@ -1,0 +1,526 @@
+/**
+ * The single DeepSeek question-understanding service.
+ *
+ * DeepSeek only converts a user question into the shared structured English context. It never
+ * receives cards or a reading and never writes interpretation prose. A cache, metrics and a
+ * provider timeout are the only supporting infrastructure.
+ */
+import { createHash } from "node:crypto";
+import {
+  MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS,
+  QUESTION_UNDERSTANDING_PROMPT_VERSION,
+  QUESTION_UNDERSTANDING_SYSTEM_PROMPT,
+  createNeutralQuestionUnderstanding,
+  parseQuestionUnderstandingContent,
+  type ParsedQuestionUnderstanding,
+  type QuestionUnderstanding,
+} from "@/lib/interpretation/question-understanding";
+
+export { QUESTION_UNDERSTANDING_PROMPT_VERSION, QUESTION_UNDERSTANDING_SYSTEM_PROMPT };
+export const parseQuestionNormalization = parseQuestionUnderstandingContent;
+
+export const QUESTION_MODEL_DEFAULT = "deepseek-flash";
+export const QUESTION_BASE_URL_DEFAULT = "https://api.deepseek.com";
+export const DEFAULT_QUESTION_MAX_OUTPUT_TOKENS = 300;
+export const MAX_QUESTION_OUTPUT_TOKENS = 500;
+
+export interface QuestionPricing {
+  inputPerMillionUsd: number;
+  outputPerMillionUsd: number;
+}
+
+export interface QuestionUnderstandingConfig {
+  enabled: boolean;
+  killSwitch: boolean;
+  hasApiKey: boolean;
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  maxOutputTokens: number;
+  timeoutMs: number;
+  thinking: "disabled" | "enabled";
+  cacheTtlMs: number;
+  cacheMaxEntries: number;
+  pricing: QuestionPricing;
+}
+
+function parseBool(value: string | undefined): boolean {
+  if (value === undefined) return false;
+  return ["1", "true", "yes", "on", "enabled"].includes(value.trim().toLowerCase());
+}
+
+function boundedInt(value: string | undefined, fallback: number, min: number, max: number): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(parsed)));
+}
+
+function boundedNumber(value: string | undefined, fallback: number, min: number, max: number): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.max(min, Math.min(max, parsed));
+}
+
+/**
+ * Question understanding is enabled whenever a server-side key exists and the kill switch is
+ * off. There is no editorial rewrite flag: the only paid operation is one question call.
+ */
+export function readQuestionUnderstandingConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): QuestionUnderstandingConfig {
+  const killSwitch =
+    parseBool(env.QUESTION_UNDERSTANDING_KILL_SWITCH) ||
+    parseBool(env.DEEPSEEK_QUESTION_KILL_SWITCH);
+  const apiKey = (env.DEEPSEEK_API_KEY ?? env.DEEPSEEK_API ?? "").trim();
+  const enabled = !killSwitch && apiKey.length > 0;
+  return {
+    enabled,
+    killSwitch,
+    hasApiKey: apiKey.length > 0,
+    apiKey,
+    model: (env.DEEPSEEK_MODEL ?? QUESTION_MODEL_DEFAULT).trim() || QUESTION_MODEL_DEFAULT,
+    baseUrl: (env.DEEPSEEK_BASE_URL ?? QUESTION_BASE_URL_DEFAULT).replace(/\/+$/, ""),
+    maxOutputTokens: boundedInt(
+      env.QUESTION_UNDERSTANDING_MAX_OUTPUT_TOKENS,
+      DEFAULT_QUESTION_MAX_OUTPUT_TOKENS,
+      120,
+      MAX_QUESTION_OUTPUT_TOKENS,
+    ),
+    timeoutMs: boundedInt(env.QUESTION_UNDERSTANDING_TIMEOUT_MS, 12_000, 1_000, 25_000),
+    thinking:
+      parseBool(env.QUESTION_UNDERSTANDING_THINKING ?? env.DEEPSEEK_THINKING) ? "enabled" : "disabled",
+    cacheTtlMs: boundedInt(
+      env.QUESTION_UNDERSTANDING_CACHE_TTL_MS,
+      24 * 60 * 60 * 1000,
+      0,
+      7 * 24 * 60 * 60 * 1000,
+    ),
+    cacheMaxEntries: boundedInt(env.QUESTION_UNDERSTANDING_CACHE_MAX_ENTRIES, 400, 0, 5000),
+    pricing: {
+      inputPerMillionUsd: boundedNumber(env.DEEPSEEK_INPUT_USD_PER_MILLION, 0.05, 0, 1000),
+      outputPerMillionUsd: boundedNumber(env.DEEPSEEK_OUTPUT_USD_PER_MILLION, 0.2, 0, 1000),
+    },
+  };
+}
+
+export function estimateCostUsd(
+  inputTokens: number,
+  outputTokens: number,
+  pricing: QuestionPricing,
+): number {
+  return (
+    (Math.max(0, inputTokens) * pricing.inputPerMillionUsd) / 1_000_000 +
+    (Math.max(0, outputTokens) * pricing.outputPerMillionUsd) / 1_000_000
+  );
+}
+
+export function estimateTokens(text: string): number {
+  if (!text) return 0;
+  return Math.max(1, Math.ceil(text.length / 4));
+}
+
+export interface QuestionMetric {
+  timestamp: number;
+  model: string;
+  success: boolean;
+  fallback: boolean;
+  cached: boolean;
+  reason?: string;
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
+  estimatedCostUsd: number;
+  validationFailed: boolean;
+  providerFailed: boolean;
+}
+
+export interface QuestionMetricSummary {
+  requests: number;
+  successes: number;
+  fallbacks: number;
+  cacheHits: number;
+  validationFailures: number;
+  providerFailures: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimatedCostUsd: number;
+  averageLatencyMs: number;
+  last: QuestionMetric | null;
+}
+
+const MAX_METRICS = 200;
+const metricEntries: QuestionMetric[] = [];
+
+export function recordQuestionMetric(metric: QuestionMetric): void {
+  metricEntries.push(metric);
+  while (metricEntries.length > MAX_METRICS) metricEntries.shift();
+  if (process.env.NODE_ENV !== "test") {
+    console.info(
+      "[question-understanding]",
+      JSON.stringify({
+        timestamp: metric.timestamp,
+        model: metric.model,
+        success: metric.success,
+        fallback: metric.fallback,
+        cached: metric.cached,
+        reason: metric.reason,
+        inputTokens: metric.inputTokens,
+        outputTokens: metric.outputTokens,
+        latencyMs: metric.latencyMs,
+        estimatedCostUsd: Number(metric.estimatedCostUsd.toFixed(8)),
+        validationFailed: metric.validationFailed,
+        providerFailed: metric.providerFailed,
+      }),
+    );
+  }
+}
+
+export function getQuestionUnderstandingMetrics(): QuestionMetricSummary {
+  const totalLatency = metricEntries.reduce((sum, entry) => sum + entry.latencyMs, 0);
+  return {
+    requests: metricEntries.length,
+    successes: metricEntries.filter((entry) => entry.success).length,
+    fallbacks: metricEntries.filter((entry) => entry.fallback).length,
+    cacheHits: metricEntries.filter((entry) => entry.cached).length,
+    validationFailures: metricEntries.filter((entry) => entry.validationFailed).length,
+    providerFailures: metricEntries.filter((entry) => entry.providerFailed).length,
+    inputTokens: metricEntries.reduce((sum, entry) => sum + entry.inputTokens, 0),
+    outputTokens: metricEntries.reduce((sum, entry) => sum + entry.outputTokens, 0),
+    totalTokens: metricEntries.reduce((sum, entry) => sum + entry.inputTokens + entry.outputTokens, 0),
+    estimatedCostUsd: metricEntries.reduce((sum, entry) => sum + entry.estimatedCostUsd, 0),
+    averageLatencyMs: metricEntries.length ? Math.round(totalLatency / metricEntries.length) : 0,
+    last: metricEntries.length ? metricEntries[metricEntries.length - 1]! : null,
+  };
+}
+
+export function resetQuestionUnderstandingMetrics(): void {
+  metricEntries.length = 0;
+}
+
+interface CacheEntry {
+  value: ParsedQuestionUnderstanding;
+  createdAt: number;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+const understandingCache = new Map<string, CacheEntry>();
+
+export function resetQuestionUnderstandingCache(): void {
+  understandingCache.clear();
+}
+
+export function questionUnderstandingCacheSize(): number {
+  return understandingCache.size;
+}
+
+function hashKey(parts: unknown[]): string {
+  return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+}
+
+interface ProviderPayload {
+  choices?: { message?: { content?: string | null } }[];
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  };
+}
+
+export interface QuestionUnderstandingDependencies {
+  config?: QuestionUnderstandingConfig;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+
+function resultFromValue(
+  originalQuestion: string,
+  value: ParsedQuestionUnderstanding,
+  meta: QuestionUnderstanding["meta"],
+  options: { cached?: boolean; reason?: string } = {},
+): QuestionUnderstanding {
+  return {
+    source: "ai",
+    originalQuestion,
+    normalizedQuestion: value.normalizedQuestion,
+    language: value.language,
+    isEnglish: value.isEnglish,
+    subject: value.subject,
+    subjects: value.subjects,
+    intent: value.intent,
+    intents: value.intents,
+    temporalContext: value.temporalContext ?? null,
+    timeframe: value.timeframe ?? null,
+    requestedAnswerType: value.requestedAnswerType ?? null,
+    temporalOrientation: value.temporalOrientation ?? null,
+    referencedEvents: value.referencedEvents ?? [],
+    embeddedAssumptions: value.embeddedAssumptions ?? [],
+    unresolvedAmbiguities: value.unresolvedAmbiguities ?? [],
+    missingInformation: value.missingInformation ?? [],
+    implicitSubjects: value.implicitSubjects ?? [],
+    semanticConfidence: value.semanticConfidence ?? 0,
+    uncertain: Boolean(value.uncertain),
+    negation: Boolean(value.negation),
+    conditional: Boolean(value.conditional),
+    stakes: value.stakes ?? null,
+    alternatives: value.alternatives ?? [],
+    entities: value.entities ?? [],
+    assumption: value.assumption ?? null,
+    cached: Boolean(options.cached),
+    fallback: false,
+    reason: options.reason,
+    meta,
+  };
+}
+
+/**
+ * Convert one user question into validated structured English context with one lightweight
+ * DeepSeek call. Returns the neutral fallback (never throws) when disabled, unavailable,
+ * timed out, or invalid.
+ */
+export async function normalizeQuestionWithDeepSeek(
+  input: { question: string; originalQuestion?: string },
+  deps: QuestionUnderstandingDependencies = {},
+): Promise<QuestionUnderstanding> {
+  const config = deps.config ?? readQuestionUnderstandingConfig();
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const now = deps.now ?? Date.now;
+  const question = input.question.trim();
+  const originalQuestion = input.originalQuestion?.trim() || undefined;
+
+  const fallback = (
+    reason: string,
+    extra?: Partial<QuestionUnderstanding>,
+    meta?: QuestionUnderstanding["meta"],
+  ): QuestionUnderstanding => {
+    const neutral = createNeutralQuestionUnderstanding(question, reason, extra?.issues);
+    return { ...neutral, ...extra, meta: meta ?? neutral.meta };
+  };
+
+  const record = (extra: {
+    reason?: string;
+    success?: boolean;
+    cached?: boolean;
+    inputTokens?: number;
+    outputTokens?: number;
+    latencyMs?: number;
+    cost?: number;
+    validationFailed?: boolean;
+    providerFailed?: boolean;
+  }) => {
+    recordQuestionMetric({
+      timestamp: now(),
+      model: config.model,
+      success: Boolean(extra.success),
+      fallback: !extra.success,
+      cached: Boolean(extra.cached),
+      reason: extra.reason,
+      inputTokens: extra.inputTokens ?? 0,
+      outputTokens: extra.outputTokens ?? 0,
+      latencyMs: extra.latencyMs ?? 0,
+      estimatedCostUsd: extra.cost ?? 0,
+      validationFailed: Boolean(extra.validationFailed),
+      providerFailed: Boolean(extra.providerFailed),
+    });
+  };
+
+  if (!question) {
+    record({ reason: "empty-question" });
+    return fallback("empty-question", undefined, { model: config.model, providerCalled: false, reason: "empty-question" });
+  }
+  if (config.killSwitch) {
+    record({ reason: "kill-switch" });
+    return fallback("kill-switch", undefined, { model: config.model, providerCalled: false, reason: "kill-switch" });
+  }
+  if (!config.enabled) {
+    const reason = config.hasApiKey ? "disabled" : "missing-api-key";
+    record({ reason });
+    return fallback(reason, undefined, { model: config.model, providerCalled: false, reason });
+  }
+
+  const system = QUESTION_UNDERSTANDING_SYSTEM_PROMPT;
+  const userLines = [
+    "ORIGINAL QUESTION (verbatim; may be any language):",
+    question,
+  ];
+  if (originalQuestion && originalQuestion !== question) {
+    userLines.push(
+      "",
+      "ORIGINAL QUESTION CONTEXT (for resolving follow-up references only; do not answer it):",
+      originalQuestion,
+    );
+  }
+  const user = userLines.join("\n");
+  const estimatedInputTokens = estimateTokens(system) + estimateTokens(user);
+  const cacheKey = hashKey([
+    "question-understanding-v1",
+    QUESTION_UNDERSTANDING_PROMPT_VERSION,
+    config.model,
+    config.baseUrl,
+    question,
+    originalQuestion ?? null,
+  ]);
+  const cached = understandingCache.get(cacheKey);
+  if (cached && config.cacheTtlMs > 0 && cached.createdAt + config.cacheTtlMs >= now()) {
+    record({
+      reason: "cache-hit",
+      success: true,
+      cached: true,
+      inputTokens: cached.inputTokens,
+      outputTokens: cached.outputTokens,
+      cost: 0,
+    });
+    return resultFromValue(question, cached.value, {
+      model: cached.model,
+      inputTokens: cached.inputTokens,
+      outputTokens: cached.outputTokens,
+      latencyMs: 0,
+      estimatedCostUsd: 0,
+      cacheHit: true,
+      providerCalled: false,
+    }, { cached: true, reason: "cache-hit" });
+  }
+  if (cached) understandingCache.delete(cacheKey);
+
+  if (!fetchImpl) {
+    record({ reason: "fetch-unavailable", providerFailed: true, inputTokens: estimatedInputTokens });
+    return fallback("fetch-unavailable", undefined, {
+      model: config.model,
+      providerCalled: false,
+      reason: "fetch-unavailable",
+    });
+  }
+
+  const started = now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), config.timeoutMs);
+  let response: Response;
+  try {
+    response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        temperature: 0,
+        max_tokens: Math.min(config.maxOutputTokens, MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS),
+        thinking: { type: config.thinking },
+        stream: false,
+      }),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    clearTimeout(timeout);
+    const reason = error instanceof Error && error.name === "AbortError" ? "timeout" : "provider-failure";
+    const latencyMs = now() - started;
+    record({ reason, providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
+    return fallback(reason, undefined, {
+      model: config.model,
+      inputTokens: estimatedInputTokens,
+      latencyMs,
+      reason,
+      providerCalled: true,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (!response.ok) {
+    const latencyMs = now() - started;
+    const reason =
+      response.status === 429
+        ? "provider-rate-limit"
+        : response.status === 401 || response.status === 403
+          ? "provider-auth"
+          : "provider-failure";
+    record({ reason, providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
+    return fallback(reason, undefined, {
+      model: config.model,
+      inputTokens: estimatedInputTokens,
+      latencyMs,
+      reason,
+      providerCalled: true,
+    });
+  }
+
+  let payload: ProviderPayload;
+  try {
+    payload = (await response.json()) as ProviderPayload;
+  } catch {
+    const latencyMs = now() - started;
+    record({ reason: "provider-invalid-json", providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
+    return fallback("provider-invalid-json", undefined, {
+      model: config.model,
+      inputTokens: estimatedInputTokens,
+      latencyMs,
+      reason: "provider-invalid-json",
+      providerCalled: true,
+    });
+  }
+
+  const content = payload.choices?.[0]?.message?.content;
+  const inputTokens =
+    typeof payload.usage?.prompt_tokens === "number" && payload.usage.prompt_tokens > 0
+      ? payload.usage.prompt_tokens
+      : estimatedInputTokens;
+  const outputTokens =
+    typeof payload.usage?.completion_tokens === "number" && payload.usage.completion_tokens > 0
+      ? payload.usage.completion_tokens
+      : estimateTokens(typeof content === "string" ? content : "");
+  const latencyMs = now() - started;
+  const cost = estimateCostUsd(inputTokens, outputTokens, config.pricing);
+
+  const parsed =
+    typeof content === "string"
+      ? parseQuestionUnderstandingContent(content)
+      : { ok: false as const, issues: ["empty-response"] };
+  if (!parsed.ok) {
+    record({ reason: "validation-failed", validationFailed: true, inputTokens, outputTokens, latencyMs, cost });
+    return fallback(
+      "validation-failed",
+      { issues: parsed.issues },
+      {
+        model: config.model,
+        inputTokens,
+        outputTokens,
+        latencyMs,
+        estimatedCostUsd: cost,
+        reason: "validation-failed",
+        issues: parsed.issues,
+        providerCalled: true,
+      },
+    );
+  }
+
+  if (config.cacheMaxEntries > 0) {
+    understandingCache.set(cacheKey, {
+      value: parsed.value,
+      createdAt: now(),
+      model: config.model,
+      inputTokens,
+      outputTokens,
+    });
+    while (understandingCache.size > config.cacheMaxEntries) {
+      const oldest = understandingCache.keys().next().value as string | undefined;
+      if (oldest === undefined) break;
+      understandingCache.delete(oldest);
+    }
+  }
+  record({ reason: "normalized", success: true, inputTokens, outputTokens, latencyMs, cost });
+  return resultFromValue(question, parsed.value, {
+    model: config.model,
+    inputTokens,
+    outputTokens,
+    latencyMs,
+    estimatedCostUsd: cost,
+    providerCalled: true,
+  });
+}

@@ -4,8 +4,7 @@ import {
   type QuestionIntent,
   type QuestionSubject,
 } from "./schema";
-import { isClearlyOutOfDomain, routeQuestion } from "./question-router";
-import { detectQuestionLanguage, getLanguageSignals, hasNonLatinScript } from "./language-detection";
+import { detectQuestionLanguage, hasNonLatinScript } from "./language-detection";
 
 export const ANSWER_TYPES = [
   "guidance",
@@ -31,6 +30,21 @@ export const TEMPORAL_ORIENTATIONS = [
 ] as const;
 export type TemporalOrientation = (typeof TEMPORAL_ORIENTATIONS)[number];
 
+export const QUESTION_STAKES = ["medical", "legal", "financial"] as const;
+export type QuestionStakes = (typeof QUESTION_STAKES)[number];
+
+export type QuestionEntityType = "person" | "place" | "organization" | "other";
+
+export interface QuestionEntity {
+  text: string;
+  type: QuestionEntityType;
+}
+
+/**
+ * Shared structured question context. DeepSeek produces this shape; the same validation and
+ * sanitization path is used by the server parser and the browser client. It stays deliberately
+ * small and domain-general: no relationship-specific flags belong here.
+ */
 export interface QuestionUnderstandingHint {
   /** The question normalised into English for native interpretation and the reading itself. */
   normalizedQuestion: string;
@@ -51,6 +65,13 @@ export interface QuestionUnderstandingHint {
   semanticConfidence?: number;
   /** True when the question could not be classified confidently; use neutral contextual reading. */
   uncertain?: boolean;
+  /** General question properties used by the native engine/NLG without re-parsing text. */
+  negation?: boolean;
+  conditional?: boolean;
+  stakes?: QuestionStakes | null;
+  alternatives?: string[];
+  entities?: QuestionEntity[];
+  assumption?: string | null;
 }
 
 export interface QuestionUnderstandingMeta {
@@ -77,12 +98,56 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v3";
+const MAX_NORMALIZED_QUESTION_CHARS = 320;
+const MAX_NORMALIZATION_OUTPUT_TOKENS = 300;
+
+const SUBJECT_KEYS = QUESTION_SUBJECTS.filter((subject) => subject !== "general").join(", ");
+const INTENT_KEYS = QUESTION_INTENTS.filter((intent) => intent !== "general").join(", ");
+const ENTITY_TYPES: readonly QuestionEntityType[] = ["person", "place", "organization", "other"];
+
+/**
+ * One lightweight prompt for the only provider call in the application. It converts a question
+ * in any language into the shared English question context. It never receives cards, spreads,
+ * readings or instructions to interpret or answer.
+ */
+export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
+  "You are the multilingual question-understanding service for an English-language Lenormand card-reading application.",
+  "The user question may be in any language and may contain imperfect grammar, spelling mistakes, colloquial speech, implicit subjects, ambiguous pronouns, references to earlier events, or several simultaneous asks. Preserve all of that meaning; never reject a clear question merely because it has no explicitly named life-area noun.",
+  "Translate or normalise the question into concise natural English (at most 45 words) as a question, preserving its exact intent, polarity, conditions, temporal orientation, referenced events and assumptions. Keep the original question verbatim elsewhere; do not answer it, mention cards, or interpret the situation.",
+  `Classify primary and secondary subjects using only these English keys: ${SUBJECT_KEYS}. If a subject is clearly implied by the action (for example how to respond or communicate), include communication as an implicit subject rather than forcing general.`,
+  `Classify primary and secondary intents using only these English keys: ${INTENT_KEYS}. Prefer behavioural-guidance for how to react/behave/respond, communication-guidance for how to talk/message/reply, decision for choosing between options, event-interpretation for the meaning of a past event, retrospective when asking what can be known about the past, conditions for what must change, comparative for comparing options, and explanation for why something is so.`,
+  `Set requestedAnswerType to one of: ${ANSWER_TYPES.join(", ")}.`,
+  `Set temporalOrientation to one of: ${TEMPORAL_ORIENTATIONS.join(", ")} (past, present, future, mixed when a past event frames a present/future response, or unspecified).`,
+  "Set temporalContext to the short event/period phrase when stated, timeframe to the explicit horizon when stated (for example today, over the coming weeks), and referencedEvents to an array of past events the question refers to.",
+  "Set implicitSubjects to subject keys implied by the wording, embeddedAssumptions to any assumption carried by the question (not facts), unresolvedAmbiguities to references that cannot be resolved, and missingInformation only to information that prevents a meaningful answer (not merely details that limit precision).",
+  "Set negation true when the question explicitly negates a verb or outcome; set conditional true when it depends on an if/whether/condition or asks what happens under a condition.",
+  `Set stakes to medical, legal or financial only for literal health, legal or consequential financial decisions; otherwise null. Set alternatives to short English option phrases when the question asks to compare or choose between options; otherwise []. Set entities to the real named people, places or organisations explicitly mentioned, each {text,type} with type one of ${ENTITY_TYPES.join(", ")}; otherwise []. Set assumption to one of deception-suspected, loss-feared, reconciliation-hoped, success-assumed only when the question treats that premise as fact, otherwise null.`,
+  "Set semanticConfidence to a number from 0 to 1. Set uncertain true only when the intended meaning cannot be established; otherwise false.",
+  "Never invent facts, admissions, wrongdoing, diagnoses or third-party intentions. Never add categories outside the supplied keys.",
+  "Return compact single-line strict JSON only (no markdown, no explanation) with keys: language, isEnglish, normalizedQuestion, subject, subjects, intent, intents, requestedAnswerType, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.",
+].join(" ");
+
+export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = MAX_NORMALIZATION_OUTPUT_TOKENS;
+
 export function isValidAnswerType(value: unknown): value is RequestedAnswerType {
   return typeof value === "string" && (ANSWER_TYPES as readonly string[]).includes(value);
 }
 
 export function isValidTemporalOrientation(value: unknown): value is TemporalOrientation {
   return typeof value === "string" && (TEMPORAL_ORIENTATIONS as readonly string[]).includes(value);
+}
+
+export function isValidQuestionSubject(value: unknown): value is QuestionSubject {
+  return typeof value === "string" && (QUESTION_SUBJECTS as readonly string[]).includes(value);
+}
+
+export function isValidQuestionIntent(value: unknown): value is QuestionIntent {
+  return typeof value === "string" && (QUESTION_INTENTS as readonly string[]).includes(value);
+}
+
+export function isValidQuestionStakes(value: unknown): value is QuestionStakes {
+  return typeof value === "string" && (QUESTION_STAKES as readonly string[]).includes(value);
 }
 
 function cleanStringList(value: unknown, maxItems = 6, maxLength = 160): string[] {
@@ -93,6 +158,28 @@ function cleanStringList(value: unknown, maxItems = 6, maxLength = 160): string[
       .map((item) => item.trim().replace(/\s+/g, " ").slice(0, maxLength))
       .filter(Boolean),
   )].slice(0, maxItems);
+}
+
+export function cleanQuestionEntities(value: unknown, maxItems = 6): QuestionEntity[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: QuestionEntity[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as { text?: unknown; type?: unknown };
+    if (typeof record.text !== "string") continue;
+    const text = record.text.trim().replace(/\s+/g, " ").slice(0, 100);
+    if (!text) continue;
+    const type = typeof record.type === "string" && (ENTITY_TYPES as readonly string[]).includes(record.type)
+      ? (record.type as QuestionEntityType)
+      : "other";
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ text, type });
+    if (out.length >= maxItems) break;
+  }
+  return out;
 }
 
 export function createNeutralQuestionUnderstanding(
@@ -121,6 +208,12 @@ export function createNeutralQuestionUnderstanding(
     implicitSubjects: [],
     semanticConfidence: 0,
     uncertain: true,
+    negation: false,
+    conditional: false,
+    stakes: null,
+    alternatives: [],
+    entities: [],
+    assumption: null,
     cached: false,
     fallback: true,
     reason,
@@ -128,71 +221,15 @@ export function createNeutralQuestionUnderstanding(
   };
 }
 
-/**
- * Language-agnostic routing gate. If the deterministic English rules already recognise a life
- * area or concrete question intent, the local engine can handle it directly. Otherwise the
- * question is sent to the multilingual understanding service before native interpretation;
- * if AI is unavailable the native engine uses a neutral contextual reading.
- * This uses no language-specific keyword dictionaries.
- */
 export { detectQuestionLanguage } from "./language-detection";
 
+/** Fallback guard used only when the understanding service is unavailable. */
 export function isReliablyNonEnglishQuestion(question: string): boolean {
   const trimmed = question.trim();
   if (!trimmed || !/[\p{L}]/u.test(trimmed)) return false;
   if (hasNonLatinScript(trimmed)) return true;
-  const analysis = routeQuestion(trimmed);
-  const routeConfident =
-    Boolean(analysis.subject) && analysis.intents.some((intent) => intent !== "general");
-  const { francCode, topCode, topScore, agreementNonEnglish } = getLanguageSignals(trimmed);
-  if (agreementNonEnglish) {
-    if (routeConfident && trimmed.length < 40 && topScore < 0.4) return false;
-    return true;
-  }
-  if (francCode === "eng" || francCode === "und") return false;
-  if (topCode === "eng" || topCode === "und" || topCode === "crp") return false;
-  if (topCode === "latin" || topCode === "mul" || topCode === "zxx") return !routeConfident;
-  return !(routeConfident && trimmed.length < 40);
-}
-
-/**
- * Decide whether the UI should request multilingual understanding before native interpretation.
- * English questions stay on the native English pipeline (including the NLP.js fallback); only
- * detected non-English or non-Latin questions go to the understanding service.
- */
-export function questionNeedsNormalization(question: string): boolean {
-  const trimmed = question.trim();
-  if (!trimmed) return false;
-  if (isClearlyOutOfDomain(trimmed)) return false;
-  if (hasNonLatinScript(trimmed)) return true;
-
-  const analysis = routeQuestion(trimmed);
-  const hasSubject = Boolean(analysis.subject);
-  const hasSpecificIntent = analysis.intents.some((intent) => intent !== "general");
-  const routeFullyRecognized = hasSubject && hasSpecificIntent;
-
-  const { francCode, topCode, topScore, agreementNonEnglish } = getLanguageSignals(trimmed);
-  if (agreementNonEnglish) {
-    // Short English questions can occasionally trip the language detectors; trust a strong
-    // English rule match only when the detector confidence is low and the input is short.
-    if (routeFullyRecognized && trimmed.length < 40 && topScore < 0.4) return false;
-    return true;
-  }
-  if (francCode === "eng" || francCode === "und") return false;
-  if (routeFullyRecognized && trimmed.length < 40) return false;
-  if (topCode === "eng" || topCode === "und" || topCode === "crp") return false;
-  if (topCode === "latin" || topCode === "mul" || topCode === "zxx") {
-    return !routeFullyRecognized;
-  }
-  return true;
-}
-
-export function isValidQuestionSubject(value: unknown): value is QuestionSubject {
-  return typeof value === "string" && (QUESTION_SUBJECTS as readonly string[]).includes(value);
-}
-
-export function isValidQuestionIntent(value: unknown): value is QuestionIntent {
-  return typeof value === "string" && (QUESTION_INTENTS as readonly string[]).includes(value);
+  const language = detectQuestionLanguage(trimmed);
+  return language !== "eng" && language !== "und";
 }
 
 export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): QuestionUnderstandingHint {
@@ -218,6 +255,13 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     typeof hint.semanticConfidence === "number" && Number.isFinite(hint.semanticConfidence)
       ? Math.max(0, Math.min(1, hint.semanticConfidence))
       : null;
+  const stakes = hint.stakes === null || hint.stakes === undefined
+    ? null
+    : isValidQuestionStakes(hint.stakes) ? hint.stakes : null;
+  const assumption =
+    typeof hint.assumption === "string" && hint.assumption.trim()
+      ? hint.assumption.trim().slice(0, 80)
+      : null;
   const hasSemanticSignal = Boolean(subject || intent || subjects.length || intents.length || hint.temporalContext || hint.referencedEvents?.length);
   return {
     normalizedQuestion,
@@ -236,5 +280,193 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     implicitSubjects,
     semanticConfidence: confidence ?? (hasSemanticSignal ? 0.75 : 0),
     uncertain: Boolean(hint.uncertain) || (!subject && !intent && subjects.length === 0 && intents.length === 0),
+    negation: Boolean(hint.negation),
+    conditional: Boolean(hint.conditional),
+    stakes,
+    alternatives: cleanStringList(hint.alternatives, 4, 120),
+    entities: cleanQuestionEntities(hint.entities),
+    assumption,
+  };
+}
+
+export interface ParsedQuestionUnderstanding extends QuestionUnderstandingHint {
+  language: string | null;
+  isEnglish: boolean;
+}
+
+/**
+ * Single parser/validator for the raw DeepSeek JSON. Used by the server and tests so there is
+ * only one interpretation of the structured contract.
+ */
+export function parseQuestionUnderstandingContent(
+  content: string,
+): { ok: true; value: ParsedQuestionUnderstanding } | { ok: false; issues: string[] } {
+  let raw = content.trim();
+  if (!raw) return { ok: false, issues: ["empty-response"] };
+  raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, issues: ["response-not-object"] };
+    }
+    const record = parsed as Record<string, unknown>;
+    const issues: string[] = [];
+    const normalizedQuestion = typeof record.normalizedQuestion === "string" ? record.normalizedQuestion.trim().replace(/\s+/g, " ") : "";
+    if (!normalizedQuestion) issues.push("normalized-question-missing");
+    if (normalizedQuestion.length > MAX_NORMALIZED_QUESTION_CHARS) issues.push("normalized-question-too-long");
+    if (normalizedQuestion.split(/\s+/).filter(Boolean).length > 60) issues.push("normalized-question-too-long");
+    if (!normalizedQuestion.endsWith("?") && /^(yes|no|maybe|probably|certainly|the cards)\b/i.test(normalizedQuestion)) {
+      issues.push("normalized-question-looks-like-an-answer");
+    }
+    if (!/[A-Za-z]/.test(normalizedQuestion)) issues.push("normalized-question-not-English-script");
+
+    const rawSubjects = Array.isArray(record.subjects) ? record.subjects : [];
+    const rawIntents = Array.isArray(record.intents) ? record.intents : [];
+    const rawImplicitSubjects = Array.isArray(record.implicitSubjects) ? record.implicitSubjects : [];
+    const subject = isValidQuestionSubject(record.subject) && record.subject !== "general" ? record.subject : null;
+    const subjects = [...new Set(rawSubjects.filter((item): item is QuestionSubject => isValidQuestionSubject(item) && item !== "general"))];
+    const intent = isValidQuestionIntent(record.intent) && record.intent !== "general" ? record.intent : null;
+    const intents = [...new Set(rawIntents.filter((item): item is QuestionIntent => isValidQuestionIntent(item) && item !== "general"))];
+    const implicitSubjects = [...new Set(rawImplicitSubjects.filter((item): item is QuestionSubject => isValidQuestionSubject(item) && item !== "general"))];
+    if (record.subject !== null && record.subject !== undefined && subject === null) issues.push("invalid-subject");
+    if (record.intent !== null && record.intent !== undefined && intent === null) issues.push("invalid-intent");
+    if (rawSubjects.some((item) => !isValidQuestionSubject(item) || item === "general")) issues.push("invalid-subjects");
+    if (rawIntents.some((item) => !isValidQuestionIntent(item) || item === "general")) issues.push("invalid-intents");
+    if (rawImplicitSubjects.some((item) => !isValidQuestionSubject(item) || item === "general")) issues.push("invalid-implicit-subjects");
+
+    const requestedAnswerType =
+      record.requestedAnswerType === null || record.requestedAnswerType === undefined
+        ? null
+        : isValidAnswerType(record.requestedAnswerType)
+          ? record.requestedAnswerType
+          : (issues.push("invalid-answer-type"), null);
+    const temporalOrientation =
+      record.temporalOrientation === null || record.temporalOrientation === undefined
+        ? null
+        : isValidTemporalOrientation(record.temporalOrientation)
+          ? record.temporalOrientation
+          : (issues.push("invalid-temporal-orientation"), null);
+    if (record.semanticConfidence !== undefined && record.semanticConfidence !== null) {
+      if (typeof record.semanticConfidence !== "number" || !Number.isFinite(record.semanticConfidence) || record.semanticConfidence < 0 || record.semanticConfidence > 1) {
+        issues.push("invalid-semantic-confidence");
+      }
+    }
+    if (record.negation !== undefined && record.negation !== null && typeof record.negation !== "boolean") issues.push("invalid-negation");
+    if (record.conditional !== undefined && record.conditional !== null && typeof record.conditional !== "boolean") issues.push("invalid-conditional");
+    if (record.stakes !== undefined && record.stakes !== null && !isValidQuestionStakes(record.stakes)) issues.push("invalid-stakes");
+    if (record.alternatives !== undefined && record.alternatives !== null && !Array.isArray(record.alternatives)) issues.push("invalid-alternatives");
+    if (record.entities !== undefined && record.entities !== null && !Array.isArray(record.entities)) issues.push("invalid-entities");
+    if (issues.length) return { ok: false, issues };
+
+    const hint = sanitizeUnderstandingHint({
+      normalizedQuestion,
+      subject,
+      subjects,
+      intent,
+      intents,
+      temporalContext: typeof record.temporalContext === "string" ? record.temporalContext : null,
+      timeframe: typeof record.timeframe === "string" ? record.timeframe : null,
+      requestedAnswerType,
+      temporalOrientation,
+      referencedEvents: Array.isArray(record.referencedEvents) ? record.referencedEvents as string[] : [],
+      implicitSubjects,
+      embeddedAssumptions: Array.isArray(record.embeddedAssumptions) ? record.embeddedAssumptions as string[] : [],
+      unresolvedAmbiguities: Array.isArray(record.unresolvedAmbiguities) ? record.unresolvedAmbiguities as string[] : [],
+      missingInformation: Array.isArray(record.missingInformation) ? record.missingInformation as string[] : [],
+      semanticConfidence:
+        typeof record.semanticConfidence === "number" && Number.isFinite(record.semanticConfidence)
+          ? record.semanticConfidence
+          : undefined,
+      uncertain: typeof record.uncertain === "boolean" ? record.uncertain : false,
+      negation: typeof record.negation === "boolean" ? record.negation : false,
+      conditional: typeof record.conditional === "boolean" ? record.conditional : false,
+      stakes: isValidQuestionStakes(record.stakes) ? record.stakes : null,
+      alternatives: Array.isArray(record.alternatives) ? record.alternatives as string[] : [],
+      entities: Array.isArray(record.entities) ? record.entities as QuestionUnderstandingHint["entities"] : [],
+      assumption: typeof record.assumption === "string" ? record.assumption : null,
+    });
+    return {
+      ok: true,
+      value: {
+        language: typeof record.language === "string" ? record.language.trim().slice(0, 40) || null : null,
+        isEnglish: typeof record.isEnglish === "boolean" ? record.isEnglish : false,
+        ...hint,
+      },
+    };
+  } catch {
+    return { ok: false, issues: ["response-not-json"] };
+  }
+}
+
+/** Validate a server QuestionUnderstanding response on the browser using the shared schema. */
+export function parseQuestionUnderstandingResponse(
+  question: string,
+  data: unknown,
+): QuestionUnderstanding | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const record = data as Record<string, unknown>;
+  if (record.source !== "ai" || typeof record.normalizedQuestion !== "string") return null;
+  const normalizedQuestion = record.normalizedQuestion.trim();
+  if (!normalizedQuestion) return null;
+  const hint = sanitizeUnderstandingHint({
+    normalizedQuestion,
+    subject: isValidQuestionSubject(record.subject) && record.subject !== "general" ? record.subject : null,
+    subjects: Array.isArray(record.subjects)
+      ? record.subjects.filter((item): item is QuestionSubject => isValidQuestionSubject(item) && item !== "general")
+      : [],
+    intent: isValidQuestionIntent(record.intent) && record.intent !== "general" ? record.intent : null,
+    intents: Array.isArray(record.intents)
+      ? record.intents.filter((item): item is QuestionIntent => isValidQuestionIntent(item) && item !== "general")
+      : [],
+    temporalContext: typeof record.temporalContext === "string" ? record.temporalContext : null,
+    timeframe: typeof record.timeframe === "string" ? record.timeframe : null,
+    requestedAnswerType: record.requestedAnswerType as RequestedAnswerType | null | undefined,
+    temporalOrientation: record.temporalOrientation as TemporalOrientation | null | undefined,
+    referencedEvents: record.referencedEvents as string[] | undefined,
+    implicitSubjects: record.implicitSubjects as QuestionSubject[] | undefined,
+    embeddedAssumptions: record.embeddedAssumptions as string[] | undefined,
+    unresolvedAmbiguities: record.unresolvedAmbiguities as string[] | undefined,
+    missingInformation: record.missingInformation as string[] | undefined,
+    semanticConfidence: typeof record.semanticConfidence === "number" ? record.semanticConfidence : undefined,
+    uncertain: typeof record.uncertain === "boolean" ? record.uncertain : false,
+    negation: typeof record.negation === "boolean" ? record.negation : false,
+    conditional: typeof record.conditional === "boolean" ? record.conditional : false,
+    stakes: isValidQuestionStakes(record.stakes) ? record.stakes : null,
+    alternatives: Array.isArray(record.alternatives) ? record.alternatives as string[] : [],
+    entities: Array.isArray(record.entities) ? record.entities as QuestionEntity[] : [],
+    assumption: typeof record.assumption === "string" ? record.assumption : null,
+  });
+  return {
+    source: "ai",
+    originalQuestion: question,
+    normalizedQuestion: hint.normalizedQuestion,
+    language: typeof record.language === "string" ? record.language : null,
+    isEnglish: typeof record.isEnglish === "boolean" ? record.isEnglish : false,
+    subject: hint.subject ?? null,
+    subjects: hint.subjects,
+    intent: hint.intent ?? null,
+    intents: hint.intents,
+    temporalContext: hint.temporalContext ?? null,
+    timeframe: hint.timeframe ?? null,
+    requestedAnswerType: hint.requestedAnswerType ?? null,
+    temporalOrientation: hint.temporalOrientation ?? null,
+    referencedEvents: hint.referencedEvents ?? [],
+    embeddedAssumptions: hint.embeddedAssumptions ?? [],
+    unresolvedAmbiguities: hint.unresolvedAmbiguities ?? [],
+    missingInformation: hint.missingInformation ?? [],
+    implicitSubjects: hint.implicitSubjects ?? [],
+    semanticConfidence: hint.semanticConfidence ?? 0,
+    uncertain: Boolean(hint.uncertain),
+    negation: Boolean(hint.negation),
+    conditional: Boolean(hint.conditional),
+    stakes: hint.stakes ?? null,
+    alternatives: hint.alternatives ?? [],
+    entities: hint.entities ?? [],
+    assumption: hint.assumption ?? null,
+    cached: Boolean(record.cached),
+    fallback: Boolean(record.fallback),
+    reason: typeof record.reason === "string" ? record.reason : undefined,
+    issues: Array.isArray(record.issues) ? record.issues.filter((item): item is string => typeof item === "string") : undefined,
+    meta: typeof record.meta === "object" && record.meta !== null ? (record.meta as QuestionUnderstandingMeta) : undefined,
   };
 }

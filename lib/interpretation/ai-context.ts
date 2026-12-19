@@ -27,13 +27,12 @@ export interface AiContextInput {
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
   followUpQuestion?: string | null;
-  /** The reading currently displayed to the user (native or enhanced). */
+  /** The native reading currently displayed to the user. */
   nativeReading?: { answer: string; reading: string } | null;
   /** Authoritative question analysis from the interpretation that produced the displayed reading. */
   analysis?: QuestionAnalysis | null;
   /** Authoritative interpretation plan from the displayed reading. */
   plan?: InterpretationPlan | null;
-  source?: "native" | "enhanced";
 }
 
 export interface AiContext {
@@ -106,7 +105,7 @@ export interface AiContext {
   subjectRelevance: Record<string, number[]>;
   interpretation: { direction: string; primaryTheme: string; dominant: string | null; supporting: string[]; contradicting: string[]; unresolved: string[] };
   plan: InterpretationPlan | null;
-  source: "native" | "enhanced";
+  source: "native";
   nativeAnswer: string | null;
   nativeReading: string | null;
   instructions: string[];
@@ -248,7 +247,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
       unresolved: plan?.unresolved ?? [],
     },
     plan,
-    source: input.source ?? "native",
+    source: "native",
     nativeAnswer: displayedAnswer,
     nativeReading: displayedReading,
     instructions: [
@@ -270,7 +269,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push("LENORMAND INTELLIGENCE — reading context for an external assistant");
   lines.push("");
   lines.push(`Context version: ${context.version}`);
-  lines.push(`Displayed reading source: ${context.source === "enhanced" ? "AI-enhanced editorial layer" : "native deterministic engine"}`);
+  lines.push("Displayed reading source: native deterministic engine");
   lines.push("");
   lines.push("## Question");
   lines.push(context.question);
@@ -412,7 +411,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   }
   lines.push("");
   lines.push(
-    `The Copy for AI action itself sent nothing externally. The displayed reading above came from: ${context.source === "enhanced" ? "the optional AI-enhanced editorial layer (when explicitly enabled)" : "the native deterministic engine"}. Optional provider requests may have occurred only when that feature was explicitly enabled.`,
+    "The Copy for AI action itself sent nothing externally. The displayed reading above was produced locally by the native deterministic engine.",
   );
   return lines.join("\n");
 }

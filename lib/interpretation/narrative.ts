@@ -43,9 +43,11 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
       ? createNeutralQuestionUnderstanding(input.question, "neutral-fallback")
       : null);
 
-  // Never run the English-only NLP.js classifier on a question that is waiting for multilingual understanding or has fallen back to neutral contextual interpretation.
+  // Local NLP.js is only a fallback when no DeepSeek context was supplied. Blank questions and
+  // the fixed daily-card prompt stay entirely in the native engine.
   let nlu = null;
-  if (!effectiveUnderstanding) {
+  const useLocalFallback = !effectiveUnderstanding && Boolean(input.question.trim()) && input.spreadId !== "daily-card";
+  if (useLocalFallback) {
     const { classifyQuestion } = await import("../nlu/engine");
     nlu = await classifyQuestion(input.question).catch(() => null);
   }

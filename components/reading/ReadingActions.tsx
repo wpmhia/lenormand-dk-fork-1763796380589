@@ -29,7 +29,6 @@ export interface ReadingActionsProps {
   cards?: ExportCard[];
   analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
-  source?: "native" | "enhanced";
   compact?: boolean;
 }
 
@@ -72,7 +71,6 @@ export function ReadingActions({
   cards,
   analysis = null,
   plan = null,
-  source = "native",
 }: ReadingActionsProps) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [pdfStatus, setPdfStatus] = useState<"idle" | "working" | "failed">("idle");
@@ -135,7 +133,6 @@ export function ReadingActions({
         nativeReading={{ answer: reading.answer, reading: reading.reading }}
         analysis={analysis}
         plan={plan}
-        source={source}
         compact
       />
 

@@ -10,7 +10,6 @@ import { trackEvent } from "@/lib/analytics";
 import {
   createNeutralQuestionUnderstanding,
   isReliablyNonEnglishQuestion,
-  questionNeedsNormalization,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
@@ -71,17 +70,23 @@ export function useNativeReading(
 
     (async () => {
       try {
-        // Questions the English rules cannot classify wait for multilingual
-        // understanding before native interpretation. Other questions stay fully local.
+        // One DeepSeek question-understanding call for every non-empty question, except the
+        // fixed daily-card preset. Blank questions and daily cards stay entirely native.
         let usedUnderstanding: QuestionUnderstanding | null = null;
-        if (questionNeedsNormalization(question)) {
+        const shouldUnderstand =
+          question.trim().length > 0 && selectedSpreadId !== "daily-card";
+        if (shouldUnderstand) {
           const requested = await requestQuestionUnderstanding(question, controller.signal);
-          // If the service is unavailable for an English question, keep the existing native
-          // English pipeline as the fallback. Non-English input stays neutral and skips NLP.js.
-          usedUnderstanding =
-            requested.source === "native-neutral" && !isReliablyNonEnglishQuestion(question)
-              ? null
-              : requested;
+          if (requested.source === "ai") {
+            usedUnderstanding = requested;
+          } else if (isReliablyNonEnglishQuestion(question)) {
+            // DeepSeek is unavailable for non-English input: keep the neutral contextual
+            // reading rather than applying the English NLP.js classifier to foreign text.
+            usedUnderstanding = requested;
+          } else {
+            // English fallback runs the existing local NLP.js path inside buildNativeReading.
+            usedUnderstanding = null;
+          }
         }
         if (cancelled || runId !== runIdRef.current) return;
         const result = await buildNativeReading({
@@ -151,12 +156,18 @@ export function useNativeReading(
       (async () => {
         try {
           let followUpUnderstanding: QuestionUnderstanding | null = null;
-          if (questionNeedsNormalization(followUpQuestion)) {
-            const requested = await requestQuestionUnderstanding(followUpQuestion);
-            followUpUnderstanding =
-              requested.source === "native-neutral" && !isReliablyNonEnglishQuestion(followUpQuestion)
-                ? null
-                : requested;
+          const shouldUnderstandFollowUp =
+            followUpQuestion.trim().length > 0 && selectedSpreadId !== "daily-card";
+          if (shouldUnderstandFollowUp) {
+            const originalQuestion = understanding?.normalizedQuestion ?? question;
+            const requested = await requestQuestionUnderstanding(
+              followUpQuestion,
+              undefined,
+              originalQuestion,
+            );
+            followUpUnderstanding = requested.source === "ai" || isReliablyNonEnglishQuestion(followUpQuestion)
+              ? requested
+              : null;
           }
           if (runId !== followUpRunIdRef.current) return;
           const result = await buildFollowUpReading({

@@ -238,7 +238,6 @@ export default function SharedReadingPage({ params }: PageProps) {
                   technical={nativeReading.technical}
                   analysis={nativeReading.plan.analysis as never}
                   plan={nativeReading.plan}
-                  source="native"
                   cards={nativeReading.facts.cards.map((card) => ({
                     id: card.cardId,
                     name: card.name,

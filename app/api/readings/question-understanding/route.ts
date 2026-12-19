@@ -5,11 +5,11 @@ export const maxDuration = 20;
 import { z } from "zod";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/lib/rate-limit";
-import { readEditorialConfig } from "@/lib/editorial/config";
-import { normalizeQuestionWithDeepSeek } from "@/lib/editorial/question-understanding";
+import { normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-service";
 
 const requestSchema = z.object({
   question: z.string().min(1).max(1000),
+  originalQuestion: z.string().max(1000).optional(),
 });
 
 export async function OPTIONS() {
@@ -18,15 +18,12 @@ export async function OPTIONS() {
 
 export async function POST(request: Request) {
   try {
-    const config = readEditorialConfig();
-    if (config.enabled) {
-      const limited = await rateLimit(getClientIP(request), 20, "question-understanding");
-      if (!limited.success) {
-        return new Response(JSON.stringify({ error: "Too many requests." }), {
-          status: 429,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        });
-      }
+    const limited = await rateLimit(getClientIP(request), 20, "question-understanding");
+    if (!limited.success) {
+      return new Response(JSON.stringify({ error: "Too many requests." }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
     }
 
     let body: unknown;
@@ -49,7 +46,10 @@ export async function POST(request: Request) {
       });
     }
 
-    const result = await normalizeQuestionWithDeepSeek({ question: parsed.data.question });
+    const result = await normalizeQuestionWithDeepSeek({
+      question: parsed.data.question,
+      originalQuestion: parsed.data.originalQuestion,
+    });
     return new Response(JSON.stringify(result), {
       status: 200,
       headers: {

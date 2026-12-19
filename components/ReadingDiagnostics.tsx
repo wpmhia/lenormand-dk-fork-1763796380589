@@ -3,26 +3,21 @@
 import { detectQuestionLanguage } from "@/lib/interpretation/question-understanding";
 import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
-import type { EditorialDiagnostic } from "@/hooks/useEditorialReading";
 
 interface ReadingDiagnosticsProps {
   question: string;
   reading: NativeReading | null;
   understanding: QuestionUnderstanding | null;
-  editorialDiagnostic: EditorialDiagnostic;
-  finalSource: "native" | "enhanced" | "pending";
 }
 
 /**
- * Development-only visibility into language detection, understanding, selected evidence and
- * the editorial path. Never rendered in production; never logs private questions.
+ * Development-only visibility into language detection, question understanding and selected
+ * evidence. Never rendered in production; never logs private questions.
  */
 export function ReadingDiagnostics({
   question,
   reading,
   understanding,
-  editorialDiagnostic,
-  finalSource,
 }: ReadingDiagnosticsProps) {
   const analysis = reading?.plan.analysis;
   const evidence = reading
@@ -34,10 +29,18 @@ export function ReadingDiagnostics({
       ].filter(Boolean)
     : [];
 
+  const providerInvocations = understanding?.meta?.providerCalled === true
+    ? 1
+    : understanding?.meta?.providerCalled === false
+      ? 0
+      : understanding
+        ? null
+        : 0;
+
   const data = {
     languageDetection: question ? detectQuestionLanguage(question) : "und",
     questionUnderstanding: {
-      status: understanding?.source ?? (reading ? "native-english" : "pending"),
+      status: understanding?.source ?? (reading ? "native" : "pending"),
       uncertain: understanding?.uncertain ?? false,
       fallback: understanding?.fallback ?? false,
       reason: understanding?.reason ?? null,
@@ -46,55 +49,24 @@ export function ReadingDiagnostics({
       intent: analysis?.intent ?? understanding?.intent ?? null,
       intents: analysis?.intents ?? understanding?.intents ?? [],
       normalizedQuestion: understanding?.normalizedQuestion ?? null,
+      negation: understanding?.negation ?? false,
+      conditional: understanding?.conditional ?? false,
+      stakes: understanding?.stakes ?? null,
+      alternatives: understanding?.alternatives ?? [],
+      entities: understanding?.entities ?? [],
     },
     selectedEvidence: evidence,
-    editorial: {
-      status: editorialDiagnostic.status,
-      enabled: editorialDiagnostic.enabled ?? null,
-      providerInvocations: editorialDiagnostic.providerInvocations ?? null,
-      reason: editorialDiagnostic.reason ?? null,
-      validationIssues: editorialDiagnostic.issues ?? null,
-      cached: editorialDiagnostic.cached ?? false,
-      model: editorialDiagnostic.meta?.model ?? null,
-      inputTokens: editorialDiagnostic.meta?.inputTokens ?? null,
-      outputTokens: editorialDiagnostic.meta?.outputTokens ?? null,
-      latencyMs: editorialDiagnostic.meta?.latencyMs ?? null,
-      estimatedCostUsd: editorialDiagnostic.meta?.estimatedCostUsd ?? null,
-    },
-    normalization: {
-      source: understanding?.source ?? (reading ? "native-english" : "pending"),
-      detectedLanguage: analysis?.detectedLanguage ?? (question ? detectQuestionLanguage(question) : null),
-      normalizedLanguage: analysis?.normalizedLanguage ?? null,
-      providerInvocations: understanding
-        ? understanding.meta?.providerCalled === true
-          ? 1
-          : understanding.meta?.providerCalled === false
-            ? 0
-            : null
-        : 0,
-      uncertain: understanding?.uncertain ?? false,
-      fallback: understanding?.fallback ?? false,
-      reason: understanding?.reason ?? null,
-      tokens: understanding?.meta
-        ? { input: understanding.meta.inputTokens ?? null, output: understanding.meta.outputTokens ?? null, latencyMs: understanding.meta.latencyMs ?? null, estimatedCostUsd: understanding.meta.estimatedCostUsd ?? null }
-        : null,
-    },
-    providerInvocations: {
-      normalization: understanding
-        ? understanding.meta?.providerCalled === true
-          ? 1
-          : understanding.meta?.providerCalled === false
-            ? 0
-            : null
-        : 0,
-      editorial: editorialDiagnostic.providerInvocations ?? null,
-      total: null as number | null,
-    },
-    finalRenderedSource: finalSource,
+    tokens: understanding?.meta
+      ? {
+          input: understanding.meta.inputTokens ?? null,
+          output: understanding.meta.outputTokens ?? null,
+          latencyMs: understanding.meta.latencyMs ?? null,
+          estimatedCostUsd: understanding.meta.estimatedCostUsd ?? null,
+        }
+      : null,
+    providerInvocations,
+    finalRenderedSource: "native",
   };
-  const nCount = data.providerInvocations.normalization;
-  const eCount = data.providerInvocations.editorial;
-  data.providerInvocations.total = nCount === null || eCount === null ? null : nCount + eCount;
 
   return (
     <details

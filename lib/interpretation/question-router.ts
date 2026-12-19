@@ -103,12 +103,194 @@ function isIntent(value: string | null): value is QuestionIntent {
   return Boolean(value) && (QUESTION_INTENTS as readonly string[]).includes(value as string);
 }
 
+function detectNegationText(text: string): boolean {
+  return NEGATION_WORDS.some((word) => text.includes(word));
+}
+
+function detectConditionalText(text: string): boolean {
+  return CONDITIONAL_WORDS.some((word) => indexOfWord(text, word) !== -1 || text.includes(` ${word} `));
+}
+
+function detectAssumptionText(text: string): string | null {
+  for (const candidate of ASSUMPTION_FLAGS) {
+    if (candidate.phrases.some((phrase) => text.includes(` ${phrase} `) || text.includes(`${phrase} `) || text.includes(` ${phrase}`))) {
+      return candidate.flag;
+    }
+  }
+  return null;
+}
+
+function detectStakesText(subject: QuestionSubject | null, text: string): QuestionAnalysis["stakes"] {
+  if (subject === "health") return "medical";
+  if (LEGAL_WORDS.some((word) => text.includes(` ${word} `) || text.includes(` ${word}`))) return "legal";
+  if (CRITICAL_FINANCIAL_WORDS.some((word) => text.includes(` ${word} `) || text.includes(` ${word}`))) return "financial";
+  return null;
+}
+
+/**
+ * Convert the validated DeepSeek question context directly into the native engine's analysis
+ * view. This is the only primary-path classification; local rule routing is fallback-only.
+ */
+function analysisFromUnderstanding(
+  question: string,
+  sourceQuestion: string,
+  options: EffectiveQuestionOptions,
+  hint: NonNullable<EffectiveQuestionOptions["understanding"]>,
+): QuestionAnalysis {
+  const normalizedQuestion = hint.normalizedQuestion?.trim() || null;
+  const text = normalize(normalizeDomainSpelling(sourceQuestion));
+  const hintSubjects = (hint.subjects ?? []).filter(
+    (item): item is QuestionSubject => isSubject(item) && item !== "general",
+  );
+  const hintIntents = (hint.intents ?? []).filter(
+    (item): item is QuestionIntent => isIntent(item) && item !== "general",
+  );
+  const hintSubject = isSubject(hint.subject ?? null) && hint.subject !== "general" ? hint.subject : null;
+  const hintIntent = isIntent(hint.intent ?? null) && hint.intent !== "general" ? hint.intent : null;
+  const subject = hintSubject ?? hintSubjects[0] ?? null;
+  const subjects = [...new Set([...(subject ? [subject] : []), ...hintSubjects])];
+  const intent = hintIntent ?? hintIntents[0] ?? null;
+  const intents = [...new Set([...(intent ? [intent] : []), ...hintIntents])];
+  const neutral = Boolean(hint.uncertain);
+  const effectiveSubject = neutral ? null : subject;
+  const effectiveSubjects = neutral ? [] : subjects;
+  const effectiveIntent = neutral ? null : intent;
+  const effectiveIntents = neutral ? ["general" as QuestionIntent] : intents.length ? intents : ["general" as QuestionIntent];
+  const understood = neutral ? false : Boolean(effectiveSubject) || effectiveIntents.some((item) => item !== "general");
+  const assumption =
+    hint.assumption === undefined
+      ? detectAssumptionText(text)
+      : typeof hint.assumption === "string" && hint.assumption.trim()
+        ? hint.assumption.trim().slice(0, 80)
+        : null;
+  const negation = typeof hint.negation === "boolean" ? hint.negation : detectNegationText(text);
+  const conditional = typeof hint.conditional === "boolean" ? hint.conditional : detectConditionalText(text);
+  const temporalContext =
+    hint.temporalContext !== undefined ? hint.temporalContext : extractTemporalContext(sourceQuestion)?.phrase ?? null;
+  const timeframe = hint.timeframe !== undefined ? hint.timeframe : extractTimeframe(sourceQuestion);
+  const stakes = hint.stakes !== undefined ? hint.stakes ?? null : detectStakesText(effectiveSubject, text);
+  const alternatives =
+    hint.alternatives !== undefined ? hint.alternatives : extractAlternatives(sourceQuestion);
+  const entities: NamedEntity[] = hint.entities !== undefined
+    ? hint.entities.map((entity) => ({
+        text: entity.text,
+        type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
+      }))
+    : extractNamedEntities(sourceQuestion);
+  const ambiguous = !neutral && Boolean(hint.unresolvedAmbiguities?.length);
+  const requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
+  const temporalOrientation =
+    hint.temporalOrientation ??
+    temporalOrientationFor(effectiveIntents, temporalContext, timeframe, assumption);
+  const referencedEvents = hint.referencedEvents?.length
+    ? hint.referencedEvents
+    : temporalContext
+      ? [temporalContext]
+      : [];
+  const embeddedAssumptions = hint.embeddedAssumptions?.length
+    ? hint.embeddedAssumptions
+    : assumption
+      ? [assumption]
+      : [];
+  const unresolvedAmbiguities = hint.unresolvedAmbiguities?.length
+    ? hint.unresolvedAmbiguities
+    : ambiguous
+      ? ["the question contains a reference that is not resolved"]
+      : [];
+  const missingInformation = hint.missingInformation?.length
+    ? hint.missingInformation
+    : !understood
+      ? neutral
+        ? ["semantic understanding unavailable"]
+        : ["the wording does not yet provide a reliable subject or intent"]
+      : [];
+  const guidanceIntent = effectiveIntents.some(
+    (item) => item === "behavioral-guidance" || item === "communication-guidance",
+  );
+
+  let effective: QuestionAnalysis = {
+    question,
+    subjects: effectiveSubjects,
+    subject: effectiveSubject,
+    intent: effectiveIntent,
+    intents: effectiveIntents,
+    negation,
+    conditional,
+    assumption,
+    ambiguous,
+    understood,
+    stakes,
+    temporalContext,
+    timeframe,
+    originalQuestion: options.originalQuestion ?? question,
+    normalizedQuestion,
+    detectedLanguage: detectQuestionLanguage(question),
+    normalizedLanguage: normalizedQuestion ? detectQuestionLanguage(normalizedQuestion) : null,
+    entities,
+    alternatives,
+    focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
+    understandingSource: neutral ? "native-neutral" : "understanding-service",
+    uncertain: !understood || ambiguous || neutral,
+    requestedAnswerType,
+    temporalOrientation,
+    referencedEvents,
+    embeddedAssumptions,
+    unresolvedAmbiguities,
+    missingInformation,
+    implicitSubjects: hint.implicitSubjects?.length
+      ? hint.implicitSubjects
+      : effectiveSubjects.includes("communication") &&
+          guidanceIntent &&
+          !SUBJECT_PATTERNS.communication.words!.some((word) => sourceQuestion.toLowerCase().includes(word))
+        ? ["communication"]
+        : [],
+    semanticConfidence: hint.semanticConfidence ?? 0,
+  };
+
+  if (options.focus) {
+    const hasSubject = Boolean(options.focus.subject);
+    const hasIntent = Boolean(options.focus.intent);
+    if (hasSubject || hasIntent) {
+      const focusedSubject = options.focus.subject ?? effective.subject;
+      const focusedIntent = options.focus.intent ?? effective.intent;
+      effective = {
+        ...effective,
+        subject: focusedSubject,
+        subjects: hasSubject ? [options.focus.subject as QuestionSubject] : effective.subjects,
+        intent: focusedIntent,
+        intents: hasIntent ? [options.focus.intent as QuestionIntent] : effective.intents,
+        understood: true,
+        uncertain: false,
+        focus: { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null },
+      };
+    }
+  }
+  if (
+    guidanceIntent &&
+    !neutral &&
+    (!effective.subject || effective.subject === "general")
+  ) {
+    const guidanceSubjects = [...new Set<QuestionSubject>([
+      "communication",
+      ...effective.subjects.filter((item) => item !== "general"),
+    ])];
+    effective = {
+      ...effective,
+      subject: "communication",
+      subjects: guidanceSubjects,
+      understood: true,
+      uncertain: false,
+    };
+  }
+  return effective;
+}
+
 /**
  * One authoritative analysis for every downstream consumer.
  *
- * A follow-up question can inherit the subject of the original question when it only
- * refers back to it ("What stands in the way?"), and a manual focus overrides only the
- * dimension the reader changed. Nothing downstream re-routes the question on its own.
+ * A validated DeepSeek question context is mapped directly. Local rules and NLP.js are used only
+ * when no structured understanding is available. A follow-up inherits the original question's
+ * context only in that fallback path, and manual focus overrides the chosen dimension.
  */
 export function resolveQuestionAnalysis(
   question: string,
@@ -116,6 +298,9 @@ export function resolveQuestionAnalysis(
   nlu?: NluHint | null,
 ): QuestionAnalysis {
   const sourceQuestion = options.understanding?.normalizedQuestion?.trim() || question;
+  if (options.understanding) {
+    return analysisFromUnderstanding(question, sourceQuestion, options, options.understanding);
+  }
   let effective = routeQuestion(sourceQuestion);
   const baseline = routeQuestion(sourceQuestion);
 
@@ -271,67 +456,6 @@ export function resolveQuestionAnalysis(
     };
   }
 
-  if (options.understanding) {
-    const hint = options.understanding;
-    if (hint.uncertain) {
-      effective = {
-        ...effective,
-        subject: null,
-        subjects: [],
-        intent: null,
-        intents: ["general"],
-        understood: false,
-        ambiguous: false,
-      };
-    } else {
-      const hintSubject = isSubject(hint.subject ?? null) && hint.subject !== "general" ? hint.subject : null;
-      const hintSubjects = (hint.subjects ?? []).filter(
-        (item): item is QuestionSubject => isSubject(item) && item !== "general",
-      );
-      const hintIntent = isIntent(hint.intent ?? null) && hint.intent !== "general" ? hint.intent : null;
-      const hintIntents = (hint.intents ?? []).filter(
-        (item): item is QuestionIntent => isIntent(item) && item !== "general",
-      );
-      const hintSubjectList = [
-        ...(isSubject(hint.subject ?? null) && hint.subject !== "general" ? [hint.subject] : []),
-        ...hintSubjects,
-      ];
-      const subject =
-        hintSubject ??
-        hintSubjectList[0] ??
-        (isSubject(effective.subject) && effective.subject !== "general" ? effective.subject : null);
-      const subjects = [...new Set([
-        ...(subject ? [subject] : []),
-        ...hintSubjects,
-        ...effective.subjects.filter((item) => item !== "general"),
-      ])];
-      const hintIntentList = [
-        ...(isIntent(hint.intent ?? null) && hint.intent !== "general" ? [hint.intent] : []),
-        ...hintIntents,
-      ];
-      const intent =
-        hintIntent ??
-        hintIntentList[0] ??
-        (isIntent(effective.intent) && effective.intent !== "general" ? effective.intent : null);
-      const intents = [...new Set([
-        ...(intent ? [intent] : []),
-        ...hintIntents,
-        ...effective.intents.filter((item) => item !== "general"),
-      ])];
-      effective = {
-        ...effective,
-        subject,
-        subjects,
-        intent,
-        intents: intents.length ? intents : ["general"],
-        temporalContext: hint.temporalContext ?? effective.temporalContext,
-        timeframe: hint.timeframe ?? effective.timeframe,
-        ambiguous: false,
-        understood: Boolean(subject) || Boolean(intent),
-      };
-    }
-  }
-
   if (options.focus) {
     const hasSubject = Boolean(options.focus.subject);
     const hasIntent = Boolean(options.focus.intent);
@@ -351,15 +475,10 @@ export function resolveQuestionAnalysis(
     }
   }
 
-  const hint = options.understanding ?? null;
   const guidanceIntent = effective.intents.some(
     (item) => item === "behavioral-guidance" || item === "communication-guidance",
   );
-  if (
-    guidanceIntent &&
-    !options.understanding?.uncertain &&
-    (!effective.subject || effective.subject === "general")
-  ) {
+  if (guidanceIntent && (!effective.subject || effective.subject === "general")) {
     const subjects = [...new Set<QuestionSubject>([
       "communication",
       ...effective.subjects.filter((item) => item !== "general"),
@@ -371,69 +490,44 @@ export function resolveQuestionAnalysis(
       understood: true,
     };
   }
-  const effectiveNormalized = options.understanding?.normalizedQuestion ?? null;
-  const sourceForLanguage = effectiveNormalized ?? question;
-  const noSemanticUnderstanding = Boolean(options.understanding?.uncertain) || !effective.understood;
-  const referencedEvents = hint?.referencedEvents?.length
-    ? hint.referencedEvents
-    : effective.temporalContext
-      ? [effective.temporalContext]
-      : [];
-  const embeddedAssumptions = hint?.embeddedAssumptions?.length
-    ? hint.embeddedAssumptions
-    : effective.assumption
-      ? [effective.assumption]
-      : [];
-  const unresolvedAmbiguities = hint?.unresolvedAmbiguities?.length
-    ? hint.unresolvedAmbiguities
-    : effective.ambiguous
-      ? ["the question contains a reference that is not resolved"]
-      : [];
-  const missingInformation = hint?.missingInformation?.length
-    ? hint.missingInformation
-    : noSemanticUnderstanding
-      ? ["the wording does not yet provide a reliable subject or intent"]
-      : [];
-  const implicitSubjects: QuestionSubject[] = hint?.implicitSubjects?.length
-    ? hint.implicitSubjects
-    : effective.subjects.includes("communication") &&
-        guidanceIntent &&
-        !SUBJECT_PATTERNS.communication.words!.some((word) => sourceForLanguage.toLowerCase().includes(word))
+  const sourceForLanguage = question;
+  const noSemanticUnderstanding = !effective.understood;
+  const referencedEvents = effective.temporalContext ? [effective.temporalContext] : [];
+  const embeddedAssumptions = effective.assumption ? [effective.assumption] : [];
+  const unresolvedAmbiguities = effective.ambiguous
+    ? ["the question contains a reference that is not resolved"]
+    : [];
+  const missingInformation = noSemanticUnderstanding
+    ? ["the wording does not yet provide a reliable subject or intent"]
+    : [];
+  const implicitSubjects: QuestionSubject[] =
+    effective.subjects.includes("communication") &&
+    guidanceIntent &&
+    !SUBJECT_PATTERNS.communication.words!.some((word) => sourceForLanguage.toLowerCase().includes(word))
       ? ["communication"]
       : [];
-  const requestedAnswerType = hint?.requestedAnswerType ?? answerTypeFor(effective.intents);
-  const temporalOrientation =
-    hint?.temporalOrientation ??
-    temporalOrientationFor(
-      effective.intents,
-      effective.temporalContext ?? null,
-      effective.timeframe ?? null,
-      effective.assumption,
-    );
-  const semanticConfidence =
-    typeof hint?.semanticConfidence === "number" && hint.semanticConfidence > 0
-      ? hint.semanticConfidence
-      : effective.understood
-        ? Math.min(0.92, 0.55 + (effective.subjects.length ? 0.2 : 0) + (effective.intents.some((i) => i !== "general") ? 0.17 : 0))
-        : 0;
+  const requestedAnswerType = answerTypeFor(effective.intents);
+  const temporalOrientation = temporalOrientationFor(
+    effective.intents,
+    effective.temporalContext ?? null,
+    effective.timeframe ?? null,
+    effective.assumption,
+  );
+  const semanticConfidence = effective.understood
+    ? Math.min(0.92, 0.55 + (effective.subjects.length ? 0.2 : 0) + (effective.intents.some((i) => i !== "general") ? 0.17 : 0))
+    : 0;
   return {
     ...effective,
     question,
     originalQuestion: options.originalQuestion ?? question,
-    normalizedQuestion: effectiveNormalized,
+    normalizedQuestion: null,
     detectedLanguage: detectQuestionLanguage(question),
-    normalizedLanguage: effectiveNormalized ? detectQuestionLanguage(effectiveNormalized) : null,
+    normalizedLanguage: null,
     entities: extractNamedEntities(sourceForLanguage),
     alternatives: extractAlternatives(sourceForLanguage),
     focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
-    understandingSource: options.understanding
-      ? options.understanding.uncertain
-        ? "native-neutral"
-        : "understanding-service"
-      : nlu
-        ? "nlu"
-        : "rules",
-    uncertain: !effective.understood || effective.ambiguous || Boolean(options.understanding?.uncertain),
+    understandingSource: nlu ? "nlu" : "rules",
+    uncertain: !effective.understood || effective.ambiguous,
     requestedAnswerType,
     temporalOrientation,
     referencedEvents,

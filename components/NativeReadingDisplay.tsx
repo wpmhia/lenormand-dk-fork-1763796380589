@@ -3,7 +3,7 @@
 import { useEffect, useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Loader2, ChevronDown, Sparkles } from "lucide-react";
+import { AlertCircle, Loader2, ChevronDown } from "lucide-react";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { trackEvent } from "@/lib/analytics";
 import { reportCompletion } from "@/lib/spread-completion";
@@ -37,8 +37,6 @@ interface NativeReadingDisplayProps {
   completionId?: string | null;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
   onFocusChange?: (focus: { subject?: QuestionSubject; intent?: QuestionIntent } | null) => void;
-  editorialEnhanced?: boolean;
-  editorialPending?: boolean;
 }
 
 function FollowUpBlock({
@@ -146,7 +144,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   completionId,
   focus,
   onFocusChange,
-  editorialEnhanced = false,
 }: NativeReadingDisplayProps) {
   const [completionReported, setCompletionReported] = useState(false);
 
@@ -186,12 +183,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
     <div className="space-y-7" data-testid="native-reading">
       <div className="flex items-center gap-2 border-b border-border/60 pb-3">
         <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Reading</span>
-        {editorialEnhanced ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-primary">
-            <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-            AI-edited
-          </span>
-        ) : null}
       </div>
 
       <article className="mx-auto max-w-[46rem] space-y-7">
@@ -222,7 +213,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           technical={reading.technical}
           analysis={reading.plan.analysis as never}
           plan={reading.plan}
-          source={editorialEnhanced ? "enhanced" : "native"}
           cards={reading.facts.cards.map((card) => ({
             id: card.cardId,
             name: card.name,

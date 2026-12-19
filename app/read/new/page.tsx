@@ -18,7 +18,6 @@ import {
   SignificatorType,
 } from "@/lib/spreads";
 import { useNativeReading } from "@/hooks/useNativeReading";
-import { useEditorialReading } from "@/hooks/useEditorialReading";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -105,30 +104,6 @@ function NewReadingPageContent() {
     significatorType,
     focus,
   );
-
-  const {
-    editorial,
-    isPending: editorialPending,
-    diagnostic: editorialDiagnostic,
-  } = useEditorialReading({
-    reading: nativeReading,
-    question,
-    drawnCards,
-    spreadId: selectedSpread.id,
-    significatorPreference: significatorToPreference(significatorType),
-    focus,
-    understanding: questionUnderstanding,
-  });
-
-  const displayReading = useMemo(() => {
-    if (!nativeReading) return null;
-    if (!editorial) return nativeReading;
-    return {
-      ...nativeReading,
-      answer: editorial.answer,
-      reading: editorial.reading,
-    };
-  }, [nativeReading, editorial]);
 
   // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
   const classicAnalysis = useMemo(() => {
@@ -453,11 +428,9 @@ function NewReadingPageContent() {
 
               <ErrorBoundary>
                 <NativeReadingDisplay
-                  reading={displayReading}
+                  reading={nativeReading}
                   isPending={nativePending}
                   error={nativeError}
-                  editorialEnhanced={Boolean(editorial)}
-                  editorialPending={editorialPending}
                   followUpReading={followUpReading}
                   followUpPending={followUpPending}
                   followUpError={followUpError}
@@ -487,8 +460,6 @@ function NewReadingPageContent() {
                   question={question}
                   reading={nativeReading}
                   understanding={questionUnderstanding}
-                  editorialDiagnostic={editorialDiagnostic}
-                  finalSource={editorial ? "enhanced" : nativeReading ? "native" : "pending"}
                 />
               ) : null}
 
