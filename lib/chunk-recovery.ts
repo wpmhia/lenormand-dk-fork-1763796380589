@@ -3,7 +3,7 @@ const RELOAD_COOLDOWN_MS = 15_000;
 const CHUNK_ERROR_PATTERN =
   /chunkloaderror|loading chunk|loading css chunk|failed to fetch dynamically imported module|importing a module script failed/i;
 const NEXT_CHUNK_PATH = /\/_next\/static\/chunks\/[^?#]+\.js(?:[?#]|$)/;
-let lastReloadAt = 0;
+type ReloadWindow = Window & { __lenormandChunkReloadAt?: number };
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!error) return false;
@@ -33,7 +33,8 @@ export function isFailedNextChunkTarget(target: unknown): boolean {
 export function reloadForChunkError(options: { force?: boolean } = {}): boolean {
   if (typeof window === "undefined") return false;
   const now = Date.now();
-  let previous = lastReloadAt;
+  const scope = window as ReloadWindow;
+  let previous = typeof scope.__lenormandChunkReloadAt === "number" ? scope.__lenormandChunkReloadAt : 0;
   try {
     const stored = Number(window.sessionStorage.getItem(RELOAD_STORAGE_KEY) ?? "0");
     if (Number.isFinite(stored)) previous = Math.max(previous, stored);
@@ -43,7 +44,7 @@ export function reloadForChunkError(options: { force?: boolean } = {}): boolean 
   if (!options.force && Number.isFinite(previous) && previous > 0 && now - previous < RELOAD_COOLDOWN_MS) {
     return false;
   }
-  lastReloadAt = now;
+  scope.__lenormandChunkReloadAt = now;
   try {
     window.sessionStorage.setItem(RELOAD_STORAGE_KEY, String(now));
   } catch {

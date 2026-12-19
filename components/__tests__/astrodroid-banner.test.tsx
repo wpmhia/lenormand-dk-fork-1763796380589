@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import { AstrodroidBanner } from "../AstrodroidBanner";
 
 const root = resolve(__dirname, "..", "..");
 const banner = readFileSync(resolve(root, "components/AstrodroidBanner.tsx"), "utf8");
@@ -58,5 +61,27 @@ describe("homepage AstroDroid cross-promotion", () => {
     expect(banner).toContain('trackEvent("astrodroid_banner_click")');
     expect(banner).toContain('from "@/lib/analytics"');
     expect(banner).not.toMatch(/gtag|fbq|plausible|posthog|mixpanel|cookie/i);
+  });
+
+  it("renders one accessible responsive card with theme-driven colors in either color scheme", () => {
+    (globalThis as { React?: typeof React }).React = React;
+    const markup = renderToStaticMarkup(React.createElement(AstrodroidBanner));
+    expect(markup).toContain('href="https://astrodroid.net/"');
+    expect(markup).toContain('target="_blank"');
+    expect(markup).toContain('rel="noopener noreferrer"');
+    expect(markup).toContain('aria-label="AstroDroid — Your personal astrology companion (opens in a new tab)"');
+    expect(markup).toContain('src="/images/astrodroid/astrodroid-logo.png"');
+    expect(markup).toContain('alt=""');
+    expect(markup).toContain('aria-hidden="true"');
+    expect(markup).toContain("AstroDroid");
+    expect(markup).toContain("Your personal astrology companion");
+    expect(markup).toContain("border-border/60");
+    expect(markup).toContain("bg-card/40");
+    expect(markup).toContain("text-foreground");
+    expect(markup).toContain("text-muted-foreground");
+    expect(markup).toContain("group-hover:text-primary");
+    expect(markup).toContain("max-w-md");
+    expect(markup).toContain("sm:max-w-lg");
+    expect(markup).not.toMatch(/dark:|prefers-color-scheme|bg-white|text-black|bg-black|text-white/i);
   });
 });

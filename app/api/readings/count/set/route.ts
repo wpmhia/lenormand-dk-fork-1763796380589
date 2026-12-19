@@ -19,11 +19,13 @@ export async function POST(request: Request) {
   // Secure admin authentication
   const authHeader = request.headers.get("authorization");
   const expected = ADMIN_TOKEN ? `Bearer ${ADMIN_TOKEN}` : null;
+  const expectedBuffer = expected ? Buffer.from(expected) : null;
+  const providedBuffer = authHeader ? Buffer.from(authHeader) : null;
   const authorized = Boolean(
-    expected &&
-      authHeader &&
-      authHeader.length === expected.length &&
-      timingSafeEqual(Buffer.from(authHeader), Buffer.from(expected)),
+    expectedBuffer &&
+      providedBuffer &&
+      providedBuffer.length === expectedBuffer.length &&
+      timingSafeEqual(providedBuffer, expectedBuffer),
   );
   if (!authorized) {
     return new Response(

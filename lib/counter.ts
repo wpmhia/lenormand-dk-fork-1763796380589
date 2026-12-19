@@ -36,7 +36,7 @@ const HISTORICAL_TOTAL_ENV = "DEFAULT_READING_COUNT";
  * historical total is bootstrapped from the historical baseline (only when it does not exist,
  * never over an existing value), the id marker is created once, and the total is incremented,
  * so no ordering or repetition across instances can produce inconsistent counts. The script
- * returns -1 when the id was already counted.
+ * returns the current total when the id was already counted.
  */
 const COUNT_ONCE_SCRIPT = `
 local total = redis.call("GET", KEYS[1])
@@ -69,8 +69,8 @@ export async function markReadingCompleted(id: string): Promise<number> {
     )) as number;
     cachedCount = null;
     const value = Number(result);
-    if (Number.isFinite(value)) memoryCounter = value;
-    return value;
+    if (result !== null && result !== undefined && Number.isFinite(value)) memoryCounter = value;
+    return Number.isFinite(value) ? value : memoryCounter;
   }
   if (memoryDoneIds.size >= MAX_MEMORY_DONE_IDS) memoryDoneIds.clear();
   if (memoryDoneIds.has(id)) return getReadingCount();
@@ -83,9 +83,10 @@ export async function incrementReadingCount(): Promise<number> {
   cachedCount = null;
   if (redis) {
     try {
-      const value = Number(await redis.incr(KEY));
-      if (Number.isFinite(value)) memoryCounter = value;
-      return value;
+      const raw = await redis.incr(KEY);
+      const value = Number(raw);
+      if (raw !== null && raw !== undefined && Number.isFinite(value)) memoryCounter = value;
+      if (Number.isFinite(value)) return value;
     } catch { /* fallthrough */ }
   }
   return ++memoryCounter;
