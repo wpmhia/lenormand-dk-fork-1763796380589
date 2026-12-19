@@ -6,33 +6,42 @@ import {
 } from "@/lib/interpretation/schema";
 import {
   createNeutralQuestionUnderstanding,
+  isValidAnswerType,
   isValidQuestionIntent,
   isValidQuestionSubject,
+  isValidTemporalOrientation,
   sanitizeUnderstandingHint,
+  ANSWER_TYPES,
+  TEMPORAL_ORIENTATIONS,
   type QuestionUnderstanding,
+  type RequestedAnswerType,
+  type TemporalOrientation,
 } from "@/lib/interpretation/question-understanding";
 import { readEditorialConfig, estimateCostUsd, type EditorialConfig } from "./config";
 import { hashEditorialKey } from "./cache";
 import { recordEditorialMetric } from "./metrics";
 import { estimateTokens } from "./tokens";
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v1";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v2";
 const MAX_NORMALIZED_QUESTION_CHARS = 320;
-const MAX_NORMALIZATION_OUTPUT_TOKENS = 160;
+const MAX_NORMALIZATION_OUTPUT_TOKENS = 240;
 
 const SUBJECT_KEYS = QUESTION_SUBJECTS.filter((subject) => subject !== "general").join(", ");
 const INTENT_KEYS = QUESTION_INTENTS.filter((intent) => intent !== "general").join(", ");
 
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
-  "You are the multilingual question-understanding service for an English-language Lenormand card-reading application.",
-  "The user question may be in any language. Preserve its meaning, question type, negation, conditions, assumptions, named people and time references. Translate or normalise it into concise natural English (at most 40 words) for the application's English reading output.",
-  `Classify only into these existing English subject keys: ${SUBJECT_KEYS}.`,
-  `Classify only into these existing English intent keys: ${INTENT_KEYS}.`,
-  "Use the single best subject and intent as primary, with at most two secondary values. Use null and empty arrays when the category is unclear or unsupported. Never invent a category.",
-  "Do not answer the question. Do not mention cards, spreads or interpretations. Do not add new categories.",
-  "If the meaning is uncertain or the question is out of scope, set uncertain true and return empty categories.",
-  "If the question is already clear English, return it essentially unchanged with its categories.",
-  "Return strict JSON only with these keys: language, isEnglish, normalizedQuestion, subject, subjects, intent, intents, uncertain.",
+  "You are the multilingual semantic-understanding service for an English-language Lenormand card-reading application.",
+  "The user question may be in any language and may contain imperfect grammar, spelling mistakes, colloquial speech, implicit subjects, ambiguous pronouns, references to earlier events, or several simultaneous asks. Preserve all of that meaning; never reject a clear question merely because it has no explicitly named life-area noun.",
+  "Translate or normalise the question into concise natural English (at most 45 words) as a question, preserving its exact intent, polarity, conditions, temporal orientation, referenced events and assumptions. Keep the original question verbatim elsewhere; do not answer it, mention cards, or interpret the situation.",
+  `Classify primary and secondary subjects using only these English keys: ${SUBJECT_KEYS}. If a subject is clearly implied by the action (for example how to respond or communicate), include communication as an implicit subject rather than forcing general.`,
+  `Classify primary and secondary intents using only these English keys: ${INTENT_KEYS}. Prefer behavioural-guidance for how to react/behave/respond, communication-guidance for how to talk/message/reply, decision for choosing between options, event-interpretation for the meaning of a past event, retrospective when asking what can be known about the past, conditions for what must change, comparative for comparing options, and explanation for why something is so.`,
+  `Set requestedAnswerType to one of: ${ANSWER_TYPES.join(", ")}.`,
+  `Set temporalOrientation to one of: ${TEMPORAL_ORIENTATIONS.join(", ")} (past, present, future, mixed when a past event frames a present/future response, or unspecified).`,
+  "Set temporalContext to the short event/period phrase when stated, timeframe to the explicit horizon when stated (for example today, over the coming weeks), and referencedEvents to an array of past events the question refers to.",
+  "Set implicitSubjects to subject keys implied by the wording, embeddedAssumptions to any assumption carried by the question (not facts), unresolvedAmbiguities to references that cannot be resolved, and missingInformation only to information that prevents a meaningful answer (not merely details that limit precision).",
+  "Set semanticConfidence to a number from 0 to 1. Set uncertain true only when the intended meaning cannot be established; otherwise false.",
+  "Never invent facts, admissions, wrongdoing, diagnoses or third-party intentions. Never add categories outside the supplied keys.",
+  "Return compact single-line strict JSON only (no markdown, no explanation) with keys: language, isEnglish, normalizedQuestion, subject, subjects, intent, intents, requestedAnswerType, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain.",
 ].join(" ");
 
 export interface QuestionUnderstandingDependencies {
@@ -58,7 +67,27 @@ interface ParsedNormalization {
   subjects: QuestionSubject[];
   intent: QuestionIntent | null;
   intents: QuestionIntent[];
+  requestedAnswerType: RequestedAnswerType | null;
+  temporalOrientation: TemporalOrientation | null;
+  temporalContext: string | null;
+  timeframe: string | null;
+  referencedEvents: string[];
+  implicitSubjects: QuestionSubject[];
+  embeddedAssumptions: string[];
+  unresolvedAmbiguities: string[];
+  missingInformation: string[];
+  semanticConfidence: number;
   uncertain: boolean;
+}
+
+function cleanList(value: unknown, maxItems = 6, maxLength = 160): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(
+    value
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim().replace(/\s+/g, " ").slice(0, maxLength))
+      .filter(Boolean),
+  )].slice(0, maxItems);
 }
 
 interface CacheEntry {
@@ -95,32 +124,65 @@ export function parseQuestionNormalization(content: string): { ok: true; value: 
     }
     const rawSubjects = Array.isArray(record.subjects) ? record.subjects : [];
     const rawIntents = Array.isArray(record.intents) ? record.intents : [];
+    const rawImplicitSubjects = Array.isArray(record.implicitSubjects) ? record.implicitSubjects : [];
     const subject = isValidQuestionSubject(record.subject) && record.subject !== "general" ? record.subject : null;
     const subjects = [...new Set(rawSubjects.filter((item): item is QuestionSubject => isValidQuestionSubject(item) && item !== "general"))];
     const intent = isValidQuestionIntent(record.intent) && record.intent !== "general" ? record.intent : null;
     const intents = [...new Set(rawIntents.filter((item): item is QuestionIntent => isValidQuestionIntent(item) && item !== "general"))];
-    if (record.subject !== null && record.subject !== undefined && subject === null) {
-      issues.push("invalid-subject");
-    }
-    if (record.intent !== null && record.intent !== undefined && intent === null) {
-      issues.push("invalid-intent");
-    }
-    if (rawSubjects.some((item) => !isValidQuestionSubject(item) || item === "general")) {
-      issues.push("invalid-subjects");
-    }
-    if (rawIntents.some((item) => !isValidQuestionIntent(item) || item === "general")) {
-      issues.push("invalid-intents");
+    const implicitSubjects = [...new Set(rawImplicitSubjects.filter((item): item is QuestionSubject => isValidQuestionSubject(item) && item !== "general"))];
+    if (record.subject !== null && record.subject !== undefined && subject === null) issues.push("invalid-subject");
+    if (record.intent !== null && record.intent !== undefined && intent === null) issues.push("invalid-intent");
+    if (rawSubjects.some((item) => !isValidQuestionSubject(item) || item === "general")) issues.push("invalid-subjects");
+    if (rawIntents.some((item) => !isValidQuestionIntent(item) || item === "general")) issues.push("invalid-intents");
+    if (rawImplicitSubjects.some((item) => !isValidQuestionSubject(item) || item === "general")) issues.push("invalid-implicit-subjects");
+    const requestedAnswerType =
+      record.requestedAnswerType === null || record.requestedAnswerType === undefined
+        ? null
+        : isValidAnswerType(record.requestedAnswerType)
+          ? record.requestedAnswerType
+          : (issues.push("invalid-answer-type"), null);
+    const temporalOrientation =
+      record.temporalOrientation === null || record.temporalOrientation === undefined
+        ? null
+        : isValidTemporalOrientation(record.temporalOrientation)
+          ? record.temporalOrientation
+          : (issues.push("invalid-temporal-orientation"), null);
+    if (record.semanticConfidence !== undefined && record.semanticConfidence !== null) {
+      if (typeof record.semanticConfidence !== "number" || !Number.isFinite(record.semanticConfidence) || record.semanticConfidence < 0 || record.semanticConfidence > 1) {
+        issues.push("invalid-semantic-confidence");
+      }
     }
     if (!/[A-Za-z]/.test(normalizedQuestion)) issues.push("normalized-question-not-English-script");
     if (subject && !subjects.includes(subject)) subjects.unshift(subject);
     if (intent && !intents.includes(intent)) intents.unshift(intent);
     if (issues.length) return { ok: false, issues };
+    const temporalContext =
+      typeof record.temporalContext === "string" && record.temporalContext.trim()
+        ? record.temporalContext.trim().replace(/\s+/g, " ").slice(0, 200)
+        : null;
+    const timeframe =
+      typeof record.timeframe === "string" && record.timeframe.trim()
+        ? record.timeframe.trim().replace(/\s+/g, " ").slice(0, 120)
+        : null;
     const hint = sanitizeUnderstandingHint({
       normalizedQuestion,
       subject,
       subjects,
       intent,
       intents,
+      temporalContext,
+      timeframe,
+      requestedAnswerType,
+      temporalOrientation,
+      referencedEvents: cleanList(record.referencedEvents),
+      implicitSubjects,
+      embeddedAssumptions: cleanList(record.embeddedAssumptions),
+      unresolvedAmbiguities: cleanList(record.unresolvedAmbiguities),
+      missingInformation: cleanList(record.missingInformation),
+      semanticConfidence:
+        typeof record.semanticConfidence === "number" && Number.isFinite(record.semanticConfidence)
+          ? record.semanticConfidence
+          : undefined,
       uncertain: typeof record.uncertain === "boolean" ? record.uncertain : false,
     });
     return {
@@ -133,6 +195,16 @@ export function parseQuestionNormalization(content: string): { ok: true; value: 
         subjects: hint.subjects,
         intent: hint.intent ?? null,
         intents: hint.intents,
+        requestedAnswerType: hint.requestedAnswerType ?? null,
+        temporalOrientation: hint.temporalOrientation ?? null,
+        temporalContext: hint.temporalContext ?? null,
+        timeframe: hint.timeframe ?? null,
+        referencedEvents: hint.referencedEvents ?? [],
+        implicitSubjects: hint.implicitSubjects ?? [],
+        embeddedAssumptions: hint.embeddedAssumptions ?? [],
+        unresolvedAmbiguities: hint.unresolvedAmbiguities ?? [],
+        missingInformation: hint.missingInformation ?? [],
+        semanticConfidence: hint.semanticConfidence ?? 0,
         uncertain: Boolean(hint.uncertain),
       },
     };
@@ -223,8 +295,16 @@ export async function normalizeQuestionWithDeepSeek(
       subjects: cached.value.subjects,
       intent: cached.value.intent,
       intents: cached.value.intents,
-      temporalContext: null,
-      timeframe: null,
+      temporalContext: cached.value.temporalContext,
+      timeframe: cached.value.timeframe,
+      requestedAnswerType: cached.value.requestedAnswerType,
+      temporalOrientation: cached.value.temporalOrientation,
+      referencedEvents: cached.value.referencedEvents,
+      embeddedAssumptions: cached.value.embeddedAssumptions,
+      unresolvedAmbiguities: cached.value.unresolvedAmbiguities,
+      missingInformation: cached.value.missingInformation,
+      implicitSubjects: cached.value.implicitSubjects,
+      semanticConfidence: cached.value.semanticConfidence,
       uncertain: cached.value.uncertain,
       cached: true,
       fallback: false,
@@ -336,8 +416,16 @@ export async function normalizeQuestionWithDeepSeek(
     subjects: value.subjects,
     intent: value.intent,
     intents: value.intents,
-    temporalContext: null,
-    timeframe: null,
+    temporalContext: value.temporalContext,
+    timeframe: value.timeframe,
+    requestedAnswerType: value.requestedAnswerType,
+    temporalOrientation: value.temporalOrientation,
+    referencedEvents: value.referencedEvents,
+    embeddedAssumptions: value.embeddedAssumptions,
+    unresolvedAmbiguities: value.unresolvedAmbiguities,
+    missingInformation: value.missingInformation,
+    implicitSubjects: value.implicitSubjects,
+    semanticConfidence: value.semanticConfidence,
     uncertain: value.uncertain,
     cached: false,
     fallback: false,

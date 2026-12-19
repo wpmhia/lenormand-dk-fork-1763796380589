@@ -42,6 +42,14 @@ const requestSchema = z.object({
       intents: z.array(z.enum(QUESTION_INTENTS as unknown as [string, ...string[]])).max(10).optional(),
       temporalContext: z.string().max(200).nullable().optional(),
       timeframe: z.string().max(120).nullable().optional(),
+      requestedAnswerType: z.string().max(40).nullable().optional(),
+      temporalOrientation: z.string().max(40).nullable().optional(),
+      referencedEvents: z.array(z.string().max(160)).max(6).optional(),
+      implicitSubjects: z.array(z.enum(QUESTION_SUBJECTS as unknown as [string, ...string[]])).max(10).optional(),
+      embeddedAssumptions: z.array(z.string().max(160)).max(6).optional(),
+      unresolvedAmbiguities: z.array(z.string().max(160)).max(6).optional(),
+      missingInformation: z.array(z.string().max(160)).max(6).optional(),
+      semanticConfidence: z.number().min(0).max(1).optional(),
       uncertain: z.boolean().optional(),
     })
     .nullable()

@@ -5,7 +5,31 @@ import {
   type QuestionSubject,
 } from "./schema";
 import { isClearlyOutOfDomain, routeQuestion } from "./question-router";
-import { detectQuestionLanguage, getLanguageSignals, hasNonLatinScript, NON_ENGLISH_TOP_CODES } from "./language-detection";
+import { detectQuestionLanguage, getLanguageSignals, hasNonLatinScript } from "./language-detection";
+
+export const ANSWER_TYPES = [
+  "guidance",
+  "communication-guidance",
+  "decision",
+  "interpretation",
+  "prediction",
+  "yes-no",
+  "comparison",
+  "explanation",
+  "timing",
+  "reassurance",
+  "general",
+] as const;
+export type RequestedAnswerType = (typeof ANSWER_TYPES)[number];
+
+export const TEMPORAL_ORIENTATIONS = [
+  "past",
+  "present",
+  "future",
+  "mixed",
+  "unspecified",
+] as const;
+export type TemporalOrientation = (typeof TEMPORAL_ORIENTATIONS)[number];
 
 export interface QuestionUnderstandingHint {
   /** The question normalised into English for native interpretation and the reading itself. */
@@ -16,6 +40,15 @@ export interface QuestionUnderstandingHint {
   intents: QuestionIntent[];
   temporalContext?: string | null;
   timeframe?: string | null;
+  requestedAnswerType?: RequestedAnswerType | null;
+  temporalOrientation?: TemporalOrientation | null;
+  /** Events the question refers back to (e.g. "the car ride"), distinct from a future timeframe. */
+  referencedEvents?: string[];
+  embeddedAssumptions?: string[];
+  unresolvedAmbiguities?: string[];
+  missingInformation?: string[];
+  implicitSubjects?: QuestionSubject[];
+  semanticConfidence?: number;
   /** True when the question could not be classified confidently; use neutral contextual reading. */
   uncertain?: boolean;
 }
@@ -44,6 +77,24 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
+export function isValidAnswerType(value: unknown): value is RequestedAnswerType {
+  return typeof value === "string" && (ANSWER_TYPES as readonly string[]).includes(value);
+}
+
+export function isValidTemporalOrientation(value: unknown): value is TemporalOrientation {
+  return typeof value === "string" && (TEMPORAL_ORIENTATIONS as readonly string[]).includes(value);
+}
+
+function cleanStringList(value: unknown, maxItems = 6, maxLength = 160): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(
+    value
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim().replace(/\s+/g, " ").slice(0, maxLength))
+      .filter(Boolean),
+  )].slice(0, maxItems);
+}
+
 export function createNeutralQuestionUnderstanding(
   question: string,
   reason = "understanding-unavailable",
@@ -61,6 +112,14 @@ export function createNeutralQuestionUnderstanding(
     intents: [],
     temporalContext: null,
     timeframe: null,
+    requestedAnswerType: "general",
+    temporalOrientation: "unspecified",
+    referencedEvents: [],
+    embeddedAssumptions: [],
+    unresolvedAmbiguities: [],
+    missingInformation: ["semantic understanding unavailable"],
+    implicitSubjects: [],
+    semanticConfidence: 0,
     uncertain: true,
     cached: false,
     fallback: true,
@@ -147,15 +206,35 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     (hint.intents ?? []).filter((item): item is QuestionIntent => isValidQuestionIntent(item) && item !== "general"),
   )];
   if (intent && !intents.includes(intent)) intents.unshift(intent);
+  const implicitSubjects = [...new Set(
+    (hint.implicitSubjects ?? []).filter(
+      (item): item is QuestionSubject => isValidQuestionSubject(item) && item !== "general",
+    ),
+  )];
   const normalizedQuestion = typeof hint.normalizedQuestion === "string" ? hint.normalizedQuestion.trim() : "";
+  const requestedAnswerType = isValidAnswerType(hint.requestedAnswerType) ? hint.requestedAnswerType : null;
+  const temporalOrientation = isValidTemporalOrientation(hint.temporalOrientation) ? hint.temporalOrientation : null;
+  const confidence =
+    typeof hint.semanticConfidence === "number" && Number.isFinite(hint.semanticConfidence)
+      ? Math.max(0, Math.min(1, hint.semanticConfidence))
+      : null;
+  const hasSemanticSignal = Boolean(subject || intent || subjects.length || intents.length || hint.temporalContext || hint.referencedEvents?.length);
   return {
     normalizedQuestion,
     subject: subject ?? (subjects[0] ?? null),
     subjects,
     intent: intent ?? (intents[0] ?? null),
     intents,
-    temporalContext: typeof hint.temporalContext === "string" ? hint.temporalContext : null,
-    timeframe: typeof hint.timeframe === "string" ? hint.timeframe : null,
+    temporalContext: typeof hint.temporalContext === "string" ? hint.temporalContext.trim().slice(0, 200) || null : null,
+    timeframe: typeof hint.timeframe === "string" ? hint.timeframe.trim().slice(0, 120) || null : null,
+    requestedAnswerType,
+    temporalOrientation,
+    referencedEvents: cleanStringList(hint.referencedEvents),
+    embeddedAssumptions: cleanStringList(hint.embeddedAssumptions),
+    unresolvedAmbiguities: cleanStringList(hint.unresolvedAmbiguities),
+    missingInformation: cleanStringList(hint.missingInformation),
+    implicitSubjects,
+    semanticConfidence: confidence ?? (hasSemanticSignal ? 0.75 : 0),
     uncertain: Boolean(hint.uncertain) || (!subject && !intent && subjects.length === 0 && intents.length === 0),
   };
 }

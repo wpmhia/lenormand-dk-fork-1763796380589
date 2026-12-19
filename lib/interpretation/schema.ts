@@ -54,6 +54,13 @@ export const QUESTION_INTENTS = [
   "advice",
   "action",
   "decision",
+  "behavioral-guidance",
+  "communication-guidance",
+  "relationship-dynamics",
+  "event-interpretation",
+  "conditions",
+  "retrospective",
+  "comparative",
   "general",
 ] as const;
 
@@ -73,6 +80,13 @@ export const INTENT_LABELS: Record<QuestionIntent, string> = {
   advice: "what to do",
   action: "a proposed course of action",
   decision: "a choice between alternatives",
+  "behavioral-guidance": "how to behave or respond",
+  "communication-guidance": "how to communicate",
+  "relationship-dynamics": "the dynamics between people",
+  "event-interpretation": "the meaning of an event",
+  conditions: "the conditions for change",
+  retrospective: "what can be said about something already past",
+  comparative: "a comparison between options",
   general: "a general reading",
 };
 
@@ -211,6 +225,14 @@ export interface InterpretationPlan {
     focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
     understandingSource?: string;
     uncertain?: boolean;
+    requestedAnswerType?: string | null;
+    temporalOrientation?: string | null;
+    referencedEvents?: string[];
+    embeddedAssumptions?: string[];
+    unresolvedAmbiguities?: string[];
+    missingInformation?: string[];
+    implicitSubjects?: QuestionSubject[];
+    semanticConfidence?: number;
   };
   primaryTheme: { concept: string; label: string };
   dominant: PlannedCombination | null;
@@ -249,6 +271,14 @@ export const interpretationPlanSchema = z.object({
     focus: z.object({ subject: z.string().nullable().optional(), intent: z.string().nullable().optional() }).nullable().optional(),
     understandingSource: z.string().optional(),
     uncertain: z.boolean().optional(),
+    requestedAnswerType: z.string().nullable().optional(),
+    temporalOrientation: z.string().nullable().optional(),
+    referencedEvents: z.array(z.string()).optional(),
+    embeddedAssumptions: z.array(z.string()).optional(),
+    unresolvedAmbiguities: z.array(z.string()).optional(),
+    missingInformation: z.array(z.string()).optional(),
+    implicitSubjects: z.array(z.enum(QUESTION_SUBJECTS)).optional(),
+    semanticConfidence: z.number().min(0).max(1).optional(),
   }),
   primaryTheme: z.object({ concept: z.string(), label: z.string() }),
   dominant: z

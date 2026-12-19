@@ -168,7 +168,7 @@ describe("DeepSeek multilingual question understanding", () => {
     };
     expect(body.model).toBe("deepseek-flash");
     expect(body.thinking).toEqual({ type: "disabled" });
-    expect(body.max_tokens).toBeLessThanOrEqual(160);
+    expect(body.max_tokens).toBeLessThanOrEqual(240);
     expect(body.messages[1]!.content).toContain(question);
     expect(body.messages[1]!.content).toContain(`ORIGINAL QUESTION (verbatim; may be any language):\n${question}`);
     expect(result.source).toBe("ai");

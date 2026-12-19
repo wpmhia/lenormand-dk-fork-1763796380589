@@ -164,7 +164,11 @@ export function classifyPairRelation(cardA: number, cardB: number): string {
         () => "diminishment",
       )
       .when(
-        ({ a, b }) => (a.person || b.person) && !(a.person && b.person),
+        ({ a, b }) => {
+          const aSig = a.id === 28 || a.id === 29;
+          const bSig = b.id === 28 || b.id === 29;
+          return (aSig || bSig) && !(aSig && bSig);
+        },
         () => "person-context",
       )
       .when(

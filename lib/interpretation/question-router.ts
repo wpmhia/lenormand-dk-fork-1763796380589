@@ -4,6 +4,7 @@ import type { QuestionUnderstandingHint } from "./question-understanding";
 import { detectQuestionLanguage } from "./language-detection";
 import { extractNamedEntities, type NamedEntity } from "./entities";
 import { isTimingChoice, splitQuestionClauses } from "./question-parts";
+import type { RequestedAnswerType, TemporalOrientation } from "./question-understanding";
 
 export type {
   QuestionSubject,
@@ -37,6 +38,14 @@ export interface QuestionAnalysis {
   focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
   understandingSource?: "rules" | "nlu" | "understanding-service" | "native-neutral";
   uncertain?: boolean;
+  requestedAnswerType?: RequestedAnswerType | null;
+  temporalOrientation?: TemporalOrientation | null;
+  referencedEvents?: string[];
+  embeddedAssumptions?: string[];
+  unresolvedAmbiguities?: string[];
+  missingInformation?: string[];
+  implicitSubjects?: QuestionSubject[];
+  semanticConfidence?: number;
 }
 
 export interface EffectiveQuestionOptions {
@@ -67,7 +76,7 @@ export function isClearlyOutOfDomain(question: string): boolean {
 }
 
 const TEMPORAL_EVENT = /\b(?:after|before|during|following|around|until|since|by the time of|leading up to)\s+((?:her|his|their|my|our|your|the|a|an|this|that)\s+)?([^,.;?!]+)/i;
-const TIMEFRAME_PATTERN = /\b(?:(?:over|in|during|across|throughout|within)?\s*(?:the\s+)?(?:coming|next|upcoming)\s+(?:few\s+)?(?:days?|weeks?|months?|years?)|(?:this|next)\s+(?:week|month|year|weekend|season)|in the (?:near )?future|tomorrow|long[- ]term)\b/i;
+const TIMEFRAME_PATTERN = /\b(?:(?:over|in|during|across|throughout|within)?\s*(?:the\s+)?(?:coming|next|upcoming)\s+(?:few\s+)?(?:days?|weeks?|months?|years?)|(?:this|next)\s+(?:week|month|year|weekend|season)|in the (?:near )?future|today|tonight|tomorrow|this (?:morning|afternoon|evening)|right now|long[- ]term)\b/i;
 
 /** Extract a concrete event and period the question frames the reading around. */
 export function extractTemporalContext(question: string): { phrase: string; full: string; index: number } | null {
@@ -342,8 +351,71 @@ export function resolveQuestionAnalysis(
     }
   }
 
+  const hint = options.understanding ?? null;
+  const guidanceIntent = effective.intents.some(
+    (item) => item === "behavioral-guidance" || item === "communication-guidance",
+  );
+  if (
+    guidanceIntent &&
+    !options.understanding?.uncertain &&
+    (!effective.subject || effective.subject === "general")
+  ) {
+    const subjects = [...new Set<QuestionSubject>([
+      "communication",
+      ...effective.subjects.filter((item) => item !== "general"),
+    ])];
+    effective = {
+      ...effective,
+      subject: "communication",
+      subjects,
+      understood: true,
+    };
+  }
   const effectiveNormalized = options.understanding?.normalizedQuestion ?? null;
   const sourceForLanguage = effectiveNormalized ?? question;
+  const noSemanticUnderstanding = Boolean(options.understanding?.uncertain) || !effective.understood;
+  const referencedEvents = hint?.referencedEvents?.length
+    ? hint.referencedEvents
+    : effective.temporalContext
+      ? [effective.temporalContext]
+      : [];
+  const embeddedAssumptions = hint?.embeddedAssumptions?.length
+    ? hint.embeddedAssumptions
+    : effective.assumption
+      ? [effective.assumption]
+      : [];
+  const unresolvedAmbiguities = hint?.unresolvedAmbiguities?.length
+    ? hint.unresolvedAmbiguities
+    : effective.ambiguous
+      ? ["the question contains a reference that is not resolved"]
+      : [];
+  const missingInformation = hint?.missingInformation?.length
+    ? hint.missingInformation
+    : noSemanticUnderstanding
+      ? ["the wording does not yet provide a reliable subject or intent"]
+      : [];
+  const implicitSubjects: QuestionSubject[] = hint?.implicitSubjects?.length
+    ? hint.implicitSubjects
+    : effective.subjects.includes("communication") &&
+        guidanceIntent &&
+        !SUBJECT_PATTERNS.communication.words!.some((word) => sourceForLanguage.toLowerCase().includes(word))
+      ? ["communication"]
+      : [];
+  const requestedAnswerType = hint?.requestedAnswerType ?? answerTypeFor(effective.intents);
+  const temporalOrientation =
+    hint?.temporalOrientation ??
+    temporalOrientationFor(
+      effective.intents,
+      effective.temporalContext ?? null,
+      effective.timeframe ?? null,
+      effective.assumption,
+    );
+  const semanticConfidence =
+    typeof hint?.semanticConfidence === "number" && hint.semanticConfidence > 0
+      ? hint.semanticConfidence
+      : effective.understood
+        ? Math.min(0.92, 0.55 + (effective.subjects.length ? 0.2 : 0) + (effective.intents.some((i) => i !== "general") ? 0.17 : 0))
+        : 0;
   return {
     ...effective,
     question,
@@ -362,6 +434,14 @@ export function resolveQuestionAnalysis(
         ? "nlu"
         : "rules",
     uncertain: !effective.understood || effective.ambiguous || Boolean(options.understanding?.uncertain),
+    requestedAnswerType,
+    temporalOrientation,
+    referencedEvents,
+    embeddedAssumptions,
+    unresolvedAmbiguities,
+    missingInformation,
+    implicitSubjects,
+    semanticConfidence,
   };
 }
 
@@ -572,12 +652,74 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
   explanation: {
     words: ["why", "how come", "what does it mean", "meaning", "reason", "explain", "explanation", "look like", "what caused", "what's behind", "whats behind", "because of what", "what is going on", "whats going on", "purpose", "life purpose"],
   },
+  "behavioral-guidance": {
+    words: [
+      "how should i react", "how do i react", "how i should react", "how should i respond", "how do i respond",
+      "how i should respond", "how should i behave", "how do i behave", "how should i act", "how do i act",
+      "how should i handle", "how do i handle", "how should i deal with", "how do i deal with",
+      "how should i approach", "how should i take this", "what should my reaction be",
+      "what is the right way to react", "what is the right way to respond", "how ought i react",
+      "how am i supposed to react", "how am i supposed to respond", "what should i do next",
+      "how to react", "how to respond", "how to behave", "how to handle",
+    ],
+  },
+  "communication-guidance": {
+    words: [
+      "how should i talk", "how do i talk", "how should i communicate", "how do i communicate",
+      "how should i say", "how do i say", "what should i say", "what should i tell", "how should i reply",
+      "how do i reply", "how should i respond to", "how should i message", "how should i text",
+      "how should i write", "how to talk to", "how to communicate", "how to reply", "how to respond to",
+      "how should i approach the conversation", "how do i bring it up", "what is the best way to tell",
+      "what is the best way to ask", "what should i write",
+    ],
+  },
+  "relationship-dynamics": {
+    words: [
+      "relationship dynamics", "our dynamic", "the dynamic between", "how do we relate",
+      "how does our relationship work", "what is really going on between", "what is going on between",
+      "how are things between", "the pattern between", "our relationship pattern",
+    ],
+  },
+  "event-interpretation": {
+    words: [
+      "what does that mean", "what did that mean", "what was that about", "what does it mean that",
+      "interpret what happened", "meaning of what happened", "what does this event mean",
+      "what did the argument mean", "what did that argument mean", "what does that argument mean",
+      "what did that conversation mean", "what did that fight mean",
+      "what did the car ride mean", "what did that incident mean",
+      "what happened", "what actually happened", "what went on",
+    ],
+  },
+  conditions: {
+    words: [
+      "under what conditions", "what conditions", "what needs to happen", "what would make it",
+      "what has to change", "what must change", "what would it take", "on what condition",
+    ],
+  },
+  retrospective: {
+    words: [
+      "looking back", "in hindsight", "retrospect", "why did", "what caused", "how did that happen",
+      "what happened", "was it my fault", "was that my fault", "did i do wrong", "was i wrong",
+      "what was the effect of", "since that happened", "after the event",
+    ],
+  },
+  comparative: {
+    words: [
+      "compare", "comparison", "difference between", "versus", "vs", "rather than", "better option",
+      "which option", "which is better", "which one is better", "compared to", "pros and cons",
+    ],
+  },
   general: { words: [] },
 };
 
 const INTENT_PRIORITY: QuestionIntent[] = [
+  "behavioral-guidance",
+  "communication-guidance",
+  "relationship-dynamics",
   "obstacles",
   "decision",
+  "conditions",
+  "comparative",
   "opportunities",
   "timing",
   "advice",
@@ -587,10 +729,16 @@ const INTENT_PRIORITY: QuestionIntent[] = [
   "intentions",
   "prediction",
   "future",
+  "event-interpretation",
+  "retrospective",
   "explanation",
   "current",
   "general",
 ];
+
+const CONCRETE_INTENTS: QuestionIntent[] = INTENT_PRIORITY.filter(
+  (intent) => intent !== "general",
+);
 
 function normalize(text: string): string {
   return ` ${text.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, " ").replace(/\s+/g, " ").trim()} `;
@@ -655,6 +803,63 @@ export function extractAlternatives(question: string): string[] {
     })
     .filter(Boolean)
     .slice(0, 3);
+}
+
+const ANSWER_TYPE_BY_INTENT: Partial<Record<QuestionIntent, RequestedAnswerType>> = {
+  "behavioral-guidance": "guidance",
+  "communication-guidance": "communication-guidance",
+  decision: "decision",
+  comparative: "comparison",
+  retrospective: "interpretation",
+  "event-interpretation": "interpretation",
+  explanation: "explanation",
+  prediction: "prediction",
+  future: "prediction",
+  timing: "timing",
+  "yes-no": "yes-no",
+  advice: "guidance",
+  action: "guidance",
+  obstacles: "guidance",
+  conditions: "guidance",
+  emotional: "interpretation",
+  intentions: "interpretation",
+  current: "interpretation",
+  opportunities: "guidance",
+};
+
+function answerTypeFor(intents: QuestionIntent[]): RequestedAnswerType {
+  for (const intent of intents) {
+    const mapped = ANSWER_TYPE_BY_INTENT[intent];
+    if (mapped) return mapped;
+  }
+  return "general";
+}
+
+function temporalOrientationFor(
+  intents: QuestionIntent[],
+  temporalContext: string | null,
+  timeframe: string | null,
+  assumption?: string | null,
+): TemporalOrientation {
+  const pastSignal =
+    intents.includes("retrospective") ||
+    intents.includes("event-interpretation") ||
+    Boolean(assumption && /past|reported/i.test(assumption));
+  const presentSignal =
+    intents.includes("current") ||
+    intents.includes("behavioral-guidance") ||
+    intents.includes("communication-guidance") ||
+    intents.includes("obstacles") ||
+    intents.includes("conditions") ||
+    Boolean(timeframe && /\b(?:today|tonight|now|this (?:morning|afternoon|evening))\b/i.test(timeframe));
+  const futureSignal =
+    intents.includes("future") || intents.includes("prediction") || intents.includes("timing");
+  if (pastSignal && (presentSignal || futureSignal)) return "mixed";
+  if (temporalContext && /\b(?:after|following|since)\b/i.test(temporalContext) && !futureSignal) return "mixed";
+  if (futureSignal && !presentSignal) return "future";
+  if (presentSignal && !pastSignal) return "present";
+  if (pastSignal) return "past";
+  return "unspecified";
 }
 
 export function routeQuestion(question: string): QuestionAnalysis {
@@ -742,13 +947,28 @@ export function routeQuestion(question: string): QuestionAnalysis {
     }
   }
   if (
+    temporal &&
+    /\b(?:after|following|since)\b/i.test(routedQuestion) &&
+    !intents.includes("retrospective")
+  ) {
+    intents.push("retrospective");
+  }
+  if (
+    (intents.includes("behavioral-guidance") || intents.includes("communication-guidance")) &&
+    intents.includes("decision") &&
+    !/\b(?:or|versus|choose|which)\b/i.test(routedQuestion)
+  ) {
+    const at = intents.indexOf("decision");
+    if (at !== -1) intents.splice(at, 1);
+  }
+  if (
     intents.includes("advice") &&
     intents.includes("decision") &&
     text.includes(" what should i do ") &&
     !/\bshould\s+(?:i|we)\b[^?;.!]*\bor\b/i.test(routedQuestion)
   ) {
     const at = intents.indexOf("decision");
-    intents.splice(at, 1);
+    if (at !== -1) intents.splice(at, 1);
   }
   // A question that names a concrete intent keeps that intent: the opening auxiliary only
   // signals a yes/no shape, it does not override what the question actually asks.
@@ -780,6 +1000,13 @@ export function routeQuestion(question: string): QuestionAnalysis {
   } else if (subjects.includes("health") && !explicitMedical) {
     const idx = subjects.indexOf("health");
     if (idx !== -1) subjects.splice(idx, 1);
+  }
+
+  if (
+    subjects.length === 0 &&
+    intents.some((intent) => intent === "behavioral-guidance" || intent === "communication-guidance")
+  ) {
+    subjects.push("communication");
   }
 
   const negation = NEGATION_WORDS.some((w) => text.includes(w));
@@ -816,7 +1043,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
       }
     }
   }
-  const concreteIntent = intents.some((i) => ["decision", "obstacles", "opportunities", "timing", "advice", "action", "intentions", "prediction", "yes-no", "emotional", "future", "explanation"].includes(i));
+  const concreteIntent = intents.some((i) => i !== "current" && CONCRETE_INTENTS.includes(i));
   const understood = subjects.length > 0 || concreteIntent || personal;
 
   let stakes: "medical" | "legal" | "financial" | null = null;
@@ -847,6 +1074,18 @@ export function routeQuestion(question: string): QuestionAnalysis {
     focus: null,
     understandingSource: "rules",
     uncertain: !understood || ambiguous,
+    requestedAnswerType: answerTypeFor(intents),
+    temporalOrientation: temporalOrientationFor(intents, temporalContext, timeframe, assumption),
+    referencedEvents: temporalContext ? [temporalContext] : [],
+    embeddedAssumptions: assumption ? [assumption] : [],
+    unresolvedAmbiguities: ambiguous ? ["unclear reference in the question"] : [],
+    missingInformation: understood ? [] : ["the question does not yet identify a subject or actionable intent"],
+    implicitSubjects: subjects.includes("communication") &&
+      !SUBJECT_PATTERNS.communication.words!.some((word) => text.includes(` ${word} `)) &&
+      SUBJECT_PATTERNS.communication.stems!.every((stem) => indexOfStem(text, stem) === -1)
+      ? ["communication"]
+      : [],
+    semanticConfidence: understood ? Math.min(0.92, 0.55 + (subjects.length ? 0.2 : 0) + (intents.some((i) => i !== "general") ? 0.17 : 0)) : 0,
   };
 }
 

@@ -64,7 +64,7 @@ export function analyzeQuestionParts(question: string): QuestionPart[] {
     const asksForAction =
       /\b(?:should\s+(?:i|we)|what should (?:i|we)|how (?:do|can|should) (?:i|we)|is it (?:better|wise|worth))\b/i.test(text) ||
       /\b(?:should i|should we|what to do|what should|how should|how can i|how do i)\b/i.test(text) ||
-      (/\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet|ask|tell|confront|stay|leave)\b/i.test(text) &&
+      (/\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet|ask|tell|confront|stay|leave|react|respond|behave|act|handle)\b/i.test(text) &&
         /\b(?:i|we|my)\b/i.test(text));
     const timingChoice = isTimingChoice(text);
     const explanationRequested =

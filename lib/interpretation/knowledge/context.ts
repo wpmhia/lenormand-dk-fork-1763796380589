@@ -192,6 +192,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   13: {
     general: { noun: "a new beginning, something small or inexperience", clause: "something starts young and needs room to grow" },
     relationships: { noun: "a fresh start or something still young in the bond", clause: "the connection is beginning a new and unformed stage" },
+    communication: { noun: "a simple, brief or uncomplicated message", clause: "communication stays short, plain and unforced" },
     family: { noun: "a child, a new addition or a young family member", clause: "a child or a new beginning touches the family" },
     career: { noun: "a new role, junior position or fresh start at work", clause: "work begins a new and early stage" },
     business: { noun: "a startup, small venture or fresh commercial start", clause: "the business is young and still taking shape" },
@@ -237,6 +238,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   18: {
     general: { noun: "loyalty, friendship or dependable support", clause: "a steady ally or familiar bond is present" },
     relationships: { noun: "loyalty or a dependable partner", clause: "the bond rests on trust and steady companionship" },
+    communication: { noun: "friendly, dependable or respectful communication", clause: "the message is carried with loyalty, good faith and steadiness" },
     friendship: { noun: "a loyal friend or dependable support", clause: "friendship and reliability carry the connection" },
     career: { noun: "a supportive colleague or mentor", clause: "loyalty and reliable help are present at work" },
     business: { noun: "a trustworthy partner or dependable ally", clause: "the venture is supported by a reliable contact" },

@@ -106,8 +106,8 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${A} offers ${a}, and ${B} supplies ${b} to steady it. What starts lightly gains enough weight to be acted on.`,
   ],
   "person-context": [
-    ({ A, B, a, b }) => `${A} (${a}) and ${B} (${b}) meet as a focal participant and a contextual theme. The person card identifies who the reading is attending to; it does not add adversity or virtue on its own.`,
-    ({ A, B, a, b }) => `The pair sets ${A} (${a}) beside ${B} (${b}). The person card marks a participant in the situation without automatically colouring the other card positive or negative.`,
+    ({ A, B, a, b }) => `${A} (${a}) and ${B} (${b}) meet in the same situation: the person card marks a focal participant, and it does not add adversity or virtue on its own.`,
+    ({ A, B, a, b }) => `The pair sets ${A} (${a}) beside ${B} (${b}). The person card marks who the reading is attending to, and it does not add adversity or virtue on its own.`,
   ],
   "persons-meet": [
     ({ A, B, a, b }) => `${A} and ${B} stand in the same frame: ${a} and ${b}. What passes between them belongs to the reading, but the cards show the connection rather than a private verdict about either person.`,
@@ -119,9 +119,9 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${A} and ${B} keep to one channel: ${a} carries on as ${b}, without a break in direction.`,
   ],
   modification: [
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} modifies it with ${b}. The second card changes the emphasis rather than repeating the first.`,
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} turns that toward ${b}. The second card changes the emphasis rather than simply repeating the first.`,
-    ({ A, B, a, b }) => `${A} sets out ${a}, but ${B} adds ${b} and gives the combination a different slant.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, while ${B} adds ${b}; the two themes meet as one qualified movement rather than as separate messages.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} turns that toward ${b}, so the combination has to be read through both cards together.`,
+    ({ A, B, a, b }) => `${A} sets out ${a}, and ${B} adds ${b}; the second theme gives the first a different practical slant.`,
   ],
 };
 
@@ -129,6 +129,56 @@ const UNKNOWN_RELATION_FRAMES: PairFrame[] = [
   ({ A, B, a, b }) =>
     `${A} brings ${a}, and ${B} brings ${b}. The directional relation between them is not a registered relation class, so the reading keeps the two cards distinct rather than forcing a generic modification.`,
 ];
+
+function semanticPairResolution(
+  cardA: number,
+  cardB: number,
+  relation: string,
+  domain: MeaningDomain,
+  a: string,
+  b: string,
+): string | null {
+  if (!["modification", "contradiction", "support-under-strain", "adverse-mitigated"].includes(relation)) return null;
+  const profileA = CARD_PROFILES[cardA];
+  const profileB = CARD_PROFILES[cardB];
+  if (!profileA || !profileB) return null;
+  const ca = new Set(profileA.concepts);
+  const cb = new Set(profileB.concepts);
+  const A = profileA.name;
+  const B = profileB.name;
+  const has = (set: Set<string>, values: string[]) => values.some((value) => set.has(value));
+  const cautious = ["caution", "self-interest", "strategy"];
+  const loyal = ["loyalty", "friendship", "support"];
+  const message = ["message-written", "information", "document", "conversation"];
+  const young = ["beginning", "smallness", "person-child", "opportunity"];
+  const unsure = ["uncertainty", "doubt", "secret"];
+
+  if (has(ca, cautious) && has(cb, loyal)) {
+    return `${A} and ${B} combine caution with loyalty: ${a} can coexist with ${b}, so trust stays clear-eyed rather than naive.`;
+  }
+  if (has(ca, loyal) && has(cb, cautious)) {
+    return `${A}'s loyalty is met by ${B}'s caution: ${b} qualifies ${a}, so warmth stays open without becoming naive.`;
+  }
+  if (has(ca, message) && has(cb, young)) {
+    return `${A} and ${B} favour simple, brief and uncomplicated communication: keep ${a} plain, short and unforced.`;
+  }
+  if (has(ca, young) && has(cb, message)) {
+    return `${A} and ${B} keep communication simple and uncomplicated: a small, fresh start gives ${b} a lighter tone instead of a heavy statement.`;
+  }
+  if (has(ca, loyal) && has(cb, message)) {
+    return `${A} and ${B} point to friendly, dependable and respectful communication: ${b} lands best when it stays steady and good-faith.`;
+  }
+  if (has(ca, message) && has(cb, loyal)) {
+    return `${A} and ${B} point to respectful, dependable communication: ${b} is received in the spirit of ${a}, so clarity works best without pressure.`;
+  }
+  if (has(ca, young) && has(cb, unsure)) {
+    return `${A} and ${B} set a new or simple approach beside unresolved uncertainty: ${a} meets ${b}, so avoid premature conclusions until the picture clears.`;
+  }
+  if (has(ca, unsure) && has(cb, young)) {
+    return `${A} and ${B} place uncertainty around a new or simple approach: ${a} surrounds ${b}, so treat early impressions as provisional.`;
+  }
+  return null;
+}
 
 /**
  * Contextual interpretation of any of the 630 pairs. The traditional relation class and
@@ -156,6 +206,19 @@ export function interpretPairContext(
   });
   const profileA = CARD_PROFILES[cardA];
   const profileB = CARD_PROFILES[cardB];
+  const resolvedText = semanticPairResolution(cardA, cardB, relation, domain, a.noun, b.noun);
+  if (resolvedText) {
+    const conceptKey = [profileA?.concepts[0] ?? cardA, profileB?.concepts[0] ?? cardB]
+      .map(String)
+      .sort()
+      .join("+");
+    return {
+      relation,
+      direction,
+      proposition: `${relation}:${direction}:${domain}:${conceptKey}`,
+      text: resolvedText,
+    };
+  }
   const conceptKey = [profileA?.concepts[0] ?? cardA, profileB?.concepts[0] ?? cardB]
     .map(String)
     .sort()

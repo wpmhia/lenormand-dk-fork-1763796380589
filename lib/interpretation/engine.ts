@@ -301,7 +301,8 @@ function toCombination(unit: PlannedUnit): PlannedCombination {
   };
 }
 
-function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, subjects: QuestionSubject[]): PlannedUnit[] {
+function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, subjects: QuestionSubject[], intents: QuestionIntent[] = []): PlannedUnit[] {
+  const guidanceIntent = intents.some((intent) => intent === "behavioral-guidance" || intent === "communication-guidance");
   const units: PlannedUnit[] = [];
   const relevantCards = new Set<number>();
   for (const s of subjects) for (const id of SUBJECT_CARD_RELEVANCE[s]) relevantCards.add(id);
@@ -355,7 +356,7 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
     }
     for (const edge of rel.edges) {
       const isTension = edge.relation === "contradiction" || edge.relation === "escalation";
-      units.push({ key: `pair.${pairKey(edge.pair.cardA, edge.pair.cardB)}`, cardIds: [edge.pair.cardA, edge.pair.cardB], positions: edge.evidence.positions, relationType: "directed-pair", relation: edge.relation, role: isTension ? "tension" : "movement", evidence: { cards: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "directed-pair", description: `the adjacent pair at positions ${edge.evidence.positions.join(" and ")}, read as ${edge.relation}` }, weight: relationWeight(edge.evidence) });
+      units.push({ key: `pair.${pairKey(edge.pair.cardA, edge.pair.cardB)}`, cardIds: [edge.pair.cardA, edge.pair.cardB], positions: edge.evidence.positions, relationType: "directed-pair", relation: edge.relation, role: guidanceIntent ? "core" : isTension ? "tension" : "movement", evidence: { cards: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "directed-pair", description: `the adjacent pair at positions ${edge.evidence.positions.join(" and ")}, read as ${edge.relation}` }, weight: relationWeight(edge.evidence) + (guidanceIntent ? 2 : 0) });
     }
     return units;
   }
@@ -577,7 +578,7 @@ export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null
           dominant: null,
         }
       : aggregateEvidence(rel);
-  const units = buildUnits(input, facts, rel, analysis.understood ? subjects : []);
+  const units = buildUnits(input, facts, rel, analysis.understood ? subjects : [], analysis.intents);
 
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
   const dominant = planned[0] ?? null;
@@ -668,6 +669,14 @@ export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null
       focus: analysis.focus ?? null,
       understandingSource: analysis.understandingSource,
       uncertain: analysis.uncertain,
+      requestedAnswerType: analysis.requestedAnswerType ?? null,
+      temporalOrientation: analysis.temporalOrientation ?? null,
+      referencedEvents: analysis.referencedEvents ?? [],
+      embeddedAssumptions: analysis.embeddedAssumptions ?? [],
+      unresolvedAmbiguities: analysis.unresolvedAmbiguities ?? [],
+      missingInformation: analysis.missingInformation ?? [],
+      implicitSubjects: analysis.implicitSubjects ?? [],
+      semanticConfidence: analysis.semanticConfidence ?? 0,
     },
     primaryTheme,
     dominant,

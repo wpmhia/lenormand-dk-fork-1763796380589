@@ -94,6 +94,14 @@ export interface AiContext {
     focus: { subject?: string | null; intent?: string | null } | null;
     understandingSource: string;
     uncertain: boolean;
+    requestedAnswerType: string | null;
+    temporalOrientation: string | null;
+    referencedEvents: string[];
+    implicitSubjects: string[];
+    embeddedAssumptions: string[];
+    unresolvedAmbiguities: string[];
+    missingInformation: string[];
+    semanticConfidence: number;
   };
   subjectRelevance: Record<string, number[]>;
   interpretation: { direction: string; primaryTheme: string; dominant: string | null; supporting: string[]; contradicting: string[]; unresolved: string[] };
@@ -221,6 +229,14 @@ export function buildAiContext(input: AiContextInput): AiContext {
       focus: analysis.focus ?? null,
       understandingSource: analysis.understandingSource ?? "rules",
       uncertain: analysis.uncertain ?? !analysis.understood,
+      requestedAnswerType: analysis.requestedAnswerType ?? null,
+      temporalOrientation: analysis.temporalOrientation ?? null,
+      referencedEvents: analysis.referencedEvents ?? [],
+      implicitSubjects: (analysis.implicitSubjects ?? []).map((subject) => SUBJECT_LABELS[subject]),
+      embeddedAssumptions: analysis.embeddedAssumptions ?? [],
+      unresolvedAmbiguities: analysis.unresolvedAmbiguities ?? [],
+      missingInformation: analysis.missingInformation ?? [],
+      semanticConfidence: analysis.semanticConfidence ?? 0,
     },
     subjectRelevance: relevantForSubject,
     interpretation: {
@@ -237,6 +253,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
     nativeReading: displayedReading,
     instructions: [
       "Read the cards as one connected story, prioritising the valid geometric relationships and triples listed above; do not invent relationships that are not listed.",
+      "Answer the actual semantic intent and requested answer type. For behavioural or communication guidance, translate the evidence into practical, conditional conduct; for retrospective or event questions, distinguish symbolic interpretation from factual verification.",
       "Every interpretive claim must trace to the drawn cards and their stated positions.",
       "The question determines relevance and context, never the answer: do not adopt the question's assumptions as facts.",
       "Card meanings and pair meanings are quoted from the app's knowledge base. Traditional meanings are compared against documented sources; combination readings marked original-contextual are the app's own contextual readings, not historical doctrine.",
@@ -342,6 +359,14 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Understood: ${context.questionAnalysis.understood ? "yes" : "no"}`);
   lines.push(`- Understanding source: ${context.questionAnalysis.understandingSource}`);
   lines.push(`- Uncertain: ${context.questionAnalysis.uncertain ? "yes" : "no"}`);
+  lines.push(`- Requested answer type: ${context.questionAnalysis.requestedAnswerType ?? "general"}`);
+  lines.push(`- Temporal orientation: ${context.questionAnalysis.temporalOrientation ?? "unspecified"}`);
+  lines.push(`- Implicit subjects: ${context.questionAnalysis.implicitSubjects.join(", ") || "none"}`);
+  lines.push(`- Referenced events: ${context.questionAnalysis.referencedEvents.join("; ") || "none"}`);
+  lines.push(`- Embedded assumptions: ${context.questionAnalysis.embeddedAssumptions.join("; ") || "none"}`);
+  lines.push(`- Unresolved ambiguities: ${context.questionAnalysis.unresolvedAmbiguities.join("; ") || "none"}`);
+  lines.push(`- Missing information: ${context.questionAnalysis.missingInformation.join("; ") || "none"}`);
+  lines.push(`- Semantic confidence: ${context.questionAnalysis.semanticConfidence.toFixed(2)}`);
   if (context.questionAnalysis.temporalContext) lines.push(`- Temporal context: ${context.questionAnalysis.temporalContext}`);
   if (context.questionAnalysis.timeframe) lines.push(`- Timeframe: ${context.questionAnalysis.timeframe}`);
   if (context.questionAnalysis.entities.length) {

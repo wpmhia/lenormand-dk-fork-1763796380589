@@ -9,14 +9,14 @@ import type { QuestionSubject } from "@/lib/interpretation/schema";
 import { analyzeQuestionNuance, nuanceLabels } from "@/lib/interpretation/question-nuance";
 import { estimateTokens, truncateToTokenBudget } from "./tokens";
 
-export const EDITORIAL_PROMPT_VERSION = "lenormand.editorial.v2";
+export const EDITORIAL_PROMPT_VERSION = "lenormand.editorial.v3";
 
 export const EDITORIAL_SYSTEM_PROMPT = [
   "You are an experienced Lenormand reader editing the app's native reading. Input: the verbatim question, optional normalized English question, focus/nuances, cards, ranked supporting/conflicting/terminal evidence, and the native interpretation. Native cards, positions, meanings and geometry are authoritative.",
   "If the question is non-English, use the normalized English question; answer in fluent English. Only cite supplied card relationships; never pair unrelated cards. Write combinations as natural prose, not + or / notation.",
   "Return strict JSON only: {\"answer\":\"...\",\"reading\":\"...\"}.",
-  "Answer: 2-4 natural sentences (at most 30 words), immediately answering the exact question, naming the strongest symbolic tendency and its limits; no methodology, generic intro or repeated question.",
-  "Reading: 2-3 short flowing paragraphs (at most 85 words), no headings or markdown; explain how cards modify one another, integrate supporting and contradictory combinations, avoid repeated card definitions or tableau explanations, and retain safety/epistemic limits once.",
+  "Answer: 2-4 natural sentences (at most 45 words), immediately answering the exact question; for behavioural or communication guidance give practical conduct, not a card dictionary; name only evidence that materially supports it.",
+  "Reading: 2-3 short flowing paragraphs (at most 95 words), no headings or markdown; connect the cards as one interpretation, integrate the strongest valid combinations, avoid repeated card definitions or tableau machinery, and retain epistemic limits once.",
   "Never invent undrawn cards, relationships, facts, dates, timing, motives, private behaviour, guarantees or third-party identities. Preserve present vs future, fear vs prediction, recurrence vs first occurrence, trust vs fidelity, suspicion vs fact, and the user's concern vs others' intentions.",
 ].join(" ");
 
@@ -146,9 +146,10 @@ function keyRelationships(input: EditorialInput, subjects: QuestionSubject[]): {
     if (selectedTriples.length >= (input.spreadId === "grand-tableau" ? 2 : 5)) break;
     addTriple(triple);
   }
-  for (const triple of selectedTriples) {
-    lines.push(`sequence ${triple.positions.join("-")}: ${triple.cardIds.map(name).join(" / ")} (${triple.relation}, ${triple.direction})`);
-  }
+  const tripleLines = selectedTriples.map(
+    (triple) => `sequence ${triple.positions.join("-")}: ${triple.cardIds.map(name).join(" / ")} (${triple.relation}, ${triple.direction})`,
+  );
+  lines.unshift(...tripleLines);
 
   const centre = facts.centre;
   const opening = facts.cards[0];
@@ -179,6 +180,14 @@ export function buildEditorialBrief(input: EditorialInput, maxInputTokens: numbe
         intents: input.understanding.intents,
         temporalContext: input.understanding.temporalContext ?? null,
         timeframe: input.understanding.timeframe ?? null,
+        requestedAnswerType: input.understanding.requestedAnswerType ?? null,
+        temporalOrientation: input.understanding.temporalOrientation ?? null,
+        referencedEvents: input.understanding.referencedEvents ?? [],
+        implicitSubjects: input.understanding.implicitSubjects ?? [],
+        embeddedAssumptions: input.understanding.embeddedAssumptions ?? [],
+        unresolvedAmbiguities: input.understanding.unresolvedAmbiguities ?? [],
+        missingInformation: input.understanding.missingInformation ?? [],
+        semanticConfidence: input.understanding.semanticConfidence ?? 0,
         uncertain: Boolean(input.understanding.uncertain),
       }
     : null;
@@ -215,6 +224,14 @@ export function buildEditorialBrief(input: EditorialInput, maxInputTokens: numbe
     analysis.assumption ? `assumption=${analysis.assumption}` : null,
     analysis.conditional ? "conditional=true" : null,
     analysis.negation ? "negation=true" : null,
+    analysis.requestedAnswerType ? `answerType=${analysis.requestedAnswerType}` : null,
+    analysis.temporalOrientation ? `timeOrientation=${analysis.temporalOrientation}` : null,
+    analysis.referencedEvents?.length ? `events=${analysis.referencedEvents.join(" | ")}` : null,
+    analysis.implicitSubjects?.length ? `implicit=${analysis.implicitSubjects.join(",")}` : null,
+    analysis.embeddedAssumptions?.length ? `assumptions=${analysis.embeddedAssumptions.join(" | ")}` : null,
+    analysis.unresolvedAmbiguities?.length ? `ambiguities=${analysis.unresolvedAmbiguities.join(" | ")}` : null,
+    analysis.missingInformation?.length ? `missing=${analysis.missingInformation.join(" | ")}` : null,
+    typeof analysis.semanticConfidence === "number" && analysis.semanticConfidence > 0 ? `confidence=${Math.round(analysis.semanticConfidence * 100)}%` : null,
     nuances.length ? `nuances=${nuances.join(",")}` : null,
   ]
     .filter(Boolean)

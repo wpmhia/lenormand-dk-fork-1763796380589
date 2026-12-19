@@ -137,6 +137,8 @@ export function useEditorialReading({
       reading.reading,
       understanding?.source ?? null,
       understanding?.normalizedQuestion ?? null,
+      understanding?.requestedAnswerType ?? null,
+      understanding?.temporalOrientation ?? null,
       understanding?.uncertain ?? null,
     ]);
   }, [reading, spreadId, question, drawnCards, significatorPreference, focus?.subject, focus?.intent, understanding?.source, understanding?.normalizedQuestion, understanding?.uncertain]);
@@ -208,6 +210,14 @@ export function useEditorialReading({
                 intents: understanding.intents,
                 temporalContext: understanding.temporalContext ?? null,
                 timeframe: understanding.timeframe ?? null,
+                requestedAnswerType: understanding.requestedAnswerType ?? null,
+                temporalOrientation: understanding.temporalOrientation ?? null,
+                referencedEvents: understanding.referencedEvents ?? [],
+                implicitSubjects: understanding.implicitSubjects ?? [],
+                embeddedAssumptions: understanding.embeddedAssumptions ?? [],
+                unresolvedAmbiguities: understanding.unresolvedAmbiguities ?? [],
+                missingInformation: understanding.missingInformation ?? [],
+                semanticConfidence: understanding.semanticConfidence ?? 0,
                 uncertain: understanding.uncertain,
               }
             : null,
