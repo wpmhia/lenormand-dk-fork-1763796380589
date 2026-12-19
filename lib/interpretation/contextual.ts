@@ -205,6 +205,94 @@ function semanticPairResolution(
   return null;
 }
 
+function personPairText(cardA: number, cardB: number, domain: MeaningDomain, a: string, b: string): string | null {
+  const aIsPerson = cardA === 28 || cardA === 29;
+  const bIsPerson = cardB === 28 || cardB === 29;
+  if (aIsPerson === bIsPerson) return null;
+  const person = aIsPerson ? { name: nameOf(cardA), noun: a } : { name: nameOf(cardB), noun: b };
+  const other = aIsPerson ? { name: nameOf(cardB), noun: b } : { name: nameOf(cardA), noun: a };
+  const variants = [
+    `${person.name} is the focal participant beside ${other.name}: ${other.noun} colours how ${person.name} comes across in this situation, and the person card does not add adversity or fix a private motive on its own.`,
+    `${other.name} brings ${other.noun} into the frame around ${person.name}; the person card marks the focal participant, so that setting shows how ${person.name} comes across without adding adversity of its own or inventing a private verdict.`,
+    `Beside ${other.name} (${other.noun}), ${person.name} is read through that theme: the person card is a focal participant rather than an automatic sign of adversity or virtue.`,
+  ];
+  return pick(variants, `${cardA}-${cardB}-${domain}-person-pair`);
+}
+
+function personTripleText(
+  cardIds: number[],
+  semantics: TripleSemantics,
+  mode: "sequence" | "grid",
+  names: string[],
+  meanings: { noun: string; clause: string }[],
+): string | null {
+  if (cardIds.filter((id) => id === 28 || id === 29).length !== 1) return null;
+  const personIndex = cardIds.findIndex((id) => id === 28 || id === 29);
+  const person = { name: names[personIndex]!, noun: meanings[personIndex]!.noun };
+  const others = cardIds
+    .map((id, index) => ({ id, name: names[index]!, noun: meanings[index]!.noun }))
+    .filter((_, index) => index !== personIndex);
+  const otherPhrases = others.map((item) => `${item.name} (${item.noun})`);
+  const otherNouns = joinNatural(others.map((item) => item.noun));
+  const adverseNames = semantics.adverseAt.map((index) => names[index]!).filter((name) => name !== person.name);
+  const openingIndex = semantics.resolutionAt ?? semantics.renewalAt;
+  const openingName = openingIndex !== null ? names[openingIndex]! : null;
+
+  const seed = `${cardIds.join("-")}-${mode}-${semantics.relation}`;
+  let relationNote: string;
+  switch (semantics.relation) {
+    case "triple-confirms":
+    case "triple-reinforces":
+      relationNote = pick(
+        [
+          "the cards support that impression without an opposing weight",
+          "nothing in the combination pulls against that impression",
+          "the line backs that impression cleanly rather than setting another weight against it",
+        ],
+        `${seed}-support`,
+      );
+      break;
+    case "triple-resolves":
+      relationNote = `${openingName ?? "a later opening"} answers the difficulty, so the impression opens rather than staying blocked`;
+      break;
+    case "triple-interrupted-renewal":
+      relationNote = `${openingName ?? "the opening"} is real but interrupted by ${joinNatural(adverseNames.length ? adverseNames : ["the surrounding pressure"])} rather than cancelled`;
+      break;
+    case "triple-fragile-renewal":
+      relationNote = "the opening remains real but fragile between the surrounding pressures";
+      break;
+    case "triple-adverse-mitigated":
+      relationNote = "the difficulty is softened by the surrounding support rather than removed";
+      break;
+    case "triple-closure":
+      relationNote = "the line closes on an ending, so the impression ends guarded or withdrawn rather than open";
+      break;
+    case "triple-compounds":
+      relationNote = "the pressure carries through the line without a clear counterweight";
+      break;
+    default:
+      relationNote = "the line stays open and still forming rather than settling into one verdict";
+  }
+
+  const lead = pick(
+    [
+      `${person.name} sits with ${joinNatural(otherPhrases)}: ${otherNouns} shape how ${person.name} comes across, and ${relationNote}.`,
+      `Read with ${joinNatural(otherPhrases)}, ${person.name} comes across through ${otherNouns}; ${relationNote}.`,
+      `${joinNatural(otherPhrases)} place ${person.name} in the frame, so ${person.name} is perceived through ${otherNouns}, where ${relationNote}.`,
+    ],
+    seed,
+  );
+  const boundary = pick(
+    [
+      `That describes how ${person.name} is perceived without assigning identities or inventing a third party or fixing a private motive.`,
+      `This is an impression of ${person.name}, not a private verdict; it is read without assigning identities or inventing a third party.`,
+      `The line shows how ${person.name} comes across without assigning identities or inventing a third party.`,
+    ],
+    `${seed}-boundary`,
+  );
+  return `${lead} ${boundary}`;
+}
+
 /**
  * Contextual interpretation of any of the 630 pairs. The traditional relation class and
  * the card's domain-specific semantic unit decide what the combination says; the same
@@ -223,35 +311,30 @@ export function interpretPairContext(
   const frames = PAIR_FRAMES[relation] ?? UNKNOWN_RELATION_FRAMES;
   const seed = `${cardA}-${cardB}-${relation}-${domain}`;
   const frameIndex = (hash(seed) + variantOffset) % frames.length;
-  const text = agreePluralCardNames(frames[frameIndex]!({
-    A: nameOf(cardA),
-    B: nameOf(cardB),
-    a: a.noun,
-    b: b.noun,
-  }));
-  const profileA = CARD_PROFILES[cardA];
-  const profileB = CARD_PROFILES[cardB];
+  const personText = relation === "person-context" ? personPairText(cardA, cardB, domain, a.noun, b.noun) : null;
+  const text = agreePluralCardNames(
+    personText ??
+      frames[frameIndex]!({
+        A: nameOf(cardA),
+        B: nameOf(cardB),
+        a: a.noun,
+        b: b.noun,
+      }),
+  );
   const resolvedText = semanticPairResolution(cardA, cardB, relation, domain, a.noun, b.noun);
+  const combinationKey = `${cardA}.${cardB}`;
   if (resolvedText) {
-    const conceptKey = [profileA?.concepts[0] ?? cardA, profileB?.concepts[0] ?? cardB]
-      .map(String)
-      .sort()
-      .join("+");
     return {
       relation,
       direction,
-      proposition: `${relation}:${direction}:${domain}:${conceptKey}`,
+      proposition: `${relation}:${direction}:${domain}:${combinationKey}`,
       text: agreePluralCardNames(resolvedText),
     };
   }
-  const conceptKey = [profileA?.concepts[0] ?? cardA, profileB?.concepts[0] ?? cardB]
-    .map(String)
-    .sort()
-    .join("+");
   return {
     relation,
     direction,
-    proposition: `${relation}:${direction}:${domain}:${conceptKey}`,
+    proposition: `${relation}:${direction}:${domain}:${combinationKey}`,
     text,
   };
 }
@@ -306,6 +389,16 @@ export function interpretTripleContext(
   const closureNoun =
     semantics.closureAt !== null ? meanings[semantics.closureAt]!.noun : laterAdverseNoun;
 
+  const personMeaning = personTripleText(cardIds, semantics, mode, names, meanings);
+  if (personMeaning) {
+    return {
+      relation: semantics.relation,
+      direction: semantics.direction,
+      proposition: `${semantics.relation}:${semantics.direction}:${domain}:${cardIds.join(".")}`,
+      text: agreePluralCardNames(personMeaning),
+    };
+  }
+
   let text: string;
   if (mode === "grid") {
     // A Grand Tableau line is a spatial combination (row/column window), not a sentence in a
@@ -323,7 +416,15 @@ export function interpretTripleContext(
         break;
       case "triple-interrupted-renewal": {
         const other = names.filter((name) => name !== resolutionCard && name !== laterAdverseCard);
-        text = `${resolutionCard ?? renewalCard ?? B} brings ${resolutionNoun ?? renewalNoun ?? b.noun} into this line, while ${laterAdverseCard} adds ${laterAdverseNoun}${other.length ? ` alongside ${joinNatural(other)}` : ""}: the opening is interrupted rather than cancelled and has to be carried through that pressure.`;
+        const seed = `${cardIds.join("-")}-grid-${semantics.relation}`;
+        text = pick(
+          [
+            `${resolutionCard ?? renewalCard ?? B} brings ${resolutionNoun ?? renewalNoun ?? b.noun} into this line, while ${laterAdverseCard} adds ${laterAdverseNoun}${other.length ? ` alongside ${joinNatural(other)}` : ""}: the opening is interrupted rather than cancelled and has to be carried through that pressure.`,
+            `${resolutionCard ?? renewalCard ?? B} opens the line with ${resolutionNoun ?? renewalNoun ?? b.noun}, but ${laterAdverseCard} (${laterAdverseNoun}) cuts across it${other.length ? ` beside ${joinNatural(other)}` : ""}; the promise is real, yet checked by friction.`,
+            `A real opening through ${resolutionCard ?? renewalCard ?? B} (${resolutionNoun ?? renewalNoun ?? b.noun}) meets ${laterAdverseCard} (${laterAdverseNoun})${other.length ? ` beside ${joinNatural(other)}` : ""}: the direction is mixed, with the opening qualified rather than removed.`,
+          ],
+          seed,
+        );
         break;
       }
       case "triple-fragile-renewal":
@@ -397,14 +498,10 @@ export function interpretTripleContext(
         text = `${A} brings ${a.noun}, ${B} brings ${b.noun}, and ${C} brings ${c.noun}. The sequence moves through all three without a clear resolution or an adverse verdict, so its direction remains open.`;
       }
   }
-  const conceptKey = cardIds
-    .map((id) => CARD_PROFILES[id]?.concepts[0] ?? String(id))
-    .sort()
-    .join("+");
   return {
     relation: semantics.relation,
     direction: semantics.direction,
-    proposition: `${semantics.relation}:${semantics.direction}:${domain}:${conceptKey}`,
+    proposition: `${semantics.relation}:${semantics.direction}:${domain}:${cardIds.join(".")}`,
     text: agreePluralCardNames(text),
   };
 }

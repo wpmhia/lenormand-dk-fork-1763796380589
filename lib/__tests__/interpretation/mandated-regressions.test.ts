@@ -301,3 +301,135 @@ describe("mandated regression: communication decision", () => {
   });
 });
 
+const CASE_C_QUESTION = "What does Mahican think of me now?";
+const CASE_C_CARDS = [4, 20, 28, 33, 2, 22, 11, 6, 15];
+const CASE_C_UNDERSTANDING: QuestionUnderstandingHint = {
+  normalizedQuestion: CASE_C_QUESTION,
+  subject: "love",
+  subjects: ["love"],
+  intent: "emotional",
+  intents: ["emotional", "current"],
+  requestedAnswerType: "interpretation",
+  temporalOrientation: "present",
+  unresolvedAmbiguities: ["the relationship type between Mahican and the querier is not specified"],
+  entities: [{ text: "Mahican", type: "person" }],
+  negation: false,
+  conditional: false,
+  assumption: null,
+};
+
+describe("mandated regression: personal perception in a nine-card Petit Tableau", () => {
+  it("recognises personal perception, keeps an unnamed relationship type out of ambiguity and preserves idiomatic normalisation", async () => {
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/idiomatic standard English/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/personal perception/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/unspecified relationship type or role.*not an ambiguous person reference/i);
+
+    const reading = await buildNativeReading({
+      spreadId: "comprehensive",
+      question: CASE_C_QUESTION,
+      cardIds: CASE_C_CARDS,
+      understanding: CASE_C_UNDERSTANDING,
+    });
+    expect(reading.plan.analysis.subject).toBe("love");
+    expect(reading.plan.analysis.intent).toBe("emotional");
+    expect(reading.plan.analysis.ambiguous).toBe(false);
+    expect(reading.plan.analysis.uncertain).toBe(false);
+    expect(reading.plan.analysis.unresolvedAmbiguities).toEqual([]);
+
+    const intentionsLabel = await buildNativeReading({
+      spreadId: "comprehensive",
+      question: CASE_C_QUESTION,
+      cardIds: CASE_C_CARDS,
+      understanding: { ...CASE_C_UNDERSTANDING, intent: "intentions", intents: ["intentions", "current"] },
+    });
+    expect(intentionsLabel.plan.analysis.intent).toBe("emotional");
+    expect(intentionsLabel.plan.analysis.intents).not.toContain("intentions");
+    expect(intentionsLabel.answer).not.toMatch(/private intentions as fact/i);
+  });
+
+  it("synthesises the whole tableau into a direct symbolic answer with conditional person-card roles", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "comprehensive",
+      question: CASE_C_QUESTION,
+      cardIds: CASE_C_CARDS,
+      understanding: CASE_C_UNDERSTANDING,
+    });
+    const answer = reading.answer;
+    const text = `${answer}\n${reading.reading}`;
+    expect(answer).toMatch(/if Man represents Mahican/i);
+    expect(answer).toMatch(/if it represents you/i);
+    expect(answer).toMatch(/warmth|interest/i);
+    expect(answer).toMatch(/friction|uncertainty/i);
+    expect(answer).toMatch(/protective|strength/i);
+    expect(answer).toMatch(/symbolic|not a confirmed|private thoughts/i);
+    for (const name of ["House", "Garden", "Man", "Key", "Clover", "Paths", "Whip", "Clouds", "Bear"]) {
+      expect(answer, `answer should synthesise ${name}`).toContain(name);
+      expect(reading.reading, `reading should cover ${name}`).toContain(name);
+    }
+    expect(text).not.toMatch(/Man \(Man\)|Woman \(Woman\)/);
+    expect(text).not.toMatch(/rephras|question refers to something it does not name|does not name a subject/i);
+    expect(reading.reading).toMatch(/read the person card conditionally/i);
+  });
+
+  it("resolves a person-card role when the question explicitly supports it", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "comprehensive",
+      question: "What does he think of me now?",
+      cardIds: CASE_C_CARDS,
+      understanding: {
+        ...CASE_C_UNDERSTANDING,
+        normalizedQuestion: "What does he think of me now?",
+        entities: [],
+      },
+    });
+    expect(reading.reading).toMatch(/Man sits at position 3 and stands for the man you asked about/i);
+    expect(reading.answer).toMatch(/the man you asked about comes across as/i);
+    expect(reading.answer).not.toMatch(/if Man represents/i);
+  });
+
+  it("interprets person-card combinations with their actual themes and distinct position evidence", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "comprehensive",
+      question: CASE_C_QUESTION,
+      cardIds: CASE_C_CARDS,
+      understanding: CASE_C_UNDERSTANDING,
+    });
+    const allCombinations = [
+      ...reading.plan.combinations,
+      ...reading.plan.supporting,
+      ...reading.plan.contradicting,
+      ...reading.plan.secondary,
+    ];
+    const keys = allCombinations.map((item) => item.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const item of allCombinations) {
+      if (item.relation.startsWith("triple.")) {
+        expect(item.key).toContain(item.positions.join("-"));
+      }
+      if (item.relationType === "adjacent-pair") {
+        expect(item.key).toContain(item.positions.join("-"));
+      }
+    }
+    expect(reading.plan.dominant?.key).toBeTruthy();
+    expect(reading.plan.conclusion.evidence.every((item) => item.positions.length > 0 && item.cards.length > 0)).toBe(true);
+
+    const personPair = buildCopyForAiContext(
+      "comprehensive",
+      CASE_C_QUESTION,
+      CASE_C_CARDS.map((id, index) => ({ id, position: index + 1 })),
+      "both",
+      {
+        nativeReading: { answer: reading.answer, reading: reading.reading },
+        analysis: reading.plan.analysis as never,
+        plan: reading.plan,
+      },
+    );
+    expect(personPair).toContain(reading.answer);
+    expect(personPair).toContain(reading.reading);
+    expect(personPair).toMatch(/Garden.*Man|Man.*Garden/);
+    expect(personPair).toMatch(/home life|social life/);
+    expect(personPair).not.toContain("No reviewed combination text is catalogued");
+  });
+});
+
+

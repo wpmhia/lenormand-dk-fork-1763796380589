@@ -149,6 +149,20 @@ function detectStakesText(subject: QuestionSubject | null, text: string): Questi
  * Convert the validated question-understanding context directly into the native engine's analysis
  * view. This is the only primary-path classification; local rule routing is fallback-only.
  */
+/**
+ * Questions about how someone perceives, views or feels about the querent are personal
+ * perception questions, distinct from questions about what someone intends to do and from
+ * general situation readings.
+ */
+export function isPersonalPerceptionQuestion(question: string): boolean {
+  return (
+    /\b(?:what|how)\s+(?:does|do|did|would|will|can)\s+[^?]{1,80}\b(?:think|thinks|thought|feel|feels|felt|see|sees|view|views|perceive|perceives|regard|regards|make|makes|made)\b[^?]*\b(?:of|about|toward|towards|for)\s+(?:me|us)\b/i.test(question) ||
+    /\b(?:what|how)\b[^?]{1,80}\b(?:think|thinks|feel|feels|see|sees|view|views|perceive|perceives)\b[^?]*\b(?:of|about|toward|towards|for)\s+(?:me|us)\b/i.test(question) ||
+    /\b(?:opinion|view|impression|perception|image)\s+of\s+(?:me|us)\b/i.test(question) ||
+    /\bhow\s+(?:does|do)\s+[^?]+\b(?:come across|seem|appear)\b[^?]*\b(?:to|toward)\s+(?:me|us)\b/i.test(question)
+  );
+}
+
 function analysisFromUnderstanding(
   question: string,
   sourceQuestion: string,
@@ -167,9 +181,26 @@ function analysisFromUnderstanding(
   const hintIntent = isIntent(hint.intent ?? null) && hint.intent !== "general" ? hint.intent : null;
   const subject = hintSubject ?? hintSubjects[0] ?? null;
   const subjects = [...new Set([...(subject ? [subject] : []), ...hintSubjects])];
-  const intent = hintIntent ?? hintIntents[0] ?? null;
-  const intents = [...new Set([...(intent ? [intent] : []), ...hintIntents])];
-  const neutral = Boolean(hint.uncertain);
+  const perceptionQuestion = isPersonalPerceptionQuestion(sourceQuestion);
+  let intent = hintIntent ?? hintIntents[0] ?? null;
+  let intents = [...new Set([...(intent ? [intent] : []), ...hintIntents])];
+  if (
+    perceptionQuestion &&
+    (!intent || ["current", "general", "intentions", "explanation", "relationship-dynamics"].includes(intent))
+  ) {
+    intent = "emotional";
+    intents = ["emotional", ...intents.filter((item) => item !== "emotional")];
+    if (!/\b(?:intend\w*|plan(?:s|ning)?|going to|what will (?:he|she|they)|future)\b/i.test(sourceQuestion)) {
+      intents = intents.filter((item) => item !== "intentions");
+    }
+  }
+  const perceptionReferenceClear =
+    perceptionQuestion &&
+    ((hint.entities ?? []).some((entity) => entity.type === "person") || /\b(?:i|me|my|us|our)\b/i.test(sourceQuestion)) &&
+    !/\b(?:pronoun|antecedent|referent|which person|unclear who|unnamed person)\b/i.test(
+      (hint.unresolvedAmbiguities ?? []).join(" "),
+    );
+  const neutral = Boolean(hint.uncertain) && !perceptionReferenceClear;
   const effectiveSubject = neutral ? null : subject;
   const effectiveSubjects = neutral ? [] : subjects;
   const effectiveIntent = neutral ? null : intent;
@@ -201,7 +232,19 @@ function analysisFromUnderstanding(
         type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
       }))
     : extractNamedEntities(sourceQuestion);
-  const ambiguous = !neutral && Boolean(hint.unresolvedAmbiguities?.length);
+  const rawUnresolvedAmbiguities = hint.unresolvedAmbiguities ?? [];
+  const hasNamedReference =
+    (hint.entities ?? []).some((entity) => entity.type === "person") || /\b(?:i|me|my|us|our)\b/i.test(sourceQuestion);
+  const referentialAmbiguity = rawUnresolvedAmbiguities.some((item) => {
+    if (/\b(?:relationship(?:\s+type)?|role|status|nature of the bond)\b/i.test(item) && !/\b(?:pronoun|which person|who .* refers|name)\b/i.test(item)) {
+      return false;
+    }
+    return (
+      /\b(?:pronoun|antecedent|referent|refers?|unclear who|which person|unnamed person|identity of the person)\b/i.test(item) ||
+      (!hasNamedReference && /\b(?:it|this|that|they|them)\b/i.test(item))
+    );
+  });
+  const ambiguous = !neutral && referentialAmbiguity;
   const requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
   const temporalOrientation =
     hint.temporalOrientation ??
@@ -216,10 +259,12 @@ function analysisFromUnderstanding(
     : assumption
       ? [assumption]
       : [];
-  const unresolvedAmbiguities = hint.unresolvedAmbiguities?.length
-    ? hint.unresolvedAmbiguities
-    : ambiguous
-      ? ["the question contains a reference that is not resolved"]
+  const unresolvedAmbiguities = ambiguous
+    ? rawUnresolvedAmbiguities.length
+      ? rawUnresolvedAmbiguities
+      : ["the question contains a reference that is not resolved"]
+    : neutral
+      ? rawUnresolvedAmbiguities
       : [];
   const missingInformation = hint.missingInformation?.length
     ? hint.missingInformation
@@ -759,10 +804,17 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["or not", "yes or no"],
   },
   emotional: {
-    words: ["feel", "feels", "feeling", "feelings", "loves me", "loves", "care", "cares", "caring", "happier", "emotion", "emotions", "miss me", "miss", "missing", "heart", "lonely", "connected", "bond"],
+    words: [
+      "feel", "feels", "feeling", "feelings", "loves me", "loves", "care", "cares", "caring",
+      "happier", "emotion", "emotions", "miss me", "miss", "missing", "heart", "lonely", "connected", "bond",
+      "think of me", "thinks of me", "think about me", "thinks about me", "thought of me",
+      "feels about me", "feel about me", "feels for me", "see me as", "sees me as",
+      "opinion of me", "view of me", "impression of me", "perception of me",
+      "think of us", "thinks of us", "think about us", "thinks about us", "feels about us", "feel about us",
+    ],
   },
   intentions: {
-    words: ["intentions", "intends", "intend", "plans", "planning", "wants", "want", "willing", "going to", "about to", "thinks of me", "thinking of me", "planning to"],
+    words: ["intentions", "intends", "intend", "plans", "planning", "wants", "want", "willing", "going to", "about to", "planning to"],
   },
   prediction: {
     words: ["what will happen", "going to happen", "will happen", "outcome", "how will", "turn out", "unfold", "develop", "evolve", "what's next", "whats next", "expect", "expectation", "foresee", "future hold", "future holds", "holds for"],
