@@ -212,9 +212,8 @@ function personPairText(cardA: number, cardB: number, domain: MeaningDomain, a: 
   const person = aIsPerson ? { name: nameOf(cardA), noun: a } : { name: nameOf(cardB), noun: b };
   const other = aIsPerson ? { name: nameOf(cardB), noun: b } : { name: nameOf(cardA), noun: a };
   const variants = [
-    `${person.name} is the focal participant beside ${other.name}: ${other.noun} colours how ${person.name} comes across in this situation, and the person card does not add adversity or fix a private motive on its own.`,
-    `${other.name} brings ${other.noun} into the frame around ${person.name}; the person card marks the focal participant, so that setting shows how ${person.name} comes across without adding adversity of its own or inventing a private verdict.`,
-    `Beside ${other.name} (${other.noun}), ${person.name} is read through that theme: the person card is a focal participant rather than an automatic sign of adversity or virtue.`,
+    `${person.name} is the focal participant beside ${other.name}: ${other.noun} colours how the person comes across in this situation.`,
+    `${other.name} brings ${other.noun} into the frame around ${person.name}, the focal participant, so that theme shapes how the person comes across.`,
   ];
   return pick(variants, `${cardA}-${cardB}-${domain}-person-pair`);
 }
@@ -274,7 +273,7 @@ function personTripleText(
       relationNote = "the line stays open and still forming rather than settling into one verdict";
   }
 
-  const lead = pick(
+  return pick(
     [
       `${person.name} sits with ${joinNatural(otherPhrases)}: ${otherNouns} shape how ${person.name} comes across, and ${relationNote}.`,
       `Read with ${joinNatural(otherPhrases)}, ${person.name} comes across through ${otherNouns}; ${relationNote}.`,
@@ -282,15 +281,6 @@ function personTripleText(
     ],
     seed,
   );
-  const boundary = pick(
-    [
-      `That describes how ${person.name} is perceived without assigning identities or inventing a third party or fixing a private motive.`,
-      `This is an impression of ${person.name}, not a private verdict; it is read without assigning identities or inventing a third party.`,
-      `The line shows how ${person.name} comes across without assigning identities or inventing a third party.`,
-    ],
-    `${seed}-boundary`,
-  );
-  return `${lead} ${boundary}`;
 }
 
 /**
@@ -337,10 +327,6 @@ export function interpretPairContext(
     proposition: `${relation}:${direction}:${domain}:${combinationKey}`,
     text,
   };
-}
-
-function clause(tokens: { name: string; noun: string }): string {
-  return `${tokens.name} brings ${tokens.noun}`;
 }
 
 /**

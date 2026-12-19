@@ -4,6 +4,7 @@ import type { SpreadId } from "@/lib/spread-definitions";
 import { classifyPairRelation, classifyTriple, RELATION_DIRECTION } from "@/lib/interpretation/engine-relations";
 import { parseQuestionUnderstandingContent, QUESTION_UNDERSTANDING_SYSTEM_PROMPT, type QuestionUnderstandingHint } from "@/lib/interpretation/question-understanding";
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
+import { routeQuestion } from "@/lib/interpretation/question-router";
 
 /**
  * Mandated regressions: the two reference spreads must be interpreted as wholes, and a
@@ -336,18 +337,12 @@ describe("mandated regression: personal perception in a nine-card Petit Tableau"
     expect(reading.plan.analysis.uncertain).toBe(false);
     expect(reading.plan.analysis.unresolvedAmbiguities).toEqual([]);
 
-    const intentionsLabel = await buildNativeReading({
-      spreadId: "comprehensive",
-      question: CASE_C_QUESTION,
-      cardIds: CASE_C_CARDS,
-      understanding: { ...CASE_C_UNDERSTANDING, intent: "intentions", intents: ["intentions", "current"] },
-    });
-    expect(intentionsLabel.plan.analysis.intent).toBe("emotional");
-    expect(intentionsLabel.plan.analysis.intents).not.toContain("intentions");
-    expect(intentionsLabel.answer).not.toMatch(/private intentions as fact/i);
+    const localRoute = routeQuestion(CASE_C_QUESTION);
+    expect(localRoute.intent).toBe("emotional");
+    expect(routeQuestion("What are his intentions?").intent).toBe("intentions");
   });
 
-  it("synthesises the whole tableau into a direct symbolic answer with conditional person-card roles", async () => {
+  it("answers personal perception concisely and interprets the person card symbolically without hypothetical identities", async () => {
     const reading = await buildNativeReading({
       spreadId: "comprehensive",
       question: CASE_C_QUESTION,
@@ -356,19 +351,19 @@ describe("mandated regression: personal perception in a nine-card Petit Tableau"
     });
     const answer = reading.answer;
     const text = `${answer}\n${reading.reading}`;
-    expect(answer).toMatch(/if Man represents Mahican/i);
-    expect(answer).toMatch(/if it represents you/i);
+    expect(answer).toMatch(/Mahican/i);
     expect(answer).toMatch(/warmth|interest/i);
-    expect(answer).toMatch(/friction|uncertainty/i);
-    expect(answer).toMatch(/protective|strength/i);
-    expect(answer).toMatch(/symbolic|not a confirmed|private thoughts/i);
+    expect(answer).toMatch(/reservation|friction|uncertainty/i);
+    expect(answer).toMatch(/comes across/i);
+    expect(answer).not.toMatch(/if Man represents|if it represents you|another man|other woman|the queried man/i);
+    expect(answer.length).toBeLessThan(700);
+    expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(4);
     for (const name of ["House", "Garden", "Man", "Key", "Clover", "Paths", "Whip", "Clouds", "Bear"]) {
-      expect(answer, `answer should synthesise ${name}`).toContain(name);
       expect(reading.reading, `reading should cover ${name}`).toContain(name);
     }
     expect(text).not.toMatch(/Man \(Man\)|Woman \(Woman\)/);
     expect(text).not.toMatch(/rephras|question refers to something it does not name|does not name a subject/i);
-    expect(reading.reading).toMatch(/read the person card conditionally/i);
+    expect(reading.reading).toMatch(/person card;.*symbolically without fixing an identity/i);
   });
 
   it("resolves a person-card role when the question explicitly supports it", async () => {
@@ -382,7 +377,7 @@ describe("mandated regression: personal perception in a nine-card Petit Tableau"
         entities: [],
       },
     });
-    expect(reading.reading).toMatch(/Man sits at position 3 and stands for the man you asked about/i);
+    expect(reading.reading).toMatch(/Man sits at position 3 as the man you asked about/i);
     expect(reading.answer).toMatch(/the man you asked about comes across as/i);
     expect(reading.answer).not.toMatch(/if Man represents/i);
   });
@@ -393,8 +388,7 @@ describe("mandated regression: personal perception in a nine-card Petit Tableau"
       question: CASE_C_QUESTION,
       cardIds: CASE_C_CARDS,
       understanding: CASE_C_UNDERSTANDING,
-    });
-    const allCombinations = [
+    });    const allCombinations = [
       ...reading.plan.combinations,
       ...reading.plan.supporting,
       ...reading.plan.contradicting,
@@ -432,4 +426,127 @@ describe("mandated regression: personal perception in a nine-card Petit Tableau"
   });
 });
 
+const CASE_D_QUESTION = "Why has Mahican not seen my message?";
+const CASE_D_DUTCH = "Waarom heeft Mahican mijn bericht niet gezien?";
+const CASE_D_CARDS = [25, 10, 15, 32, 30];
+const CASE_D_UNDERSTANDING: QuestionUnderstandingHint = {
+  normalizedQuestion: CASE_D_QUESTION,
+  subject: "communication",
+  subjects: ["communication"],
+  intent: "explanation",
+  intents: ["explanation", "retrospective"],
+  requestedAnswerType: "explanation",
+  temporalOrientation: "past",
+  entities: [{ text: "Mahican", type: "person" }],
+  negation: true,
+  conditional: false,
+  assumption: null,
+};
 
+describe("mandated regression: interrupted communication explanation", () => {
+  it("answers the symbolic reason, integrates the constructive closing and avoids unrelated relationship outcomes", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_D_QUESTION,
+      cardIds: CASE_D_CARDS,
+      understanding: CASE_D_UNDERSTANDING,
+    });
+    const answer = reading.answer;
+    const text = `${answer}\n${reading.reading}`;
+    expect(answer).toMatch(/message|contact/i);
+    expect(answer).toMatch(/Scythe|cut off|interrupted/i);
+    expect(answer).toMatch(/boundary/i);
+    expect(answer).toMatch(/Moon.*Lily|Lily/i);
+    expect(answer).toMatch(/calm|composure/i);
+    expect(answer).toMatch(/soften|not.*final|rather than making it final/i);
+    expect(answer).toMatch(/symbolic/i);
+    expect(answer).not.toMatch(/\b(?:rejection|separation|infidelity|unfaithful|affair|breakup|break-up|divorce|cheating)\b/i);
+    expect(text).not.toMatch(/question is framed around something not happening|That pattern is the thread/i);
+    expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(6);
+    for (const name of ["Ring", "Scythe", "Bear", "Moon", "Lily"]) expect(text).toContain(name);
+    expect(reading.plan.analysis.negation).toBe(true);
+    expect(reading.plan.analysis.temporalOrientation).toBe("past");
+  });
+
+  it("keeps English output and matching interpretation for the original Dutch question", async () => {
+    const english = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_D_QUESTION,
+      cardIds: CASE_D_CARDS,
+      understanding: CASE_D_UNDERSTANDING,
+    });
+    const dutch = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_D_DUTCH,
+      cardIds: CASE_D_CARDS,
+      understanding: CASE_D_UNDERSTANDING,
+    });
+    expect(dutch.answer).toBe(english.answer);
+    expect(dutch.reading).toBe(english.reading);
+    expect(`${dutch.answer}\n${dutch.reading}`).not.toMatch(/\b(?:waarom|heeft|bericht|niet|gezien)\b/i);
+  });
+
+  it("keeps the local fallback coherent for the same explanation question", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_D_QUESTION,
+      cardIds: CASE_D_CARDS,
+    });
+    expect(reading.answer).toMatch(/Scythe|interrupted|cut/i);
+    expect(reading.answer).toMatch(/Moon|Lily|calm/i);
+    expect(reading.answer).not.toMatch(/\b(?:rejection|separation|infidelity|unfaithful|affair|breakup|divorce)\b/i);
+    expect(reading.answer).not.toMatch(/That pattern is the thread|framed around something not happening/i);
+  });
+
+  it("exports the same displayed explanation to Copy for AI", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_D_QUESTION,
+      cardIds: CASE_D_CARDS,
+      understanding: CASE_D_UNDERSTANDING,
+    });
+    const exported = buildCopyForAiContext(
+      "sentence-5",
+      CASE_D_QUESTION,
+      CASE_D_CARDS.map((id, index) => ({ id, position: index + 1 })),
+      "both",
+      {
+        nativeReading: { answer: reading.answer, reading: reading.reading },
+        analysis: reading.plan.analysis as never,
+        plan: reading.plan,
+      },
+    );
+    expect(exported).toContain(reading.answer);
+    expect(exported).toContain(reading.reading);
+    expect(exported).toContain("Why has Mahican not seen my message?");
+  });
+});
+
+describe("all four regression cases accept their original Dutch questions", () => {
+  const cases = [
+    { name: "A", dutch: "Wat doet Mahican nu, en wat zal ze vanavond nog doen?", english: CASE_A_QUESTION, cards: CASE_A_CARDS, spreadId: "sentence-5" as const, understanding: CASE_A_UNDERSTANDING },
+    { name: "B", dutch: "Zal ik haar nog iets sturen nadat ik me heb misdragen? Ze heeft me nog niet laten weten dat ze weer thuis is.", english: CASE_B_QUESTION, cards: CASE_B_CARDS, spreadId: "sentence-5" as const, understanding: CASE_B_UNDERSTANDING },
+    { name: "C", dutch: "Wat denkt Mahican nu van mij?", english: CASE_C_QUESTION, cards: CASE_C_CARDS, spreadId: "comprehensive" as const, understanding: CASE_C_UNDERSTANDING },
+    { name: "D", dutch: CASE_D_DUTCH, english: CASE_D_QUESTION, cards: CASE_D_CARDS, spreadId: "sentence-5" as const, understanding: CASE_D_UNDERSTANDING },
+  ];
+  for (const item of cases) {
+    it(`Case ${item.name}: Dutch input with validated English context produces the same coherent English reading`, async () => {
+      const english = await buildNativeReading({
+        spreadId: item.spreadId,
+        question: item.english,
+        cardIds: item.cards,
+        understanding: item.understanding,
+      });
+      const dutch = await buildNativeReading({
+        spreadId: item.spreadId,
+        question: item.dutch,
+        cardIds: item.cards,
+        understanding: item.understanding,
+      });
+      expect(dutch.answer).toBe(english.answer);
+      expect(dutch.reading).toBe(english.reading);
+      expect(dutch.answer.length).toBeGreaterThan(40);
+      expect(`${dutch.answer}\n${dutch.reading}`).not.toMatch(/\b(?:wat|doet|vanavond|waarom|heeft|bericht|niet|gezien|sturen|thuis)\b/i);
+    });
+  }
+});

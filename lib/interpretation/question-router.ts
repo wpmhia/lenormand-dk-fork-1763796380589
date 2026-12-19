@@ -149,20 +149,6 @@ function detectStakesText(subject: QuestionSubject | null, text: string): Questi
  * Convert the validated question-understanding context directly into the native engine's analysis
  * view. This is the only primary-path classification; local rule routing is fallback-only.
  */
-/**
- * Questions about how someone perceives, views or feels about the querent are personal
- * perception questions, distinct from questions about what someone intends to do and from
- * general situation readings.
- */
-export function isPersonalPerceptionQuestion(question: string): boolean {
-  return (
-    /\b(?:what|how)\s+(?:does|do|did|would|will|can)\s+[^?]{1,80}\b(?:think|thinks|thought|feel|feels|felt|see|sees|view|views|perceive|perceives|regard|regards|make|makes|made)\b[^?]*\b(?:of|about|toward|towards|for)\s+(?:me|us)\b/i.test(question) ||
-    /\b(?:what|how)\b[^?]{1,80}\b(?:think|thinks|feel|feels|see|sees|view|views|perceive|perceives)\b[^?]*\b(?:of|about|toward|towards|for)\s+(?:me|us)\b/i.test(question) ||
-    /\b(?:opinion|view|impression|perception|image)\s+of\s+(?:me|us)\b/i.test(question) ||
-    /\bhow\s+(?:does|do)\s+[^?]+\b(?:come across|seem|appear)\b[^?]*\b(?:to|toward)\s+(?:me|us)\b/i.test(question)
-  );
-}
-
 function analysisFromUnderstanding(
   question: string,
   sourceQuestion: string,
@@ -181,26 +167,9 @@ function analysisFromUnderstanding(
   const hintIntent = isIntent(hint.intent ?? null) && hint.intent !== "general" ? hint.intent : null;
   const subject = hintSubject ?? hintSubjects[0] ?? null;
   const subjects = [...new Set([...(subject ? [subject] : []), ...hintSubjects])];
-  const perceptionQuestion = isPersonalPerceptionQuestion(sourceQuestion);
-  let intent = hintIntent ?? hintIntents[0] ?? null;
-  let intents = [...new Set([...(intent ? [intent] : []), ...hintIntents])];
-  if (
-    perceptionQuestion &&
-    (!intent || ["current", "general", "intentions", "explanation", "relationship-dynamics"].includes(intent))
-  ) {
-    intent = "emotional";
-    intents = ["emotional", ...intents.filter((item) => item !== "emotional")];
-    if (!/\b(?:intend\w*|plan(?:s|ning)?|going to|what will (?:he|she|they)|future)\b/i.test(sourceQuestion)) {
-      intents = intents.filter((item) => item !== "intentions");
-    }
-  }
-  const perceptionReferenceClear =
-    perceptionQuestion &&
-    ((hint.entities ?? []).some((entity) => entity.type === "person") || /\b(?:i|me|my|us|our)\b/i.test(sourceQuestion)) &&
-    !/\b(?:pronoun|antecedent|referent|which person|unclear who|unnamed person)\b/i.test(
-      (hint.unresolvedAmbiguities ?? []).join(" "),
-    );
-  const neutral = Boolean(hint.uncertain) && !perceptionReferenceClear;
+  const intent = hintIntent ?? hintIntents[0] ?? null;
+  const intents = [...new Set([...(intent ? [intent] : []), ...hintIntents])];
+  const neutral = Boolean(hint.uncertain);
   const effectiveSubject = neutral ? null : subject;
   const effectiveSubjects = neutral ? [] : subjects;
   const effectiveIntent = neutral ? null : intent;

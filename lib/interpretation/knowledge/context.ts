@@ -167,6 +167,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   10: {
     general: { noun: "a sudden decision, a sharp cut or a risk", clause: "something is ended or decided abruptly" },
     relationships: { noun: "a sharp decision or a sudden break", clause: "the bond faces an abrupt choice or cut" },
+    communication: { noun: "a sharp cut or interruption in contact", clause: "contact is cut off or interrupted abruptly" },
     career: { noun: "a sudden dismissal or decisive professional move", clause: "work is cut or decided quickly" },
     business: { noun: "a quick cut or decisive deal", clause: "the business faces a sharp decision or severance" },
     money: { noun: "a sudden expense or a decisive financial cut", clause: "money is cut or committed in a single stroke" },
@@ -212,6 +213,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   15: {
     general: { noun: "strength, resources or authority", clause: "power, backing or resources are present" },
     relationships: { noun: "a protective or strong presence", clause: "a forceful or protective figure shapes the bond" },
+    communication: { noun: "a firm boundary, protective strength or authority", clause: "a firm boundary, protective strength or authority shapes the exchange" },
     career: { noun: "a boss, mentor or powerful backer", clause: "authority or professional backing is in view" },
     business: { noun: "financial backing or a major client", clause: "resources and influence support the venture" },
     money: { noun: "savings, capital or a large sum", clause: "substantial resources or financial strength are present" },
@@ -300,6 +302,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   25: {
     general: { noun: "established routines, a commitment or an agreement", clause: "a promise, contract or repeating pattern binds the situation" },
     relationships: { noun: "commitment, a promise or a repeating routine in the bond", clause: "a promise or long-term bond frames the connection" },
+    communication: { noun: "an established routine, ongoing contact or an agreement", clause: "an established routine, ongoing contact or an agreement frames the exchange" },
     marriage: { noun: "the marriage bond or a lasting commitment", clause: "formal commitment and fidelity define the situation" },
     career: { noun: "a contract, role or formal agreement", clause: "a contract or long-term understanding shapes the work" },
     business: { noun: "a partnership, deal or signed agreement", clause: "a signed deal or partnership binds the venture" },
@@ -341,8 +344,9 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
     career: { noun: "a woman at work or in the professional setting", clause: "her role at work shapes the situation" },
   },
   30: {
-    general: { noun: "maturity, peace or calm experience", clause: "the situation asks for patience and settled judgement" },
+    general: { noun: "calm, maturity or peace", clause: "the situation asks for patience and settled judgement" },
     relationships: { noun: "calm, maturity or a settled bond", clause: "the connection is seen through a patient, adult perspective" },
+    communication: { noun: "calm, maturity or patient composure", clause: "calm maturity and patient composure settle the exchange" },
     family: { noun: "calm, maturity or an elder family figure", clause: "calm experience and maturity shape the family matter" },
     career: { noun: "long experience or professional maturity", clause: "work is approached with patience and seasoned judgement" },
     business: { noun: "reputation and steady practice", clause: "the venture rests on an established name and measured conduct" },
@@ -362,6 +366,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   32: {
     general: { noun: "mood, recognition or deep feeling", clause: "emotion and recognition colour the situation" },
     relationships: { noun: "deep feeling, mood or recognition in the bond", clause: "feeling runs deep and the emotional atmosphere is significant" },
+    communication: { noun: "mood, emotional preoccupation or recognition", clause: "mood or emotional preoccupation colours the exchange" },
     career: { noun: "reputation or public recognition", clause: "work is seen and judged in the light of reputation" },
     business: { noun: "the public mood or brand reputation", clause: "the market's feelings and the venture's image matter" },
     money: { noun: "emotional spending or fluctuating finances", clause: "the financial mood rises and falls with feeling" },

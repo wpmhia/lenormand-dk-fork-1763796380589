@@ -14,7 +14,7 @@ import { extractNamedEntities } from "./entities";
 import type { InterpretationPlan, SymbolicDirection } from "./schema";
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
-import { SUBJECT_CARD_RELEVANCE, isPersonalPerceptionQuestion } from "./question-router";
+import { SUBJECT_CARD_RELEVANCE } from "./question-router";
 import {
   analyzeQuestionParts,
   isCompoundQuestion,
@@ -50,7 +50,6 @@ interface QuestionFrame {
   action: string | null;
   personName: string | null;
   negativeOutcome: boolean;
-  perception: boolean;
 }
 
 const ACTION_RULES: [RegExp, string][] = [
@@ -92,210 +91,27 @@ function sectionCardsPhrase(cards: PlacedCard[], domain: MeaningDomain): string 
   return joinNatural(cards.map((card) => `${card.name} (${contextualMeaning(card.cardId, domain).noun})`));
 }
 
-interface PersonCardRole {
-  card: PlacedCard;
-  cardName: string;
-  gender: "man" | "woman";
-  status: "resolved" | "conditional";
-  subject: string;
-  alternatives: string[];
-}
-
-function resolvePersonCardRoles(input: ContextualNarrativeInput): PersonCardRole[] {
-  const { facts, plan, question } = input;
-  const analysis = plan.analysis;
-  const entityNames = [
-    ...(analysis.entities ?? []),
-    ...extractNamedEntities(question),
-  ]
-    .filter((entity) => entity.type === "person")
-    .map((entity) => entity.text);
-  const named = [...new Set(entityNames)].slice(0, 2);
-  const thirdParty = /\bmy\s+(partner|husband|wife|boyfriend|girlfriend|friend|ex|boss|colleague|mother|father|sister|brother|son|daughter)\b/i.exec(question)?.[0]
-    ?.replace(/^my\s+/i, "your ");
-  const firstPerson = /\b(?:me|my|myself|us|our|i)\b/i.test(question);
-  const maleCue = /\b(?:he|him|his|himself|husband|boyfriend|father|son|brother|man|guy|male)\b/i.test(question);
-  const femaleCue = /\b(?:she|her|hers|herself|wife|girlfriend|mother|daughter|sister|woman|lady|female)\b/i.test(question);
-  const hasThirdPersonPronoun = /\b(?:he|him|she|her|they|them)\b/i.test(question);
-
-  const sigPositions = new Set(facts.significators.map((sig) => sig.position));
-  const cards = facts.cards
-    .filter((card) => card.cardId === 28 || card.cardId === 29)
-    .sort((a, b) => Number(sigPositions.has(b.position)) - Number(sigPositions.has(a.position)) || a.position - b.position);
-
-  return cards.map((card) => {
-    const gender = card.cardId === 28 ? "man" : "woman";
-    const genderCue = gender === "man" ? maleCue : femaleCue;
-    const rolePhrase = gender === "man" ? "the man you asked about" : "the woman you asked about";
-    if (genderCue && (named.length === 1 || thirdParty || hasThirdPersonPronoun)) {
-      return {
-        card,
-        cardName: card.name,
-        gender,
-        status: "resolved",
-        subject: named.length === 1 ? named[0]! : thirdParty ?? rolePhrase,
-        alternatives: [],
-      };
-    }
-    const thirdPerson = named.length === 1 ? named[0]! : thirdParty ?? (gender === "man" ? "the queried man" : "the queried woman");
-    const alternatives =
-      firstPerson && thirdPerson.toLowerCase() !== "you"
-        ? [thirdPerson, "you"]
-        : [thirdPerson, gender === "man" ? "the other man" : "the other woman"];
-    return {
-      card,
-      cardName: card.name,
-      gender,
-      status: "conditional",
-      subject: thirdPerson,
-      alternatives,
-    };
+/** Short natural theme used in concise answers, avoiding parenthetical card glosses. */
+function conciseTheme(cardIds: number[], domain: MeaningDomain): string {
+  const themes = cardIds.map((id) => {
+    const noun = contextualMeaning(id, domain).noun;
+    const parts = noun
+      .split(/\s+or\s+|,\s*/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .slice(0, 2);
+    return joinNatural(parts);
   });
+  return themes.join(", ");
 }
 
-function personRoleDescription(role: PersonCardRole): string | null {
-  if (role.status === "resolved") {
-    return `${role.cardName} sits at position ${role.card.position} and stands for ${role.subject} in this reading; the surrounding lines describe how that person comes across symbolically without inventing a third party.`;
-  }
-  const [first, second] = role.alternatives;
-  const secondClause =
-    second === "you"
-      ? `if it represents you, they describe how you come across to ${first}`
-      : `if it represents ${second}, they describe that side of the connection instead`;
-  return `${role.cardName} sits at position ${role.card.position}; the wording does not establish whether it stands for ${first} or ${second}, so read the person card conditionally: if it represents ${first}, the lines around it describe how ${first} comes across; ${secondClause}, without assigning identities or inventing a third party.`;
+function explicitSignificatorRole(question: string, role: "anima" | "animus"): string | null {
+  const male = /\b(?:he|him|his|husband|boyfriend|father|son|brother|man|guy)\b/i.test(question);
+  const female = /\b(?:she|her|hers|wife|girlfriend|mother|daughter|sister|woman|lady)\b/i.test(question);
+  if (role === "animus" && male && !female) return "the man you asked about";
+  if (role === "anima" && female && !male) return "the woman you asked about";
+  return null;
 }
-
-function gridLineAnswerClause(triple: RelationGraph["triples"][number], domain: MeaningDomain, variantOffset = 0): string {
-  const names = triple.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
-  const nouns = triple.cardIds.map((id) => contextualMeaning(id, domain).noun);
-  const label = names.join("–");
-  const adverseIndexes = triple.adverseAt;
-  const adverseNouns = adverseIndexes.map((index) => nouns[index]!);
-  const personIndex = triple.cardIds.findIndex((id) => id === 28 || id === 29);
-  const nonAdverseIndexes = names.map((_, index) => index).filter((index) => !adverseIndexes.includes(index));
-  const supportNouns = nonAdverseIndexes.filter((index) => index !== personIndex).map((index) => nouns[index]!);
-  const openingIndex = triple.resolutionAt ?? triple.renewalAt;
-  const openingNoun = openingIndex !== null ? nouns[openingIndex]! : null;
-  const remainingNouns = triple.cardIds
-    .map((_, index) => index)
-    .filter((index) => !adverseIndexes.includes(index) && index !== openingIndex && index !== personIndex)
-    .map((index) => nouns[index]!);
-  switch (triple.relation) {
-    case "triple-confirms":
-    case "triple-reinforces":
-    case "triple-resolves":
-      return personIndex >= 0
-        ? `${label} puts ${joinNatural(supportNouns.length ? supportNouns : nouns)} around ${names[personIndex]}, giving that side of the impression a supportive tone`
-        : `${label} brings ${joinNatural(nouns)} together constructively`;
-    case "triple-interrupted-renewal": {
-      const variants = [
-        `${label} sets ${openingNoun ?? supportNouns[0] ?? "a real opening"} against ${joinNatural(adverseNouns.length ? adverseNouns : supportNouns)}${remainingNouns.length ? `, with ${joinNatural(remainingNouns)} still in the frame` : ""}, so the opening is real but interrupted`,
-        `${label} places ${openingNoun ?? supportNouns[0] ?? "a real opening"} beside ${joinNatural(adverseNouns.length ? adverseNouns : supportNouns)}${remainingNouns.length ? ` and ${joinNatural(remainingNouns)}` : ""}, so the promise is real yet checked`,
-        `${label} holds ${openingNoun ?? supportNouns[0] ?? "an opening"} alongside ${joinNatural(adverseNouns.length ? adverseNouns : supportNouns)}${remainingNouns.length ? `, with ${joinNatural(remainingNouns)} in the background` : ""}, so the opening is qualified rather than removed`,
-      ];
-      return variants[variantOffset % variants.length]!;
-    }
-    case "triple-adverse-mitigated":
-      return `${label} carries ${joinNatural(adverseNouns.length ? adverseNouns : [nouns[0]!])} alongside ${joinNatural(supportNouns.length ? supportNouns : [nouns[nouns.length - 1]!])}, softening the difficulty without erasing it`;
-    case "triple-closure":
-    case "triple-compounds":
-      return `${label} places ${joinNatural(adverseNouns.length ? adverseNouns : nouns)} in the foreground`;
-    case "triple-fragile-renewal":
-      return `${label} holds a real opening beside ${joinNatural(adverseNouns.length ? adverseNouns : nouns)}, leaving it fragile`;
-    default:
-      return `${label} combines ${joinNatural(nouns)}`;
-  }
-}
-
-function buildGridPerceptionAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, frame: QuestionFrame): string[] {
-  const { facts, rel, plan } = input;
-  const analysis = plan.analysis;
-  const roles = resolvePersonCardRoles(input);
-  const primaryRole = roles[0] ?? null;
-  const personName =
-    frame.personName ??
-    analysis.entities?.find((entity) => entity.type === "person")?.text ??
-    extractNamedEntities(input.question).find((entity) => entity.type === "person")?.text ??
-    null;
-  const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
-  const direction = plan.direction;
-  const stance =
-    direction === "favourable"
-      ? "a warm, open and favourable impression"
-      : direction === "unfavourable"
-        ? "a guarded, strained or reluctant impression"
-        : direction === "mixed"
-          ? "genuine warmth or interest with some friction and uncertainty still attached"
-          : "an impression still forming and not yet settled";
-  const sentences: string[] = [];
-  if (primaryRole?.status === "conditional") {
-    const [first, second] = primaryRole.alternatives;
-    const secondOutcome =
-      second === "you"
-        ? `if it represents you, the same pattern shows how you come across to ${personName ?? first}`
-        : `if it represents ${second}, it describes that side of the connection instead`;
-    sentences.push(
-      `Read conditionally, if ${primaryRole.cardName} represents ${first}, the tableau suggests ${stance}; ${secondOutcome}.`,
-    );
-  } else if (personName) {
-    sentences.push(`${personName} comes across as ${stance}.`);
-  } else if (primaryRole?.status === "resolved") {
-    sentences.push(`${primaryRole.subject} comes across as ${stance}.`);
-  } else {
-    sentences.push(`The tableau suggests ${stance}.`);
-  }
-
-  const ranked = rankGridFindings(facts, rel);
-  const personPosition = primaryRole?.card.position ?? facts.significator?.position ?? null;
-  const bestByScore = (items: RankedGridLine[]) =>
-    [...items].sort((a, b) => b.score - a.score || a.triple.positions[0]! - b.triple.positions[0]!);
-  const candidates = ranked.slice(0, 10);
-  let chosen: RankedGridLine[] = [];
-  let bestSetScore = -Infinity;
-  const targetSize = Math.min(3, candidates.length);
-  const consider = (indices: number[], start: number) => {
-    if (indices.length === targetSize) {
-      const set = indices.map((index) => candidates[index]!);
-      const coverage = new Set(set.flatMap((item) => item.triple.positions)).size;
-      const hasPerson = personPosition ? set.some((item) => item.triple.positions.includes(personPosition)) : false;
-      const hasCentre = set.some((item) => item.triple.positions.includes(centre.position));
-      const hasTension = set.some((item) => item.triple.hasDifficulty || item.triple.direction === "unfavourable");
-      const relationVariety = new Set(set.map((item) => item.triple.relation)).size;
-      const score =
-        coverage * 20 +
-        (hasPerson ? 8 : 0) +
-        (hasCentre ? 8 : 0) +
-        (hasTension ? 4 : 0) +
-        relationVariety * 2 +
-        set.reduce((sum, item) => sum + item.score, 0) * 0.01;
-      if (score > bestSetScore) {
-        bestSetScore = score;
-        chosen = set;
-      }
-      return;
-    }
-    for (let index = start; index < candidates.length; index += 1) {
-      consider([...indices, index], index + 1);
-    }
-  };
-  consider([], 0);
-  chosen = [
-    ...(personPosition ? chosen.filter((item) => item.triple.positions.includes(personPosition)) : []),
-    ...(chosen.some((item) => item.triple.positions.includes(centre.position))
-      ? chosen.filter((item) => item.triple.positions.includes(centre.position) && !(personPosition && item.triple.positions.includes(personPosition)))
-      : []),
-    ...bestByScore(chosen.filter((item) => !(personPosition && item.triple.positions.includes(personPosition)) && !item.triple.positions.includes(centre.position))),
-  ];
-  if (chosen.length) {
-    const clauses = chosen.map((item, index) => gridLineAnswerClause(item.triple, domain, index));
-    sentences.push(`${clauses[0]!.charAt(0).toUpperCase()}${clauses[0]!.slice(1)}${clauses.slice(1).map((clause) => `; ${clause}`).join("")}.`);
-  }
-  sentences.push(
-    "These are symbolic impressions drawn from the lines of the tableau, describing how the connection comes across rather than confirming private thoughts or intentions.",
-  );
-  return sentences;
-}
-
 
 const NAME_STOP_WORDS = new Set([
   "I", "We", "He", "She", "They", "You", "Me", "Us", "Him", "Her", "Them",
@@ -323,7 +139,7 @@ function extractQuestionFrame(question: string): QuestionFrame {
       question,
     );
   const personName = extractNamedEntities(question).find((entity) => entity.type === "person")?.text ?? null;
-  return { action, personName, negativeOutcome: NEGATIVE_OUTCOME.test(question), perception: isPersonalPerceptionQuestion(question) };
+  return { action, personName, negativeOutcome: NEGATIVE_OUTCOME.test(question) };
 }
 
 function subjectPhraseFor(
@@ -506,10 +322,36 @@ function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): str
     }
     return `${opening.name} opens with ${o}, ${centre.name} sits at the centre with ${c}, and ${closing.name} closes with ${e}`;
   }
-  const top = rankGridFindings(facts, input.rel)[0];
-  if (top) return conciseGridFinding(top.triple, domain);
-  const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
-  return `The reading gathers around ${centre.name} (${contextualMeaning(centre.cardId, domain).noun}) and its surrounding lines`;
+  const ranked = rankGridFindings(facts, input.rel);
+  if (!ranked.length) {
+    const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
+    return `The reading gathers around ${centre.name} (${contextualMeaning(centre.cardId, domain).noun}) and its surrounding lines`;
+  }
+  const selected: RankedGridLine[] = [];
+  const add = (item: RankedGridLine | undefined) => {
+    if (!item || selected.some((entry) => entry.triple.positions.join("-") === item.triple.positions.join("-"))) return;
+    selected.push(item);
+  };
+  const focalPosition = facts.significator?.position ?? facts.centre?.position ?? null;
+  add(focalPosition ? ranked.find((item) => item.triple.positions.includes(focalPosition)) : undefined);
+  add(ranked[0]);
+  const first = selected[0];
+  if (first) {
+    add(
+      ranked.find(
+        (item) =>
+          item.triple.positions.join("-") !== first.triple.positions.join("-") &&
+          item.triple.relation !== first.triple.relation &&
+          item.triple.direction !== "unclear",
+      ),
+    );
+  }
+  add(ranked.find((item) => item.triple.hasDifficulty || item.triple.direction === "unfavourable"));
+  add(ranked[1]);
+  return selected
+    .slice(0, 2)
+    .map((item) => conciseGridFinding(item.triple, domain))
+    .join("; ");
 }
 
 function nuanceAnswer(
@@ -766,15 +608,6 @@ function compareAlternativeEvidence(
   return `${clauses.join(" ")} ${conclusion}`;
 }
 
-function selectPrimarySignificator(facts: SpreadFacts, question: string) {
-  if (facts.significators.length <= 1) return facts.significators[0] ?? null;
-  const female = /\b(she|her|hers|woman|wife|girlfriend)\b/i.test(question);
-  const male = /\b(he|him|his|man|husband|boyfriend)\b/i.test(question);
-  if (female && !male) return facts.significators.find((sig) => sig.role === "anima") ?? facts.significator;
-  if (male && !female) return facts.significators.find((sig) => sig.role === "animus") ?? facts.significator;
-  return facts.significator ?? facts.significators[0] ?? null;
-}
-
 function isGuidancePlan(plan: InterpretationPlan): boolean {
   return (
     plan.analysis.intent === "behavioral-guidance" ||
@@ -916,7 +749,9 @@ function buildGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDom
   if (isLine && cards.length >= 3) {
     combinationLines.push(clauseOf(pairTextForCards(input, 0, 1, domain)));
     if (cards.length >= 5) {
-      combinationLines.push(clauseOf(pairTextForCards(input, cards.length - 3, cards.length - 2, domain)));
+      if (!wantsCommunicationAction) {
+        combinationLines.push(clauseOf(pairTextForCards(input, cards.length - 3, cards.length - 2, domain)));
+      }
       const previous = cards[cards.length - 2]!;
       const previousName = CARD_PROFILES[previous.cardId]?.name;
       const previousNoun = contextualMeaning(previous.cardId, domain).noun;
@@ -934,7 +769,7 @@ function buildGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDom
           }
         }
       }
-      combinationLines.push(closingPair);
+      if (wantsCommunicationAction) combinationLines.push(closingPair);
     } else {
       combinationLines.push(clauseOf(pairTextForCards(input, cards.length - 2, cards.length - 1, domain)));
     }
@@ -1527,11 +1362,18 @@ function buildDescriptiveTemporalAnswer(
   );
   const window = (analysis.timeframe ?? windowMatch?.[0] ?? "the period ahead").toLowerCase();
   const sentences: string[] = [];
-  const presentPhrase = sectionCardsPhrase(presentCards, domain);
-  const laterPhrase = sectionCardsPhrase(laterCards.length ? laterCards : facts.cards.slice(-1), domain);
+  const presentPhrase = conciseTheme(presentCards.map((card) => card.cardId), domain);
+  const laterPhrase = conciseTheme(
+    (laterCards.length ? laterCards : facts.cards.slice(-1)).map((card) => card.cardId),
+    domain,
+  );
+  const presentNames = joinNatural(presentCards.map((card) => card.name));
+  const laterNames = joinNatural(
+    (laterCards.length ? laterCards : facts.cards.slice(-1)).map((card) => card.name),
+  );
   const personName = analysis.entities?.find((entity) => entity.type === "person")?.text ?? null;
   sentences.push(
-    `Now the cards around ${personName ?? subjectPhrase} are shaped by ${presentPhrase}, and toward ${window} they move through ${laterPhrase}.`,
+    `Now ${presentNames} shape the present for ${personName ?? subjectPhrase}: ${presentPhrase}; toward ${window}, ${laterNames} turn the line toward ${laterPhrase}.`,
   );
 
   const adverse = adverseCard(facts);
@@ -1543,13 +1385,13 @@ function buildDescriptiveTemporalAnswer(
       })
     : [];
   if (adverse && laterSupport.length) {
-    const adverseMeaning = contextualMeaning(adverse.cardId, domain).noun;
+    const laterSupportThemes = conciseTheme(laterSupport.map((card) => card.cardId), domain);
     sentences.push(
-      `${adverse.name} (${adverseMeaning}) colours the earlier part of the sequence, but ${sectionCardsPhrase(laterSupport, domain)} ${laterSupport.length > 1 ? "come" : "comes"} later as constructive counterweights, so the difficulty is tempered rather than left to dominate.`,
+      `${adverse.name} brings ${conciseTheme([adverse.cardId], domain)} into the mix, but ${joinNatural(laterSupport.map((card) => card.name))} later soften it through ${laterSupportThemes}, so the difficulty is tempered rather than dominant.`,
     );
   }
   sentences.push(
-    `The spread describes a symbolic pattern around ${subjectPhrase}, not a factual report of anyone's exact whereabouts or private actions.`,
+    `The cards describe a symbolic pattern around ${subjectPhrase}, not a factual report of anyone's exact whereabouts or private actions.`,
   );
   return sentences;
 }
@@ -1775,8 +1617,6 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     sentences.push(
       `At present, ${subjectPhrase} ${directionPhrase(direction)}${action}: ${beat}.`,
     );
-  } else if (frame.perception && facts.layout === "grid") {
-    sentences.push(...buildGridPerceptionAnswer(input, domain, frame));
   } else if (intent === "emotional") {
     const tone =
       direction === "favourable"
@@ -1786,10 +1626,23 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
           : direction === "mixed"
             ? "warmth and reservation together"
             : "feeling that has not yet found a clear outlet";
-    sentences.push(`The emotional picture around ${subjectPhrase} carries ${tone}: ${beat}.`);
-    if (thirdPartyQuestion(question) || frame.personName) {
+    const focalName =
+      frame.personName ??
+      analysis.entities?.find((entity) => entity.type === "person")?.text ??
+      null;
+    const explicitRole =
+      facts.significator ? explicitSignificatorRole(question, facts.significator.role) : null;
+    if (focalName) {
       sentences.push(
-        "The cards describe the quality of the connection rather than confirming another person's private thoughts.",
+        `In the connection, ${focalName}'s stance toward you comes across as ${tone}, not a report of private thoughts: ${beat}.`,
+      );
+    } else if (explicitRole) {
+      sentences.push(
+        `In the connection, ${explicitRole} comes across as ${tone}, not a report of private thoughts: ${beat}.`,
+      );
+    } else {
+      sentences.push(
+        `The emotional current around ${subjectPhrase} carries ${tone}, not a report of private thoughts: ${beat}.`,
       );
     }
   } else if (intent === "intentions") {
@@ -1821,11 +1674,34 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   } else if (intent === "explanation") {
     const tension = adverse ?? keyCard;
     const tensionMeaning = contextualMeaning(tension.cardId, domain);
-    const other = tension.cardId === keyCard.cardId ? closing : keyCard;
-    const otherMeaning = contextualMeaning(other.cardId, domain);
+    const openingMeaning = contextualMeaning(opening.cardId, domain);
+    const focus = frame.action ?? subjectPhrase;
+    const openingClause =
+      tension.cardId !== opening.cardId
+        ? `${opening.name} brings ${openingMeaning.noun}, which runs into ${tension.name}.`
+        : `${tension.name} opens the line with ${tensionMeaning.noun}.`;
     sentences.push(
-      `The spread explains ${subjectPhrase} through ${tensionMeaning.noun} in ${tension.name}, with ${other.name} adding ${otherMeaning.noun}.`,
+      `The cards point to ${tension.name} as the source of the difficulty around ${focus}: ${tensionMeaning.clause}. ${openingClause}`,
     );
+    if (keyCard.cardId !== tension.cardId) {
+      const centreMeaning = contextualMeaning(keyCard.cardId, domain);
+      sentences.push(`At the centre, ${keyCard.name} shows that ${centreMeaning.clause}.`);
+    }
+    const supportAfterCentre = facts.cards.filter((card) => {
+      if (card.position <= keyCard.position || card.cardId === tension.cardId) return false;
+      const profile = CARD_PROFILES[card.cardId];
+      return Boolean(profile && !isAdverseCard(profile));
+    });
+    if (supportAfterCentre.length) {
+      sentences.push(
+        `${joinNatural(supportAfterCentre.map((card) => card.name))} later bring ${conciseTheme(supportAfterCentre.map((card) => card.cardId), domain)}, so the closing cards soften the interruption rather than making it final.`,
+      );
+    } else if (closing.cardId !== tension.cardId) {
+      sentences.push(
+        `${closing.name} closes the line with ${closingMeaning.noun}, so the difficulty is not clearly resolved in this spread.`,
+      );
+    }
+    sentences.push("This is a symbolic reading of the likely reason, not a factual account of what happened.");
   } else if (intent === "timing") {
     const tempo = CARD_PROFILES[keyCard.cardId]?.tempo ?? "moderate";
     const pace =
@@ -1874,6 +1750,9 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     facts.cardCount === 5 &&
     !nuanced &&
     !compound &&
+    intent !== "explanation" &&
+    intent !== "event-interpretation" &&
+    intent !== "retrospective" &&
     !isGuidancePlan(plan) &&
     (plan.analysis.alternatives?.length ?? 0) < 2
   ) {
@@ -1896,12 +1775,6 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       `${keyCard.name} is the whole spread in a one-card draw, so its emphasis on ${keyMeaning.noun} is the point the reading returns to.`,
     );
   }
-  if (intent === "explanation") {
-    sentences.push(
-      `That pattern is the thread the spread puts first around ${subjectPhrase}.`,
-    );
-  }
-
   void opening;
   const qualifications = qualificationSentences(plan, question, nuance);
   if (compound) {
@@ -1915,6 +1788,14 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     sentences.push(
       ...qualifications.filter(
         (sentence) => !/Because the question refers to something that has already happened/i.test(sentence),
+      ),
+    );
+  } else if (intent === "explanation") {
+    sentences.push(
+      ...qualifications.filter(
+        (sentence) =>
+          !/framed around something not happening/i.test(sentence) &&
+          !/Because the question refers to something that has already happened/i.test(sentence),
       ),
     );
   } else {
@@ -1954,11 +1835,7 @@ function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame, domain: 
     parts.push(`The question asks about ${frame.action}, and the line is read with that in mind.`);
   }
   if (frame.personName) {
-    parts.push(
-      frame.perception
-        ? `The name ${frame.personName} is the person whose perception is asked about; the cards describe how that person's stance comes across rather than stating private thoughts as fact.`
-        : `The name ${frame.personName} gives the question a personal reference; the cards describe the situation around that person without assigning them a private motive or relationship role.`,
-    );
+    parts.push(`The question centres on ${frame.personName}.`);
   }
   if (plan.analysis.subjects.length > 1) {
     const labels = plan.analysis.subjects
@@ -2319,17 +2196,16 @@ function describeSignificatorFrame(
   input: ContextualNarrativeInput,
   centre: PlacedCard,
 ): string | null {
-  const roles = resolvePersonCardRoles(input);
-  if (!roles.length) return null;
-  if (roles.length >= 2) {
-    const { facts } = input;
-    const sigs = roles.map((role) => ({
-      position: role.card.position,
-      card: role.card,
-      roleLabel: role.gender === "woman" ? "Woman" : "Man",
-      resolved: role,
+  const { facts, question } = input;
+  if (!facts.significators.length) return null;
+  const roleLabel = (role: "anima" | "animus") => (role === "anima" ? "Woman" : "Man");
+  if (facts.significators.length >= 2) {
+    const sigs = facts.significators.map((sig) => ({
+      sig,
+      card: facts.cards[sig.position - 1]!,
+      label: roleLabel(sig.role),
     }));
-    const positions = sigs.map((item) => item.position);
+    const positions = sigs.map((item) => item.sig.position);
     const sharedGroup = facts.groups.find((group) => positions.every((position) => group.positions.includes(position)));
     const throughCentre = sharedGroup?.positions.includes(centre.position);
     const groupPhrase = sharedGroup
@@ -2337,13 +2213,16 @@ function describeSignificatorFrame(
         ? `share the ${sharedGroup.label.toLowerCase()} through ${centre.name} at the centre`
         : `share the ${sharedGroup.label.toLowerCase()}`
       : `sit at positions ${positions.join(" and ")}`;
-    const resolved = roles.filter((role) => role.status === "resolved");
-    const identityNote = resolved.length
-      ? `${joinNatural(resolved.map((role) => `${role.cardName} stands for ${role.subject}`))}; `
-      : "the wording does not fix which card represents which person, so read the pair conditionally; ";
-    return `${joinNatural(sigs.map((item) => `${item.roleLabel === item.card.name ? item.roleLabel : `${item.roleLabel} (${item.card.name})`} at position ${item.position}`))} ${groupPhrase}; ${identityNote}the placement frames the people named in the question without assigning identities or inventing a third party.`;
+    return `${joinNatural(sigs.map((item) => `${item.label === item.card.name ? item.label : `${item.label} (${item.card.name})`} at position ${item.sig.position}`))} ${groupPhrase}; the placement frames the connection between the people in the question without assigning identities or inventing a third party.`;
   }
-  return personRoleDescription(roles[0]!);
+  const sig = facts.significators[0]!;
+  const card = facts.cards[sig.position - 1]!;
+  const label = roleLabel(sig.role);
+  const explicit = explicitSignificatorRole(question, sig.role);
+  if (explicit) {
+    return `${label} sits at position ${sig.position} as ${explicit}; the lines around it describe how that person comes across in the situation.`;
+  }
+  return `${label} sits at position ${sig.position} as the person card; the lines around it show how that person comes across symbolically without fixing an identity or inventing a third party.`;
 }
 
 function houseSentence(house: RelationGraph["houses"][number], domain: MeaningDomain): string {
@@ -2662,7 +2541,13 @@ const HOUSE_THEMES: Record<number, string> = {
 };
 
 export function buildContextualNarrative(input: ContextualNarrativeInput): ContextualNarrativeResult {
-  const domain = meaningDomain(input.plan.analysis.subject);
+  const subjectDomain =
+    input.plan.analysis.subject && input.plan.analysis.subject !== "general"
+      ? input.plan.analysis.subject
+      : input.plan.analysis.intent === "emotional"
+        ? "love"
+        : null;
+  const domain = meaningDomain(subjectDomain);
   const frame = extractQuestionFrame(input.question);
   const nuance = analyzeQuestionNuance(input.question, input.plan.analysis);
   const answer = buildAnswer(input, domain, frame);
