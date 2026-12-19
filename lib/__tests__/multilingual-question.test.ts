@@ -30,6 +30,7 @@ const CARDS = [36, 32, 26, 6, 21];
 const NORMALIZED = "Will we be happy in the Netherlands?";
 
 const ENABLED_CONFIG = readQuestionUnderstandingConfig({
+  NODE_ENV: "test",
   DEEPSEEK_API_KEY: "test-key",
   DEEPSEEK_MODEL: "deepseek-flash",
 });

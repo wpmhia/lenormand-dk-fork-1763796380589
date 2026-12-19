@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 import { Redis } from "@upstash/redis";
 import { getEnv } from "@/lib/env";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
-import { readBodyWithLimit, BodyTooLargeError } from "@/lib/rate-limit";
+import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/lib/rate-limit";
 
 const redis = getEnv("UPSTASH_REDIS_REST_URL") && getEnv("UPSTASH_REDIS_REST_TOKEN")
   ? new Redis({ url: getEnv("UPSTASH_REDIS_REST_URL")!, token: getEnv("UPSTASH_REDIS_REST_TOKEN")! })
@@ -66,10 +66,16 @@ export async function OPTIONS() {
 
 export async function GET(request: Request) {
   try {
+    const limited = await rateLimit(getClientIP(request), 60, "history-read");
+    if (!limited.success) {
+      return new Response(JSON.stringify({ error: "Too many requests." }), {
+        status: 429, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
     const sessionId = getSessionId(request);
     if (!sessionId) {
       return new Response(
-        JSON.stringify({ error: "Session ID required via X-Session-Id header" }),
+        JSON.stringify({ error: "Session cookie required" }),
         { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -89,7 +95,7 @@ export async function GET(request: Request) {
       JSON.stringify({ readings: sorted }),
       { status: 200, headers: { 
         "Content-Type": "application/json",
-        "Cache-Control": "private, no-cache",
+        "Cache-Control": "private, no-store",
         ...corsHeaders 
       } }
     );
@@ -103,10 +109,16 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const limited = await rateLimit(getClientIP(request), 30, "history-write");
+    if (!limited.success) {
+      return new Response(JSON.stringify({ error: "Too many requests." }), {
+        status: 429, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
     const sessionId = getSessionId(request);
     if (!sessionId) {
       return new Response(
-        JSON.stringify({ error: "Session ID required via X-Session-Id header" }),
+        JSON.stringify({ error: "Session cookie required" }),
         { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -176,10 +188,16 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const limited = await rateLimit(getClientIP(request), 30, "history-write");
+    if (!limited.success) {
+      return new Response(JSON.stringify({ error: "Too many requests." }), {
+        status: 429, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
     const sessionId = getSessionId(request);
     if (!sessionId) {
       return new Response(
-        JSON.stringify({ error: "Session ID required via X-Session-Id header" }),
+        JSON.stringify({ error: "Session cookie required" }),
         { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -187,9 +205,9 @@ export async function DELETE(request: Request) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
 
-    if (!id) {
+    if (!id || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) {
       return new Response(
-        JSON.stringify({ error: "Reading ID required" }),
+        JSON.stringify({ error: "Invalid reading ID" }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }

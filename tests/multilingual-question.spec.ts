@@ -50,7 +50,7 @@ test("non-English question is understood through the API and answered natively",
   const answer = await page.getByTestId("native-answer").innerText();
   expect(answer.length).toBeGreaterThan(40);
   expect(answer).toMatch(/path you are on|outcome|answer/i);
-  expect(understandingRequest?.question).toBe(original);
+  expect((understandingRequest as { question?: string } | null)?.question).toBe(original);
   expect(JSON.stringify(understandingRequest)).not.toContain("cardIds");
   expect(JSON.stringify(understandingRequest)).not.toContain("spreadId");
   expect(editorialCalls).toBe(0);

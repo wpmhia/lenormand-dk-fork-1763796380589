@@ -39,7 +39,7 @@ describe("graph coverage: every valid sequence enters the aggregation", () => {
   it("the conclusion and the narrative are built from the same interpreted sequences", async () => {
     const reading = await buildNativeReading({ spreadId: "comprehensive", question: "Will my relationship improve?", cardIds: PETIT });
     const facts = buildSpreadFacts("comprehensive", PETIT);
-    const rel = buildRelationGraph(facts, reading.plan.subjects ?? []);
+    const rel = buildRelationGraph(facts, reading.plan.analysis.subjects ?? []);
     const aggregation = aggregateEvidence(rel);
 
     const narrativeSequences = reading.plan.combinations.filter((c) => c.relation.startsWith("triple."));

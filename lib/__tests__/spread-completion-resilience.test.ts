@@ -68,10 +68,10 @@ describe("spread completion reporting resilience", () => {
     await reportCompletion("completion-private-id", {
       storage,
       sleep: async () => {},
-      fetchImpl: async (_url: unknown, init?: { body?: string }) => {
-        bodies.push(init?.body ?? "");
+      fetchImpl: (async (_url: unknown, init?: RequestInit) => {
+        bodies.push(String(init?.body ?? ""));
         return new Response("{}", { status: 200 });
-      },
+      }) as unknown as typeof fetch,
     });
     expect(bodies.map((body) => JSON.parse(body))).toEqual([{ id: "completion-private-id" }]);
   });

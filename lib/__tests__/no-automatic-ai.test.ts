@@ -48,7 +48,9 @@ describe("single server-side question-understanding boundary", () => {
         rel === "app/api/readings/question-understanding/route.ts";
       if (isProviderServerModule) continue;
       const source = read(rel);
-      expect(source, rel).not.toMatch(/DEEPSEEK|deepseek|api\.deepseek/i);
+      // User-facing legal copy may name the processor; credentials, endpoints and provider
+      // configuration must remain confined to the server service and its route.
+      expect(source, rel).not.toMatch(/DEEPSEEK_API_KEY|DEEPSEEK_API\b|api\.deepseek|process\.env\.(?:DEEPSEEK|QUESTION)/);
     }
     expect(read("app/api/readings/question-understanding/route.ts")).toMatch(/runtime = "nodejs"/);
   });

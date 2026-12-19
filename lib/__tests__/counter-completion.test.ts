@@ -108,10 +108,10 @@ describe("the client helper reports a completion without ever leaking reading co
     const bodies: string[] = [];
     const s = storage();
     await reportCompletion(uuid(8), {
-      fetchImpl: async (_url: unknown, init?: { body?: string }) => {
-        bodies.push(init?.body ?? "");
+      fetchImpl: (async (_url: unknown, init?: RequestInit) => {
+        bodies.push(String(init?.body ?? ""));
         return ok();
-      },
+      }) as unknown as typeof fetch,
       storage: s,
       sleep: noSleep,
     });
@@ -201,7 +201,7 @@ describe("the client helper reports a completion without ever leaking reading co
     const posts = read("components/NativeReadingDisplay.tsx").match(/reportCompletion\(/g) ?? [];
     expect(posts.length).toBe(1);
     expect(read("components/ClassicAnalysisPanel.tsx")).toContain("void reportCompletion(completionId);");
-    expect(read("app/read/shared/[encoded]/page.tsx")).toContain("countCompletion={false}");
+    expect(read("app/read/shared/[encoded]/SharedReadingClient.tsx")).toContain("countCompletion={false}");
   });
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const shared = readFileSync(resolve(__dirname, "../../app/read/shared/[encoded]/page.tsx"), "utf8");
+const shared = readFileSync(resolve(__dirname, "../../app/read/shared/[encoded]/SharedReadingClient.tsx"), "utf8");
 const newPage = readFileSync(resolve(__dirname, "../../app/read/new/page.tsx"), "utf8");
 
 describe("shared reading: safety", () => {
@@ -20,7 +20,7 @@ describe("shared reading: safety", () => {
   });
 
   it("maps only the supported layouts 1, 3, 5, 9 and 36, with no silent reinterpretation", () => {
-    const mapping = shared.slice(shared.indexOf("function getSpreadIdFromLayoutType"), shared.indexOf("export default function SharedReadingPage"));
+    const mapping = shared.slice(shared.indexOf("function getSpreadIdFromLayoutType"), shared.indexOf("export default function SharedReadingClient"));
     for (const layout of [1, 3, 5, 9, 36]) expect(mapping).toContain(`case ${layout}:`);
     expect(mapping).not.toContain("case 7:");
     expect(mapping).toMatch(/default:\s*return null;/);

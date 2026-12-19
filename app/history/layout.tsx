@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
+
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Reading History | Lenormand Intelligence",
+  description: "Private reading history stored on this device.",
+  robots: { index: false, follow: false },
+};
 
 export default function HistoryLayout({
   children,

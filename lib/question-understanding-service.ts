@@ -66,7 +66,7 @@ function boundedNumber(value: string | undefined, fallback: number, min: number,
  * off. The only paid operation is one question-understanding call; no rewriting layer exists.
  */
 export function readQuestionUnderstandingConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): QuestionUnderstandingConfig {
   const killSwitch =
     parseBool(env.QUESTION_UNDERSTANDING_KILL_SWITCH) ||

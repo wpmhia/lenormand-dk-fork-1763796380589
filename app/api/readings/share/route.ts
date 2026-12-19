@@ -121,6 +121,14 @@ export async function GET(request: Request) {
       );
     }
 
+    const limited = await rateLimit(getClientIP(request), 60, "share-read");
+    if (!limited.success) {
+      return new Response(
+        JSON.stringify({ error: "Too many requests." }),
+        { status: 429, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const encoded = searchParams.get("encoded");
 

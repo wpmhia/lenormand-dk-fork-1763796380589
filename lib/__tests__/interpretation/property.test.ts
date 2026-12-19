@@ -66,7 +66,7 @@ describe("property: random valid spreads", () => {
           expect(pair.positionB - pair.positionA).toBeLessThan(geometry.columns + 2);
         }
       }
-      if (geometry.houses) {
+      if ((geometry as { houses?: boolean }).houses) {
         expect(facts.houses).toHaveLength(36);
       } else {
         expect(facts.houses).toHaveLength(0);

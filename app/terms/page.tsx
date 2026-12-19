@@ -1,92 +1,53 @@
 import { Metadata } from "next";
-import { Eye, Scale, AlertTriangle, Heart } from "lucide-react";
+import { Scale, Eye, AlertTriangle, CreditCard } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Lenormand Intelligence",
   description:
-    "Read the Terms of Service for Lenormand Intelligence. Guidelines for using our divination services responsibly and ethically.",
+    "Terms for using Lenormand Intelligence, including acceptable use, symbolic-reading limits and future paid plans.",
   openGraph: {
     title: "Terms of Service | Lenormand Intelligence",
-    description:
-      "Guidelines for using our card reading services responsibly and ethically.",
+    description: "Terms for using the Lenormand Intelligence service.",
     type: "website",
   },
-  alternates: {
-    canonical: "/terms",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  alternates: { canonical: "/terms" },
+  robots: { index: true, follow: true },
 };
+
+const UPDATED = "19 December 2026";
 
 export default function TermsPage() {
   return (
     <div className="page-layout">
       <div className="container mx-auto max-w-4xl px-4 py-12">
-        <div className="mb-12 text-center">
-          <h1 className="mb-4 flex items-center justify-center gap-3 font-display text-3xl font-medium text-foreground sm:text-4xl">
-            <Scale className="h-8 w-8 text-primary" />
+        <div className="mb-10 text-center">
+          <h1 className="mb-3 flex items-center justify-center gap-3 font-display text-3xl font-medium text-foreground sm:text-4xl">
+            <Scale className="h-8 w-8 text-primary" aria-hidden="true" />
             Terms of Service
           </h1>
-          <p className="text-lg text-muted-foreground">
-            Guidelines for using our card reading services responsibly
-            and ethically.
-          </p>
+          <p className="text-muted-foreground">Last updated: {UPDATED}</p>
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-6">
           <Card className="border-border bg-muted">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
-                <Eye className="h-5 w-5 text-primary/80" />
-                Acceptance of Terms
+                <Eye className="h-5 w-5 text-primary/80" aria-hidden="true" />
+                Acceptance and service
               </CardTitle>
             </CardHeader>
-            <CardContent className="card-content space-y-6 text-foreground">
+            <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <p>
-                By using Lenormand Intelligence, you agree to these terms of
-                service. These terms govern your use of our divination platform
-                and the services we provide.
+                By using Lenormand Intelligence at lenormand.dk, you agree to these terms. The
+                service provides traditional Lenormand card readings, card meanings and learning
+                content. Readings are generated on your device by a deterministic native engine;
+                a lightweight question-understanding call may convert a non-empty question into
+                structured English context.
               </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border bg-muted">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-foreground">
-                <AlertTriangle className="h-5 w-5 text-primary/80" />
-                Non-Commercial Use Only
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
               <p>
-                Lenormand Intelligence is provided exclusively for
-                non-commercial use. This means:
-              </p>
-              <ul className="ml-4 list-inside list-disc space-y-2">
-                <li>
-                  You may not use this service for any commercial, business, or
-                  profit-generating purposes
-                </li>
-                <li>
-                  You may not resell, license, or monetize readings or content
-                  from this service
-                </li>
-                <li>
-                  You may not integrate this service into a commercial product
-                  or service
-                </li>
-                <li>
-                  Personal, educational, and spiritual use for yourself and
-                  friends is permitted
-                </li>
-              </ul>
-              <p className="mt-4 text-sm text-muted-foreground">
-                If you are interested in using Lenormand Intelligence for
-                commercial purposes, please contact us to discuss licensing
-                options.
+                You must be at least 18 years old, or have permission from a parent or guardian,
+                to use the service.
               </p>
             </CardContent>
           </Card>
@@ -94,144 +55,89 @@ export default function TermsPage() {
           <Card className="border-border bg-muted">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
-                <Heart className="h-5 w-5 text-primary/80" />
-                Service Description
+                <AlertTriangle className="h-5 w-5 text-primary/80" aria-hidden="true" />
+                Symbolic readings and limits
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
-              <p>Lenormand Intelligence provides:</p>
-              <ul className="ml-4 list-inside list-disc space-y-2">
-                <li>Digital Lenormand card readings</li>
-                <li>Traditional card interpretations</li>
-                <li>Optional AI-powered analysis</li>
-                <li>Educational resources about Lenormand divination</li>
-              </ul>
+            <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
+              <p>
+                Lenormand readings are symbolic, reflective and entertainment content. They are
+                not factual verification, predictions of guaranteed events, or medical, legal,
+                financial, psychological or other professional advice. Always consult a qualified
+                professional for important decisions, health concerns, legal matters or financial
+                risks.
+              </p>
+              <p>
+                The cards cannot establish another person&apos;s undisclosed intentions, private
+                conduct, location, health diagnosis or guaranteed future actions. You remain
+                responsible for the decisions you make and the actions you take.
+              </p>
             </CardContent>
           </Card>
 
           <Card className="border-border bg-muted">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
-                <AlertTriangle className="h-5 w-5 text-primary/80" />
-                Important Disclaimers
+                <CreditCard className="h-5 w-5 text-primary/80" aria-hidden="true" />
+                Accounts, paid plans and billing
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
-              <div className="space-y-4">
-                <div>
-                  <h2 className="mb-4 font-semibold text-foreground">
-                    Entertainment Purpose
-                  </h2>
-                  <p>
-                    Our services are for entertainment, spiritual guidance, and
-                    personal reflection only. They should not be used as a
-                    substitute for professional advice.
-                  </p>
-                </div>
-
-                <div>
-                  <h2 className="mb-4 font-semibold text-foreground">
-                    No Professional Advice
-                  </h2>
-                  <p>
-                    Readings are not medical, legal, financial, or psychological
-                    advice. Always consult qualified professionals for important
-                    decisions.
-                  </p>
-                </div>
-
-                <div>
-                  <h2 className="mb-4 font-semibold text-foreground">
-                    Age Requirement
-                  </h2>
-                  <p>
-                    You must be 18 years or older to use our services, or have
-                    parental/guardian permission.
-                  </p>
-                </div>
-              </div>
+            <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
+              <p>
+                Core readings are available without an account. Optional accounts, saved
+                cross-device history and paid plans may be introduced later. When a paid plan is
+                offered, the price, billing interval, renewal, cancellation, refund and tax terms
+                will be presented before purchase, and you will not be enrolled without explicit
+                consent.
+              </p>
+              <p>
+                No live paid subscription or charge is activated by this page alone. Any future
+                subscription terms will supplement these terms for that paid service.
+              </p>
             </CardContent>
           </Card>
 
           <Card className="border-border bg-muted">
             <CardHeader>
-              <CardTitle className="text-foreground">
-                User Responsibilities
+              <CardTitle className="flex items-center gap-2 text-foreground">
+                <Eye className="h-5 w-5 text-primary/80" aria-hidden="true" />
+                Acceptable use and intellectual property
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
+            <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <ul className="ml-4 list-inside list-disc space-y-2">
-                <li>Use services responsibly and ethically</li>
-                <li>Respect the spiritual nature of divination practices</li>
-                <li>Do not use services for harmful or illegal purposes</li>
-                <li>Provide accurate information when required</li>
-                <li>Report any issues or concerns promptly</li>
+                <li>Do not use the service for unlawful, harmful, abusive or exploitative purposes.</li>
+                <li>Do not attempt to disrupt, overload, scrape or bypass security controls or rate limits.</li>
+                <li>Do not resell or redistribute the service or its content without permission.</li>
+                <li>
+                  The card artwork, knowledge bank, interpretation engine, text and branding are
+                  protected by applicable intellectual-property laws. You may use your own
+                  generated readings for personal purposes.
+                </li>
+                <li>
+                  You are responsible for the questions you submit and must not include another
+                  person&apos;s confidential information without permission.
+                </li>
               </ul>
             </CardContent>
           </Card>
 
           <Card className="border-border bg-muted">
             <CardHeader>
-              <CardTitle className="text-foreground">
-                Intellectual Property
-              </CardTitle>
+              <CardTitle className="text-foreground">Liability</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
+            <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <p>
-                All content on Lenormand Intelligence, including card designs,
-                interpretations, and educational materials, is protected by
-                intellectual property laws. You may not reproduce, distribute,
-                or create derivative works without permission.
+                To the extent permitted by applicable law, Lenormand Intelligence is provided
+                &quot;as is&quot; and without warranties of any kind. We are not liable for
+                decisions, losses or damages arising from reliance on a symbolic reading or from
+                service interruption. Nothing in these terms excludes liability that cannot be
+                excluded by law.
               </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border bg-muted">
-            <CardHeader>
-              <CardTitle className="text-foreground">
-                Limitation of Liability
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
               <p>
-                Lenormand Intelligence is not liable for any decisions made
-                based on readings, interpretations, or advice provided through
-                our services. Users assume full responsibility for their choices
-                and actions.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border bg-muted">
-            <CardHeader>
-              <CardTitle className="text-foreground">
-                Service Modifications
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
-              <p>
-                We reserve the right to modify, suspend, or discontinue services
-                at any time. We will provide notice of significant changes when
-                possible.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border bg-muted">
-            <CardHeader>
-              <CardTitle className="text-foreground">
-                Contact Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-foreground">
-              <p>
-                For questions about these terms of service or to report
-                violations, please contact us. We&apos;re committed to
-                maintaining a safe and respectful environment for all users.
-              </p>
-              <p className="text-sm text-muted-foreground">
-                These terms are effective as of November 2024 and constitute the
-                entire agreement between you and Lenormand Intelligence.
+                We may modify, suspend or discontinue features, and may update these terms. We
+                will provide notice of significant changes where reasonably possible. Questions
+                about these terms can be sent to <strong>support@lenormand.dk</strong>.
               </p>
             </CardContent>
           </Card>

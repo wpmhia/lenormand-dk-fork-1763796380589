@@ -8,32 +8,32 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/.next/", "/env-check", "/redirect"],
+        disallow: ["/api/", "/.next/", "/env-check", "/redirect", "/history", "/read/shared/"],
       },
       {
         userAgent: "GPTBot",
         allow: "/",
-        disallow: ["/api/", "/env-check", "/redirect"],
+        disallow: ["/api/", "/env-check", "/redirect", "/history", "/read/shared/"],
       },
       {
         userAgent: "CCBot",
         allow: "/",
-        disallow: ["/api/", "/env-check", "/redirect"],
+        disallow: ["/api/", "/env-check", "/redirect", "/history", "/read/shared/"],
       },
       {
         userAgent: "ChatGPT-User",
         allow: "/",
-        disallow: ["/api/", "/env-check", "/redirect"],
+        disallow: ["/api/", "/env-check", "/redirect", "/history", "/read/shared/"],
       },
       {
         userAgent: "Googlebot",
         allow: "/",
-        disallow: ["/api/", "/.next/", "/env-check", "/redirect"],
+        disallow: ["/api/", "/.next/", "/env-check", "/redirect", "/history", "/read/shared/"],
       },
       {
         userAgent: "Bingbot",
         allow: "/",
-        disallow: ["/api/", "/.next/", "/env-check", "/redirect"],
+        disallow: ["/api/", "/.next/", "/env-check", "/redirect", "/history", "/read/shared/"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

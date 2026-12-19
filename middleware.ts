@@ -23,14 +23,20 @@ export async function middleware(request: NextRequest) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  response.headers.set("X-Permitted-Cross-Domain-Policies", "none");
   if (process.env.NODE_ENV === "production") {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
 
   // HTML documents reference build-specific chunk hashes. Never let a CDN or browser keep a
-  // stale document after a deployment retires those chunks; static assets under /_next remain
-  // immutable and are cached by Next.js itself.
-  if (!pathname.startsWith("/api/")) {
+  // stale document after a deployment retires those chunks. Static assets and API responses
+  // keep their own cache policy.
+  const isStaticAsset =
+    pathname.startsWith("/_next/") ||
+    pathname.startsWith("/images/") ||
+    /\.(?:svg|png|jpe?g|gif|webp|avif|ico|css|js|map|woff2?|ttf|otf|txt|xml|json|webmanifest)$/i.test(pathname);
+  if (!pathname.startsWith("/api/") && !isStaticAsset) {
     response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
     response.headers.set("CDN-Cache-Control", "no-store");
     response.headers.set("Pragma", "no-cache");

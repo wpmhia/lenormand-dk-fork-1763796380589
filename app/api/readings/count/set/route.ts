@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { setReadingCount } from "@/lib/counter";
 import { getEnv } from "@/lib/env";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
+import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/lib/rate-limit";
 
 export async function OPTIONS() {
   return handleCorsPreflight();
@@ -35,10 +36,24 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json();
-    const count = parseInt(body.count, 10);
-    
-    if (isNaN(count) || count < 0) {
+    const limited = await rateLimit(getClientIP(request), 30, "counter-admin");
+    if (!limited.success) {
+      return new Response(JSON.stringify({ error: "Too many requests." }), {
+        status: 429, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    let body: { count?: unknown };
+    try {
+      body = JSON.parse(await readBodyWithLimit(request, 1_000)) as { count?: unknown };
+    } catch (error) {
+      return new Response(
+        JSON.stringify({ error: error instanceof BodyTooLargeError ? error.message : "Invalid JSON body" }),
+        { status: error instanceof BodyTooLargeError ? 413 : 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
+      );
+    }
+    const count = typeof body.count === "number" ? body.count : parseInt(String(body.count ?? ""), 10);
+
+    if (!Number.isSafeInteger(count) || count < 0 || count > 1_000_000_000) {
       return new Response(
         JSON.stringify({ error: "Invalid count" }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }

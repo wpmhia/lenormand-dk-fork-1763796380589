@@ -123,7 +123,6 @@ describe("final narrative and methodology audit", () => {
         nativeReading: { answer: reading.answer, reading: reading.reading },
         analysis: reading.plan.analysis as never,
         plan: reading.plan,
-        source: "native",
       },
     );
     expect(text).toContain("lenormand.ai-context.v3");

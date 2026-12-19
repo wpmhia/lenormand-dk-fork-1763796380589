@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
@@ -99,12 +100,12 @@ function RedirectContent({ searchParams }: RedirectClientProps) {
             Redirect Error
           </h1>
           <p className="mb-4 text-muted-foreground">{error}</p>
-          <a
+          <Link
             href="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             Return Home
-          </a>
+          </Link>
         </div>
       </div>
     );
@@ -130,12 +131,12 @@ function RedirectContent({ searchParams }: RedirectClientProps) {
         ) : (
           <p className="mt-4 text-xs text-muted-foreground">
             If you are not redirected,{" "}
-            <a
+            <Link
               href={destination ?? "/"}
               className="text-primary hover:underline"
             >
               click here
-            </a>
+            </Link>
           </p>
         )}
       </div>

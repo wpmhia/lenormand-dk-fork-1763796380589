@@ -20,7 +20,7 @@ describe("combination engine: nothing is invented and order is part of the key",
   });
 
   it("resolves a cited pair only in the curated direction, not reversed", () => {
-    const entries = [{
+    const entries: any[] = [{
       first: 14,
       second: 21,
       meaning: "Forward reading.",

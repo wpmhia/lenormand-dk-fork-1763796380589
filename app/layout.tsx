@@ -22,7 +22,6 @@ export const metadata: Metadata = {
   keywords: [
     "Lenormand cards",
     "Lenormand readings",
-    "Lenormand readings",
     "Lenormand sentence reading",
     "practical Lenormand",
     "Lenormand 3 card spread",
@@ -193,17 +192,6 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/favicon-512.png" />
-        <link rel="dns-prefetch" href="https://cdn.buymeacoffee.com" />
-        <Script
-          defer
-          src="https://gstat.up.railway.app/script.js"
-          data-website-id="725954cf-c348-4e03-9516-bf3afd9dbaef"
-        />
-        <Script
-          defer
-          src="https://gstat.up.railway.app/recorder.js"
-          data-website-id="725954cf-c348-4e03-9516-bf3afd9dbaef"
-        />
         <Script
           id="schema-org"
           type="application/ld+json"

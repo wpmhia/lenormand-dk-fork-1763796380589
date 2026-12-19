@@ -23,6 +23,7 @@ const GRAND_TABLEAU_FIXTURE = [
 ];
 
 const ENABLED = readQuestionUnderstandingConfig({
+  NODE_ENV: "test",
   DEEPSEEK_API_KEY: "test-key",
   DEEPSEEK_MODEL: "deepseek-flash",
 });

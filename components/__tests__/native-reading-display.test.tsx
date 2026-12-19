@@ -52,7 +52,7 @@ const READING = {
   technical: ["Spread: sentence-3 (3 cards)"],
 };
 
-const base = {
+const base: Record<string, unknown> = {
   reading: null,
   isPending: false,
   error: null,
@@ -68,7 +68,7 @@ const base = {
   completionId: null,
 };
 
-function render(props: Partial<typeof base> & Record<string, unknown>) {
+function render(props: Record<string, unknown>) {
   return renderToStaticMarkup(
     React.createElement(NativeReadingDisplay, { ...base, ...props } as never),
   );

@@ -44,7 +44,7 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
   const displayedAnswer = (await page.getByTestId("native-answer").innerText()).trim();
 
   const order = await page.evaluate(() => {
-    const question = Array.from(document.querySelectorAll("p")).find((node) => node.textContent?.includes("Will my relationship improve?"));
+    const question = Array.from(document.querySelectorAll("p")).find((node) => node.textContent?.includes("Will my relationship improve?")) ?? null;
     const cards = document.querySelector('[aria-label="Drawn cards"]');
     const answer = document.querySelector('[data-testid="native-answer"]');
     const reading = document.querySelector('[data-testid="native-reading-body"]');

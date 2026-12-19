@@ -85,7 +85,7 @@ describe("shared reading payload validation", () => {
   });
 
   it("the shared page rejects unsupported layouts and reports clipboard failure", () => {
-    const source = readFileSync(resolve(root, "app/read/shared/[encoded]/page.tsx"), "utf8");
+    const source = readFileSync(resolve(root, "app/read/shared/[encoded]/SharedReadingClient.tsx"), "utf8");
     expect(source).toContain("!getSpreadIdFromLayoutType(decodedData.layoutType)");
     expect(source).toContain("copyTextToClipboard(window.location.href)");
     expect(source).toContain('throw new Error("Clipboard unavailable")');
