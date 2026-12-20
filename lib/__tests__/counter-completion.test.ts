@@ -196,12 +196,17 @@ describe("the client helper reports a completion without ever leaking reading co
     expect(attempts).toBe(1);
   });
 
-  it("the results panel reports once and the share page never double-counts", () => {
-    expect(read("components/NativeReadingDisplay.tsx")).toContain("void reportCompletion(completionId);");
-    const posts = read("components/NativeReadingDisplay.tsx").match(/reportCompletion\(/g) ?? [];
+  it("the results panel reports once, only after a reading exists, and tests never mutate production Redis", () => {
+    const display = read("components/NativeReadingDisplay.tsx");
+    expect(display).toContain("void reportCompletion(completionId);");
+    expect(display).toMatch(/if \(!reading \|\| !completionId \|\| completionReported\) return;/);
+    const posts = display.match(/reportCompletion\(/g) ?? [];
     expect(posts.length).toBe(1);
     expect(read("components/ClassicAnalysisPanel.tsx")).toContain("void reportCompletion(completionId);");
     expect(read("app/read/shared/[encoded]/SharedReadingClient.tsx")).toContain("countCompletion={false}");
+    expect(read("lib/counter.ts")).toContain('process.env.NODE_ENV !== "development"');
+    expect(read("playwright.config.ts")).toContain('UPSTASH_REDIS_REST_URL: ""');
+    expect(read("playwright.config.ts")).toContain('UPSTASH_REDIS_REST_TOKEN: ""');
   });
 });
 

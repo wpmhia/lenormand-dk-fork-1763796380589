@@ -1,7 +1,12 @@
 import { Redis } from "@upstash/redis";
 import { getEnv } from "./env";
 
-const redis = getEnv("UPSTASH_REDIS_REST_URL") && getEnv("UPSTASH_REDIS_REST_TOKEN")
+// Local development and preview sessions share a developer .env that may point at the production
+// Redis instance. Never let local development traffic or E2E runs mutate the public counter there.
+const useRedis =
+  process.env.NODE_ENV !== "development" &&
+  Boolean(getEnv("UPSTASH_REDIS_REST_URL") && getEnv("UPSTASH_REDIS_REST_TOKEN"));
+const redis = useRedis
   ? new Redis({ url: getEnv("UPSTASH_REDIS_REST_URL")!, token: getEnv("UPSTASH_REDIS_REST_TOKEN")! })
   : null;
 

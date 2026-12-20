@@ -158,11 +158,11 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   const [completionReported, setCompletionReported] = useState(false);
 
   useEffect(() => {
-    if (!completionId || completionReported) return;
+    if (!reading || !completionId || completionReported) return;
     setCompletionReported(true);
     void reportCompletion(completionId);
     trackEvent("native_reading_viewed", { spreadId });
-  }, [completionId, completionReported, spreadId]);
+  }, [reading, completionId, completionReported, spreadId]);
 
   if (isPending) {
     return (

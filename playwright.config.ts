@@ -72,11 +72,14 @@ export default defineConfig({
     url: "http://localhost:4000",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
-    // Keep E2E deterministic and cost-free by disabling external question understanding
-    // unless E2E_LIVE_AI=1 is explicitly requested.
+    // Keep E2E deterministic, cost-free and isolated from production state: disable external
+    // question understanding unless E2E_LIVE_AI=1, and never write to the production Redis
+    // counter/rate-limit data from test runs.
     env: {
       ...process.env,
       QUESTION_UNDERSTANDING_KILL_SWITCH: process.env.E2E_LIVE_AI === "1" ? "false" : "true",
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
     },
   },
 });
