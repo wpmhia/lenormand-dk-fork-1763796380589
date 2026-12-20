@@ -1,9 +1,9 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
 import { normalizeDomainSpelling } from "../nlu/spelling";
 import type { QuestionUnderstandingHint } from "./question-understanding";
-import { detectQuestionLanguage } from "./language-detection";
+import { detectQuestionLanguage, normalizeLanguageCode } from "./language-detection";
 import { extractNamedEntities, type NamedEntity } from "./entities";
-import { isTimingChoice, splitQuestionClauses } from "./question-parts";
+import { isCausalYesNoQuestion, isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
 import type { RequestedAnswerType, TemporalOrientation } from "./question-understanding";
 
 export type {
@@ -86,6 +86,7 @@ export function extractTemporalContext(question: string): { phrase: string; full
   const phrase = match[0].replace(/^\b(?:after|before|during|following|around|until|since|by the time of|leading up to)\s+/i, "").trim();
   if (!phrase || phrase.length > 90) return null;
   if (/^(?:what|which|how|why|when|who|whether)\b/i.test(phrase)) return null;
+  if (isHypotheticalReference(question.slice(0, match.index + match[0].length))) return null;
   return { phrase, full: match[0], index: match.index };
 }
 
@@ -174,6 +175,12 @@ function analysisFromUnderstanding(
   const originalText = options.originalQuestion?.trim() || "";
   const isFollowUp = Boolean(originalText && originalText !== sourceQuestion.trim());
   const originalRoute = isFollowUp ? routeQuestion(originalText) : null;
+  let normalizedRoute: QuestionAnalysis | null = null;
+  try {
+    normalizedRoute = routeQuestion(sourceQuestion);
+  } catch {
+    normalizedRoute = null;
+  }
   const originalHint = isFollowUp ? options.originalUnderstanding ?? null : null;
   const originalHintSubject =
     originalHint && isSubject(originalHint.subject ?? null) && originalHint.subject !== "general"
@@ -189,13 +196,8 @@ function analysisFromUnderstanding(
   const originalHintIntents = (originalHint?.intents ?? []).filter(
     (item): item is QuestionIntent => isIntent(item) && item !== "general",
   );
-  let followUpRoute: QuestionAnalysis | null = null;
   if (isFollowUp) {
-    try {
-      followUpRoute = routeQuestion(sourceQuestion);
-    } catch {
-      followUpRoute = null;
-    }
+    const followUpRoute = normalizedRoute;
     const localHasSignal = Boolean(
       followUpRoute && (followUpRoute.subject || followUpRoute.intents.some((item) => item !== "general")),
     );
@@ -234,14 +236,32 @@ function analysisFromUnderstanding(
       ...(!hintHasSignal && !localHasSignal ? originalRoute?.intents ?? [] : []),
     ])];
   }
+  if (
+    !isFollowUp &&
+    normalizedRoute &&
+    !hintSubject &&
+    !hintSubjects.length &&
+    !hintIntent &&
+    !hintIntents.length
+  ) {
+    if (!subject && normalizedRoute.subject) subject = normalizedRoute.subject;
+    if (!intent && normalizedRoute.intent && normalizedRoute.intent !== "general") intent = normalizedRoute.intent;
+    subjects = [...new Set([...subjects, ...(normalizedRoute.subjects ?? []), ...(subject ? [subject] : [])])];
+    intents = [...new Set([...intents, ...(normalizedRoute.intents ?? []), ...(intent ? [intent] : [])])];
+  }
 
   const hintNeutral = Boolean(hint.uncertain);
+  const routeRecovered =
+    Boolean(normalizedRoute) &&
+    !normalizedRoute!.ambiguous &&
+    Boolean(normalizedRoute!.subject || (normalizedRoute!.intent && normalizedRoute!.intent !== "general"));
   const recoveredFollowUp = isFollowUp && hintNeutral && Boolean(subject || intent);
-  const neutral = hintNeutral && !recoveredFollowUp;
+  const recoveredNeutral = hintNeutral && Boolean(subject || intent) && (recoveredFollowUp || routeRecovered);
+  const neutral = hintNeutral && !recoveredNeutral;
   const effectiveSubject = neutral ? null : subject;
   const effectiveSubjects = neutral ? [] : subjects;
-  const effectiveIntent = neutral ? null : intent;
-  const effectiveIntents = neutral ? ["general" as QuestionIntent] : intents.length ? intents : ["general" as QuestionIntent];
+  let effectiveIntent = neutral ? null : intent;
+  let effectiveIntents = neutral ? ["general" as QuestionIntent] : intents.length ? intents : ["general" as QuestionIntent];
   const understood = neutral ? false : Boolean(effectiveSubject) || effectiveIntents.some((item) => item !== "general");
   const assumption =
     hint.assumption === undefined
@@ -272,6 +292,8 @@ function analysisFromUnderstanding(
     temporalContext = temporalContext ?? originalHint?.temporalContext ?? originalRoute?.temporalContext ?? null;
     timeframe = timeframe ?? originalHint?.timeframe ?? originalRoute?.timeframe ?? null;
   }
+  const hypotheticalContext = conditional || isHypotheticalReference(sourceQuestion);
+  if (temporalContext && isHypotheticalReference(temporalContext, hypotheticalContext)) temporalContext = null;
   const stakes = hint.stakes !== undefined ? hint.stakes ?? null : detectStakesText(effectiveSubject, text);
   const alternatives =
     hint.alternatives !== undefined ? hint.alternatives : extractAlternatives(sourceQuestion);
@@ -309,15 +331,32 @@ function analysisFromUnderstanding(
     !neutral &&
     referentialAmbiguity &&
     !(isFollowUp && Boolean(subject || originalHintSubject || originalRoute?.subject));
-  const requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
+  let requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
+  if (
+    !neutral &&
+    isCausalYesNoQuestion(sourceQuestion) &&
+    requestedAnswerType !== "comparison" &&
+    requestedAnswerType !== "decision"
+  ) {
+    const retained = effectiveIntents.filter(
+      (item) =>
+        !["explanation", "advice", "behavioral-guidance", "communication-guidance", "action", "obstacles", "conditions", "yes-no"].includes(
+          item,
+        ),
+    );
+    effectiveIntent = "yes-no";
+    effectiveIntents = ["yes-no", ...retained];
+    requestedAnswerType = "yes-no";
+  }
   const temporalOrientation =
     hint.temporalOrientation ??
     temporalOrientationFor(effectiveIntents, temporalContext, timeframe, assumption);
-  const referencedEvents = hint.referencedEvents?.length
+  const referencedEvents = (hint.referencedEvents?.length
     ? hint.referencedEvents
     : temporalContext
       ? [temporalContext]
-      : [];
+      : []
+  ).filter((item) => !isHypotheticalReference(item, hypotheticalContext));
   const embeddedAssumptions = hint.embeddedAssumptions?.length
     ? hint.embeddedAssumptions
     : assumption
@@ -342,15 +381,8 @@ function analysisFromUnderstanding(
   );
 
   const localDetectedLanguage = detectQuestionLanguage(question);
-  const hintedLanguage =
-    typeof hint.language === "string" && hint.language.trim() ? hint.language.trim() : null;
-  const detectedLanguage =
-    hintedLanguage &&
-    (hintedLanguage.length === 3 && localDetectedLanguage !== "deu"
-      ? true
-      : localDetectedLanguage === "deu" && !/^(?:deu|ger|de)\b/i.test(hintedLanguage))
-      ? hintedLanguage
-      : localDetectedLanguage;
+  const hintedLanguage = normalizeLanguageCode(hint.language);
+  const detectedLanguage = hintedLanguage ?? localDetectedLanguage;
 
   let effective: QuestionAnalysis = {
     question,
@@ -489,6 +521,26 @@ export function resolveQuestionAnalysis(
       ...effective,
       temporalContext: effective.temporalContext ?? originalHint?.temporalContext ?? original.temporalContext,
       timeframe: effective.timeframe ?? originalHint?.timeframe ?? original.timeframe,
+    };
+  }
+
+  if (
+    isCausalYesNoQuestion(sourceQuestion) &&
+    effective.requestedAnswerType !== "comparison" &&
+    effective.requestedAnswerType !== "decision"
+  ) {
+    const retained = effective.intents.filter(
+      (item) =>
+        !["explanation", "advice", "behavioral-guidance", "communication-guidance", "action", "obstacles", "conditions", "yes-no"].includes(
+          item,
+        ),
+    );
+    effective = {
+      ...effective,
+      intent: "yes-no",
+      intents: ["yes-no", ...retained],
+      requestedAnswerType: "yes-no",
+      understood: true,
     };
   }
 

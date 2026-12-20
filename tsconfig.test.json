@@ -5,6 +5,7 @@
   },
   "include": [
     "lib/nlu/nlpjs.d.ts",
+    "types/**/*.d.ts",
     "lib/__tests__/**/*.ts",
     "**/*.test.ts",
     "**/*.test.tsx",

@@ -5,6 +5,7 @@ import {
   type QuestionSubject,
 } from "./schema";
 import { routeQuestion } from "./question-router";
+import { isHypotheticalReference } from "./question-parts";
 import { detectQuestionLanguage, getLanguageSignals, hasNonLatinScript } from "./language-detection";
 
 export const ANSWER_TYPES = [
@@ -123,7 +124,7 @@ export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "Subject may be null for clear questions with no explicit life-area noun, such as 'what changed', temporal-context or explanation questions, without making them uncertain. Do not derive a subject from a pronoun, a generic 'what changed' question or a temporal phrase. Only 'it', 'this' or 'things' with no antecedent is uncertain with unresolvedAmbiguities. An unspecified relationship type or role is not an ambiguous person reference: when the person is clearly named or addressed, keep uncertain false and leave it out of unresolvedAmbiguities.",
   "When ORIGINAL QUESTION CONTEXT is supplied, use it only to resolve personal references and demonstratives (she, her, they, it, this, that) into the explicit English referent in normalizedQuestion, subject and entities; make normalizedQuestion a self-contained question about the follow-up, carry the prior subject and temporal horizon when the follow-up depends on them, and do not answer the original question or repeat unrelated context.",
   `Fields: temporalContext is the shortest event noun phrase only, without after/before/during/following prefix; timeframe is an explicit horizon; referencedEvents lists background or past events; implicitSubjects lists implied subject keys; embeddedAssumptions lists premises, not facts; unresolvedAmbiguities lists unresolved references; missingInformation only what makes an answer impossible; semanticConfidence is 0-1; uncertain is true only when meaning cannot be established; stakes is medical, legal or financial only for literal consequences; assumption is deception-suspected, loss-feared, reconciliation-hoped or success-assumed only when treated as fact; alternatives lists short English options; entities lists only explicitly named real people, places or organisations as {text,type} with type person, place, organization or other, never pronouns or generic terms like partner. requestedAnswerType is one of: ${ANSWER_TYPES.join(", ")}. temporalOrientation is one of: ${TEMPORAL_ORIENTATIONS.join(", ")} (mixed when the ask covers more than one time, e.g. now and tonight).`,
-  "negation is true only when the main question itself negates its verb or outcome. A negative statement in background context or a separate reported clause (for example 'she has not yet replied') must not classify the whole question as negative; record that background fact in referencedEvents or embeddedAssumptions instead. conditional is true when the main ask depends on an if/whether condition or asks what happens under a condition. referencedEvents records previous actions or user-reported facts as context; keep them distinct from proposed actions and assumption.",
+  "Never record hypothetical, conditional, imagined or merely supposed remarks by the user or a third person as referencedEvents or temporalContext; only actual background events the user treats as established belong there, and such hypothetical remarks stay conditional/assumptions. negation is true only when the main question itself negates its verb or outcome. A negative statement in background context or a separate reported clause (for example 'she has not yet replied') must not classify the whole question as negative; record that background fact in referencedEvents or embeddedAssumptions instead. conditional is true when the main ask depends on an if/whether condition or asks what happens under a condition. referencedEvents records previous actions or user-reported facts as context; keep them distinct from proposed actions and assumption.",
   "For communication questions, preserve what the user is considering: initiating contact, replying, apologising, waiting, or requesting information. Use communication-guidance for how to send, reply, apologise, wait or phrase a message; keep decision only when explicit alternatives are compared. 'Should I send her something after I misbehaved?' is communication-guidance about initiating contact, not a general decision or explanation request.",
   "Never invent facts, admissions, wrongdoing, diagnoses or third-party intentions, and never use categories outside the supplied keys.",
 ].join(" ");
@@ -272,13 +273,17 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
   const stakes = hint.stakes === null || hint.stakes === undefined
     ? null
     : isValidQuestionStakes(hint.stakes) ? hint.stakes : null;
-  const cleanedTemporalContext =
+  const conditionalLike =
+    Boolean(hint.conditional) || isHypotheticalReference(hint.normalizedQuestion ?? "");
+  const rawTemporalContext =
     typeof hint.temporalContext === "string"
       ? hint.temporalContext
           .trim()
           .replace(/^(?:after|before|during|following|since|around|until|by the time of|leading up to)\s+/i, "")
           .slice(0, 200) || null
       : null;
+  const cleanedTemporalContext =
+    rawTemporalContext && !isHypotheticalReference(rawTemporalContext, conditionalLike) ? rawTemporalContext : null;
   if (subjects.length > 1 && subjects.includes("decisions") && subjects.some((item) => item !== "decisions")) {
     const concrete = subjects.filter((item) => item !== "decisions");
     const primary = subject && subject !== "decisions" && concrete.includes(subject) ? subject : concrete[0] ?? null;
@@ -309,7 +314,7 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     timeframe: typeof hint.timeframe === "string" ? hint.timeframe.trim().slice(0, 120) || null : null,
     requestedAnswerType,
     temporalOrientation,
-    referencedEvents: cleanStringList(hint.referencedEvents),
+    referencedEvents: cleanStringList(hint.referencedEvents).filter((item) => !isHypotheticalReference(item, conditionalLike)),
     embeddedAssumptions: cleanStringList(hint.embeddedAssumptions),
     unresolvedAmbiguities: cleanStringList(hint.unresolvedAmbiguities),
     missingInformation: cleanStringList(hint.missingInformation),
@@ -364,10 +369,12 @@ export function parseQuestionUnderstandingContent(
     const intent = isValidQuestionIntent(record.intent) && record.intent !== "general" ? record.intent : null;
     const intents = [...new Set(rawIntents.filter((item): item is QuestionIntent => isValidQuestionIntent(item) && item !== "general"))];
     const implicitSubjects = [...new Set(rawImplicitSubjects.filter((item): item is QuestionSubject => isValidQuestionSubject(item) && item !== "general"))];
-    if (record.subject !== null && record.subject !== undefined && subject === null) issues.push("invalid-subject");
-    if (record.intent !== null && record.intent !== undefined && intent === null) issues.push("invalid-intent");
-    if (rawSubjects.some((item) => !isValidQuestionSubject(item) || item === "general")) issues.push("invalid-subjects");
-    if (rawIntents.some((item) => !isValidQuestionIntent(item) || item === "general")) issues.push("invalid-intents");
+    const generalSubject = record.subject === "general";
+    const generalIntent = record.intent === "general";
+    if (record.subject !== null && record.subject !== undefined && subject === null && !generalSubject) issues.push("invalid-subject");
+    if (record.intent !== null && record.intent !== undefined && intent === null && !generalIntent) issues.push("invalid-intent");
+    if (rawSubjects.some((item) => !isValidQuestionSubject(item))) issues.push("invalid-subjects");
+    if (rawIntents.some((item) => !isValidQuestionIntent(item))) issues.push("invalid-intents");
     if (rawImplicitSubjects.some((item) => !isValidQuestionSubject(item) || item === "general")) issues.push("invalid-implicit-subjects");
 
     const requestedAnswerType =

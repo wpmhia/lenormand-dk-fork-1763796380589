@@ -93,16 +93,7 @@ function sectionCardsPhrase(cards: PlacedCard[], domain: MeaningDomain): string 
 
 /** Short natural theme used in concise answers, avoiding parenthetical card glosses. */
 function conciseTheme(cardIds: number[], domain: MeaningDomain): string {
-  const themes = cardIds.map((id) => {
-    const noun = contextualMeaning(id, domain).noun;
-    const parts = noun
-      .split(/\s+or\s+|,\s*/)
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .slice(0, 2);
-    return joinNatural(parts);
-  });
-  return themes.join(", ");
+  return cardIds.map((id) => contextualMeaning(id, domain).noun).join(", ");
 }
 
 function explicitSignificatorRole(question: string, role: "anima" | "animus"): string | null {
@@ -1396,103 +1387,6 @@ function buildDescriptiveTemporalAnswer(
   return sentences;
 }
 
-function buildPredictionAnswer(
-  input: ContextualNarrativeInput,
-  domain: MeaningDomain,
-  frame: QuestionFrame,
-): string[] {
-  const { facts, plan, aggregation } = input;
-  const analysis = plan.analysis;
-  const subjects = analysis.subjects;
-  const personName =
-    analysis.entities?.find((entity) => entity.type === "person")?.text ??
-    frame.personName ??
-    null;
-  const explicitRole =
-    facts.significator ? explicitSignificatorRole(input.question, facts.significator.role) : null;
-  const subjectLabel = personName ?? explicitRole ?? subjectPhraseFor(plan, input.spreadId, input.question);
-  const topic = frame.action ?? subjectPhraseFor(plan, input.spreadId, input.question);
-  const horizon = (analysis.timeframe ?? "").trim();
-  const lead = horizon
-    ? `${capitalized(horizon)}`
-    : analysis.temporalOrientation === "future"
-      ? "In the period ahead"
-      : "Looking ahead";
-  const profileOf = (id: number) => CARD_PROFILES[id];
-  const isAdverse = (id: number) => {
-    const profile = profileOf(id);
-    return profile ? isAdverseCard(profile, subjects) : false;
-  };
-  const supportive = facts.cards
-    .filter((card) => profileOf(card.cardId)?.polarity === "supportive" && !isAdverse(card.cardId))
-    .slice(0, facts.cardCount <= 7 ? 5 : 3);
-  const neutral = facts.cards
-    .filter((card) => profileOf(card.cardId)?.polarity === "neutral" && !isAdverse(card.cardId))
-    .slice(0, facts.cardCount <= 7 ? 3 : 2);
-  const strained = facts.cards.filter((card) => isAdverse(card.cardId)).slice(0, facts.cardCount <= 7 ? 3 : 2);
-  const mixedCards = facts.cards
-    .filter((card) => profileOf(card.cardId)?.polarity === "mixed" && !isAdverse(card.cardId))
-    .slice(0, 2);
-  const direction = plan.direction;
-  const constructiveDominates =
-    direction === "favourable" ||
-    (supportive.length > 0 && supportive.length > strained.length + mixedCards.length);
-  const tone = constructiveDominates
-    ? "open and constructive"
-    : direction === "unfavourable"
-      ? "guarded or strained"
-      : direction === "mixed"
-        ? "mixed, with warmth and caution together"
-        : "still taking shape";
-  const cardGroups: string[] = [];
-  if (supportive.length) {
-    cardGroups.push(
-      `${joinNatural(supportive.map((card) => card.name))} ${supportive.length > 1 ? "carry" : "carries"} ${conciseTheme(supportive.map((card) => card.cardId), domain)}`,
-    );
-  }
-  if (neutral.length) {
-    cardGroups.push(
-      `${joinNatural(neutral.map((card) => card.name))} ${neutral.length > 1 ? "add" : "adds"} ${conciseTheme(neutral.map((card) => card.cardId), domain)}`,
-    );
-  }
-  if (mixedCards.length) {
-    cardGroups.push(
-      `${joinNatural(mixedCards.map((card) => card.name))} ${mixedCards.length > 1 ? "bring" : "brings"} ${conciseTheme(mixedCards.map((card) => card.cardId), domain)}`,
-    );
-  }
-  if (strained.length) {
-    cardGroups.push(
-      `${joinNatural(strained.map((card) => card.name))} ${strained.length > 1 ? "bring" : "brings"} ${conciseTheme(strained.map((card) => card.cardId), domain)}`,
-    );
-  }
-  const cardsClause = cardGroups.length ? `: ${cardGroups.join("; ")}` : "";
-  const subjectFocus = subjectPhraseFor(plan, input.spreadId, input.question);
-  const communicationPerson = Boolean(personName || explicitRole) && subjects.includes("communication");
-  const communicationContext = /communicat/i.test(subjectFocus)
-    ? `in ${subjectFocus}`
-    : "in communication";
-  const temporalNote = analysis.temporalContext ? `, with ${analysis.temporalContext} as context` : "";
-  const leadSentence = personName || explicitRole
-    ? `${lead}, ${subjectLabel} is likely to come across as ${tone}${communicationPerson ? ` ${communicationContext}` : ""}${temporalNote}${cardsClause}.`
-    : `${lead}, the cards trace ${tone} around ${subjectLabel}${temporalNote}${cardsClause}.`;
-  const sentences: string[] = [leadSentence];
-
-  const favourableClusters = aggregation.clusters.filter((cluster) => cluster.direction === "favourable").length;
-  const unfavourableClusters = aggregation.clusters.filter((cluster) => cluster.direction === "unfavourable").length;
-  const mixedClusters = aggregation.clusters.filter((cluster) => cluster.direction === "mixed").length;
-  if (constructiveDominates && (mixedClusters > 0 || unfavourableClusters > 0)) {
-    sentences.push(
-      `The constructive combinations carry more weight than the mixed note${mixedClusters + unfavourableClusters > 1 ? "s" : ""}, so the emphasis falls on ${topic} moving forward rather than stalling.`,
-    );
-  } else if (direction === "unfavourable") {
-    sentences.push(`The heavier combinations gather around ${topic} and should not be forced or read as a settled outcome.`);
-  } else if (direction === "mixed") {
-    sentences.push(`Both constructive and strained notes are present around ${topic}, so the outcome depends on how the difficult side is handled.`);
-  }
-  sentences.push("This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.");
-  return sentences;
-}
-
 function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, frame: QuestionFrame): string {
   const { plan, facts, rel, aggregation, question, spreadId } = input;
   const analysis = plan.analysis;
@@ -1553,7 +1447,58 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
             : "The cards still show a process in motion";
     sentences.push(`${generalDirection} for ${subjectPhrase}: ${beat}.`);
   } else if (wantsPrediction) {
-    sentences.push(...buildPredictionAnswer(input, domain, frame));
+    const horizon = (timeframe ?? "").trim();
+    const lead = horizon
+      ? capitalized(horizon)
+      : analysis.temporalOrientation === "future"
+        ? "In the period ahead"
+        : "Looking ahead";
+    const tone =
+      direction === "favourable"
+        ? "open and constructive"
+        : direction === "unfavourable"
+          ? "guarded or strained"
+          : direction === "mixed"
+            ? "mixed, with warmth and caution together"
+            : "still taking shape";
+    const dominantPositions = aggregation.dominant?.evidence[0]?.positions ?? [];
+    const main = (dominantPositions.length
+      ? facts.cards.filter((card) => dominantPositions.includes(card.position))
+      : facts.cards.slice(0, 3)
+    ).slice(0, 4);
+    const rest = facts.cards
+      .filter((card) => !main.includes(card))
+      .slice(0, facts.cardCount <= 7 ? 4 : 2);
+    const cardsClause = `${joinNatural(main.map((card) => card.name))} ${main.length > 1 ? "carry" : "carries"} ${conciseTheme(main.map((card) => card.cardId), domain)}${rest.length ? `; ${joinNatural(rest.map((card) => card.name))} ${rest.length > 1 ? "add" : "adds"} ${conciseTheme(rest.map((card) => card.cardId), domain)}` : ""}`;
+    const personName =
+      analysis.entities?.find((entity) => entity.type === "person")?.text ?? frame.personName ?? null;
+    const explicitRole =
+      facts.significator ? explicitSignificatorRole(question, facts.significator.role) : null;
+    const focusSubject = personName ?? explicitRole ?? subjectPhrase;
+    const communicationFocus =
+      (personName || explicitRole) && analysis.subjects.includes("communication")
+        ? /communicat/i.test(subjectPhrase)
+          ? ` in ${subjectPhrase}`
+          : " in communication"
+        : "";
+    const temporalNote = temporalContext ? `, with ${temporalContext} as context` : "";
+    sentences.push(
+      `${lead}, ${personName || explicitRole ? `${focusSubject} is likely to come across as ${tone}${communicationFocus}` : `the cards trace ${tone} around ${focusSubject}`}${temporalNote}: ${cardsClause}.`,
+    );
+    if (direction === "favourable" && aggregation.clusters.some((cluster) => cluster.direction === "mixed")) {
+      sentences.push(
+        `The interpretation plan remains favourable overall: the mixed note nuances that emphasis without overturning it, so the focus stays on ${frame.action ?? subjectPhrase} moving forward.`,
+      );
+    } else if (direction === "unfavourable") {
+      sentences.push(
+        `The interpretation plan leans difficult around ${frame.action ?? subjectPhrase}, so the forecast describes pressure to respect rather than a settled outcome.`,
+      );
+    } else if (direction === "mixed") {
+      sentences.push(
+        `The interpretation plan itself is mixed around ${frame.action ?? subjectPhrase}, so the outcome depends on how the difficult side is handled.`,
+      );
+    }
+    sentences.push("This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.");
   } else if (isGuidancePlan(plan) && analysis.intent !== "decision" && !compound) {
     sentences.push(...buildGuidanceAnswer(input, domain));
   } else if (isDescriptiveTemporalQuestion(questionParts, analysis.temporalOrientation)) {
@@ -1664,8 +1609,6 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         `The cards do not settle ${subjectPhrase} as a straight yes or no: ${beat}. The direction is still forming rather than fixed.`,
       );
     }
-  } else if (intent === "prediction" || intent === "future") {
-    sentences.push(...buildPredictionAnswer(input, domain, frame));
   } else if (intent === "relationship-dynamics") {
     const tone =
       direction === "favourable"

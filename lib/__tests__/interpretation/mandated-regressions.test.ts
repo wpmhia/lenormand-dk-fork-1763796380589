@@ -6,6 +6,7 @@ import { parseQuestionUnderstandingContent, QUESTION_UNDERSTANDING_SYSTEM_PROMPT
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
 import { resolveQuestionAnalysis, routeQuestion } from "@/lib/interpretation/question-router";
 import { interpretPairContext } from "@/lib/interpretation/contextual";
+import { normalizeLanguageCode } from "@/lib/interpretation/language-detection";
 
 /**
  * Mandated regressions: the two reference spreads must be interpreted as wholes, and a
@@ -556,7 +557,7 @@ const CASE_E_QUESTION =
   "How will Mahican present herself and communicate tomorrow morning?";
 const CASE_E_DUTCH =
   "Hoe zal Mahican zich morgenochtend opstellen en communiceren?";
-const CASE_E_CARDS = [9, 16, 12, 33, 31];
+const CASE_E_CARDS = [13, 33, 9, 16, 12];
 const CASE_E_UNDERSTANDING: QuestionUnderstandingHint = {
   normalizedQuestion: CASE_E_QUESTION,
   subject: "communication",
@@ -593,7 +594,7 @@ describe("mandated regression: prediction of presentation and communication", ()
     expect(classifyTriple([9, 16, 12]).direction).not.toBe("unfavourable");
   });
 
-  it("answers the prediction directly, respects tomorrow morning and weighs all constructive cards", async () => {
+  it("answers the prediction directly from the plan for the original five cards in tomorrow morning", async () => {
     const reading = await buildNativeReading({
       spreadId: "sentence-5",
       question: CASE_E_QUESTION,
@@ -608,7 +609,9 @@ describe("mandated regression: prediction of presentation and communication", ()
     expect(answer).toMatch(/Mahican/);
     expect(answer).toMatch(/open|constructive/i);
     expect(answer).toMatch(/communicat/i);
-    expect(answer).toMatch(/Bouquet|Stars|Birds/);
+    for (const name of ["Child", "Key", "Bouquet", "Stars", "Birds"]) {
+      expect(`${answer}\n${reading.reading}`, name).toContain(name);
+    }
     expect(answer).not.toMatch(/explanation is not guaranteed|present dynamic|blocked|interrupted/i);
     expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(5);
     expect(reading.reading).not.toMatch(/no later card supplies a clear counterweight|resolution-blocked/i);
@@ -715,5 +718,114 @@ describe("mandated regression: follow-up context and reference resolution", () =
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/ORIGINAL QUESTION CONTEXT/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/resolve personal references and demonstratives/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/do not answer the original question/i);
+  });
+});
+
+describe("mandated regression: remaining morning defects", () => {
+  it("filters a hypothetical third-person remark from established events", () => {
+    const question = "What if he says after the meeting that he is busy? Should I wait?";
+    const analysis = resolveQuestionAnalysis(question, {
+      understanding: {
+        normalizedQuestion: question,
+        subject: "love",
+        subjects: ["love"],
+        intent: "behavioral-guidance",
+        intents: ["behavioral-guidance", "conditions"],
+        requestedAnswerType: "guidance",
+        temporalOrientation: "future",
+        temporalContext: "if he says after the meeting that he is busy",
+        referencedEvents: ["if he says he is busy", "he said he was busy"],
+        conditional: true,
+        uncertain: false,
+      },
+    });
+    expect(analysis.conditional).toBe(true);
+    expect(analysis.temporalContext).toBeNull();
+    expect(analysis.referencedEvents).toEqual([]);
+    expect(routeQuestion("What if he calls after the meeting?").temporalContext).toBeNull();
+  });
+
+  it("turns a causal yes/no question into a direct yes/no answer even when the hint called it an explanation", async () => {
+    const question = "Will she stay because she is angry?";
+    const hint: QuestionUnderstandingHint = {
+      normalizedQuestion: question,
+      subject: "love",
+      subjects: ["love"],
+      intent: "explanation",
+      intents: ["explanation"],
+      requestedAnswerType: "explanation",
+      temporalOrientation: "future",
+      uncertain: false,
+    };
+    const analysis = resolveQuestionAnalysis(question, { understanding: hint });
+    expect(analysis.intent).toBe("yes-no");
+    expect(analysis.requestedAnswerType).toBe("yes-no");
+    const reading = await buildNativeReading({
+      spreadId: "sentence-3",
+      question,
+      cardIds: [2, 31, 33],
+      understanding: hint,
+    });
+    expect(reading.plan.analysis.requestedAnswerType).toBe("yes-no");
+    expect(reading.answer).toMatch(/^(?:Yes|No|The answer is mixed)/i);
+    expect(reading.answer).not.toMatch(/spread explains|explanation is not guaranteed/i);
+  });
+
+  it("accepts a general subject/intent from the provider and recovers a clear normalized full Dutch question", () => {
+    const parsed = parseQuestionUnderstandingContent(
+      JSON.stringify({
+        language: "Dutch",
+        isEnglish: false,
+        normalizedQuestion: "How will Mahican behave and communicate tomorrow morning?",
+        subject: "general",
+        subjects: ["general"],
+        intent: "general",
+        intents: ["general"],
+        requestedAnswerType: "general",
+        temporalOrientation: "future",
+        timeframe: "tomorrow morning",
+        uncertain: false,
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const resolved = resolveQuestionAnalysis("Hoe zal Mahican zich morgenochtend opstellen en communiceren?", {
+      understanding: {
+        normalizedQuestion: parsed.value.normalizedQuestion,
+        subject: null,
+        subjects: [],
+        intent: null,
+        intents: [],
+        language: "Dutch",
+        uncertain: false,
+      },
+    });
+    expect(resolved.understood).toBe(true);
+    expect(resolved.subject).toBe("communication");
+    expect(resolved.intent).toBe("prediction");
+    expect(resolved.requestedAnswerType).toBe("prediction");
+    expect(resolved.detectedLanguage).toBe("nld");
+    expect(resolved.understandingSource).toBe("understanding-service");
+  });
+
+  it("normalises provider language names and codes so Dutch is not reported as Somali", () => {
+    expect(normalizeLanguageCode("Dutch")).toBe("nld");
+    expect(normalizeLanguageCode("nl")).toBe("nld");
+    expect(normalizeLanguageCode("nld")).toBe("nld");
+    expect(normalizeLanguageCode("Somali")).toBe("som");
+    const analysis = resolveQuestionAnalysis("Wat gaat Mahican doen?", {
+      understanding: {
+        normalizedQuestion: "What will Mahican do?",
+        subject: "communication",
+        subjects: ["communication"],
+        intent: "future",
+        intents: ["future"],
+        requestedAnswerType: "prediction",
+        temporalOrientation: "future",
+        language: "Dutch",
+        uncertain: false,
+      },
+    });
+    expect(analysis.detectedLanguage).toBe("nld");
   });
 });

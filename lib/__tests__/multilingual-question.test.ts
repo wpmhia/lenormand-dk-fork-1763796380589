@@ -17,6 +17,7 @@ import {
 } from "@/lib/question-understanding-service";
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+import { normalizeLanguageCode } from "@/lib/interpretation/language-detection";
 
 const NON_ENGLISH = [
   { language: "nld", question: "Worden we gelukkig in Nederland?" },
@@ -67,6 +68,27 @@ describe("language-agnostic fallback gate", () => {
     expect(isReliablyNonEnglishQuestion("Will my relationship improve?")).toBe(false);
     expect(isReliablyNonEnglishQuestion("What does the coming week hold for me?")).toBe(false);
     expect(detectQuestionLanguage("Will we be happy in the Netherlands?")).toBe("eng");
+  });
+
+  it("normalises provider language names so Dutch cannot be reported as Somali", () => {
+    expect(normalizeLanguageCode("Dutch")).toBe("nld");
+    expect(normalizeLanguageCode("nl")).toBe("nld");
+    expect(normalizeLanguageCode("nld")).toBe("nld");
+    expect(normalizeLanguageCode("Somali")).toBe("som");
+    const resolved = resolveQuestionAnalysis("Wat gaat Mahican doen?", {
+      understanding: {
+        normalizedQuestion: "What will Mahican do?",
+        subject: "communication",
+        subjects: ["communication"],
+        intent: "future",
+        intents: ["future"],
+        requestedAnswerType: "prediction",
+        temporalOrientation: "future",
+        language: "Dutch",
+        uncertain: false,
+      },
+    });
+    expect(resolved.detectedLanguage).toBe("nld");
   });
 
   it("does not misclassify short Dutch follow-up questions as German", () => {

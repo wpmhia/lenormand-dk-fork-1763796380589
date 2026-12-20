@@ -8,8 +8,8 @@ import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/
 import { normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-service";
 
 const requestSchema = z.object({
-  question: z.string().min(1).max(1000),
-  originalQuestion: z.string().max(1000).optional(),
+  question: z.string().min(1).max(4000),
+  originalQuestion: z.string().max(4000).optional(),
 });
 
 export async function OPTIONS() {

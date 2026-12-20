@@ -106,6 +106,30 @@ export function analyzeQuestionParts(question: string): QuestionPart[] {
   });
 }
 
+
+/** A hypothetical, conditional or merely supposed statement is not an established event. */
+export function isHypotheticalReference(text: string, conditional = false): boolean {
+  if (
+    conditional &&
+    /\b(?:say|says|said|tell|tells|told|ask|asks|asked|mention\w*|think\w*|thought|claim\w*|report\w*)\b/i.test(text)
+  ) {
+    return true;
+  }
+  return /\b(?:what if|if|whether|suppose|supposing|assuming|imagine|might|maybe|possibly|perhaps|allegedly|rumou?red|supposedly)\b/i.test(
+    text,
+  );
+}
+
+/** A causal question that starts as a yes/no question still asks for a direct yes/no answer. */
+export function isCausalYesNoQuestion(question: string): boolean {
+  const trimmed = question.trim();
+  if (!/^(?:is|are|am|was|were|do|does|did|will|would|can|could|should|shall|has|have|had)\b/i.test(trimmed)) {
+    return false;
+  }
+  if (/\b(?:or|versus)\b/i.test(trimmed)) return false;
+  return /\b(?:because|since|due to|as a result of|now that|given that|after all)\b/i.test(trimmed);
+}
+
 export function isPresentTemporalClause(text: string): boolean {
   return /\b(?:now|currently|right now|at the moment|at present|these days|today|this morning|this afternoon)\b/i.test(text);
 }
