@@ -11,6 +11,7 @@ import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
+import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { AIThinkingIndicator } from "@/components/ui/loading";
 import { ReadingActions } from "@/components/reading/ReadingActions";
@@ -91,7 +92,8 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     loadData();
   }, [encoded]);
 
-  // The native interpretation runs on this device from the shared cards; nothing is fetched.
+  // The native interpretation runs on this device from the shared cards. Only a non-blank
+  // question calls the question-understanding endpoint; cards and the reading stay local.
   const startSharedReading = useCallback(async () => {
     if (!reading?.cards?.length) return;
     const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
@@ -100,14 +102,26 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     setNativePending(true);
     setNativeError(null);
     try {
+      const questionText = reading.question?.trim() ?? "";
+      const understanding = questionText
+        ? await requestQuestionUnderstanding(questionText)
+        : null;
+      if (understanding && understanding.source !== "ai") {
+        throw new Error("Question understanding unavailable");
+      }
       const result = await buildNativeReading({
         spreadId: spreadId as never,
         question: reading.question ?? "",
         cardIds: reading.cards.map((card) => card.id),
+        understanding,
       });
       setNativeReading(result);
     } catch {
-      setNativeError("The reading could not be interpreted. Please try again.");
+      setNativeError(
+        reading.question?.trim()
+          ? "We couldn't understand this question right now. Please try again."
+          : "We couldn't interpret this spread right now. Please try again.",
+      );
     } finally {
       setNativePending(false);
     }

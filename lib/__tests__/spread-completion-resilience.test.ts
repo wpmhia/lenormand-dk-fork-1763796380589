@@ -108,11 +108,10 @@ describe("question-understanding route limits and disabled fallback", () => {
           body: JSON.stringify({ question: "Will this move forward?" }),
         }),
       );
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(503);
       const body = await response.json();
-      expect(body.source).toBe("native-neutral");
-      expect(body.fallback).toBe(true);
-      expect(body.meta?.providerCalled).toBe(false);
+      expect(body.error).toMatch(/temporarily unavailable|try again/i);
+      expect(body.retryable).toBe(true);
     } finally {
       if (previous === undefined) delete process.env.QUESTION_UNDERSTANDING_KILL_SWITCH;
       else process.env.QUESTION_UNDERSTANDING_KILL_SWITCH = previous;

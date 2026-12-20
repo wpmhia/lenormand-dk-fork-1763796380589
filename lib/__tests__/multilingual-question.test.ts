@@ -2,12 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
-import {
-  isReliablyNonEnglishQuestion,
-  detectQuestionLanguage,
-  createNeutralQuestionUnderstanding,
-  type QuestionUnderstanding,
-} from "@/lib/interpretation/question-understanding";
+import type { QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
 import {
   normalizeQuestionWithDeepSeek,
   readQuestionUnderstandingConfig,
@@ -16,8 +11,8 @@ import {
   getQuestionUnderstandingMetrics,
 } from "@/lib/question-understanding-service";
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
-import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
-import { normalizeLanguageCode } from "@/lib/interpretation/language-detection";
+import { QuestionUnderstandingUnavailableError, requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+import { normalizeLanguageCode } from "@/lib/interpretation/language-codes";
 
 const NON_ENGLISH = [
   { language: "nld", question: "Worden we gelukkig in Nederland?" },
@@ -59,17 +54,7 @@ beforeEach(() => {
   resetQuestionUnderstandingMetrics();
 });
 
-describe("language-agnostic fallback gate", () => {
-  it("detects several non-English questions for the neutral fallback", () => {
-    for (const item of NON_ENGLISH) {
-      expect(detectQuestionLanguage(item.question)).toBe(item.language);
-      expect(isReliablyNonEnglishQuestion(item.question), item.question).toBe(true);
-    }
-    expect(isReliablyNonEnglishQuestion("Will my relationship improve?")).toBe(false);
-    expect(isReliablyNonEnglishQuestion("What does the coming week hold for me?")).toBe(false);
-    expect(detectQuestionLanguage("Will we be happy in the Netherlands?")).toBe("eng");
-  });
-
+describe("provider language normalisation and native boundaries", () => {
   it("normalises provider language names so Dutch cannot be reported as Somali", () => {
     expect(normalizeLanguageCode("Dutch")).toBe("nld");
     expect(normalizeLanguageCode("nl")).toBe("nld");
@@ -91,27 +76,16 @@ describe("language-agnostic fallback gate", () => {
     expect(resolved.detectedLanguage).toBe("nld");
   });
 
-  it("does not misclassify short Dutch follow-up questions as German", () => {
-    for (const question of [
-      "Wat denkt ze?",
-      "Wat betekent dit?",
-      "Hoe reageert ze?",
-      "Wat gaat ze doen?",
-      "En dit?",
-    ]) {
-      expect(detectQuestionLanguage(question), question).toBe("nld");
-      expect(isReliablyNonEnglishQuestion(question), question).toBe(true);
-    }
-  });
-
-  it("keeps English questions on the native NLP.js pipeline when rules are uncertain", async () => {
+  it("does not use local language detection or NLP.js when a question lacks understanding", async () => {
     const reading = await buildNativeReading({
       spreadId: "sentence-5",
       question: "What does the coming week hold for me?",
       cardIds: CARDS,
     });
-    expect(reading.plan.analysis.understood).toBe(true);
-    expect(reading.plan.analysis.intents.length).toBeGreaterThan(0);
+    expect(reading.plan.analysis.detectedLanguage).toBe("und");
+    expect(reading.plan.analysis.normalizedLanguage).toBeNull();
+    const narrative = readFileSync(resolve(__dirname, "../..", "lib/interpretation/narrative.ts"), "utf8");
+    expect(narrative).not.toMatch(/nlu\/engine|classifyQuestion|isReliablyNonEnglishQuestion|createNeutralQuestionUnderstanding/);
   });
 
   it("normalises primary subject/intent from understanding lists when the hint leaves them null", () => {
@@ -132,11 +106,6 @@ describe("language-agnostic fallback gate", () => {
     expect(resolved.understood).toBe(true);
   });
 
-  it("catches a non-English question even when it shares an English keyword", () => {
-    const question = "Blijft mijn partner bij mij?";
-    expect(isReliablyNonEnglishQuestion(question)).toBe(true);
-  });
-
   it("uses no language-specific keyword dictionaries or Dutch NLP code", () => {
     const files = [
       "lib/interpretation/question-router.ts",
@@ -150,33 +119,13 @@ describe("language-agnostic fallback gate", () => {
       expect(source, file).not.toMatch(/translateDutch|isLikelyDutch|DUTCH_MARKER|Nederland|Dutch (?:keyword|dictionary|lexicon)/i);
     }
   });
-});
 
-describe("neutral native fallback for non-English questions", () => {
-  it("does not invent a subject when DeepSeek understanding is unavailable", async () => {
-    for (const item of NON_ENGLISH) {
-      const reading = await buildNativeReading({
-        spreadId: "sentence-5",
-        question: item.question,
-        cardIds: CARDS,
-      });
-      expect(reading.plan.analysis.subject, item.question).toBeNull();
-      expect(reading.plan.analysis.subjects, item.question).toEqual([]);
-      expect(reading.plan.analysis.intent, item.question).toBeNull();
-      expect(reading.plan.analysis.understood, item.question).toBe(false);
-      expect(reading.answer).toMatch(/rephras|does not name|general picture/i);
-      expect(reading.answer).not.toMatch(/communication|conversation/i);
-      expect(reading.reading).toMatch(/Cross|Book|Mountain|Moon|Clouds/);
-    }
-  });
-
-  it("keeps the original question verbatim in the neutral fallback", () => {
-    const question = NON_ENGLISH[0]!.question;
-    const neutral = createNeutralQuestionUnderstanding(question, "provider-failure");
-    expect(neutral.originalQuestion).toBe(question);
-    expect(neutral.normalizedQuestion).toBe(question);
-    expect(neutral.uncertain).toBe(true);
-    expect(neutral.subject).toBeNull();
+  it("blank questions stay native without any understanding call", async () => {
+    const blank = await buildNativeReading({ spreadId: "sentence-3", question: "", cardIds: [24, 21, 33] });
+    expect(blank.answer.length).toBeGreaterThan(20);
+    expect(blank.plan.analysis.understandingSource).toBe("rules");
+    const daily = await buildNativeReading({ spreadId: "daily-card", question: "What does today hold for me?", cardIds: [9] });
+    expect(daily.answer.length).toBeGreaterThan(20);
   });
 });
 
@@ -298,7 +247,7 @@ describe("DeepSeek multilingual question understanding", () => {
 });
 
 describe("browser understanding client preserves the original question", () => {
-  it("posts the exact question and falls back neutrally on network failure", async () => {
+  it("posts the exact question and surfaces failures instead of a neutral fallback", async () => {
     const question = NON_ENGLISH[0]!.question;
     const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { question: string };
@@ -330,11 +279,9 @@ describe("browser understanding client preserves the original question", () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new Error("offline");
     }));
-    const fallback = await requestQuestionUnderstanding(question);
-    expect(fallback.source).toBe("native-neutral");
-    expect(fallback.uncertain).toBe(true);
-    expect(fallback.subject).toBeNull();
-    expect(fallback.normalizedQuestion).toBe(question);
+    await expect(requestQuestionUnderstanding(question)).rejects.toBeInstanceOf(QuestionUnderstandingUnavailableError);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ source: "native-neutral" }), { status: 200 })));
+    await expect(requestQuestionUnderstanding(question)).rejects.toBeInstanceOf(QuestionUnderstandingUnavailableError);
     vi.unstubAllGlobals();
   });
 });

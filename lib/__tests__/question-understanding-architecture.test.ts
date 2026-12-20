@@ -14,7 +14,7 @@ import {
   resetQuestionUnderstandingCache,
   resetQuestionUnderstandingMetrics,
 } from "@/lib/question-understanding-service";
-import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+import { QuestionUnderstandingUnavailableError, requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 
 const root = resolve(__dirname, "../..");
@@ -277,7 +277,7 @@ describe("one lightweight question-understanding call", () => {
 });
 
 describe("browser client", () => {
-  it("posts only the question (plus optional follow-up context) and falls back neutrally", async () => {
+  it("posts only the question (plus optional follow-up context) and surfaces failures", async () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { question: string; originalQuestion?: string };
       expect(body.question).toBe("What stands in the way?");
@@ -311,10 +311,8 @@ describe("browser client", () => {
     expect(result.source).toBe("ai");
     expect(result.subject).toBe("love");
 
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
-    const fallback = await requestQuestionUnderstanding("Question?");
-    expect(fallback.source).toBe("native-neutral");
-    expect(fallback.fallback).toBe(true);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+    await expect(requestQuestionUnderstanding("Question?")).rejects.toBeInstanceOf(QuestionUnderstandingUnavailableError);
     vi.unstubAllGlobals();
   });
 

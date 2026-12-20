@@ -4,9 +4,7 @@ import {
   type QuestionIntent,
   type QuestionSubject,
 } from "./schema";
-import { routeQuestion } from "./question-router";
 import { isHypotheticalReference } from "./question-parts";
-import { detectQuestionLanguage, getLanguageSignals, hasNonLatinScript } from "./language-detection";
 
 export const ANSWER_TYPES = [
   "guidance",
@@ -220,31 +218,6 @@ export function createNeutralQuestionUnderstanding(
     reason,
     issues,
   };
-}
-
-export { detectQuestionLanguage } from "./language-detection";
-
-/**
- * Fallback guard used only when the understanding service is unavailable. A confident English
- * local classification overrides the short-text language detectors' false positives, while
- * genuine non-Latin or non-English input stays on the neutral native path.
- */
-export function isReliablyNonEnglishQuestion(question: string): boolean {
-  const trimmed = question.trim();
-  if (!trimmed || !/[\p{L}]/u.test(trimmed)) return false;
-  if (hasNonLatinScript(trimmed)) return true;
-  const analysis = routeQuestion(trimmed);
-  const routeConfident =
-    Boolean(analysis.subject) && analysis.intents.some((intent) => intent !== "general");
-  const { francCode, topCode, topScore, agreementNonEnglish } = getLanguageSignals(trimmed);
-  if (agreementNonEnglish) {
-    if (routeConfident && trimmed.length < 40 && topScore < 0.4) return false;
-    return true;
-  }
-  if (francCode === "eng" || francCode === "und") return false;
-  if (topCode === "eng" || topCode === "und" || topCode === "crp") return false;
-  if (topCode === "latin" || topCode === "mul" || topCode === "zxx") return !routeConfident;
-  return !(routeConfident && trimmed.length < 40);
 }
 
 export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): QuestionUnderstandingHint {

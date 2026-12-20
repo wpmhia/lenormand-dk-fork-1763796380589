@@ -88,10 +88,12 @@ function NewReadingPageContent() {
     reading: nativeReading,
     isPending: nativePending,
     error: nativeError,
+    retry: retryNativeReading,
     reset: resetNativeReading,
     followUpReading,
     followUpPending,
     followUpError,
+    retryFollowUp,
     followUpHistory,
     submitFollowUp,
     understanding: questionUnderstanding,
@@ -431,9 +433,11 @@ function NewReadingPageContent() {
                   reading={nativeReading}
                   isPending={nativePending}
                   error={nativeError}
+                  onRetry={retryNativeReading}
                   followUpReading={followUpReading}
                   followUpPending={followUpPending}
                   followUpError={followUpError}
+                  onRetryFollowUp={retryFollowUp}
                   followUpHistory={followUpHistory}
                   onFollowUp={submitFollowUp}
                   spreadId={selectedSpread.id as never}

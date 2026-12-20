@@ -25,9 +25,11 @@ interface NativeReadingDisplayProps {
   reading: NativeReading | null;
   isPending: boolean;
   error: string | null;
+  onRetry?: () => void;
   followUpReading: NativeReading | null;
   followUpPending: boolean;
   followUpError: string | null;
+  onRetryFollowUp?: () => void;
   followUpHistory: { role: "user" | "assistant"; content: string }[];
   onFollowUp: (question: string) => void;
   spreadId: SpreadId;
@@ -43,11 +45,12 @@ function FollowUpBlock({
   followUpReading,
   followUpPending,
   followUpError,
+  onRetryFollowUp,
   followUpHistory,
   onFollowUp,
 }: Pick<
   NativeReadingDisplayProps,
-  "followUpReading" | "followUpPending" | "followUpError" | "followUpHistory" | "onFollowUp"
+  "followUpReading" | "followUpPending" | "followUpError" | "onRetryFollowUp" | "followUpHistory" | "onFollowUp"
 >) {
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
@@ -96,9 +99,14 @@ function FollowUpBlock({
           </Button>
         </div>
         {followUpError && (
-          <p className="mt-2 text-sm text-destructive" role="status">
-            {followUpError}
-          </p>
+          <div className="mt-2 space-y-2" role="status">
+            <p className="text-sm text-destructive">{followUpError}</p>
+            {onRetryFollowUp && (
+              <Button type="button" variant="outline" size="sm" onClick={onRetryFollowUp} className="rounded-full">
+                Try again
+              </Button>
+            )}
+          </div>
         )}
         {followUpHistory.length > 0 && (
           <ul className="mt-4 space-y-3 border-t border-border/50 pt-3">
@@ -132,9 +140,11 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   reading,
   isPending,
   error,
+  onRetry,
   followUpReading,
   followUpPending,
   followUpError,
+  onRetryFollowUp,
   followUpHistory,
   onFollowUp,
   spreadId,
@@ -172,7 +182,14 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
     return (
       <Alert className="border-destructive/30 bg-destructive/10">
         <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-destructive" aria-hidden="true" />
-        <AlertDescription className="mt-0.5 text-destructive">{error}</AlertDescription>
+        <AlertDescription className="mt-0.5 space-y-3 text-destructive">
+          <span className="block">{error}</span>
+          {onRetry && (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry} className="rounded-full">
+              Try again
+            </Button>
+          )}
+        </AlertDescription>
       </Alert>
     );
   }
@@ -223,6 +240,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           followUpReading={followUpReading}
           followUpPending={followUpPending}
           followUpError={followUpError}
+          onRetryFollowUp={onRetryFollowUp}
           followUpHistory={followUpHistory}
           onFollowUp={onFollowUp}
         />

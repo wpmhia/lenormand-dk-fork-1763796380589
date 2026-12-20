@@ -84,12 +84,12 @@ describe("single server-side question-understanding boundary", () => {
     expect(read("hooks/useNativeReading.ts")).not.toMatch(/DeepSeek|api\.deepseek/i);
   });
 
-  it("does not call the provider for daily cards or blank questions", () => {
+  it("does not call the provider for daily cards or blank questions and has no local fallback", () => {
     const hook = read("hooks/useNativeReading.ts");
     expect(hook).toContain('selectedSpreadId !== "daily-card"');
     expect(hook).toContain("question.trim().length > 0");
+    expect(hook).not.toMatch(/isReliablyNonEnglishQuestion|createNeutralQuestionUnderstanding|nlu\/engine/);
     const narrative = read("lib/interpretation/narrative.ts");
-    expect(narrative).toContain('input.spreadId !== "daily-card"');
-    expect(narrative).toContain("Boolean(input.question.trim())");
+    expect(narrative).not.toMatch(/nlu\/engine|classifyQuestion|isReliablyNonEnglishQuestion|createNeutralQuestionUnderstanding/);
   });
 });

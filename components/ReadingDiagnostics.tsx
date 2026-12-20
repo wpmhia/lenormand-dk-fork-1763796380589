@@ -1,6 +1,6 @@
 "use client";
 
-import { detectQuestionLanguage } from "@/lib/interpretation/question-understanding";
+import { normalizeLanguageCode } from "@/lib/interpretation/language-codes";
 import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
 
@@ -38,7 +38,7 @@ export function ReadingDiagnostics({
         : 0;
 
   const data = {
-    languageDetection: question ? detectQuestionLanguage(question) : "und",
+    languageDetection: question ? normalizeLanguageCode(understanding?.language) ?? "und" : "und",
     questionUnderstanding: {
       status: understanding?.source ?? (reading ? "native" : "pending"),
       uncertain: understanding?.uncertain ?? false,

@@ -6,7 +6,7 @@ import { parseQuestionUnderstandingContent, QUESTION_UNDERSTANDING_SYSTEM_PROMPT
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
 import { resolveQuestionAnalysis, routeQuestion } from "@/lib/interpretation/question-router";
 import { interpretPairContext } from "@/lib/interpretation/contextual";
-import { normalizeLanguageCode } from "@/lib/interpretation/language-detection";
+import { normalizeLanguageCode } from "@/lib/interpretation/language-codes";
 
 /**
  * Mandated regressions: the two reference spreads must be interpreted as wholes, and a

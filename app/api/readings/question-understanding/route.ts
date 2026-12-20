@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   try {
     const limited = await rateLimit(getClientIP(request), 20, "question-understanding");
     if (!limited.success) {
-      return new Response(JSON.stringify({ error: "Too many requests." }), {
+      return new Response(JSON.stringify({ error: "Too many requests.", retryable: true }), {
         status: 429,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -50,6 +50,22 @@ export async function POST(request: Request) {
       question: parsed.data.question,
       originalQuestion: parsed.data.originalQuestion,
     });
+    if (result.source !== "ai" || result.fallback) {
+      return new Response(
+        JSON.stringify({
+          error: "Question understanding is temporarily unavailable. Please try again.",
+          retryable: true,
+        }),
+        {
+          status: 503,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "private, no-store",
+            ...corsHeaders,
+          },
+        },
+      );
+    }
     return new Response(JSON.stringify(result), {
       status: 200,
       headers: {
@@ -62,7 +78,7 @@ export async function POST(request: Request) {
     console.error("question understanding route failed", {
       message: error instanceof Error ? error.message : String(error),
     });
-    return new Response(JSON.stringify({ error: "Question understanding unavailable." }), {
+    return new Response(JSON.stringify({ error: "Question understanding unavailable.", retryable: true }), {
       status: 500,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });

@@ -6,19 +6,29 @@ async function openThreeCardReading(page: import("@playwright/test").Page, quest
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        source: "native-neutral",
+        source: "ai",
         originalQuestion: question,
-        normalizedQuestion: question,
-        language: null,
-        isEnglish: false,
-        subject: null,
-        subjects: [],
-        intent: null,
-        intents: [],
-        uncertain: true,
+        normalizedQuestion: "Will my relationship improve?",
+        language: "English",
+        isEnglish: true,
+        subject: "love",
+        subjects: ["love"],
+        intent: "yes-no",
+        intents: ["yes-no"],
+        requestedAnswerType: "yes-no",
+        temporalOrientation: "future",
+        temporalContext: null,
+        timeframe: null,
+        uncertain: false,
+        negation: false,
+        conditional: false,
+        stakes: null,
+        alternatives: [],
+        entities: [],
+        assumption: null,
         cached: false,
-        fallback: true,
-        reason: "test-provider-disabled",
+        fallback: false,
+        meta: { providerCalled: true, model: "deepseek-flash", inputTokens: 300, outputTokens: 80, latencyMs: 120, estimatedCostUsd: 0.001, cacheHit: false, reason: "normalized" },
       }),
     });
   });
@@ -171,6 +181,6 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
   await expect(diagnostics).toBeVisible();
   await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
   await expect(diagnostics).toContainText('"languageDetection": "eng"');
-  await expect(diagnostics).toContainText('"providerInvocations": 0');
+  await expect(diagnostics).toContainText('"providerInvocations": 1');
   expect(externalModelRequests).toBe(0);
 });

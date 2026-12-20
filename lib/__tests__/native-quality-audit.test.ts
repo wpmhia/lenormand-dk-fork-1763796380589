@@ -143,7 +143,7 @@ describe("question understanding and authoritative analysis", () => {
   it("propagates authoritative analysis and normalized fields into the plan", () => {
     const analysis = resolveQuestionAnalysis("How does Casey feel about me?");
     expect(analysis.originalQuestion).toBe("How does Casey feel about me?");
-    expect(analysis.detectedLanguage).toBe("eng");
+    expect(analysis.detectedLanguage).toBe("und");
     expect(analysis.entities).toEqual([{ text: "Casey", type: "person" }]);
     expect(analysis.understandingSource).toBe("rules");
     const plan = buildInterpretationPlan({ spreadId: "sentence-3", question: "How does Casey feel about me?", cardIds: [24, 18, 25] });

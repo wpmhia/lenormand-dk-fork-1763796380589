@@ -61,31 +61,48 @@ test("non-English question is understood through the API and answered natively",
   await expect(diagnostics).toContainText('"normalizedQuestion": "Will we be happy in the Netherlands?"');
 });
 
-test("neutral native fallback is used when question understanding is unavailable", async ({ page }) => {
+test("unavailable question understanding shows a retryable error and recovers on retry", async ({ page }) => {
   const original = "Worden we gelukkig in Nederland?";
+  let calls = 0;
   let editorialCalls = 0;
   await page.route("**/api/readings/question-understanding", async (route) => {
+    calls += 1;
     const body = route.request().postDataJSON() as { question?: string };
     expect(body.question).toBe(original);
+    if (calls === 1) {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Question understanding is temporarily unavailable. Please try again.", retryable: true }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        source: "native-neutral",
+        source: "ai",
         originalQuestion: original,
-        normalizedQuestion: original,
-        language: null,
+        normalizedQuestion: "Will we be happy in the Netherlands?",
+        language: "Dutch",
         isEnglish: false,
-        subject: null,
-        subjects: [],
-        intent: null,
-        intents: [],
+        subject: "development",
+        subjects: ["development", "love"],
+        intent: "yes-no",
+        intents: ["yes-no", "future"],
+        requestedAnswerType: "yes-no",
+        temporalOrientation: "future",
         temporalContext: null,
         timeframe: null,
-        uncertain: true,
+        uncertain: false,
+        negation: false,
+        conditional: false,
+        stakes: null,
+        alternatives: [],
+        entities: [],
+        assumption: null,
         cached: false,
-        fallback: true,
-        reason: "provider-failure",
+        fallback: false,
       }),
     });
   });
@@ -101,10 +118,17 @@ test("neutral native fallback is used when question understanding is unavailable
   await page.getByLabel("Enter your cards").fill("36, 32, 26, 6, 21");
   await page.getByRole("button", { name: "Start Reading", exact: true }).click();
 
-  await expect(page.getByTestId("native-answer")).toBeVisible();
+  await expect(page.getByTestId("native-answer")).toHaveCount(0);
+  await expect(page.getByText(/couldn't understand your question right now/i)).toBeVisible();
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  expect(calls).toBe(1);
+
+  await retry.click();
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
   const answer = await page.getByTestId("native-answer").innerText();
-  expect(answer).toMatch(/rephras|does not name|general picture/i);
-  expect(answer).not.toMatch(/communication|conversation/i);
+  expect(answer).toMatch(/outcome|answer|path|yes|no/i);
+  expect(calls).toBe(2);
   await expect(page.locator("text=AI-edited")).toHaveCount(0);
   expect(editorialCalls).toBe(0);
 });

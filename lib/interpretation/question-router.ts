@@ -1,7 +1,7 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
 import { normalizeDomainSpelling } from "../nlu/spelling";
 import type { QuestionUnderstandingHint } from "./question-understanding";
-import { detectQuestionLanguage, normalizeLanguageCode } from "./language-detection";
+import { normalizeLanguageCode } from "./language-codes";
 import { extractNamedEntities, type NamedEntity } from "./entities";
 import { isCausalYesNoQuestion, isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
 import type { RequestedAnswerType, TemporalOrientation } from "./question-understanding";
@@ -380,9 +380,7 @@ function analysisFromUnderstanding(
     (item) => item === "behavioral-guidance" || item === "communication-guidance",
   );
 
-  const localDetectedLanguage = detectQuestionLanguage(question);
-  const hintedLanguage = normalizeLanguageCode(hint.language);
-  const detectedLanguage = hintedLanguage ?? localDetectedLanguage;
+  const detectedLanguage = normalizeLanguageCode(hint.language) ?? "und";
 
   let effective: QuestionAnalysis = {
     question,
@@ -401,7 +399,7 @@ function analysisFromUnderstanding(
     originalQuestion: options.originalQuestion ?? question,
     normalizedQuestion,
     detectedLanguage,
-    normalizedLanguage: normalizedQuestion ? detectQuestionLanguage(normalizedQuestion) : null,
+    normalizedLanguage: normalizedQuestion ? "eng" : null,
     entities,
     alternatives,
     focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
@@ -747,7 +745,7 @@ export function resolveQuestionAnalysis(
     question,
     originalQuestion: options.originalQuestion ?? question,
     normalizedQuestion: null,
-    detectedLanguage: detectQuestionLanguage(question),
+    detectedLanguage: "und",
     normalizedLanguage: null,
     entities: extractNamedEntities(sourceForLanguage),
     alternatives: extractAlternatives(sourceForLanguage),
@@ -1422,7 +1420,7 @@ export function routeQuestion(question: string): QuestionAnalysis {
     timeframe,
     originalQuestion: question,
     normalizedQuestion: null,
-    detectedLanguage: detectQuestionLanguage(question),
+    detectedLanguage: "und",
     normalizedLanguage: null,
     entities: extractNamedEntities(question),
     alternatives: extractAlternatives(question),

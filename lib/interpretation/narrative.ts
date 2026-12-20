@@ -4,11 +4,7 @@ import type { InterpretationPlan, QuestionIntent, QuestionSubject } from "./sche
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { SpreadFacts } from "./structured-facts";
 import type { Plan } from "@/lib/nlg";
-import {
-  createNeutralQuestionUnderstanding,
-  isReliablyNonEnglishQuestion,
-  type QuestionUnderstandingHint,
-} from "./question-understanding";
+import type { QuestionUnderstandingHint } from "./question-understanding";
 
 export interface ReadingInput {
   spreadId: SpreadId;
@@ -19,7 +15,7 @@ export interface ReadingInput {
   /** Validated understanding of the original reading, used to resolve follow-up context. */
   originalUnderstanding?: QuestionUnderstandingHint | null;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
-  /** English-normalised understanding from the understanding service (or neutral fallback) for non-English input. */
+  /** English-normalised understanding supplied by the question-understanding service. */
   understanding?: QuestionUnderstandingHint | null;
 }
 
@@ -38,24 +34,12 @@ export interface NativeReading {
 export const ENGINE_VERSION = "lenormand-native.v4";
 
 export async function buildNativeReading(input: ReadingInput): Promise<NativeReading> {
-  const explicitUnderstanding = input.understanding ?? null;
-  const effectiveUnderstanding =
-    explicitUnderstanding ??
-    (isReliablyNonEnglishQuestion(input.question)
-      ? createNeutralQuestionUnderstanding(input.question, "neutral-fallback")
-      : null);
-
-  // Local NLP.js is only a fallback when no question-understanding context was supplied. Blank questions and
-  // the fixed daily-card prompt stay entirely in the native engine.
-  let nlu = null;
-  const useLocalFallback = !effectiveUnderstanding && Boolean(input.question.trim()) && input.spreadId !== "daily-card";
-  if (useLocalFallback) {
-    const { classifyQuestion } = await import("../nlu/engine");
-    nlu = await classifyQuestion(input.question).catch(() => null);
-  }
+  // DeepSeek understanding is supplied by the application for every real question. Blank
+  // questions and fixed daily-card readings run through the native engine without a provider.
+  const effectiveUnderstanding = input.understanding ?? null;
   const { plan, facts, rel, aggregation } = buildInterpretationPlan(
     { ...input, understanding: effectiveUnderstanding },
-    nlu,
+    null,
   );
   const questionForNarrative = effectiveUnderstanding?.normalizedQuestion?.trim() || input.question;
   const narrative = buildContextualNarrative({

@@ -62,7 +62,7 @@ test("multilingual guidance runs through real UI, native engine and Copy for AI 
   const reading = await page.getByTestId("native-reading-body").innerText();
   expect(understandingRequests).toBe(1);
   expect(answer).toMatch(/Respond with caution, friendliness and restraint\./i);
-  expect(answer).toMatch(/With Letter at the centre, keep communication simple and respectful/i);
+  expect(answer).toMatch(/With Letter at the centre,.*keep communication simple and respectful/i);
   expect(answer).toMatch(/about the car ride/i);
   expect(answer).toMatch(/Fox and Dog combine caution with loyalty/i);
   expect(answer).toMatch(/Letter and Child favour simple, brief and uncomplicated communication/i);
@@ -87,20 +87,39 @@ test("multilingual guidance runs through real UI, native engine and Copy for AI 
   expect(copied).not.toContain("No reviewed meaning is catalogued");
 });
 
-test("malformed or unavailable multilingual understanding falls back to a coherent native reading", async ({ page }) => {
+test("malformed multilingual understanding surfaces a retryable error and recovers on retry", async ({ page }) => {
+  let calls = 0;
   await page.route("**/api/readings/question-understanding", async (route) => {
+    calls += 1;
+    if (calls === 1) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ source: "ai", normalizedQuestion: "" }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ source: "ai", normalizedQuestion: "" }),
+      body: JSON.stringify(STRUCTURED),
     });
   });
 
-  await openFiveCardReading(page, QUESTION, CARDS);
+  await page.goto("/read/new");
+  await page.getByLabel("Your Question").fill(QUESTION);
+  await page.getByRole("radio", { name: "My own cards" }).click();
+  await page.getByRole("button", { name: "Enter My Cards", exact: true }).click();
+  await page.getByLabel("Enter your cards").fill(CARDS);
+  await page.getByRole("button", { name: "Start Reading", exact: true }).click();
+
+  await expect(page.getByTestId("native-answer")).toHaveCount(0);
+  await expect(page.getByText(/couldn't understand your question right now/i)).toBeVisible();
+  expect(calls).toBe(1);
+
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByTestId("native-answer").waitFor({ state: "visible", timeout: 15000 });
+  expect(calls).toBe(2);
   const answer = await page.getByTestId("native-answer").innerText();
-  const reading = await page.getByTestId("native-reading-body").innerText();
-  expect(answer.length).toBeGreaterThan(40);
-  expect(answer).toMatch(/does not give a reliable subject|symbolic picture/i);
-  expect(reading).toContain("Fox");
-  expect(reading).toContain("Clouds");
+  expect(answer).toMatch(/Respond with caution, friendliness and restraint\./i);
 });
