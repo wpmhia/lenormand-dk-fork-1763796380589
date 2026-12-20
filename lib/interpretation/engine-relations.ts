@@ -1,7 +1,7 @@
 import { match } from "ts-pattern";
 import { CARD_PROFILES } from "./knowledge/cards";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
-import type { CardProfile, SymbolicDirection } from "./schema";
+import type { CardProfile, QuestionSubject, SymbolicDirection } from "./schema";
 
 /**
  * Semantic relation primitives: what two or three cards do to one another.
@@ -13,18 +13,35 @@ import type { CardProfile, SymbolicDirection } from "./schema";
  */
 
 const ADVERSE_EFFECTS = ["obstruction", "closure", "escalation", "diminishment", "delay"];
+const BLOCKING_EFFECTS = ["obstruction", "closure", "diminishment", "delay"];
 const RESOLVING_EFFECTS = ["resolution"];
 const RENEWAL_EFFECTS = ["reopening", "opportunity"];
 
 export const hasEffect = (profile: CardProfile, effect: string): boolean => profile.effects.includes(effect as never);
+const isBlockingCard = (profile: CardProfile): boolean =>
+  profile.polarity === "challenging" ||
+  profile.effects.some((effect) => BLOCKING_EFFECTS.includes(effect as never));
 /**
  * Adverse means a card carries a genuinely obstructive, escalating, closing or delaying
- * effect (or is challenging overall). Emotional uncertainty on an otherwise supportive or
- * neutral card such as the Moon or Book is not automatically an adverse outcome.
+ * effect (or is challenging overall). A neutral card whose own theme belongs to the current
+ * question subject (for example Birds in a communication reading) is nervous energy, not an
+ * automatic blockage. Emotional uncertainty on Moon or Book is not automatically adverse.
  */
-export const isAdverseCard = (profile: CardProfile): boolean =>
-  profile.polarity === "challenging" ||
-  profile.effects.some((effect) => ADVERSE_EFFECTS.includes(effect as never));
+export const isAdverseCard = (profile: CardProfile, subjects: QuestionSubject[] = []): boolean => {
+  const belongsToSubject =
+    subjects.length > 0 && profile.subjects.some((subject) => subjects.includes(subject));
+  if (
+    belongsToSubject &&
+    profile.polarity === "neutral" &&
+    !profile.effects.some((effect) => BLOCKING_EFFECTS.includes(effect as never))
+  ) {
+    return false;
+  }
+  return (
+    profile.polarity === "challenging" ||
+    profile.effects.some((effect) => ADVERSE_EFFECTS.includes(effect as never))
+  );
+};
 export const isResolvingCard = (profile: CardProfile): boolean => profile.effects.some((e) => RESOLVING_EFFECTS.includes(e as never));
 /** A neutral or supportive beginning/opportunity is a renewal, not an automatic resolution. */
 export const isRenewalCard = (profile: CardProfile): boolean =>
@@ -121,9 +138,23 @@ export const RELATION_PRIORITY: string[] = [
   "modification",
 ];
 
-export function classifyPairRelation(cardA: number, cardB: number): string {
+export function classifyPairRelation(
+  cardA: number,
+  cardB: number,
+  subjects: QuestionSubject[] = [],
+): string {
   const directed = PAIR_OVERRIDES[`${cardA}.${cardB}`];
-  if (directed?.relation && RELATION_DIRECTION[directed.relation]) return directed.relation;
+  if (directed?.relation && RELATION_DIRECTION[directed.relation]) {
+    if (
+      subjects.includes("communication") &&
+      directed.relation === "resolution-blocked" &&
+      !isBlockingCard(CARD_PROFILES[cardB]!)
+    ) {
+      // A neutral communication card does not block a resolution when communication is the ask.
+    } else {
+      return directed.relation;
+    }
+  }
   // A canonical/unordered overlay is storage only. It must never make card B -> A inherit
   // the direction of A -> B; un-overridden order is derived from the cards in draw order.
   // (Canonical pairKey lookup is reserved for meaning text, never for directed classification.)
@@ -131,16 +162,17 @@ export function classifyPairRelation(cardA: number, cardB: number): string {
   const b = CARD_PROFILES[cardB];
   if (!a || !b) return "modification";
   const resolving = (profile: CardProfile) => isResolvingCard(profile);
+  const adverse = (profile: CardProfile) => isAdverseCard(profile, subjects);
 
   return (
     match({ a, b })
       .returnType<string>()
       .when(
-        ({ a, b }) => isAdverseCard(a) && resolving(b),
+        ({ a, b }) => adverse(a) && resolving(b),
         () => "adverse-resolved",
       )
       .when(
-        ({ a, b }) => isAdverseCard(b) && resolving(a),
+        ({ a, b }) => isBlockingCard(b) && resolving(a),
         () => "resolution-blocked",
       )
       .when(
@@ -148,7 +180,7 @@ export function classifyPairRelation(cardA: number, cardB: number): string {
         () => "closure-then-renewal",
       )
       .when(
-        ({ a, b }) => hasEffect(a, "closure") && isAdverseCard(b) && !hasEffect(b, "reopening"),
+        ({ a, b }) => hasEffect(a, "closure") && adverse(b) && !hasEffect(b, "reopening"),
         () => "closure-threat",
       )
       .when(
@@ -156,11 +188,11 @@ export function classifyPairRelation(cardA: number, cardB: number): string {
         () => "clarity-after-doubt",
       )
       .when(
-        ({ a, b }) => isAdverseCard(a) && (hasEffect(b, "obstruction") || (isAdverseCard(b) && b.polarity === "challenging")),
+        ({ a, b }) => adverse(a) && (hasEffect(b, "obstruction") || (adverse(b) && b.polarity === "challenging")),
         () => "escalation",
       )
       .when(
-        ({ a, b }) => isAdverseCard(a) && hasEffect(b, "diminishment"),
+        ({ a, b }) => adverse(a) && hasEffect(b, "diminishment"),
         () => "diminishment",
       )
       .when(
@@ -172,30 +204,43 @@ export function classifyPairRelation(cardA: number, cardB: number): string {
         () => "person-context",
       )
       .when(
-        ({ a, b }) => isAdverseCard(a) && (b.polarity === "neutral" || hasEffect(b, "uncertainty")),
+        ({ a, b }) => adverse(a) && (b.polarity === "neutral" || hasEffect(b, "uncertainty")),
         () => "adverse-standing",
       )
       .when(
-        ({ a, b }) => isAdverseCard(a) && isAdverseCard(b),
+        ({ a, b }) => adverse(a) && adverse(b),
         () => "escalation",
       )
       .when(
-        ({ a, b }) => hasEffect(b, "closure") && !isAdverseCard(a),
+        ({ a, b }) => hasEffect(b, "closure") && !adverse(a),
         () => "closure-threat",
       )
       .when(
-        ({ a, b }) => isAdverseCard(b) && a.polarity === "supportive",
+        ({ a, b }) => adverse(b) && a.polarity === "supportive",
         () => "support-under-strain",
       )
       .when(
-        ({ a, b }) => isAdverseCard(a) && b.polarity === "supportive",
+        ({ a, b }) => adverse(a) && b.polarity === "supportive",
         () => "adverse-mitigated",
       )
-      .otherwise(() => classifyByConcept(a, b))
+      .otherwise(() => classifyByConcept(a, b, subjects))
   );
 }
 
-function classifyByConcept(a: CardProfile, b: CardProfile): string {
+function classifyByConcept(a: CardProfile, b: CardProfile, subjects: QuestionSubject[]): string {
+  const communication =
+    subjects.includes("communication") ||
+    a.subjects.includes("communication") ||
+    b.subjects.includes("communication");
+  if (
+    communication &&
+    a.polarity === "supportive" &&
+    b.polarity !== "challenging" &&
+    a.concepts.some((concept) => ["hope", "clarity", "guidance"].includes(concept)) &&
+    b.concepts.some((concept) => ["conversation", "anxiety", "couple"].includes(concept))
+  ) {
+    return "opportunity-firming";
+  }
   return match({ a: a.polarity, b: b.polarity })
     .returnType<string>()
     .with({ a: "supportive", b: "supportive" }, () =>
@@ -264,7 +309,7 @@ export interface TripleSemantics {
  * opportunity card is a fragile renewal, not an automatic resolution. No single position
  * "wins" by default.
  */
-export function classifyTriple(cardIds: number[]): TripleSemantics {
+export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = []): TripleSemantics {
   const profiles = cardIds.map((id) => CARD_PROFILES[id]);
   const empty: TripleSemantics = {
     relation: "triple-develops",
@@ -287,25 +332,27 @@ export function classifyTriple(cardIds: number[]): TripleSemantics {
   const [a, b, c] = profiles as [CardProfile, CardProfile, CardProfile];
   const sequence = [a, b, c];
   const adjacentRelations: [string, string] = [
-    classifyPairRelation(cardIds[0]!, cardIds[1]!),
-    classifyPairRelation(cardIds[1]!, cardIds[2]!),
+    classifyPairRelation(cardIds[0]!, cardIds[1]!, subjects),
+    classifyPairRelation(cardIds[1]!, cardIds[2]!, subjects),
   ];
 
+  const adverse = (profile: CardProfile) => isAdverseCard(profile, subjects);
   const adverseAt = profiles
-    .map((profile, index) => (isAdverseCard(profile) ? index : -1))
+    .map((profile, index) => (adverse(profile) ? index : -1))
     .filter((index) => index !== -1);
-  const supportiveCount = profiles.filter((profile) => !isAdverseCard(profile) && profile.polarity === "supportive").length;
+  const blockingAdverseAt = adverseAt.filter((index) => isBlockingCard(profiles[index]!));
+  const supportiveCount = profiles.filter((profile) => !adverse(profile) && profile.polarity === "supportive").length;
   const nonAdverseCount = profiles.length - adverseAt.length;
   const substantiveSupport = profiles.filter(
     (profile) =>
-      !isAdverseCard(profile) &&
+      !adverse(profile) &&
       ["stabilisation", "reinforcement", "resolution", "reopening"].some((effect) => hasEffect(profile, effect)),
   ).length;
   const resolutionIndexes = profiles
     .map((profile, index) => (isResolvingCard(profile) ? index : -1))
     .filter((index) => index !== -1);
   const renewalIndex = profiles.findIndex((profile) => isRenewalCard(profile));
-  const closureIndex = profiles.findIndex((profile) => isAdverseCard(profile) && hasEffect(profile, "closure"));
+  const closureIndex = profiles.findIndex((profile) => adverse(profile) && hasEffect(profile, "closure"));
   const renewalAt = renewalIndex === -1 ? null : renewalIndex;
   const closureAt = closureIndex === -1 ? null : closureIndex;
   const sharedConcept =
@@ -326,16 +373,16 @@ export function classifyTriple(cardIds: number[]): TripleSemantics {
 
   if (hasResolution) {
     const finalResolution = resolutionIndexes[resolutionIndexes.length - 1]!;
-    const laterAdverse = adverseAt.filter((index) => index > finalResolution);
+    const laterAdverse = blockingAdverseAt.filter((index) => index > finalResolution);
     if (laterAdverse.length > 0) {
-      // A resolution occurred, but a later card reintroduces difficulty or closure.
+      // A resolution occurred, but a later card reintroduces genuine blockage or closure.
       relation = "triple-interrupted-renewal";
       direction = hasEffect(sequence[2]!, "closure") ? "unfavourable" : "mixed";
     } else if (allSupportive) {
       relation = "triple-reinforces";
       direction = "favourable";
-    } else if (adverseAt.length > 0) {
-      // Every difficulty is answered by a later resolving card.
+    } else if (blockingAdverseAt.length > 0) {
+      // Every blocking difficulty is answered by a later resolving card.
       relation = "triple-resolves";
       direction = "favourable";
     } else {
@@ -343,7 +390,7 @@ export function classifyTriple(cardIds: number[]): TripleSemantics {
       direction = "favourable";
     }
   } else if (hasDifficulty) {
-    const finalAdverse = isAdverseCard(c);
+    const finalAdverse = adverse(c);
     const finalClosure = finalAdverse && hasEffect(c, "closure");
     const centralRenewal = b !== undefined && isRenewalCard(sequence[1]!);
     const renewsBeforeEnd = renewalAt !== null && renewalAt < adverseAt[adverseAt.length - 1]!;
@@ -364,7 +411,7 @@ export function classifyTriple(cardIds: number[]): TripleSemantics {
       // becoming the final word; the difficulty is softened, not compounded.
       relation = "triple-adverse-mitigated";
       direction = "mixed";
-    } else if (isAdverseCard(profiles[0]!) && profiles[2]!.polarity === "supportive" && !resolutionIndexes.length) {
+    } else if (adverse(profiles[0]!) && profiles[2]!.polarity === "supportive" && !resolutionIndexes.length) {
       relation = "triple-adverse-mitigated";
       direction = "unfavourable";
     } else if (renewsBeforeEnd && finalAdverse) {

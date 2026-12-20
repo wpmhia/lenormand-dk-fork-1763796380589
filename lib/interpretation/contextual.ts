@@ -163,7 +163,7 @@ function semanticPairResolution(
   a: string,
   b: string,
 ): string | null {
-  if (!["modification", "contradiction", "support-under-strain", "adverse-mitigated"].includes(relation)) return null;
+  if (!["modification", "contradiction", "support-under-strain", "adverse-mitigated", "opportunity-firming"].includes(relation)) return null;
   const profileA = CARD_PROFILES[cardA];
   const profileB = CARD_PROFILES[cardB];
   if (!profileA || !profileB) return null;
@@ -172,6 +172,14 @@ function semanticPairResolution(
   const A = profileA.name;
   const B = profileB.name;
   const has = (set: Set<string>, values: string[]) => values.some((value) => set.has(value));
+  const hopeful = ["hope", "clarity", "guidance"];
+  const speech = ["conversation", "anxiety", "couple"];
+  if (has(ca, hopeful) && has(cb, speech)) {
+    return `${A} and ${B} point to hopeful, lively communication with a touch of nervousness: contact stays open and active.`;
+  }
+  if (has(ca, speech) && has(cb, hopeful)) {
+    return `${A} and ${B} bring conversation into a more hopeful light: initial nerves are met with clarity and direction.`;
+  }
   const cautious = ["caution", "self-interest", "strategy"];
   const loyal = ["loyalty", "friendship", "support"];
   const message = ["message-written", "information", "document", "conversation"];

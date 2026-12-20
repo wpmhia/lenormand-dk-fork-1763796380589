@@ -69,12 +69,19 @@ export function analyzeQuestionParts(question: string): QuestionPart[] {
       (/\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet|ask|tell|confront|stay|leave|react|respond|behave|act|handle)\b/i.test(text) &&
         /\b(?:i|we|my)\b/i.test(text));
     const timingChoice = isTimingChoice(text);
+    const startsWithWh = /^(?:what|how|why|when|where|who|which|whose)\b/i.test(text);
+    const asksOtherExplanation =
+      /\b(?:explain|admit|confess|apolog(?:ise|ize)|be honest|answer for|account for|own up)\b/i.test(text) ||
+      /\bwhat happened\b/i.test(text);
     const explanationRequested =
-      /\b(?:explain|admit|confess|apolog(?:ise|ize)|be honest|answer for|account for|tell (?:me|us)|own up)\b/i.test(text) ||
-      (/\bwhat happened\b/i.test(text) && /\b(?:will|would|can|could|does|did)\s+(?:she|he|they|my partner|my husband|my wife|my boyfriend|my girlfriend)\b/i.test(text));
+      (/\b(?:ask|tell|want|need)\b[^?]*\b(?:explain|admit|confess|apolog(?:ise|ize)|be honest|answer for|account for|own up)\b/i.test(text) && !/\bhow\s+(?:will|would|can|could|should)\s+(?:she|he|they)\s+(?:explain|present|communicate)\b/i.test(text)) ||
+      (!startsWithWh &&
+        /^(?:will|would|can|could|does|did|is|are|should|do)\s+(?:she|he|they|my partner|my husband|my wife|my boyfriend|my girlfriend|the other person)\b/i.test(text) &&
+        asksOtherExplanation);
     const otherPersonDevelopment =
-      /\b(?:will|would|can|could|is going to|are going to)\s+(?:she|he|they|my partner|my husband|my wife|my boyfriend|my girlfriend|the other person)\s+(?:explain|admit|confess|apolog(?:ise|ize)|tell|reply|respond|contact|come back|return|leave|stay|choose|decide|change|feel|want|be honest|let\b)/i.test(text) ||
-      (explanationRequested && /\b(?:will|would)\b/i.test(text));
+      !startsWithWh &&
+      (/\b(?:will|would|can|could|is going to|are going to)\s+(?:she|he|they|my partner|my husband|my wife|my boyfriend|my girlfriend|the other person)\s+(?:explain|admit|confess|apolog(?:ise|ize)|tell|reply|respond|contact|come back|return|leave|stay|choose|decide|change|feel|want|be honest|let\b)/i.test(text) ||
+        (explanationRequested && /\b(?:will|would)\b/i.test(text)));
     const obstacleQuestion =
       /\b(?:obstacle|obstacles|block|blocked|blocking|barrier|hindrance|sticking point|stand(?:s|ing)? in (?:the|my|our) way|get(?:s|ting)? in (?:the|my|our) way|difficult(?:y|ies)|problem|what is wrong|what's wrong|why can't|why won't|holding (?:me|us) back)\b/i.test(
         text,

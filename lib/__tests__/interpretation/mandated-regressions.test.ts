@@ -4,7 +4,8 @@ import type { SpreadId } from "@/lib/spread-definitions";
 import { classifyPairRelation, classifyTriple, RELATION_DIRECTION } from "@/lib/interpretation/engine-relations";
 import { parseQuestionUnderstandingContent, QUESTION_UNDERSTANDING_SYSTEM_PROMPT, type QuestionUnderstandingHint } from "@/lib/interpretation/question-understanding";
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
-import { routeQuestion } from "@/lib/interpretation/question-router";
+import { resolveQuestionAnalysis, routeQuestion } from "@/lib/interpretation/question-router";
+import { interpretPairContext } from "@/lib/interpretation/contextual";
 
 /**
  * Mandated regressions: the two reference spreads must be interpreted as wholes, and a
@@ -549,4 +550,170 @@ describe("all four regression cases accept their original Dutch questions", () =
       expect(`${dutch.answer}\n${dutch.reading}`).not.toMatch(/\b(?:wat|doet|vanavond|waarom|heeft|bericht|niet|gezien|sturen|thuis)\b/i);
     });
   }
+});
+
+const CASE_E_QUESTION =
+  "How will Mahican present herself and communicate tomorrow morning?";
+const CASE_E_DUTCH =
+  "Hoe zal Mahican zich morgenochtend opstellen en communiceren?";
+const CASE_E_CARDS = [9, 16, 12, 33, 31];
+const CASE_E_UNDERSTANDING: QuestionUnderstandingHint = {
+  normalizedQuestion: CASE_E_QUESTION,
+  subject: "communication",
+  subjects: ["communication"],
+  intent: "prediction",
+  intents: ["prediction", "future"],
+  requestedAnswerType: "prediction",
+  temporalOrientation: "future",
+  timeframe: "tomorrow morning",
+  entities: [{ text: "Mahican", type: "person" }],
+  negation: false,
+  conditional: false,
+  assumption: null,
+};
+
+describe("mandated regression: prediction of presentation and communication", () => {
+  it("treats Stars–Birds as hopeful communication, not an automatic blockage", () => {
+    expect(classifyPairRelation(16, 12, ["communication"])).toBe("opportunity-firming");
+    expect(classifyPairRelation(16, 12, ["communication"])).not.toBe("resolution-blocked");
+    expect(RELATION_DIRECTION[classifyPairRelation(16, 12, ["communication"])]).toBe("favourable");
+    expect(classifyPairRelation(16, 12)).not.toBe("resolution-blocked");
+    const pair = interpretPairContext(16, 12, "opportunity-firming", "communication");
+    expect(pair.text).toMatch(/hopeful|lively/i);
+    expect(pair.text).toMatch(/communication|conversation/i);
+    expect(pair.text).toMatch(/nervous|nerves/i);
+    expect(pair.text).not.toMatch(/blocked|out of reach/i);
+  });
+
+  it("keeps Bouquet–Stars–Birds constructive instead of interrupted renewal", () => {
+    const contextual = classifyTriple([9, 16, 12], ["communication"]);
+    expect(contextual.relation).toBe("triple-confirms");
+    expect(contextual.direction).toBe("favourable");
+    expect(classifyTriple([9, 16, 12]).relation).not.toBe("triple-interrupted-renewal");
+    expect(classifyTriple([9, 16, 12]).direction).not.toBe("unfavourable");
+  });
+
+  it("answers the prediction directly, respects tomorrow morning and weighs all constructive cards", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_E_QUESTION,
+      cardIds: CASE_E_CARDS,
+      understanding: CASE_E_UNDERSTANDING,
+    });
+    const answer = reading.answer;
+    expect(reading.plan.analysis.requestedAnswerType).toBe("prediction");
+    expect(reading.plan.analysis.temporalOrientation).toBe("future");
+    expect(reading.plan.direction).toBe("favourable");
+    expect(answer).toMatch(/^Tomorrow morning/i);
+    expect(answer).toMatch(/Mahican/);
+    expect(answer).toMatch(/open|constructive/i);
+    expect(answer).toMatch(/communicat/i);
+    expect(answer).toMatch(/Bouquet|Stars|Birds/);
+    expect(answer).not.toMatch(/explanation is not guaranteed|present dynamic|blocked|interrupted/i);
+    expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(5);
+    expect(reading.reading).not.toMatch(/no later card supplies a clear counterweight|resolution-blocked/i);
+    expect(reading.reading).toMatch(/constructive weight|constructive combinations|supportive/i);
+  });
+
+  it("keeps the constructive majority when one mixed note is present", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_E_QUESTION,
+      cardIds: [9, 16, 12, 11, 31],
+      understanding: CASE_E_UNDERSTANDING,
+    });
+    expect(reading.plan.analysis.requestedAnswerType).toBe("prediction");
+    expect(reading.plan.direction).not.toBe("unfavourable");
+    expect(reading.plan.direction).not.toBe("mixed");
+    expect(reading.answer).toMatch(/constructive|open/i);
+    expect(reading.answer).toMatch(/more weight|moving forward/i);
+    expect(reading.answer).not.toMatch(/explanation is not guaranteed|present dynamic|only a partial counterweight/i);
+  });
+
+  it("renders the original Dutch question with English output", async () => {
+    const dutch = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: CASE_E_DUTCH,
+      cardIds: CASE_E_CARDS,
+      understanding: CASE_E_UNDERSTANDING,
+    });
+    expect(dutch.answer).toMatch(/^Tomorrow morning/i);
+    expect(`${dutch.answer}\n${dutch.reading}`).not.toMatch(/\b(?:Hoe|morgenochtend|opstellen|communiceren)\b/);
+  });
+});
+
+describe("mandated regression: follow-up context and reference resolution", () => {
+  it("resolves follow-up subject, person and time from the previous reading context instead of falling back to neutral", () => {
+    const original: QuestionUnderstandingHint = {
+      normalizedQuestion: "What does Mahican think of me now?",
+      subject: "love",
+      subjects: ["love"],
+      intent: "emotional",
+      intents: ["emotional", "current"],
+      temporalOrientation: "present",
+      entities: [{ text: "Mahican", type: "person" }],
+      uncertain: false,
+    };
+    const resolved = resolveQuestionAnalysis("What will she do tomorrow morning?", {
+      originalQuestion: original.normalizedQuestion,
+      originalUnderstanding: original,
+      understanding: {
+        normalizedQuestion: "What will she do tomorrow morning?",
+        subject: null,
+        subjects: [],
+        intent: null,
+        intents: [],
+        uncertain: true,
+        entities: [],
+      },
+    });
+    expect(resolved.subject).toBe("love");
+    expect(resolved.subjects).toContain("love");
+    expect(resolved.understood).toBe(true);
+    expect(resolved.understandingSource).not.toBe("native-neutral");
+    expect(resolved.ambiguous).toBe(false);
+    expect(resolved.entities?.some((entity) => entity.text === "Mahican" && entity.type === "person")).toBe(true);
+    expect(resolved.timeframe).toBe("tomorrow morning");
+  });
+
+  it("answers a pronoun follow-up using the previous named person and future horizon", async () => {
+    const reading = await buildFollowUpReading({
+      spreadId: "sentence-5",
+      question: "What will she do tomorrow morning?",
+      originalQuestion: "What does Mahican think of me now?",
+      originalUnderstanding: {
+        normalizedQuestion: "What does Mahican think of me now?",
+        subject: "love",
+        subjects: ["love"],
+        intent: "emotional",
+        intents: ["emotional", "current"],
+        temporalOrientation: "present",
+        entities: [{ text: "Mahican", type: "person" }],
+        uncertain: false,
+      },
+      cardIds: [4, 20, 28, 33, 2],
+      understanding: {
+        normalizedQuestion: "What will she do tomorrow morning?",
+        subject: null,
+        subjects: [],
+        intent: null,
+        intents: [],
+        uncertain: true,
+        entities: [],
+      },
+    });
+    expect(reading.plan.analysis.understood).toBe(true);
+    expect(reading.plan.analysis.subject).toBe("love");
+    expect(reading.plan.analysis.requestedAnswerType).toBe("prediction");
+    expect(reading.answer).toMatch(/same cards/i);
+    expect(reading.answer).toMatch(/Tomorrow morning/);
+    expect(reading.answer).toMatch(/Mahican/);
+    expect(reading.answer).not.toMatch(/rephras|native-neutral/i);
+  });
+
+  it("instructs the understanding service to resolve follow-up references from prior context", () => {
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/ORIGINAL QUESTION CONTEXT/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/resolve personal references and demonstratives/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/do not answer the original question/i);
+  });
 });

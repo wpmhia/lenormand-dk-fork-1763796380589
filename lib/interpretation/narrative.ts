@@ -16,6 +16,8 @@ export interface ReadingInput {
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
+  /** Validated understanding of the original reading, used to resolve follow-up context. */
+  originalUnderstanding?: QuestionUnderstandingHint | null;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
   /** English-normalised understanding from the understanding service (or neutral fallback) for non-English input. */
   understanding?: QuestionUnderstandingHint | null;

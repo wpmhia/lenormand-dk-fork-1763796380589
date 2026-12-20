@@ -183,7 +183,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   }
 
   const edges: ClassifiedEdge[] = facts.pairs.map((pair) => {
-    const relation = classifyPairRelation(pair.cardA, pair.cardB);
+    const relation = classifyPairRelation(pair.cardA, pair.cardB, subjects);
     const direction = band(relation);
     const focal =
       (centrePositions.has(pair.positionA) || centrePositions.has(pair.positionB) ? 1 : 0) +
@@ -204,7 +204,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   });
 
   const triples: ClassifiedTriple[] = facts.triples.map((triple) => {
-    const classification = classifyTriple(triple.cardIds);
+    const classification = classifyTriple(triple.cardIds, subjects);
     const throughCentre = triple.positions.some((p) => centrePositions.has(p));
     const throughConvention = triple.positions.some((p) => conventionPositions.has(p));
     const throughSignificator = triple.positions.some((p) => significatorPositions.has(p));
@@ -223,7 +223,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
 
   const houses = facts.houses.map((house) => {
     const cardProfile = CARD_PROFILES[house.cardId];
-    const affinity = houseAffinity(house.house, cardProfile);
+    const affinity = houseAffinity(house.house, cardProfile, subjects);
     const text = houseRelationText(house.house, cardProfile?.name ?? "", cardProfile?.concepts ?? [], affinity);
     const focal = significatorFocal(house.position) || (house.position === centrePos ? 1 : 0);
     const relevance = isRelevant(house.cardId) ? 1 : 0;
@@ -262,7 +262,11 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
  * card in the house of obstacles is not a favourable placement, and a difficult card in the
  * house of endings may be exactly what that house is for. Card polarity alone never decides.
  */
-function houseAffinity(house: number, cardProfile: CardProfile | undefined): CardInHouseRelation["affinity"] {
+function houseAffinity(
+  house: number,
+  cardProfile: CardProfile | undefined,
+  subjects: QuestionSubject[] = [],
+): CardInHouseRelation["affinity"] {
   if (cardProfile?.person) return "person";
   const card = cardProfile;
   if (!card) return "neutral";
@@ -278,7 +282,7 @@ function houseAffinity(house: number, cardProfile: CardProfile | undefined): Car
   if (againstHouse) return "adverse";
 
   // The card is adverse in itself and the house does not soften it.
-  if (isAdverseCard(card)) return "adverse";
+  if (isAdverseCard(card, subjects)) return "adverse";
 
   // The card supports the house's context.
   if (card.polarity === "supportive" && HOUSE_SUPPORTS[house]?.some((concept) => card.concepts.includes(concept))) {

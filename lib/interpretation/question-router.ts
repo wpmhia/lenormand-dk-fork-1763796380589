@@ -50,6 +50,7 @@ export interface QuestionAnalysis {
 
 export interface EffectiveQuestionOptions {
   originalQuestion?: string;
+  originalUnderstanding?: QuestionUnderstandingHint | null;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
   /** English-normalised understanding from the understanding service (or a neutral fallback) for non-English input. */
   understanding?: QuestionUnderstandingHint | null;
@@ -76,7 +77,7 @@ export function isClearlyOutOfDomain(question: string): boolean {
 }
 
 const TEMPORAL_EVENT = /\b(?:after|before|during|following|around|until|since|by the time of|leading up to)\s+((?:her|his|their|my|our|your|the|a|an|this|that)\s+)?([^,.;?!]+)/i;
-const TIMEFRAME_PATTERN = /\b(?:(?:over|in|during|across|throughout|within)?\s*(?:the\s+)?(?:coming|next|upcoming)\s+(?:few\s+)?(?:days?|weeks?|months?|years?)|(?:this|next)\s+(?:week|month|year|weekend|season)|in the (?:near )?future|today|tonight|tomorrow|this (?:morning|afternoon|evening)|right now|long[- ]term)\b/i;
+const TIMEFRAME_PATTERN = /\b(?:(?:over|in|during|across|throughout|within)?\s*(?:the\s+)?(?:coming|next|upcoming)\s+(?:few\s+)?(?:days?|weeks?|months?|years?)|(?:this|next)\s+(?:week|month|year|weekend|season)|in the (?:near )?future|tomorrow (?:morning|afternoon|evening|night)|today|tonight|tomorrow|this (?:morning|afternoon|evening)|right now|long[- ]term)\b/i;
 
 /** Extract a concrete event and period the question frames the reading around. */
 export function extractTemporalContext(question: string): { phrase: string; full: string; index: number } | null {
@@ -165,11 +166,78 @@ function analysisFromUnderstanding(
   );
   const hintSubject = isSubject(hint.subject ?? null) && hint.subject !== "general" ? hint.subject : null;
   const hintIntent = isIntent(hint.intent ?? null) && hint.intent !== "general" ? hint.intent : null;
-  const subject = hintSubject ?? hintSubjects[0] ?? null;
-  const subjects = [...new Set([...(subject ? [subject] : []), ...hintSubjects])];
-  const intent = hintIntent ?? hintIntents[0] ?? null;
-  const intents = [...new Set([...(intent ? [intent] : []), ...hintIntents])];
-  const neutral = Boolean(hint.uncertain);
+  let subject: QuestionSubject | null = hintSubject ?? hintSubjects[0] ?? null;
+  let subjects = [...new Set([...(subject ? [subject] : []), ...hintSubjects])];
+  let intent: QuestionIntent | null = hintIntent ?? hintIntents[0] ?? null;
+  let intents = [...new Set([...(intent ? [intent] : []), ...hintIntents])];
+
+  const originalText = options.originalQuestion?.trim() || "";
+  const isFollowUp = Boolean(originalText && originalText !== sourceQuestion.trim());
+  const originalRoute = isFollowUp ? routeQuestion(originalText) : null;
+  const originalHint = isFollowUp ? options.originalUnderstanding ?? null : null;
+  const originalHintSubject =
+    originalHint && isSubject(originalHint.subject ?? null) && originalHint.subject !== "general"
+      ? originalHint.subject
+      : null;
+  const originalHintSubjects = (originalHint?.subjects ?? []).filter(
+    (item): item is QuestionSubject => isSubject(item) && item !== "general",
+  );
+  const originalHintIntent =
+    originalHint && isIntent(originalHint.intent ?? null) && originalHint.intent !== "general"
+      ? originalHint.intent
+      : null;
+  const originalHintIntents = (originalHint?.intents ?? []).filter(
+    (item): item is QuestionIntent => isIntent(item) && item !== "general",
+  );
+  let followUpRoute: QuestionAnalysis | null = null;
+  if (isFollowUp) {
+    try {
+      followUpRoute = routeQuestion(sourceQuestion);
+    } catch {
+      followUpRoute = null;
+    }
+    const localHasSignal = Boolean(
+      followUpRoute && (followUpRoute.subject || followUpRoute.intents.some((item) => item !== "general")),
+    );
+    const hintHasSignal = Boolean(
+      hintSubject || hintSubjects.length || hintIntent || hintIntents.length,
+    );
+    if (!subject) {
+      subject =
+        followUpRoute?.subject ??
+        originalHintSubject ??
+        originalHintSubjects[0] ??
+        originalRoute?.subject ??
+        null;
+    }
+    if (!intent || intent === "general") {
+      const localIntent =
+        followUpRoute?.intent && followUpRoute.intent !== "general" ? followUpRoute.intent : null;
+      const originalIntent =
+        originalHintIntent ??
+        originalHintIntents[0] ??
+        (originalRoute?.intent && originalRoute.intent !== "general" ? originalRoute.intent : null);
+      intent = localIntent ?? originalIntent ?? null;
+    }
+    subjects = [...new Set([
+      ...subjects,
+      ...(followUpRoute?.subjects ?? []),
+      ...originalHintSubjects,
+      ...(originalRoute?.subjects ?? []),
+      ...(subject ? [subject] : []),
+    ])];
+    intents = [...new Set([
+      ...intents,
+      ...(followUpRoute?.intents ?? []),
+      ...originalHintIntents,
+      ...(intent ? [intent] : []),
+      ...(!hintHasSignal && !localHasSignal ? originalRoute?.intents ?? [] : []),
+    ])];
+  }
+
+  const hintNeutral = Boolean(hint.uncertain);
+  const recoveredFollowUp = isFollowUp && hintNeutral && Boolean(subject || intent);
+  const neutral = hintNeutral && !recoveredFollowUp;
   const effectiveSubject = neutral ? null : subject;
   const effectiveSubjects = neutral ? [] : subjects;
   const effectiveIntent = neutral ? null : intent;
@@ -189,21 +257,45 @@ function analysisFromUnderstanding(
       : detectNegationInQuestion(sourceQuestion);
   const conditional =
     typeof hint.conditional === "boolean" ? hint.conditional : detectConditionalText(mainQuestionText(sourceQuestion));
-  const temporalContext =
+  let temporalContext =
     hint.temporalContext !== undefined ? hint.temporalContext : extractTemporalContext(sourceQuestion)?.phrase ?? null;
-  const timeframe = hint.timeframe !== undefined ? hint.timeframe : extractTimeframe(sourceQuestion);
+  let timeframe =
+    typeof hint.timeframe === "string" && hint.timeframe.trim()
+      ? hint.timeframe.trim()
+      : extractTimeframe(sourceQuestion);
+  const followUpNeedsContext =
+    isFollowUp &&
+    ((!hintSubject && !hintIntent) ||
+      /\b(?:it|this|that|they|them|he|she|him|her)\b/i.test(sourceQuestion) ||
+      sourceQuestion.trim().split(/\s+/).length <= 5);
+  if (followUpNeedsContext && (originalHint || originalRoute)) {
+    temporalContext = temporalContext ?? originalHint?.temporalContext ?? originalRoute?.temporalContext ?? null;
+    timeframe = timeframe ?? originalHint?.timeframe ?? originalRoute?.timeframe ?? null;
+  }
   const stakes = hint.stakes !== undefined ? hint.stakes ?? null : detectStakesText(effectiveSubject, text);
   const alternatives =
     hint.alternatives !== undefined ? hint.alternatives : extractAlternatives(sourceQuestion);
-  const entities: NamedEntity[] = hint.entities !== undefined
+  let entities: NamedEntity[] = hint.entities !== undefined
     ? hint.entities.map((entity) => ({
         text: entity.text,
         type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
       }))
     : extractNamedEntities(sourceQuestion);
+  if (!entities.length && isFollowUp) {
+    const fromFollowUp = extractNamedEntities(sourceQuestion);
+    const fromOriginalHint = (originalHint?.entities ?? []).map((entity) => ({
+      text: entity.text,
+      type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
+    }));
+    entities = fromFollowUp.length
+      ? fromFollowUp
+      : fromOriginalHint.length
+        ? fromOriginalHint
+        : originalRoute?.entities ?? [];
+  }
   const rawUnresolvedAmbiguities = hint.unresolvedAmbiguities ?? [];
   const hasNamedReference =
-    (hint.entities ?? []).some((entity) => entity.type === "person") || /\b(?:i|me|my|us|our)\b/i.test(sourceQuestion);
+    entities.some((entity) => entity.type === "person") || /\b(?:i|me|my|us|our)\b/i.test(sourceQuestion);
   const referentialAmbiguity = rawUnresolvedAmbiguities.some((item) => {
     if (/\b(?:relationship(?:\s+type)?|role|status|nature of the bond)\b/i.test(item) && !/\b(?:pronoun|which person|who .* refers|name)\b/i.test(item)) {
       return false;
@@ -213,7 +305,10 @@ function analysisFromUnderstanding(
       (!hasNamedReference && /\b(?:it|this|that|they|them)\b/i.test(item))
     );
   });
-  const ambiguous = !neutral && referentialAmbiguity;
+  const ambiguous =
+    !neutral &&
+    referentialAmbiguity &&
+    !(isFollowUp && Boolean(subject || originalHintSubject || originalRoute?.subject));
   const requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
   const temporalOrientation =
     hint.temporalOrientation ??
@@ -246,6 +341,17 @@ function analysisFromUnderstanding(
     (item) => item === "behavioral-guidance" || item === "communication-guidance",
   );
 
+  const localDetectedLanguage = detectQuestionLanguage(question);
+  const hintedLanguage =
+    typeof hint.language === "string" && hint.language.trim() ? hint.language.trim() : null;
+  const detectedLanguage =
+    hintedLanguage &&
+    (hintedLanguage.length === 3 && localDetectedLanguage !== "deu"
+      ? true
+      : localDetectedLanguage === "deu" && !/^(?:deu|ger|de)\b/i.test(hintedLanguage))
+      ? hintedLanguage
+      : localDetectedLanguage;
+
   let effective: QuestionAnalysis = {
     question,
     subjects: effectiveSubjects,
@@ -262,7 +368,7 @@ function analysisFromUnderstanding(
     timeframe,
     originalQuestion: options.originalQuestion ?? question,
     normalizedQuestion,
-    detectedLanguage: detectQuestionLanguage(question),
+    detectedLanguage,
     normalizedLanguage: normalizedQuestion ? detectQuestionLanguage(normalizedQuestion) : null,
     entities,
     alternatives,
@@ -344,21 +450,45 @@ export function resolveQuestionAnalysis(
 
   if (options.originalQuestion) {
     const original = routeQuestion(options.originalQuestion);
-    if (!effective.subject && !effective.subjects.length && original.subject) {
-      const subjects = original.subjects.length ? original.subjects : [original.subject];
+    const originalHint = options.originalUnderstanding ?? null;
+    const hintSubject =
+      originalHint && isSubject(originalHint.subject ?? null) && originalHint.subject !== "general"
+        ? originalHint.subject
+        : null;
+    const hintSubjects = (originalHint?.subjects ?? []).filter(
+      (item): item is QuestionSubject => isSubject(item) && item !== "general",
+    );
+    const inheritedSubject = hintSubject ?? hintSubjects[0] ?? original.subject;
+    if (!effective.subject && !effective.subjects.length && inheritedSubject) {
+      const subjects = hintSubjects.length
+        ? hintSubjects
+        : original.subjects.length
+          ? original.subjects
+          : [inheritedSubject];
       effective = {
         ...effective,
-        subject: subjects[0] ?? original.subject,
-        subjects: [...subjects],
+        subject: hintSubject ?? subjects[0] ?? inheritedSubject,
+        subjects: [...new Set([inheritedSubject, ...subjects])],
         understood: true,
         ambiguous: false,
       };
     }
+    if (!effective.entities?.length) {
+      const hintEntities = (originalHint?.entities ?? []).map((entity) => ({
+        text: entity.text,
+        type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
+      }));
+      if (hintEntities.length) effective = { ...effective, entities: hintEntities };
+      else if (original.entities?.length) effective = { ...effective, entities: original.entities };
+    }
+    if (effective.ambiguous && (original.subject || inheritedSubject)) {
+      effective = { ...effective, ambiguous: false };
+    }
     // A follow-up keeps the original event or period as background unless it names its own.
     effective = {
       ...effective,
-      temporalContext: effective.temporalContext ?? original.temporalContext,
-      timeframe: effective.timeframe ?? original.timeframe,
+      temporalContext: effective.temporalContext ?? originalHint?.temporalContext ?? original.temporalContext,
+      timeframe: effective.timeframe ?? originalHint?.timeframe ?? original.timeframe,
     };
   }
 

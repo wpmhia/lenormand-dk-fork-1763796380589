@@ -43,9 +43,13 @@ export function detectQuestionLanguage(question: string): string {
   if (!/[\p{L}]/u.test(trimmed)) return "und";
   if (NON_LATIN_SCRIPT.test(trimmed)) return "non-latin";
   const signals = getLanguageSignals(trimmed);
-  if (signals.francCode === "eng" || signals.topCode === "eng") return "eng";
-  if (signals.agreementNonEnglish) return signals.francCode;
-  return signals.francCode !== "und" ? signals.francCode : signals.topCode ?? "und";
+  if (signals.topCode === "eng") return "eng";
+  if (signals.francCode === "eng" && signals.topScore < 0.3) return "eng";
+  const concreteTop =
+    signals.topCode && !NON_ENGLISH_TOP_CODES.has(signals.topCode) ? signals.topCode : null;
+  if (concreteTop && signals.topScore >= 0.25) return concreteTop;
+  if (signals.francCode !== "eng" && signals.francCode !== "und") return signals.francCode;
+  return signals.topCode ?? "und";
 }
 
 export const NON_ENGLISH_TOP_CODES = new Set(["und", "latin", "lat", "crp", "mul", "zxx"]);

@@ -69,6 +69,19 @@ describe("language-agnostic fallback gate", () => {
     expect(detectQuestionLanguage("Will we be happy in the Netherlands?")).toBe("eng");
   });
 
+  it("does not misclassify short Dutch follow-up questions as German", () => {
+    for (const question of [
+      "Wat denkt ze?",
+      "Wat betekent dit?",
+      "Hoe reageert ze?",
+      "Wat gaat ze doen?",
+      "En dit?",
+    ]) {
+      expect(detectQuestionLanguage(question), question).toBe("nld");
+      expect(isReliablyNonEnglishQuestion(question), question).toBe(true);
+    }
+  });
+
   it("keeps English questions on the native NLP.js pipeline when rules are uncertain", async () => {
     const reading = await buildNativeReading({
       spreadId: "sentence-5",

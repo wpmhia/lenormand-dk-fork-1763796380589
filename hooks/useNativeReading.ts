@@ -174,6 +174,7 @@ export function useNativeReading(
             spreadId: selectedSpreadId as never,
             question: followUpQuestion,
             originalQuestion: understanding?.normalizedQuestion ?? question,
+            originalUnderstanding: understanding,
             cardIds: drawnCards.map((card) => card.id),
             significatorPreference: significatorToPreference(significatorType),
             focus,

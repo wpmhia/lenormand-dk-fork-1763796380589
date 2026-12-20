@@ -233,7 +233,10 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
   // the conflict is itself the information the reader needs.
   const pureFavourable = favourable - mixedWeight * 0.5;
   const pureUnfavourable = unfavourable - mixedWeight * 0.5;
-  const conflictIsMaterial = mixedWeight >= Math.max(pureFavourable, pureUnfavourable) * 0.5 && mixedWeight > 0;
+  const conflictIsMaterial =
+    mixedWeight > 0 &&
+    pureUnfavourable > 0 &&
+    mixedWeight >= Math.max(pureFavourable, pureUnfavourable) * 0.5;
   if (conflictIsMaterial && direction !== "unclear") direction = "mixed";
 
   const dominant = uniqueClusters.length
@@ -278,6 +281,7 @@ interface EngineInput {
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
+  originalUnderstanding?: QuestionUnderstandingHint | null;
   /** Manual focus chosen by the reader when automatic recognition could not classify. */
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
   /** English-normalised understanding from the understanding service or a neutral fallback for non-English input. */
@@ -565,7 +569,12 @@ const KNOWS_DAILY_KEY = (cardId: number): boolean => cardId >= 1 && cardId <= 36
 export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null): PlanResult {
   const analysis = resolveQuestionAnalysis(
     input.question,
-    { originalQuestion: input.originalQuestion, focus: input.focus, understanding: input.understanding ?? null },
+    {
+      originalQuestion: input.originalQuestion,
+      originalUnderstanding: input.originalUnderstanding ?? null,
+      focus: input.focus,
+      understanding: input.understanding ?? null,
+    },
     nlu ?? null,
   );
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
