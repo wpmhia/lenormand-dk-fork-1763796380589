@@ -102,6 +102,7 @@ test("@smoke shared link interprets locally and shows the answer first", async (
   await page.goto(`/read/shared/${encodeURIComponent(encoded)}`);
   await expect(page.getByText("Full traditional card meanings")).toBeVisible();
   await page.getByRole("button", { name: "Interpret these cards", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Your reading" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Shared reading" })).toBeVisible();
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
   expect(interpretCalls).toBe(0);
 });

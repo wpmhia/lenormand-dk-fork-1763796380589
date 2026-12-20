@@ -177,10 +177,12 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
   expect(pdf).toContain("Will my relationship improve?");
 
   // Development-only diagnostics are present and report the rendered source.
-  const diagnostics = page.getByTestId("reading-diagnostics");
-  await expect(diagnostics).toBeVisible();
-  await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
-  await expect(diagnostics).toContainText('"languageDetection": "eng"');
-  await expect(diagnostics).toContainText('"providerInvocations": 1');
+  if (process.env.E2E_PRODUCTION !== "1") {
+    const diagnostics = page.getByTestId("reading-diagnostics");
+    await expect(diagnostics).toBeVisible();
+    await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
+    await expect(diagnostics).toContainText('"languageDetection": "eng"');
+    await expect(diagnostics).toContainText('"providerInvocations": 1');
+  }
   expect(externalModelRequests).toBe(0);
 });
