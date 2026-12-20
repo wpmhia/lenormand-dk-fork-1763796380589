@@ -32,6 +32,16 @@ interface UseNativeReadingReturn {
   understanding: QuestionUnderstanding | null;
 }
 
+type UnderstandingStatus = "idle" | "loading" | "ready" | "error";
+
+interface UnderstandingState {
+  key: string;
+  status: UnderstandingStatus;
+  value: QuestionUnderstanding | null;
+}
+
+const IDLE_UNDERSTANDING: UnderstandingState = { key: "", status: "idle", value: null };
+
 export function useNativeReading(
   question: string,
   drawnCards: ReadingCard[],
@@ -50,52 +60,104 @@ export function useNativeReading(
   const [followUpError, setFollowUpError] = useState<string | null>(null);
   const [followUpRetryQuestion, setFollowUpRetryQuestion] = useState<string | null>(null);
   const [followUpHistory, setFollowUpHistory] = useState<FollowUpTurn[]>([]);
-  const [understanding, setUnderstanding] = useState<QuestionUnderstanding | null>(null);
+  const [understandingState, setUnderstandingState] = useState<UnderstandingState>(IDLE_UNDERSTANDING);
   const runIdRef = useRef(0);
   const followUpRunIdRef = useRef(0);
 
+  const hasCards = drawnCards.length > 0;
+  const shouldUnderstand =
+    question.trim().length > 0 && selectedSpreadId !== "daily-card";
+  const questionKey = `${selectedSpreadId}\u0000${question}`;
+
+  // Question understanding is cached by question and spread only. Changing the drawn cards,
+  // significator or manual focus reuses the same understanding context without another call.
   useEffect(() => {
-    if (!enabled || drawnCards.length === 0) {
+    if (!enabled || !hasCards) {
+      setUnderstandingState(IDLE_UNDERSTANDING);
+      return;
+    }
+    if (!shouldUnderstand) {
+      setUnderstandingState({ key: questionKey, status: "ready", value: null });
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    setUnderstandingState({ key: questionKey, status: "loading", value: null });
+    (async () => {
+      try {
+        const requested = await requestQuestionUnderstanding(question, controller.signal);
+        if (requested.source !== "ai") {
+          throw new Error("Question understanding unavailable");
+        }
+        if (cancelled) return;
+        setUnderstandingState({ key: questionKey, status: "ready", value: requested });
+      } catch (requestError) {
+        if (cancelled) return;
+        if (requestError instanceof DOMException && requestError.name === "AbortError") return;
+        setUnderstandingState({ key: questionKey, status: "error", value: null });
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [enabled, hasCards, question, selectedSpreadId, questionKey, shouldUnderstand, retryToken]);
+
+  const understandingMatches = understandingState.key === questionKey;
+  const effectiveUnderstandingStatus: UnderstandingStatus = !enabled || !hasCards
+    ? "idle"
+    : !shouldUnderstand
+      ? "ready"
+      : understandingMatches
+        ? understandingState.status
+        : "loading";
+  const effectiveUnderstanding =
+    shouldUnderstand && understandingMatches && understandingState.status === "ready"
+      ? understandingState.value
+      : null;
+
+  useEffect(() => {
+    if (!enabled || !hasCards) {
       setReading(null);
-      setUnderstanding(null);
       setError(null);
       setIsPending(false);
       return;
     }
+    if (effectiveUnderstandingStatus === "loading") {
+      setReading(null);
+      setError(null);
+      setIsPending(true);
+      return;
+    }
+    if (effectiveUnderstandingStatus === "error") {
+      setReading(null);
+      setError(
+        shouldUnderstand
+          ? "We couldn't understand your question right now. Please try again."
+          : "We couldn't generate this reading right now. Please try again.",
+      );
+      setIsPending(false);
+      return;
+    }
+
     const runId = ++runIdRef.current;
     let cancelled = false;
-    const controller = new AbortController();
     setIsPending(true);
     setError(null);
     setReading(null);
-    setUnderstanding(null);
     const cardIds = drawnCards.map((card) => card.id);
 
     (async () => {
-      const shouldUnderstand =
-        question.trim().length > 0 && selectedSpreadId !== "daily-card";
       try {
-        // Non-empty questions always get exactly one provider understanding call.
-        // Blank questions and the fixed daily-card prompt stay entirely native.
-        let usedUnderstanding: QuestionUnderstanding | null = null;
-        if (shouldUnderstand) {
-          const requested = await requestQuestionUnderstanding(question, controller.signal);
-          if (requested.source !== "ai") {
-            throw new Error("Question understanding unavailable");
-          }
-          usedUnderstanding = requested;
-        }
-        if (cancelled || runId !== runIdRef.current) return;
         const result = await buildNativeReading({
           spreadId: selectedSpreadId as never,
           question,
           cardIds,
           significatorPreference: significatorToPreference(significatorType),
           focus,
-          understanding: usedUnderstanding,
+          understanding: effectiveUnderstanding,
         });
         if (cancelled || runId !== runIdRef.current) return;
-        setUnderstanding(usedUnderstanding);
         setReading(result);
         setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
@@ -112,11 +174,22 @@ export function useNativeReading(
 
     return () => {
       cancelled = true;
-      controller.abort();
     };
     // allCards is deliberately not a dependency: only drawn cards matter to the interpretation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, drawnCards, selectedSpreadId, question, significatorType, focus, retryToken]);
+  }, [
+    enabled,
+    hasCards,
+    drawnCards,
+    selectedSpreadId,
+    question,
+    significatorType,
+    focus,
+    effectiveUnderstandingStatus,
+    effectiveUnderstanding,
+    shouldUnderstand,
+    retryToken,
+  ]);
 
   const retry = useCallback(() => {
     setError(null);
@@ -127,7 +200,7 @@ export function useNativeReading(
     runIdRef.current += 1;
     followUpRunIdRef.current += 1;
     setReading(null);
-    setUnderstanding(null);
+    setUnderstandingState(IDLE_UNDERSTANDING);
     setIsPending(false);
     setError(null);
     setFollowUpReading(null);
@@ -145,6 +218,7 @@ export function useNativeReading(
       setFollowUpError(null);
       setFollowUpRetryQuestion(null);
       const runId = ++followUpRunIdRef.current;
+      const understanding = effectiveUnderstanding;
       (async () => {
         const shouldUnderstandFollowUp =
           trimmed.length > 0 && selectedSpreadId !== "daily-card";
@@ -190,7 +264,7 @@ export function useNativeReading(
         }
       })();
     },
-    [reading, question, drawnCards, selectedSpreadId, significatorType, focus, understanding],
+    [reading, question, drawnCards, selectedSpreadId, significatorType, focus, effectiveUnderstanding],
   );
 
   const retryFollowUp = useCallback(() => {
@@ -219,6 +293,7 @@ export function useNativeReading(
     followUpHistory,
     submitFollowUp,
     resetFollowUp,
-    understanding,
+    understanding:
+      understandingMatches && understandingState.status === "ready" ? understandingState.value : null,
   };
 }

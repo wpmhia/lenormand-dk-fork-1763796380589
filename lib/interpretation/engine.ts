@@ -1,5 +1,5 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type NluHint, type QuestionAnalysis } from "./question-router";
+import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type QuestionAnalysis } from "./question-router";
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
@@ -566,7 +566,7 @@ export interface PlanResult {
 const KNOWS_STORY_KEY = (story: string): boolean => `answer.story.${story}` in STORY_TEXTS;
 const KNOWS_DAILY_KEY = (cardId: number): boolean => cardId >= 1 && cardId <= 36;
 
-export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null): PlanResult {
+export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const analysis = resolveQuestionAnalysis(
     input.question,
     {
@@ -575,7 +575,6 @@ export function buildInterpretationPlan(input: EngineInput, nlu?: NluHint | null
       focus: input.focus,
       understanding: input.understanding ?? null,
     },
-    nlu ?? null,
   );
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const subject = analysis.understood ? (analysis.subject ?? "general") : null;

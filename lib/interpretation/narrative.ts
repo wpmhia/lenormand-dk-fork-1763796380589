@@ -37,10 +37,10 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   // DeepSeek understanding is supplied by the application for every real question. Blank
   // questions and fixed daily-card readings run through the native engine without a provider.
   const effectiveUnderstanding = input.understanding ?? null;
-  const { plan, facts, rel, aggregation } = buildInterpretationPlan(
-    { ...input, understanding: effectiveUnderstanding },
-    null,
-  );
+  const { plan, facts, rel, aggregation } = buildInterpretationPlan({
+    ...input,
+    understanding: effectiveUnderstanding,
+  });
   const questionForNarrative = effectiveUnderstanding?.normalizedQuestion?.trim() || input.question;
   const narrative = buildContextualNarrative({
     question: questionForNarrative,

@@ -15,8 +15,8 @@ User question (any language)
   → lib/interpretation/contextual-narrative.ts (native NLG)
   → English answer + reading + exports
 
-Empty question / daily-card preset → native only (no DeepSeek, no NLP.js)
-DeepSeek unavailable: English → local NLP.js fallback; non-English → neutral native fallback
+Empty question / daily-card preset → native only (no DeepSeek)
+DeepSeek unavailable → explicit retryable error in the UI (no fallback interpretation)
 ```
 
 DeepSeek never receives cards, spread geometry or native readings and never writes prose. Editorial AI

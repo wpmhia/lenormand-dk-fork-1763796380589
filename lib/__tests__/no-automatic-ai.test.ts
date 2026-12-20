@@ -69,7 +69,6 @@ describe("single server-side question-understanding boundary", () => {
       "lib/interpretation/question-router.ts",
       "lib/interpretation/structured-facts.ts",
       "lib/interpretation/knowledge/bank.ts",
-      "lib/nlu/engine.ts",
     ]) {
       const source = read(rel);
       expect(source, rel).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket/);

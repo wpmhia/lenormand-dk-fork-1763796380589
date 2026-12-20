@@ -15,7 +15,7 @@ from the specification, plus negation, conditionals, assumptions, ambiguity and 
 | Candidate | Bundle (rough) | TS types | Browser | Deterministic | Result on the benchmark |
 | --- | --- | --- | --- | --- | --- |
 | Ported AstroDroid router (word-boundary + stem matching, positional disambiguation) | ~4 kB | native | yes | yes | 30/30 after iteration; transparent failure modes; refusal case handled |
-| NLP.js (+ `@nlpjs/lang-en`) | ~104 kB fixed model + lazy chunk | strong | lazy-loaded | fixed trained weights; deterministic local inference | Adopted for English subject and intent readers after held-out comparison |
+| NLP.js (+ `@nlpjs/lang-en`) | ~104 kB fixed model + lazy chunk | strong | lazy-loaded | fixed trained weights; deterministic local inference | Historical local fallback only; removed in favour of the single DeepSeek question-understanding layer |
 | compromise | ~90 kB | partial | yes | yes | No native notion of subject/intent; would still need the authored lexicon, so no gain |
 | wink-nlp | ~200 kB | partial (build step for model) | yes | yes | Same as compromise: tokenisation adds nothing to a closed lexicon task |
 | json-rules-engine | ~40 kB | yes | yes | yes | Adopted — declarative rule firing (not classification) |
@@ -40,22 +40,22 @@ downstream is attached to a real edge with real attributes (`lib/interpretation/
 
 ## Decision
 
-The current runtime uses a hybrid:
+The current runtime separates the layers:
 
-- **NLP.js classifiers** (English-only, separately trained for life domain and question intent)
-  are the primary recogniser for natural phrasing, paraphrase, spelling slips and unseen names.
-  The fixed model is 104 kB and lazy-loaded; trained weights make runtime inference deterministic.
-- **The deterministic rule layer** remains for linguistic structure the classifier should not
-  decide alone: negation, conditionals, presuppositions, sensitive stakes, ambiguous references,
-  out-of-domain rejection, multi-subject order and yes/no question shape.
-- **No external inference service** is used. The historical DeepSeek API path, environment
-  variables and provider SDKs have been removed.
+- **DeepSeek Flash question understanding** (server-side, one lightweight call per non-empty
+  question) converts the original question in any language into validated structured English
+  context. Provider failures return an explicit retryable error; there is no local NLP fallback.
+- **Blank questions and daily cards** stay entirely native with no provider call.
+- **The deterministic native engine and NLG** interpret the cards and write the final reading.
+  Local rules remain only for native/direct readings without an understanding context, structural
+  guard rails and manual corrections.
+- **No editorial rewrite layer** exists and no cards or readings are sent to the provider.
 
-English-only scope: the application does not port Astrodroid's Dutch/Danish infrastructure or
-translation dependencies. Output is always English.
+The application outputs English while accepting questions in any language. The historical
+NLP.js packages, `franc-min` and `languagedetect` dependencies have been removed.
 
-## Held-out outcome
+## Historical outcome
 
-See `quality-report.md` for the current held-out English validation comparison between the
-keyword-router baseline, NLP.js alone and the hybrid runtime pipeline, together with model size,
-runtime timing and known limitations.
+The earlier held-out validation comparison was superseded by the single DeepSeek
+question-understanding contract. See `quality-report.md` for the current narrative quality checks
+and limitations.

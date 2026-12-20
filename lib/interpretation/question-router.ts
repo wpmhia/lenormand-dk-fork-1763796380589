@@ -1,5 +1,5 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
-import { normalizeDomainSpelling } from "../nlu/spelling";
+import { normalizeDomainSpelling } from "./domain-spelling";
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { normalizeLanguageCode } from "./language-codes";
 import { extractNamedEntities, type NamedEntity } from "./entities";
@@ -36,7 +36,7 @@ export interface QuestionAnalysis {
   entities?: NamedEntity[];
   alternatives?: string[];
   focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
-  understandingSource?: "rules" | "nlu" | "understanding-service" | "native-neutral";
+  understandingSource?: "rules" | "understanding-service" | "native-neutral";
   uncertain?: boolean;
   requestedAnswerType?: RequestedAnswerType | null;
   temporalOrientation?: TemporalOrientation | null;
@@ -52,21 +52,8 @@ export interface EffectiveQuestionOptions {
   originalQuestion?: string;
   originalUnderstanding?: QuestionUnderstandingHint | null;
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
-  /** English-normalised understanding from the understanding service (or a neutral fallback) for non-English input. */
+  /** Validated understanding supplied by the single question-understanding service. */
   understanding?: QuestionUnderstandingHint | null;
-}
-
-export interface NluClassificationHint {
-  intent: string | null;
-  score: number;
-  classifications: { intent: string; score: number }[];
-  firstMention: Record<string, number>;
-}
-
-export interface NluHint {
-  subject: NluClassificationHint;
-  intent: NluClassificationHint;
-  personNames: string[];
 }
 
 const OUT_OF_DOMAIN = /\b(weather|forecast|football|soccer|basketball|match score|election|capital of|washing machine|stock price|share price|price of gold|recipe|cook|cooking|bake|baking|bread|sourdough|repair|bicycle|train to|flight to|bus to|temperature|president|prime minister|king of|queen of|movie|film|song|album|planet|mars|jupiter|saturn|bitcoin|lottery number|homework|password|website|programming|javascript)\b/i;
@@ -158,7 +145,7 @@ function analysisFromUnderstanding(
   hint: NonNullable<EffectiveQuestionOptions["understanding"]>,
 ): QuestionAnalysis {
   const normalizedQuestion = hint.normalizedQuestion?.trim() || null;
-  const text = normalize(normalizeDomainSpelling(sourceQuestion));
+  const text = normalize(sourceQuestion);
   const hintSubjects = (hint.subjects ?? []).filter(
     (item): item is QuestionSubject => isSubject(item) && item !== "general",
   );
@@ -174,13 +161,6 @@ function analysisFromUnderstanding(
 
   const originalText = options.originalQuestion?.trim() || "";
   const isFollowUp = Boolean(originalText && originalText !== sourceQuestion.trim());
-  const originalRoute = isFollowUp ? routeQuestion(originalText) : null;
-  let normalizedRoute: QuestionAnalysis | null = null;
-  try {
-    normalizedRoute = routeQuestion(sourceQuestion);
-  } catch {
-    normalizedRoute = null;
-  }
   const originalHint = isFollowUp ? options.originalUnderstanding ?? null : null;
   const originalHintSubject =
     originalHint && isSubject(originalHint.subject ?? null) && originalHint.subject !== "general"
@@ -197,67 +177,15 @@ function analysisFromUnderstanding(
     (item): item is QuestionIntent => isIntent(item) && item !== "general",
   );
   if (isFollowUp) {
-    const followUpRoute = normalizedRoute;
-    const localHasSignal = Boolean(
-      followUpRoute && (followUpRoute.subject || followUpRoute.intents.some((item) => item !== "general")),
-    );
-    const hintHasSignal = Boolean(
-      hintSubject || hintSubjects.length || hintIntent || hintIntents.length,
-    );
-    if (!subject) {
-      subject =
-        followUpRoute?.subject ??
-        originalHintSubject ??
-        originalHintSubjects[0] ??
-        originalRoute?.subject ??
-        null;
-    }
-    if (!intent || intent === "general") {
-      const localIntent =
-        followUpRoute?.intent && followUpRoute.intent !== "general" ? followUpRoute.intent : null;
-      const originalIntent =
-        originalHintIntent ??
-        originalHintIntents[0] ??
-        (originalRoute?.intent && originalRoute.intent !== "general" ? originalRoute.intent : null);
-      intent = localIntent ?? originalIntent ?? null;
-    }
-    subjects = [...new Set([
-      ...subjects,
-      ...(followUpRoute?.subjects ?? []),
-      ...originalHintSubjects,
-      ...(originalRoute?.subjects ?? []),
-      ...(subject ? [subject] : []),
-    ])];
-    intents = [...new Set([
-      ...intents,
-      ...(followUpRoute?.intents ?? []),
-      ...originalHintIntents,
-      ...(intent ? [intent] : []),
-      ...(!hintHasSignal && !localHasSignal ? originalRoute?.intents ?? [] : []),
-    ])];
-  }
-  if (
-    !isFollowUp &&
-    normalizedRoute &&
-    !hintSubject &&
-    !hintSubjects.length &&
-    !hintIntent &&
-    !hintIntents.length
-  ) {
-    if (!subject && normalizedRoute.subject) subject = normalizedRoute.subject;
-    if (!intent && normalizedRoute.intent && normalizedRoute.intent !== "general") intent = normalizedRoute.intent;
-    subjects = [...new Set([...subjects, ...(normalizedRoute.subjects ?? []), ...(subject ? [subject] : [])])];
-    intents = [...new Set([...intents, ...(normalizedRoute.intents ?? []), ...(intent ? [intent] : [])])];
+    if (!subject) subject = originalHintSubject ?? originalHintSubjects[0] ?? null;
+    if (!intent || intent === "general") intent = originalHintIntent ?? originalHintIntents[0] ?? null;
+    subjects = [...new Set([...subjects, ...originalHintSubjects, ...(subject ? [subject] : [])])];
+    intents = [...new Set([...intents, ...originalHintIntents, ...(intent ? [intent] : [])])];
   }
 
   const hintNeutral = Boolean(hint.uncertain);
-  const routeRecovered =
-    Boolean(normalizedRoute) &&
-    !normalizedRoute!.ambiguous &&
-    Boolean(normalizedRoute!.subject || (normalizedRoute!.intent && normalizedRoute!.intent !== "general"));
   const recoveredFollowUp = isFollowUp && hintNeutral && Boolean(subject || intent);
-  const recoveredNeutral = hintNeutral && Boolean(subject || intent) && (recoveredFollowUp || routeRecovered);
-  const neutral = hintNeutral && !recoveredNeutral;
+  const neutral = hintNeutral && !recoveredFollowUp;
   const effectiveSubject = neutral ? null : subject;
   const effectiveSubjects = neutral ? [] : subjects;
   let effectiveIntent = neutral ? null : intent;
@@ -288,9 +216,9 @@ function analysisFromUnderstanding(
     ((!hintSubject && !hintIntent) ||
       /\b(?:it|this|that|they|them|he|she|him|her)\b/i.test(sourceQuestion) ||
       sourceQuestion.trim().split(/\s+/).length <= 5);
-  if (followUpNeedsContext && (originalHint || originalRoute)) {
-    temporalContext = temporalContext ?? originalHint?.temporalContext ?? originalRoute?.temporalContext ?? null;
-    timeframe = timeframe ?? originalHint?.timeframe ?? originalRoute?.timeframe ?? null;
+  if (followUpNeedsContext && originalHint) {
+    temporalContext = temporalContext ?? originalHint.temporalContext ?? null;
+    timeframe = timeframe ?? originalHint.timeframe ?? null;
   }
   const hypotheticalContext = conditional || isHypotheticalReference(sourceQuestion);
   if (temporalContext && isHypotheticalReference(temporalContext, hypotheticalContext)) temporalContext = null;
@@ -309,11 +237,7 @@ function analysisFromUnderstanding(
       text: entity.text,
       type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
     }));
-    entities = fromFollowUp.length
-      ? fromFollowUp
-      : fromOriginalHint.length
-        ? fromOriginalHint
-        : originalRoute?.entities ?? [];
+    entities = fromFollowUp.length ? fromFollowUp : fromOriginalHint;
   }
   const rawUnresolvedAmbiguities = hint.unresolvedAmbiguities ?? [];
   const hasNamedReference =
@@ -330,24 +254,8 @@ function analysisFromUnderstanding(
   const ambiguous =
     !neutral &&
     referentialAmbiguity &&
-    !(isFollowUp && Boolean(subject || originalHintSubject || originalRoute?.subject));
-  let requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
-  if (
-    !neutral &&
-    isCausalYesNoQuestion(sourceQuestion) &&
-    requestedAnswerType !== "comparison" &&
-    requestedAnswerType !== "decision"
-  ) {
-    const retained = effectiveIntents.filter(
-      (item) =>
-        !["explanation", "advice", "behavioral-guidance", "communication-guidance", "action", "obstacles", "conditions", "yes-no"].includes(
-          item,
-        ),
-    );
-    effectiveIntent = "yes-no";
-    effectiveIntents = ["yes-no", ...retained];
-    requestedAnswerType = "yes-no";
-  }
+    !(isFollowUp && Boolean(subject || originalHintSubject));
+  const requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
   const temporalOrientation =
     hint.temporalOrientation ??
     temporalOrientationFor(effectiveIntents, temporalContext, timeframe, assumption);
@@ -376,10 +284,6 @@ function analysisFromUnderstanding(
         ? ["semantic understanding unavailable"]
         : ["the wording does not yet provide a reliable subject or intent"]
       : [];
-  const guidanceIntent = effectiveIntents.some(
-    (item) => item === "behavioral-guidance" || item === "communication-guidance",
-  );
-
   const detectedLanguage = normalizeLanguageCode(hint.language) ?? "und";
 
   let effective: QuestionAnalysis = {
@@ -411,13 +315,7 @@ function analysisFromUnderstanding(
     embeddedAssumptions,
     unresolvedAmbiguities,
     missingInformation,
-    implicitSubjects: hint.implicitSubjects?.length
-      ? hint.implicitSubjects
-      : effectiveSubjects.includes("communication") &&
-          guidanceIntent &&
-          !SUBJECT_PATTERNS.communication.words!.some((word) => sourceQuestion.toLowerCase().includes(word))
-        ? ["communication"]
-        : [],
+    implicitSubjects: hint.implicitSubjects ?? [],
     semanticConfidence: hint.semanticConfidence ?? 0,
   };
 
@@ -439,44 +337,26 @@ function analysisFromUnderstanding(
       };
     }
   }
-  if (
-    guidanceIntent &&
-    !neutral &&
-    (!effective.subject || effective.subject === "general")
-  ) {
-    const guidanceSubjects = [...new Set<QuestionSubject>([
-      "communication",
-      ...effective.subjects.filter((item) => item !== "general"),
-    ])];
-    effective = {
-      ...effective,
-      subject: "communication",
-      subjects: guidanceSubjects,
-      understood: true,
-      uncertain: false,
-    };
-  }
   return effective;
 }
 
 /**
  * One authoritative analysis for every downstream consumer.
  *
- * A validated question-understanding context is mapped directly. Local rules and NLP.js are used only
- * when no structured understanding is available. A follow-up inherits the original question's
- * context only in that fallback path, and manual focus overrides the chosen dimension.
+ * A validated question-understanding context is mapped directly without local subject/intent
+ * derivation or correction. Local rules are used only when no structured understanding is
+ * available (native boundaries and direct callers). A follow-up inherits only from the previous
+ * validated understanding, and manual focus overrides the chosen dimension.
  */
 export function resolveQuestionAnalysis(
   question: string,
   options: EffectiveQuestionOptions = {},
-  nlu?: NluHint | null,
 ): QuestionAnalysis {
   const sourceQuestion = options.understanding?.normalizedQuestion?.trim() || question;
   if (options.understanding) {
     return analysisFromUnderstanding(question, sourceQuestion, options, options.understanding);
   }
   let effective = routeQuestion(sourceQuestion);
-  const baseline = routeQuestion(sourceQuestion);
 
   if (options.originalQuestion) {
     const original = routeQuestion(options.originalQuestion);
@@ -570,114 +450,8 @@ export function resolveQuestionAnalysis(
     };
   }
 
-  if (!effective.subject && /\b(cards?|spread|reading)\b/i.test(sourceQuestion) && !nlu) {
+  if (!effective.subject && /\b(cards?|spread|reading)\b/i.test(sourceQuestion)) {
     effective = { ...effective, intent: "general", intents: ["general"], understood: true };
-  }
-
-  if (nlu && !ood && !options.understanding) {
-    const temporalDescriptiveOnly =
-      !baseline.subject &&
-      baseline.subjects.length === 0 &&
-      /\b(?:doing|happening|going on|up to)\b/i.test(sourceQuestion) &&
-      /\b(?:now|tonight|today|tomorrow|will)\b/i.test(sourceQuestion);
-    const vagueReference =
-      temporalDescriptiveOnly ||
-      (/\b(it|them)\b/i.test(sourceQuestion) ||
-        /\b(this|that)\b(?!\s+(?:week|month|year|time|morning|evening|day|situation|relationship|job|house|move|decision|question|period|coming|summer|winter|spring|autumn))\b/i.test(sourceQuestion)) &&
-      !effective.subject;
-    const nluSubject = isSubject(nlu.subject.intent) ? nlu.subject.intent : null;
-    const nluSubjectScore = nlu.subject.score;
-    const nluIntent = isIntent(nlu.intent.intent) ? nlu.intent.intent : null;
-    const nluIntentScore = nlu.intent.score;
-
-    const subjects = [...effective.subjects];
-    let primary = effective.subject;
-    if (
-      /\b(cards?|spread|reading)\b/i.test(sourceQuestion) &&
-      nluSubject === "general" &&
-      nluSubjectScore >= 0.85 &&
-      effective.subject === "communication"
-    ) {
-      effective = { ...effective, subject: null, subjects: [] };
-    }
-    const allowNluSubject =
-      !(effective.stakes === "legal" && !effective.subject) &&
-      !(effective.stakes === "medical" && effective.subject === null);
-    if (
-      allowNluSubject &&
-      !primary &&
-      nluSubject &&
-      nluSubject !== "general" &&
-      nluSubjectScore >= 0.45 &&
-      !effective.ambiguous &&
-      !vagueReference
-    ) {
-      primary = nluSubject;
-      if (!subjects.includes(nluSubject)) subjects.unshift(nluSubject);
-    }
-    if (primary && !subjects.includes(primary)) subjects.unshift(primary);
-    for (const scored of nlu.subject.classifications) {
-      if (!isSubject(scored.intent) || scored.intent === "general" || scored.score < 0.3) continue;
-      if (!subjects.includes(scored.intent) && !vagueReference) subjects.push(scored.intent);
-    }
-    if (
-      effective.temporalContext &&
-      !baseline.subjects.includes("travel") &&
-      primary === "travel"
-    ) {
-      const withoutTravel = subjects.filter((subject) => subject !== "travel");
-      primary = withoutTravel[0] ?? null;
-    }
-    // A relational phrase ("emotional closeness", "between X and me") should not acquire a
-    // friendship subject from the classifier when the question never mentions a friend.
-    if (
-      primary === "love" &&
-      !/\b(friend|friends|friendship|mate|mates|buddy|buddies|neighbour|neighbor)\b/i.test(sourceQuestion)
-    ) {
-      const index = subjects.indexOf("friendship");
-      if (index !== -1) subjects.splice(index, 1);
-    }
-    const ordered =
-      primary && subjects.includes(primary)
-        ? [primary, ...subjects.filter((subject) => subject !== primary)]
-        : subjects;
-
-    const intents = [...effective.intents];
-    if (nluIntent && nluIntent !== "general" && nluIntentScore >= 0.3 && !intents.includes(nluIntent)) {
-      intents.push(nluIntent);
-    }
-    let intent = effective.intent;
-    if ((!intent || intent === "general") && nluIntent && nluIntent !== "general" && nluIntentScore >= 0.3) {
-      intent = nluIntent;
-    }
-    const startsAuxiliary = /^(is|are|does|do|did|will|would|can|could|has|have|had)\b/i.test(sourceQuestion.trim());
-    if (startsAuxiliary && !/^should\b/i.test(sourceQuestion.trim()) && ["action", "future", "prediction", "current", "obstacles"].includes(intent ?? "")) {
-      intent = "yes-no";
-      if (!intents.includes("yes-no")) intents.unshift("yes-no");
-    }
-    if (
-      intent === "decision" &&
-      nluIntent === "action" &&
-      !/\bor\b/i.test(sourceQuestion) &&
-      /\b(send|message|text|write|call|ask|tell|lend|apply|book|sign|confront|apologise|apologize|answer|pursue|respond|reply|contact)\b/i.test(sourceQuestion)
-    ) {
-      intent = "action";
-      if (!intents.includes("action")) intents.unshift("action");
-    }
-    if (!primary && /\b(cards?|spread|reading)\b/i.test(sourceQuestion)) {
-      intent = "general";
-    }
-    const orderedIntents = intent ? [intent, ...intents.filter((item) => item !== intent)] : intents;
-
-    effective = {
-      ...effective,
-      subject: primary,
-      subjects: ordered,
-      intent,
-      intents: orderedIntents,
-      ambiguous: effective.ambiguous && !primary,
-      understood: Boolean(primary) || Boolean(intent && intent !== "general") || effective.understood,
-    };
   }
 
   if (options.focus) {
@@ -750,7 +524,7 @@ export function resolveQuestionAnalysis(
     entities: extractNamedEntities(sourceForLanguage),
     alternatives: extractAlternatives(sourceForLanguage),
     focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
-    understandingSource: nlu ? "nlu" : "rules",
+    understandingSource: "rules",
     uncertain: !effective.understood || effective.ambiguous,
     requestedAnswerType,
     temporalOrientation,

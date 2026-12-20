@@ -1,4 +1,4 @@
-/** Common English Lenormand vocabulary for deterministic short-word spelling repair. */
+/** Common English Lenormand vocabulary for deterministic short-word spelling repair in the native fallback. */
 const DOMAIN_VOCABULARY = [
   "relationship", "relationships", "love", "marriage", "partner", "attraction", "communication",
   "message", "messages", "text", "texts", "reply", "answer", "family", "relatives", "friendship",
@@ -37,7 +37,7 @@ function distance(left: string, right: string): number {
   return rows[left.length]!;
 }
 
-/** Correct short lowercase domain words that the NLP.js spell checker leaves alone. */
+/** Correct short lowercase domain words for the deterministic native fallback only. */
 export function normalizeDomainSpelling(question: string): string {
   return question
     .split(/([^\p{L}]+)/u)

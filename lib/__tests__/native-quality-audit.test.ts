@@ -482,8 +482,6 @@ describe("review follow-up fixes", () => {
       "lib/__tests__/native-quality-audit.test.ts",
       "lib/__tests__/interpretation/nlu.test.ts",
       "lib/__tests__/interpretation/contextual-reading.test.ts",
-      "lib/nlu/validation.ts",
-      "lib/nlu/corpus.ts",
     ];
     for (const file of files) {
       const source = readFileSync(file, "utf8");

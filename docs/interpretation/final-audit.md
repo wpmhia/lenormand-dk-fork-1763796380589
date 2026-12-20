@@ -1,10 +1,11 @@
 # Final architectural audit — Lenormand Intelligence
 
-> Historical snapshot (2026-12-14, before the 2026-12-16 modernization that reintroduced an optional
-> DeepSeek Flash editorial layer). The local deterministic engine and privacy guarantees described
-> here remain the base layer; see `docs/modernization/release-audit.md` for the current state.
+> Historical snapshot (2026-12-14). The editorial rewrite layer and the local NLP.js question
+> understanding model described here have since been removed; question understanding is now handled
+> only by the server-side DeepSeek Flash layer. The local deterministic card engine and NLG remain
+> the base layer; see `docs/interpretation/architecture-decisions.md` for the current state.
 
-Date: 2026-12-14. Status: current native interpretation pipeline.
+Date: 2026-12-14. Status: historical snapshot.
 
 ## What the application is now
 
@@ -12,10 +13,9 @@ A local, deterministic Lenormand reading application. Interpretation runs in the
 no external LLM, API key, inference service or per-reading cost. The intelligence is split into
 explicit, inspectable layers:
 
-1. **English question understanding** — lazy local NLP.js neural classifiers for life domain
-   and question intent, a fixed trained `lib/nlu/model.json` (104 kB), deterministic spelling
-   repair and unseen-name masking, plus explicit rules for negation, conditionality,
-   presuppositions, sensitive stakes, ambiguous references and out-of-domain rejection.
+1. **Question understanding (historical)** — this snapshot used lazy local NLP.js classifiers
+   for life domain and question intent. That local layer was later removed; current non-empty
+   questions are normalised by the single server-side DeepSeek Flash question-understanding call.
 2. **Authoritative analysis** — one `resolveQuestionAnalysis` object shared by the engine,
    narrative, follow-up and manual correction. Correcting one dimension does not reset another.
 3. **Contextual card semantics** — all 36 cards with domain-neutral cores and expressions for
@@ -58,8 +58,8 @@ cards without redrawing; editing the question clears any stale manual correction
 
 ## Reused from current Astrodroid master
 
-- Locally trained NLP.js subject/intent classifiers, fixed model artefacts, lazy loading and
-  confidence-aware routing principles.
+- Separation of question understanding, semantic interpretation and narrative output, plus
+  confidence-aware routing principles. (The locally trained NLP.js readers were later removed.)
 - Proper separation of question understanding, semantic interpretation and narrative output.
 - Editorial QA discipline and held-out acceptance testing. Only English-language pieces were
   adapted; Astrodroid's multilingual infrastructure and astrological corpus/taxonomy were not

@@ -9,8 +9,9 @@ QuestionUnderstanding → native deterministic Lenormand engine → native Engli
 
 DeepSeek receives only the question (and optional original-question context for follow-ups), never cards,
 spreads or readings, and never writes final prose. Empty questions and daily cards stay entirely native.
-When DeepSeek is unavailable, English questions use the local NLP.js fallback and non-English questions
-use the explicit neutral native fallback.
+When DeepSeek is unavailable, disabled or returns invalid output, the route returns an explicit retryable
+error and the UI offers a retry instead of a local fallback interpretation. The obsolete local NLP.js and
+language-detection dependencies have been removed.
 
 ## Completed in this pass
 

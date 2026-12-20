@@ -2,6 +2,10 @@
 
 Date: 2026-12-17.
 
+> Historical note: references to the editorial rewrite layer or local NLP.js question understanding
+> describe the codebase at this date; both have since been removed. See
+> `docs/interpretation/architecture-decisions.md` for the current architecture.
+
 ## Confirmed root causes fixed
 
 1. **Three-card semantics (`lib/interpretation/engine-relations.ts`)**

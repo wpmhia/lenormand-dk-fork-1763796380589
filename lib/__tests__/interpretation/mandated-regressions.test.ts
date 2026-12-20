@@ -699,9 +699,12 @@ describe("mandated regression: follow-up context and reference resolution", () =
         normalizedQuestion: "What will she do tomorrow morning?",
         subject: null,
         subjects: [],
-        intent: null,
-        intents: [],
-        uncertain: true,
+        intent: "prediction",
+        intents: ["prediction", "future"],
+        requestedAnswerType: "prediction",
+        temporalOrientation: "future",
+        timeframe: "tomorrow morning",
+        uncertain: false,
         entities: [],
       },
     });
@@ -745,7 +748,7 @@ describe("mandated regression: remaining morning defects", () => {
     expect(routeQuestion("What if he calls after the meeting?").temporalContext).toBeNull();
   });
 
-  it("turns a causal yes/no question into a direct yes/no answer even when the hint called it an explanation", async () => {
+  it("keeps the provider's causal yes/no analysis instead of overriding its intent locally", async () => {
     const question = "Will she stay because she is angry?";
     const hint: QuestionUnderstandingHint = {
       normalizedQuestion: question,
@@ -758,20 +761,19 @@ describe("mandated regression: remaining morning defects", () => {
       uncertain: false,
     };
     const analysis = resolveQuestionAnalysis(question, { understanding: hint });
-    expect(analysis.intent).toBe("yes-no");
-    expect(analysis.requestedAnswerType).toBe("yes-no");
+    expect(analysis.intent).toBe("explanation");
+    expect(analysis.requestedAnswerType).toBe("explanation");
     const reading = await buildNativeReading({
       spreadId: "sentence-3",
       question,
       cardIds: [2, 31, 33],
       understanding: hint,
     });
-    expect(reading.plan.analysis.requestedAnswerType).toBe("yes-no");
-    expect(reading.answer).toMatch(/^(?:Yes|No|The answer is mixed)/i);
-    expect(reading.answer).not.toMatch(/spread explains|explanation is not guaranteed/i);
+    expect(reading.plan.analysis.requestedAnswerType).toBe("explanation");
+    expect(reading.answer).not.toMatch(/^(?:Yes|No|The answer is mixed)/i);
   });
 
-  it("accepts a general subject/intent from the provider and recovers a clear normalized full Dutch question", () => {
+  it("keeps a general provider classification instead of recovering subject and intent from local rules", () => {
     const parsed = parseQuestionUnderstandingContent(
       JSON.stringify({
         language: "Dutch",
@@ -800,10 +802,9 @@ describe("mandated regression: remaining morning defects", () => {
         uncertain: false,
       },
     });
-    expect(resolved.understood).toBe(true);
-    expect(resolved.subject).toBe("communication");
-    expect(resolved.intent).toBe("prediction");
-    expect(resolved.requestedAnswerType).toBe("prediction");
+    expect(resolved.understood).toBe(false);
+    expect(resolved.subject).toBeNull();
+    expect(resolved.intent).toBeNull();
     expect(resolved.detectedLanguage).toBe("nld");
     expect(resolved.understandingSource).toBe("understanding-service");
   });

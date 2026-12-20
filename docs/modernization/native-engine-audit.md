@@ -3,6 +3,10 @@
 Date: 2026-12-17. Scope: deterministic engine, question understanding, geometry, directed
 combinations, contextual semantics, narrative synthesis, Copy for AI and native-only operation.
 
+> Historical audit: the editorial rewrite layer and the local NLP.js question-understanding model
+> discussed in this snapshot have since been removed. See
+> `docs/interpretation/architecture-decisions.md` for the current state.
+
 ## 1. Root causes fixed
 
 - **Paid calls were opt-out, not opt-in.** Production defaulted editorial enhancement on and the

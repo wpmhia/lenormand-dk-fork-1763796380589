@@ -1,9 +1,45 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const QUESTION = "Will this situation move forward?";
+const UNDERSTANDING = {
+  source: "ai",
+  originalQuestion: QUESTION,
+  normalizedQuestion: QUESTION,
+  language: "English",
+  isEnglish: true,
+  subject: "general",
+  subjects: [],
+  intent: "future",
+  intents: ["future"],
+  requestedAnswerType: "prediction",
+  temporalOrientation: "future",
+  temporalContext: null,
+  timeframe: null,
+  uncertain: false,
+  negation: false,
+  conditional: false,
+  stakes: null,
+  alternatives: [],
+  entities: [],
+  assumption: null,
+  cached: false,
+  fallback: false,
+};
+
+async function mockQuestionUnderstanding(page: Page) {
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(UNDERSTANDING),
+    });
+  });
+}
 
 /**
- * Native interpretation flow. The engine runs on the device, so no request to any model route
- * is ever made: the test proves that a completed spread is interpreted automatically and that
- * no interpretation endpoint exists to call.
+ * Native interpretation flow. The engine runs on the device, so no interpretation or rewrite
+ * request is ever made: the test proves that a completed spread is interpreted automatically
+ * once question understanding is available and that no interpretation endpoint exists to call.
  */
 test("@smoke the native interpretation appears automatically after the cards are drawn", async ({ page }) => {
   let interpretCalls = 0;
@@ -16,6 +52,7 @@ test("@smoke the native interpretation appears automatically after the cards are
     }
     await route.continue();
   });
+  await mockQuestionUnderstanding(page);
 
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill("Will this situation move forward?");
@@ -43,6 +80,7 @@ test("@smoke shared link interprets locally and shows the answer first", async (
     }
     await route.continue();
   });
+  await mockQuestionUnderstanding(page);
 
   const share = await page.request.post("/api/readings/share", {
     data: {
