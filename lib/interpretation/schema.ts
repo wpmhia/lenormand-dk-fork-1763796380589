@@ -201,6 +201,9 @@ export interface PlannedCombination {
   evidence: EvidenceRef;
 }
 
+export type QuestionDesirability = "desirable" | "undesirable" | "neutral";
+export type PropositionSupport = "supported" | "contradicted" | "mixed" | "unclear";
+
 export interface InterpretationPlan {
   question: string;
   spreadId: string;
@@ -237,6 +240,9 @@ export interface InterpretationPlan {
     semanticConfidence?: number;
   };
   primaryTheme: { concept: string; label: string };
+  focalCard: { position: number; cardId: number; name: string; basis: "significator" | "centre" | "opening" };
+  proposition: { desirability: QuestionDesirability; polarity: "affirmative" | "negative"; support: PropositionSupport };
+  evidenceRoles: { obstruction: EvidenceRef | null; mitigation: EvidenceRef | null; renewal: EvidenceRef | null; resolution: EvidenceRef | null };
   dominant: PlannedCombination | null;
   combinations: PlannedCombination[];
   supporting: PlannedCombination[];
@@ -284,6 +290,9 @@ export const interpretationPlanSchema = z.object({
     semanticConfidence: z.number().min(0).max(1).optional(),
   }),
   primaryTheme: z.object({ concept: z.string(), label: z.string() }),
+  focalCard: z.object({ position: z.number(), cardId: z.number(), name: z.string(), basis: z.enum(["significator", "centre", "opening"]) }),
+  proposition: z.object({ desirability: z.enum(["desirable", "undesirable", "neutral"]), polarity: z.enum(["affirmative", "negative"]), support: z.enum(["supported", "contradicted", "mixed", "unclear"]) }),
+  evidenceRoles: z.object({ obstruction: z.unknown().nullable(), mitigation: z.unknown().nullable(), renewal: z.unknown().nullable(), resolution: z.unknown().nullable() }),
   dominant: z
     .object({
       key: z.string(),
@@ -306,3 +315,11 @@ export const interpretationPlanSchema = z.object({
   conclusion: z.object({ key: z.string(), evidence: z.array(z.unknown()) }),
   coverage: z.object({ selected: z.number(), missingKeys: z.array(z.string()) }),
 });
+
+
+export interface Section {
+  id: string;
+  title: string;
+  paragraphs: string[];
+  keys: string[];
+}

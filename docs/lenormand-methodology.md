@@ -65,3 +65,25 @@ Editorial checks cover banned generic phrases, internal machinery terms, undrawn
 - [Lenormand Reader: The Fish](https://www.lenormandreader.com/the-fish) — money/business/resources and secondary flow/independence readings.
 
 These are source comparisons, not proof of a single universal school. No source is claimed for an individual pair unless recorded in `canonical-pairs.json`.
+
+
+## Canonical semantic model (refactor 2026-12-20)
+
+- **Established core:** the 36 Lenormand card cores, line reading order and the documented
+  Grand Tableau geometry (rows, columns, houses, significators, centre axis).
+- **Optional traditions:** source-varied details such as secondary card meanings are marked as
+  such and never presented as universal doctrine.
+- **Application-authored contextual composition:** life-domain expressions, pair/triple
+  composition, narrative grammar and verdict wording are authored for this application. They
+  are not historical source claims.
+- **Separate dimensions:** symbolic direction describes the movement of the evidence for the
+  subject; proposition desirability/polarity describes what the user asked; proposition support
+  describes whether the evidence supports that literal proposition. Favourable does not
+  automatically mean yes, and unfavourable does not automatically mean no.
+- **Distinct qualities:** obstruction, mitigation (partial relief), renewal (new opening) and
+  resolution (an opening that meets the obstruction) stay distinct through classification,
+  evidence selection, plan and rendering.
+- **Houses are context:** a card in a house describes the life area it acts in. Thematic
+  alignment is not automatically a favourable verdict.
+- **Geometry, order and time:** line adjacency is read in draw order; grid adjacency is spatial;
+  neither geometry nor position number automatically asserts temporal progression.

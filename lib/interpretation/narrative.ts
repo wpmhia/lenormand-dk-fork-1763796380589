@@ -1,9 +1,8 @@
 import { buildInterpretationPlan } from "./engine";
 import { buildContextualNarrative } from "./contextual-narrative";
-import type { InterpretationPlan, QuestionIntent, QuestionSubject } from "./schema";
+import type { InterpretationPlan, QuestionIntent, QuestionSubject, Section } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { SpreadFacts } from "./structured-facts";
-import type { Plan } from "@/lib/nlg";
 import type { QuestionUnderstandingHint } from "./question-understanding";
 
 export interface ReadingInput {
@@ -22,7 +21,7 @@ export interface ReadingInput {
 export interface NativeReading {
   answer: string;
   reading: string;
-  sections: Plan["sections"];
+  sections: Section[];
   plan: InterpretationPlan;
   missing: string[];
   wordCount: number;
