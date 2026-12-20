@@ -16,7 +16,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h2 className="mb-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <h2 className="mb-2.5 text-xs font-medium text-muted-foreground">
               Explore
             </h2>
             <ul className="space-y-2 text-sm">
@@ -29,7 +29,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h2 className="mb-2.5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <h2 className="mb-2.5 text-xs font-medium text-muted-foreground">
               Links
             </h2>
             <ul className="space-y-2 text-sm">

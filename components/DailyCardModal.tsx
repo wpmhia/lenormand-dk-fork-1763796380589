@@ -136,12 +136,9 @@ export function DailyCardModal({
         <p className="text-sm font-medium text-muted-foreground">
           {getTodayDateString()}
         </p>
-        <h3 className="mt-1 text-xl font-bold text-foreground">
-          Your Daily Card
+        <h3 className="mt-1 font-display text-2xl font-medium text-foreground">
+          Your daily card
         </h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Take a moment to focus on your day ahead, then draw your card.
-        </p>
       </div>
 
       <button
@@ -162,7 +159,7 @@ export function DailyCardModal({
         />
       </button>
 
-      <p className="text-sm text-muted-foreground">Click the deck to draw</p>
+      <p className="text-xs text-muted-foreground">Tap the deck to draw</p>
     </div>
   );
 
@@ -183,7 +180,7 @@ export function DailyCardModal({
           />
         </div>
         <p className="animate-pulse text-sm text-muted-foreground">
-          Drawing your card...
+          Drawing…
         </p>
       </div>
     </div>
@@ -212,20 +209,20 @@ export function DailyCardModal({
         </div>
 
         <div className="text-center">
-          <h3 className="text-xl font-bold text-foreground">{card.name}</h3>
+          <h3 className="font-display text-2xl font-medium text-foreground">{card.name}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {card.keywords.slice(0, 2).join(" • ")}
+            {card.keywords.slice(0, 2).join(" · ")}
           </p>
         </div>
 
-        <div className="surface-muted px-4 py-3 text-sm leading-relaxed text-foreground/90">
+        <p className="text-sm leading-relaxed text-foreground/90">
           {card.meaning?.general}
-        </div>
+        </p>
 
         {dailyReading && dailyReading.cardId === card.id && (
-          <div className="space-y-2" data-testid="daily-reading">
-            <h4 className="text-sm font-semibold text-foreground">Today&apos;s reading</h4>
-            <div className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-sm leading-relaxed text-foreground/90">
+          <div className="space-y-1.5 border-t border-border/40 pt-3" data-testid="daily-reading">
+            <h4 className="text-xs font-medium text-primary">Today</h4>
+            <div className="text-sm leading-relaxed text-foreground/90">
               {dailyReading.reading || dailyReading.answer}
             </div>
           </div>

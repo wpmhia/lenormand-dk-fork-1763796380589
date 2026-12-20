@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { SpreadSelect, Spread } from "./SpreadSelect";
 import { MethodToggle } from "./MethodToggle";
 import { primaryActionLabel, resolveDrawingMethod } from "@/lib/reading-flow";
@@ -64,11 +64,7 @@ export function ReadingSetup({
 
       {question.length === 0 && (
         <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            <Sparkles className="h-3 w-3 text-primary/70" aria-hidden="true" />
-            Try one
-          </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Example questions">
             {SUGGESTED_QUESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
@@ -88,7 +84,7 @@ export function ReadingSetup({
         <MethodToggle value={method} onChange={onMethodChange} disabled={disabled} />
       </div>
 
-      <div className="space-y-2 border-t border-border/50 pt-4">
+      <div className="border-t border-border/40 pt-4">
         <Button
           type="button"
           onClick={onContinue}
@@ -100,11 +96,6 @@ export function ReadingSetup({
           {actionLabel}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
-        <p className="text-center text-[11px] text-muted-foreground">
-          {selectedMethod === "physical"
-            ? "You will enter cards from your own deck on the next step."
-            : "You will draw cards from the virtual deck on the next step."}
-        </p>
       </div>
     </section>
   );

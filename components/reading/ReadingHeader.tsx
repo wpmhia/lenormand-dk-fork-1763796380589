@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useCallback, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -14,6 +13,7 @@ import { Share2, User, HelpCircle } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Reading } from "@/lib/types";
 import { SignificatorType } from "@/lib/spreads";
+import { getDefinition } from "@/lib/spread-definitions";
 
 interface ReadingHeaderProps {
   reading: Reading;
@@ -29,6 +29,7 @@ interface ReadingHeaderProps {
 
 export function ReadingHeader({
   reading,
+  spreadId,
   significatorType,
   onSignificatorChange,
   onShare,
@@ -72,9 +73,10 @@ export function ReadingHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Badge variant="outline" className="border-border/70 font-normal text-muted-foreground">
-          {reading.layoutType} cards
-        </Badge>
+        <span>
+          {spreadId ? `${getDefinition(spreadId as never)?.label ?? ""} · ` : ""}
+          {reading.layoutType} card{reading.layoutType !== 1 ? "s" : ""}
+        </span>
 
         {reading.layoutType === 36 && (
           <div className="flex items-center gap-1.5">

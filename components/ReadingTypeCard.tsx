@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { ReactNode } from "react";
 
 interface ReadingTypeCardProps {
@@ -23,26 +22,19 @@ export function ReadingTypeCard({
 
   return (
     <Link href={href} className="block h-full">
-      <article className="group flex h-full min-h-[148px] flex-col justify-between rounded-xl border border-border/60 bg-card/55 p-4 transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-        <div>
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/25 bg-primary/5">
-              {icon}
-            </span>
-            <span className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground/80">
-              {cardCount} card{cardCount !== 1 ? "s" : ""}
-            </span>
-          </div>
-          <h3 className="text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+      <article className="group flex h-full flex-col gap-2 rounded-lg border border-border/45 bg-card/25 p-3.5 transition-colors hover:border-primary/35 hover:bg-card/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        <div className="flex items-center gap-2.5">
+          <span className="text-primary/85">{icon}</span>
+          <h3 className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
             {title}
           </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+          <span className="shrink-0 text-[11px] text-muted-foreground">
+            {cardCount} card{cardCount !== 1 ? "s" : ""}
+          </span>
         </div>
-        <div className="mt-4 flex justify-end">
-          <ArrowRight className="h-4 w-4 text-primary/60 transition-transform group-hover:translate-x-0.5" />
-        </div>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {description}
+        </p>
       </article>
     </Link>
   );

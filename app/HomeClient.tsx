@@ -38,9 +38,6 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
       <div className="container-hero">
         <div className="grid items-center gap-8 md:grid-cols-[1.25fr_0.75fr] md:gap-12 lg:gap-16">
           <div className="relative z-10 text-center md:text-left">
-            <p className="mb-4 text-xs font-medium uppercase tracking-[0.22em] text-primary">
-              Traditional Lenormand · Modern interpretation
-            </p>
             <h1 className="hero-title logo-font relative mb-4 text-foreground">
               <span className="block">The art of</span>
               <span className="block text-primary">reading the cards.</span>
@@ -105,14 +102,6 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4 md:mt-10">
-          <p className="text-sm text-muted-foreground/85">
-            Traditional symbolism. Modern interpretation. Entirely yours.
-          </p>
-          <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground/70">
-            36 cards · 630 combinations
-          </p>
-        </div>
       </div>
 
       {/* Astrodroid Banner */}
@@ -122,17 +111,9 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
 
       {/* Choose a Spread */}
       <div className="container-section">
-        <div className="mb-7 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.2em] text-primary">Readings</p>
-            <h2 className="font-display text-2xl font-medium text-foreground sm:text-3xl">
-              Choose a spread
-            </h2>
-          </div>
-          <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-            Start with one card or open the whole deck. Every spread is read from its own geometry, not a generic template.
-          </p>
-        </div>
+        <h2 className="mb-6 font-display text-2xl font-medium text-foreground sm:text-3xl">
+          Choose a spread
+        </h2>
         <div className="grid items-stretch gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-5">
           <ReadingTypeCard
             icon={<Shield className="h-4 w-4 text-primary" />}
@@ -172,86 +153,34 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
         </div>
       </div>
 
-      {/* How It Works */}
-      <div className="border-y border-border/50 bg-muted/25">
-        <div className="container-section !py-10 md:!py-12">
-          <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
-            <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.2em] text-primary">Method</p>
-              <h2 className="mb-5 font-display text-2xl font-medium text-foreground sm:text-3xl">
-                A traditional reading in three steps.
-              </h2>
-              <ol className="space-y-5">
-                <li className="flex gap-4 border-t border-border/50 pt-4">
-                  <span className="font-display text-2xl leading-none text-primary/80">1</span>
-                  <div>
-                    <h3 className="text-base font-medium text-foreground">Choose a spread</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      A single card, a 3 or 5-card sentence, the 9-card Petit Tableau, or the full 36-card Grand Tableau.
-                    </p>
-                  </div>
-                </li>
-                <li className="flex gap-4 border-t border-border/50 pt-4">
-                  <span className="font-display text-2xl leading-none text-primary/80">2</span>
-                  <div>
-                    <h3 className="text-base font-medium text-foreground">Ask and draw</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      Ask a clear question, then draw cards virtually or enter cards from your own Lenormand deck.
-                    </p>
-                  </div>
-                </li>
-                <li className="flex gap-4 border-t border-border/50 pt-4">
-                  <span className="font-display text-2xl leading-none text-primary/80">3</span>
-                  <div>
-                    <h3 className="text-base font-medium text-foreground">Read the answer</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      The interpretation appears the moment your cards are placed: the answer first, the reading below, and the technical detail one tap away.
-                    </p>
-                  </div>
-                </li>
-              </ol>
-            </div>
-
-            <div className="space-y-4 self-center rounded-xl border border-border/60 bg-card/60 p-5 md:p-6">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Every reading is interpreted on your own device, from traditional card meanings and the geometry of your spread. Nothing is sent to a model, and no account is needed.
-              </p>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                If you wish to bring a reading to another assistant, <span className="text-foreground">Copy for AI</span> gives you the complete context &mdash; your question, the cards, their positions and the interpretation &mdash; to paste wherever you like.
-              </p>
-              <p className="border-t border-border/50 pt-3 text-xs text-muted-foreground/80">
-                Lenormand offers a symbolic view of what may come next, not a proven forecast.
-              </p>
-            </div>
+      <div className="border-y border-border/40 bg-muted/20">
+        <div className="container-section !py-8 md:!py-10">
+          <div className="mx-auto max-w-3xl space-y-3 text-sm leading-relaxed text-muted-foreground">
+            <p>
+              Your cards, spread and reading are interpreted on your own device. A non-empty question is sent only to the question-understanding service so it can be understood in any language; cards, positions and readings are never sent.
+            </p>
+            <p>
+              To bring a reading with you, <span className="text-foreground">Copy for AI</span> exports your question, cards, positions and interpretation. Lenormand offers a symbolic view of what may come next, not a proven forecast.
+            </p>
           </div>
         </div>
       </div>
 
       {/* Learn Section */}
       <div className="container-section">
-        <div className="mb-7 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.2em] text-primary">Library</p>
-            <h2 className="font-display text-2xl font-medium text-foreground sm:text-3xl">
-              Learn Lenormand
-            </h2>
-          </div>
-          <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-            The traditional meanings of all thirty-six cards, with combinations and reading method.
-          </p>
-        </div>
+        <h2 className="mb-6 font-display text-2xl font-medium text-foreground sm:text-3xl">
+          Learn Lenormand
+        </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {previewCards.map((card) => (
             <Link key={card.id} href={`/learn/card-meanings/${card.id}`} className="group block">
-              <article className="flex h-full items-start gap-3 rounded-xl border border-border/60 bg-card/50 p-4 transition-colors hover:border-primary/40 hover:bg-card">
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-primary/30 text-[11px] text-primary">
-                  {card.id}
-                </span>
+              <article className="flex h-full items-start gap-3 border-t border-border/40 pt-3">
+                <span className="mt-0.5 shrink-0 text-xs tabular-nums text-primary/80">{card.id}</span>
                 <div className="min-w-0">
-                  <h3 className="text-base font-medium text-foreground transition-colors group-hover:text-primary">
+                  <h3 className="text-sm font-medium text-foreground transition-colors group-hover:text-primary">
                     {card.name}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                     {typeof card.meaning === "string" ? card.meaning : card.meaning?.general}
                   </p>
                 </div>
@@ -276,7 +205,7 @@ export function HomeClient({ initialCount, initialFormatted, cards: initialCards
             href="https://ko-fi.com/lenormand"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             <Coffee className="h-4 w-4" />
             Buy me a coffee

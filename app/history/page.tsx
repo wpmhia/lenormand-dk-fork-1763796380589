@@ -45,17 +45,16 @@ function HistoryPageContent() {
 
   return (
     <div className="container-narrow py-8 md:py-12">
-      <header className="mb-7 border-b border-border/60 pb-6">
+      <header className="mb-6">
         <Link
           href="/"
-          className="focus-ring mb-4 inline-flex items-center gap-2 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="focus-ring mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back
         </Link>
-        <p className="section-kicker mb-1.5">Saved readings</p>
         <h1 className="font-display text-3xl font-medium text-foreground">Reading history</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-1.5 text-sm text-muted-foreground">
           {readings.length === 0
             ? "Readings saved on this device will appear here."
             : `${readings.length} reading${readings.length !== 1 ? "s" : ""} saved on this device`}
@@ -120,7 +119,7 @@ function ReadingItem({
               <h3 className="truncate text-[15px] font-medium text-foreground">
                 {reading.question || "Untitled Reading"}
               </h3>
-              <span className="rounded-full border border-border/60 bg-card/60 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {reading.spreadType}
               </span>
             </div>
@@ -151,7 +150,7 @@ function ReadingItem({
         <div className="border-t border-border/60 bg-background/35 px-4 py-4">
           <div className="space-y-3">
             <div>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              <h4 className="mb-1 text-xs font-medium text-primary">
                 {reading.interpretationFull ? "Interpretation" : "Card details"}
               </h4>
               {reading.interpretationFull ? (
@@ -166,7 +165,7 @@ function ReadingItem({
             </div>
             {reading.notes && (
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">Notes</h4>
+                <h4 className="mb-1 text-xs font-medium text-primary">Notes</h4>
                 <p className="text-sm text-muted-foreground">{reading.notes}</p>
               </div>
             )}

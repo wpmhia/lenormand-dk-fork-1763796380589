@@ -85,14 +85,8 @@ export const ReadingViewer = memo(function ReadingViewer({
 
       <section
         aria-label="Drawn cards"
-        className={`surface bg-card/45 p-3 sm:p-4 ${disableAnimations ? "" : "fade-in-animation"}`}
+        className={disableAnimations ? "" : "fade-in-animation"}
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Cards drawn
-          </h3>
-          <span className="text-[11px] text-muted-foreground/80">Tap a card for its meaning and neighbours</span>
-        </div>
         <ReadingLayout
           reading={reading}
           spreadId={spreadId}
@@ -134,10 +128,8 @@ export const ReadingViewer = memo(function ReadingViewer({
                   </DialogHeader>
 
                   {posInfo && (
-                    <div className="rounded-lg border border-border/50 bg-muted/40 p-3">
-                      <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                        {posInfo.label}
-                      </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">{posInfo.label}</div>
                       <div className="mt-0.5 text-sm text-foreground/85">{posInfo.meaning}</div>
                     </div>
                   )}
@@ -148,7 +140,7 @@ export const ReadingViewer = memo(function ReadingViewer({
 
                   {adjacentCards.length > 0 && (
                     <div>
-                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      <h4 className="mb-2 text-xs font-medium text-muted-foreground">
                         Adjacent combinations
                       </h4>
                       <div className="space-y-2">
@@ -189,7 +181,7 @@ export const ReadingViewer = memo(function ReadingViewer({
 
                   {selectedCard.keywords?.length > 0 && (
                     <div>
-                      <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      <h4 className="mb-1.5 text-xs font-medium text-muted-foreground">
                         Keywords
                       </h4>
                       <div className="flex flex-wrap gap-1.5">

@@ -292,14 +292,9 @@ function NewReadingPageContent() {
                     Back
                   </Button>
                 )}
-                <div>
-                  <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-primary">
-                    {step === "setup" ? "New reading" : step === "drawing" ? "Draw your cards" : "Your reading"}
-                  </p>
-                  <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
-                    {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "New Lenormand Reading"}
-                  </h1>
-                </div>
+                <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
+                  {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "Your reading"}
+                </h1>
               </div>
               {step === "drawing" && (
                 <span className="text-xs text-muted-foreground">
@@ -307,11 +302,6 @@ function NewReadingPageContent() {
                 </span>
               )}
             </div>
-            {step === "setup" && (
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                Ask your question. Let the cards tell their story.
-              </p>
-            )}
           </div>
 
           {/* Error Alert */}
@@ -361,15 +351,7 @@ function NewReadingPageContent() {
           {step === "drawing" && (
             <div className="step-enter">
               {method === "virtual" ? (
-                <div className="rounded-xl border border-border/70 bg-card/55 p-5 sm:p-7">
-                  <div className="mb-5 text-center">
-                    <h2 className="font-display text-xl font-medium text-foreground">
-                      Draw Virtual Cards
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Drawing {selectedSpread.cards} cards from the 36-card Lenormand deck
-                    </p>
-                  </div>
+                <div className="py-1">
                   {loadingCards ? (
                     <div className="flex justify-center p-8">
                       <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
@@ -383,15 +365,7 @@ function NewReadingPageContent() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-xl border border-border/70 bg-card/55 p-5 sm:p-7">
-                  <div className="mb-5 text-center">
-                    <h2 className="font-display text-xl font-medium text-foreground">
-                      Enter Your Cards
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Enter {selectedSpread.cards} cards from your physical deck
-                    </p>
-                  </div>
+                <div className="py-1">
                   <PhysicalCardInput
                     allCards={allCards}
                     targetCount={selectedSpread.cards}
@@ -407,8 +381,7 @@ function NewReadingPageContent() {
           {step === "results" && drawnCards.length > 0 && (
             <div className="step-enter space-y-6">
               {question.trim() ? (
-                <p className="rounded-xl border border-border/50 bg-card/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-                  <span className="mr-2 text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Question</span>
+                <p className="mx-auto max-w-[46rem] font-display text-xl leading-snug text-foreground/95">
                   {question}
                 </p>
               ) : null}
@@ -453,9 +426,7 @@ function NewReadingPageContent() {
               {/* Traditional meanings and geometry, collapsed by default. */}
               {classicAnalysis && (
                 <ErrorBoundary>
-                  <div className="rounded-xl border border-border/60 bg-card/50 p-4">
-                    <ClassicAnalysisDisclosure analysis={classicAnalysis} />
-                  </div>
+                  <ClassicAnalysisDisclosure analysis={classicAnalysis} />
                 </ErrorBoundary>
               )}
 

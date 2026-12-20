@@ -94,14 +94,13 @@ export default function LearnPage() {
 
   return (
     <div className="page-layout">
-      <header className="mb-10 flex flex-col gap-6 border-b border-border/60 pb-8 md:flex-row md:items-end md:justify-between">
+      <header className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.2em] text-primary">The Lenormand method</p>
           <h1 className="font-display text-3xl font-medium leading-tight text-foreground sm:text-4xl">
-            Learn the cards, then read the spread.
+            Learn Lenormand
           </h1>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            A practical course in card meanings, combinations, lines and Grand Tableau technique — from first principles to confident reading.
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+            A practical course in card meanings, combinations, lines and Grand Tableau technique.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -123,37 +122,24 @@ export default function LearnPage() {
       </header>
 
       <section aria-label="Course modules" className="mb-12">
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <div>
-            <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Course</p>
-            <h2 className="font-display text-2xl font-medium text-foreground">Your learning path</h2>
-          </div>
-          <span className="hidden text-xs text-muted-foreground sm:inline">Eight modules · self-paced</span>
+        <div className="mb-5">
+          <h2 className="font-display text-2xl font-medium text-foreground">Modules</h2>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {MODULES.map((module, index) => (
             <Link key={module.id} href={`/learn/${module.id}`} className="group block">
-              <article className="flex h-full gap-4 rounded-xl border border-border/60 bg-card/45 p-4 transition-colors hover:border-primary/40 hover:bg-card">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/5 text-primary">
-                  <module.icon className="h-4 w-4" />
-                </span>
+              <article className="flex h-full gap-3 rounded-lg border border-border/45 bg-card/25 p-4 transition-colors hover:border-primary/35 hover:bg-card/45">
+                <module.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary/80" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">
                       {module.title}
                     </h3>
-                    <span className="shrink-0 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                      {String(index + 1).padStart(2, "0")} · {module.duration}
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {module.duration}
                     </span>
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{module.description}</p>
-                  <p className="mt-2.5 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-muted-foreground/80">
-                    {module.points.map((point) => (
-                      <span key={point} className="after:ml-2 after:text-primary/40 after:content-['·'] last:after:content-none">
-                        {point}
-                      </span>
-                    ))}
-                  </p>
                 </div>
               </article>
             </Link>
@@ -161,10 +147,9 @@ export default function LearnPage() {
         </div>
       </section>
 
-      <section aria-label="Practice and resources" className="mb-10 border-t border-border/60 pt-8">
+      <section aria-label="Practice and resources" className="mb-10 border-t border-border/40 pt-8">
         <div className="mb-4">
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Practice</p>
-          <h2 className="font-display text-2xl font-medium text-foreground">Keep reading</h2>
+          <h2 className="font-display text-2xl font-medium text-foreground">Practice</h2>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {RESOURCES.map((resource) => (

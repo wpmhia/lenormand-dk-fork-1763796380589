@@ -126,20 +126,18 @@ export function GrandTableauLayout({
                   delay={index * 0.01}
                   className={`flex flex-col items-center rounded-lg border p-1 transition-colors ${borderClass}`}
                 >
-                  <div className="flex w-full items-center justify-between px-0.5 pb-0.5 text-[9px] leading-none text-muted-foreground">
-                    <span>{row}-{pos.col + 1}</span>
-                    {isSignificator ? (
-                      <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[8px] font-medium uppercase tracking-[0.1em] text-primary">
-                        Focus
-                      </span>
-                    ) : isCorner || isCenter ? (
-                      <span
-                        aria-label={isCorner ? "Corner card" : "Centre card"}
-                        title={isCorner ? "Corner card" : "Centre card"}
-                        className={`h-1.5 w-1.5 rounded-full ${isCorner ? "bg-primary/50" : "bg-primary/80"}`}
-                      />
-                    ) : null}
-                  </div>
+                  {showAdvancedAnalysis ? (
+                    <div className="flex w-full items-center justify-between px-0.5 pb-0.5 text-[9px] leading-none text-muted-foreground">
+                      <span>{row}-{pos.col + 1}</span>
+                      {isCorner || isCenter ? (
+                        <span
+                          aria-label={isCorner ? "Corner card" : "Centre card"}
+                          title={isCorner ? "Corner card" : "Centre card"}
+                          className={`h-1.5 w-1.5 rounded-full ${isCorner ? "bg-primary/50" : "bg-primary/80"}`}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {showAdvancedAnalysis && zone && significatorIndex !== -1 && !isSignificator && (
                     <div className={`flex w-full items-center justify-center gap-0.5 pb-0.5 text-[9px] ${zone.color}`}>
@@ -172,28 +170,30 @@ export function GrandTableauLayout({
         </div>
       </div>
 
+      {showAdvancedAnalysis && (
       <div className="grid gap-2 sm:grid-cols-2">
         {significatorIndex !== -1 && validCards[significatorIndex] && (
           <div className="rounded-lg border border-primary/30 bg-primary/[0.03] px-3 py-2.5">
-            <h4 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">Significator</h4>
+            <h4 className="text-xs font-medium text-primary">Significator</h4>
             <p className="mt-1 text-xs text-muted-foreground">
               {validCards[significatorIndex].card.name} at position {significatorIndex + 1}
             </p>
           </div>
         )}
         <div className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5">
-          <h4 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Corners</h4>
+          <h4 className="text-xs font-medium text-muted-foreground">Corners</h4>
           <p className="mt-1 text-xs text-muted-foreground">
             {GRAND_TABLEAU_CORNERS.map((i) => validCards[i]?.card.name).filter(Boolean).join(", ")}
           </p>
         </div>
         <div className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5 sm:col-span-2">
-          <h4 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Centre four</h4>
+          <h4 className="text-xs font-medium text-muted-foreground">Centre four</h4>
           <p className="mt-1 text-xs text-muted-foreground">
             {GRAND_TABLEAU_CENTER_CARDS.map((i) => validCards[i]?.card.name).filter(Boolean).join(", ")}
           </p>
         </div>
       </div>
+      )}
 
       {showAdvancedAnalysis && diagonals && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

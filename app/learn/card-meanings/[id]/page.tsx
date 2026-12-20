@@ -109,7 +109,7 @@ export default async function CardMeaningPage({ params }: PageProps) {
             {card.meaning.secondaryMeanings && card.meaning.secondaryMeanings.length > 0 && (
               <Card className="border-border/60 bg-card/50 shadow-none">
                 <CardContent className="p-5">
-                  <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-primary">Context-dependent interpretations</h2>
+                  <h2 className="mb-3 text-sm font-medium text-primary">Context-dependent interpretations</h2>
                   <ul className="list-inside list-disc space-y-2 text-sm leading-relaxed text-muted-foreground">
                     {card.meaning.secondaryMeanings.map((secondary, index) => <li key={index}>{secondary}</li>)}
                   </ul>
@@ -120,7 +120,7 @@ export default async function CardMeaningPage({ params }: PageProps) {
             {getCardTimingKnowledge(card.id) && (
               <Card className="border-border/60 bg-card/50 shadow-none">
                 <CardContent className="p-5">
-                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-primary">School-specific timing reference</h2>
+                  <h2 className="mb-2 text-sm font-medium text-primary">School-specific timing reference</h2>
                   <p className="text-sm leading-relaxed text-muted-foreground">{getCardTimingKnowledge(card.id)?.learningLabel}</p>
                   <p className="mt-2 text-xs text-muted-foreground">{TIMING_METHOD_NOTE}</p>
                 </CardContent>

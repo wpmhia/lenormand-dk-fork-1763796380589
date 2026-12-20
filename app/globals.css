@@ -312,7 +312,7 @@
     @apply rounded-xl border border-border/60 bg-muted/35;
   }
   .section-kicker {
-    @apply text-[10px] font-semibold uppercase tracking-[0.2em] text-primary;
+    @apply text-xs font-medium text-primary;
   }
   .focus-ring {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-ring/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background;

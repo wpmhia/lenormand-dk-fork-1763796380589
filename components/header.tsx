@@ -49,13 +49,8 @@ export function Header() {
           aria-label="Lenormand Intelligence home"
         >
           <Mark />
-          <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-            <span className="font-display text-xl leading-none tracking-wide text-foreground sm:text-[1.35rem]">
-              Lenormand
-            </span>
-            <span className="hidden text-[9px] font-medium uppercase tracking-[0.22em] text-muted-foreground min-[380px]:inline">
-              Intelligence
-            </span>
+          <span className="font-display text-xl leading-none tracking-wide text-foreground sm:text-[1.35rem]">
+            Lenormand <span className="hidden text-muted-foreground sm:inline">Intelligence</span>
           </span>
         </Link>
 

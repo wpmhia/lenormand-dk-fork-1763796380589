@@ -26,9 +26,6 @@ export function SingleCardLayout({ validCards, setCardRef, hideCardsDuringTransi
             className={hideCardsDuringTransition ? "opacity-0" : undefined}
           >
             <MemoizedAnimatedCard delay={0} className="flex flex-col items-center gap-2">
-              <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                {positionInfo.label}
-              </div>
               <CardCell
                 card={card!}
                 onCardClick={onCardClick}
