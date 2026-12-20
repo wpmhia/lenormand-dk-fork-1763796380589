@@ -102,3 +102,23 @@ the copied context and displayed reading share the same authoritative plan.
 Verification: Vitest **654/654** across 59 files; TypeScript and test typecheck; ESLint;
 production build `/read/new` 13.7 kB / **307 kB** first-load JS; Chromium **31/31** E2E;
 not deployed.
+
+
+## 9. Final semantic correctness pass (follow-up audit)
+
+- Proposition support no longer averages individual card lean scores. It requires cards whose
+  core concepts/subjects match the asked event and then derives support from the combination
+  relations (triples, then edges) that contain those cards. Conflicting relevant combinations
+  remain mixed; a favourable spread with no asked-event cards returns unclear.
+- Question-contract fields (`isProposition`, `propositionDesirability`, `propositionConcepts`,
+  `actionPhrase`) are produced and validated in the DeepSeek understanding layer (prompt v5).
+  The engine consumes those fields and no longer parses proposition/desirability/action regexes.
+- Negation and desirability are independent: the provider supplies desirability for the literal
+  proposition; the engine no longer flips desirability from keyword lists.
+- A compound clause with no matching card evidence now returns its own `unclear` conclusion
+  instead of inheriting the whole spread's direction.
+- Follow-up understanding now sends recent conversation context to DeepSeek and includes it in
+  the cache key, so second follow-ups can resolve references to earlier follow-up turns.
+- Reference corpus corrected and extended to 23 distinct reviewed cases with accurate
+  translations, per-case entities, explicit alternatives for comparative questions and
+  explicit expected answer patterns where reviewed.

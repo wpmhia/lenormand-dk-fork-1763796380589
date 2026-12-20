@@ -223,6 +223,7 @@ describe("seeded reproducible spread properties", () => {
 
 describe("semantic reference corpus", () => {
   it("keeps spread, target, polarity, temporal context and multilingual meaning consistent", async () => {
+    expect(new Set(REFERENCE_CORPUS.map((item) => item.id)).size).toBe(REFERENCE_CORPUS.length);
     for (const item of REFERENCE_CORPUS) {
       const understanding: QuestionUnderstanding = {
         source: "ai",
@@ -248,8 +249,8 @@ describe("semantic reference corpus", () => {
         negation: Boolean(item.negation),
         conditional: false,
         stakes: null,
-        alternatives: [],
-        entities: [{ text: "Mahican", type: "person" }],
+        alternatives: item.alternatives ?? [],
+        entities: item.entities ?? [],
         assumption: item.assumption ?? null,
         cached: false,
         fallback: false,
@@ -265,6 +266,7 @@ describe("semantic reference corpus", () => {
       expect(reading.answer.length, item.id).toBeGreaterThan(30);
       expect(reading.reading.length, item.id).toBeGreaterThan(100);
       if (item.expectedSupport) expect(reading.plan.proposition.support, item.id).toBe(item.expectedSupport);
+      if (item.expectedAnswerPattern) expect(reading.answer, item.id).toMatch(item.expectedAnswerPattern);
       const text = `${reading.answer}\n${reading.reading}`;
       expect(text, item.id).not.toMatch(/undefined|null|\[object|NaN|\{[^}]+\}/);
       expect(text, item.id).not.toMatch(/[ \t]{2,}|\b(\w+) \1\b/i);

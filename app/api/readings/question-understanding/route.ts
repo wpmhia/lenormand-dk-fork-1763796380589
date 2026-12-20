@@ -10,6 +10,7 @@ import { normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-serv
 const requestSchema = z.object({
   question: z.string().min(1).max(4000),
   originalQuestion: z.string().max(4000).optional(),
+  conversationContext: z.string().max(3000).optional(),
 });
 
 export async function OPTIONS() {
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
     const result = await normalizeQuestionWithDeepSeek({
       question: parsed.data.question,
       originalQuestion: parsed.data.originalQuestion,
+      conversationContext: parsed.data.conversationContext,
     });
     if (result.source !== "ai" || result.fallback) {
       return new Response(
