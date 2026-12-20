@@ -251,6 +251,8 @@ export interface InterpretationPlan {
   secondary: PlannedCombination[];
   unresolved: string[];
   direction: SymbolicDirection;
+  alternativeComparison?: string | null;
+  compoundClauses?: import("./engine").ClauseEvaluation[];
   conclusion: { key: string; evidence: EvidenceRef[] };
   coverage: { selected: number; missingKeys: string[] };
 }
@@ -314,6 +316,8 @@ export const interpretationPlanSchema = z.object({
   secondary: z.array(z.unknown()),
   unresolved: z.array(z.string()),
   direction: z.enum(["favourable", "mixed", "unfavourable", "unclear"]),
+  alternativeComparison: z.string().nullable().optional(),
+  compoundClauses: z.array(z.any()).optional(),
   conclusion: z.object({ key: z.string(), evidence: z.array(z.unknown()) }),
   coverage: z.object({ selected: z.number(), missingKeys: z.array(z.string()) }),
 });

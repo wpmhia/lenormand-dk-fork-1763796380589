@@ -12,14 +12,15 @@ review). During the review:
 - grid/significator ranking moved out of the NLG module into the engine;
 - the legacy question frame regex and duplicate negative-outcome regex were removed from the
   NLG module;
-- `closingMitigationForLine` now reads the mitigation role from the authoritative plan.
+- `closingMitigationForLine` now reads the mitigation role from the authoritative plan;
+- `optionEvidence`, `compareAlternativeEvidence`, `evaluateClause`, `cardLeanScore` and their
+  synonym/coefficient tables moved into the engine and are computed once into plan fields
+  (`alternativeComparison`, `compoundClauses`);
+- the NLG contains no card selection, lean scoring or direction verdict helpers.
 
-Retained NLG responsibilities are sentence realization: choosing authored phrasing, formatting
-card names and meanings, rendering plan sections and qualifications, and constructing guidance
-prose from the plan's selected evidence. Retained helpers such as compound-question clause
-rendering and alternative-comparison wording are template realization over the plan's cards,
-not a second plan or card classifier. Further reduction is possible by moving compound-clause
-evaluation into the plan, but no new framework was introduced here.
+Retained NLG responsibilities are pure sentence realization: choosing authored phrasing,
+formatting card names and meanings, rendering plan sections and qualifications, and
+constructing guidance prose from the plan's selected evidence.
 
 ## 2. Legacy classifier boundary
 
@@ -27,6 +28,9 @@ evaluation into the plan, but no new framework was introduced here.
   predefined native analysis (`understandingSource: "native-predefined"`).
 - `buildInterpretationPlan` returns the same predefined native analysis for daily cards and
   blank questions before any legacy classifier path.
+- The focal card is the central card whenever a spread has one; significators remain focal
+  person cards but no longer displace the centre in smaller spreads. When both Man and Woman
+  are present, reading order decides (no female priority default).
 - Production non-empty, non-daily questions use the validated DeepSeek understanding contract.
 - `routeQuestion` remains exported as the legacy fallback for direct callers and the existing
   local regression corpus; it is not used for blank/daily production readings.
@@ -48,19 +52,20 @@ evaluation into the plan, but no new framework was introduced here.
 
 ## 4. Reference corpus review
 
-`reference-corpus.ts` covers five-card, three-card, Petit Tableau and Grand Tableau spreads;
-relationship, career, money, general and event domains; state/person/event/relationship/action
-targets; positive and negative propositions; temporal context; and Dutch-to-English
-normalization. The test checks semantic target, expected proposition support where fixed,
-no placeholder/repeated-word artifacts, no contradictory counterweight phrase, target-specific
-phrasing, and Copy-for-AI parity with the displayed answer/reading.
+`reference-corpus.ts` now contains 22 reviewed cases covering single-card, three-card,
+five-card, Petit Tableau and Grand Tableau spreads; all major life domains; state/person/event/
+relationship/action targets; positive and negative propositions; past/present/future/mixed
+time; and multilingual normalization. Proposition support is checked against card evidence
+specific to the asked event (for example a favourable generic spread does not answer yes to a
+house move it never addresses). The corpus checks semantic target, expected support where
+fixed, directness, natural-language invariants, no placeholder/repeated-word artefacts and
+Copy-for-AI parity.
 
 ## 5. Full Chromium E2E
 
-The complete Chromium project was run as four fresh-server groups to avoid the sandbox
-long-lived-server limit: **31/31 tests passed** across all 11 spec files (smoke, classic
-analysis, shared links, draw, method selection, multilingual retry, semantic guidance,
-reading layout/actions, responsive viewports and UI audit).
+The complete Chromium project was re-run after the final corrections: **31/31 tests passed**
+across all 11 spec files (10 dev tests for diagnostics plus 21 production/UI tests, with the
+reading-layout diagnostics test re-run in dev). The previous commit also passed 31/31.
 
 ## 6. Backward compatibility
 
@@ -69,7 +74,16 @@ rendering, follow-ups, daily-card cache/generation, reading export/PDF data and 
 `buildCopyForAiContext` now also exports the plan focal card, proposition and evidence roles so
 the copied context and displayed reading share the same authoritative plan.
 
-## 7. Remaining complexity and retained layers
+## 7. Expanded exhaustive coverage
+
+- Exhaustive card/pair/triple invariants now run in every life domain (`QUESTION_SUBJECTS`,
+  mapped through `meaningDomain`), not only the general domain: 16 domain sweeps × 42,840
+  ordered triples plus all ordered pairs.
+- Seeded property tests now use 12 seeds per spread type (five-card line, Petit Tableau,
+  Grand Tableau) instead of 2.
+- Reference corpus expanded from 7 to 22 cases.
+
+## 8. Remaining complexity and retained layers
 
 - `question-router.ts`: legacy direct-caller classifier retained only for backward-compatible
   tests/direct calls; production blank/daily paths are predefined and real questions use the
@@ -85,6 +99,6 @@ the copied context and displayed reading share the same authoritative plan.
 - `knowledge/*`: canonical card/context/house/answer/reference data; pair text bank remains as
   reference text and is not used as a second classifier.
 
-Verification: Vitest **652/652** across 59 files; TypeScript and test typecheck; ESLint;
-production build `/read/new` 13.7 kB / **306 kB** first-load JS; Chromium **31/31** E2E;
+Verification: Vitest **654/654** across 59 files; TypeScript and test typecheck; ESLint;
+production build `/read/new` 13.7 kB / **307 kB** first-load JS; Chromium **31/31** E2E;
 not deployed.

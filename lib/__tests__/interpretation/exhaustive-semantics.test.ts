@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
+import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { contextualMeaning } from "@/lib/interpretation/knowledge/context";
 import { classifyPairRelation, classifyTriple, RELATION_DIRECTION, tripleText } from "@/lib/interpretation/engine-relations";
+import { interpretTripleContext } from "@/lib/interpretation/contextual";
+import { QUESTION_SUBJECTS } from "@/lib/interpretation/schema";
+import { meaningDomain } from "@/lib/interpretation/knowledge/context";
 import { interpretPairContext } from "@/lib/interpretation/contextual";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
@@ -102,6 +106,36 @@ describe("exhaustive semantic model checks", () => {
     expect(triples).toBe(42840);
   }, 30_000);
 
+  it("evaluates every pair and triple across every life domain with semantic invariants", () => {
+    for (const subject of QUESTION_SUBJECTS) {
+      const domain = meaningDomain(subject);
+      for (const a of CARDS) {
+        for (const b of CARDS) {
+          if (a === b) continue;
+          const pair = interpretPairContext(a, b, classifyPairRelation(a, b), domain);
+          expect(pair.text.length, `${domain}:${a}>${b}`).toBeGreaterThan(20);
+          expect(pair.text, `${domain}:${a}>${b}`).not.toMatch(/undefined|null|\[object/);
+        }
+      }
+      for (const a of CARDS) {
+        for (const b of CARDS) {
+          if (b === a) continue;
+          for (const c of CARDS) {
+            if (c === a || c === b) continue;
+            const semantics = classifyTriple([a, b, c]);
+            const text = interpretTripleContext([a, b, c], semantics, domain).text;
+            expect(text.length, `${domain}:${a}-${b}-${c}`).toBeGreaterThan(20);
+            expect(text, `${domain}:${a}-${b}-${c}`).not.toMatch(/undefined|null|\[object/);
+            if (semantics.hasMitigation) expect(text, `${domain}:${a}-${b}-${c}`).toMatch(/partial counterweight|softened/i);
+            if (semantics.relation === "triple-compounds" || semantics.relation === "triple-closure") {
+              expect(text, `${domain}:${a}-${b}-${c}`).not.toMatch(/sustained resolution|fully resolved/i);
+            }
+          }
+        }
+      }
+    }
+  }, 180_000);
+
   it("composes triple semantics from the adjacent pair relations and keeps mitigation distinct", () => {
     expect(classifyPairRelation(7, 2)).toBe("adverse-mitigated");
     const semantics = classifyTriple([36, 7, 2]);
@@ -122,13 +156,36 @@ describe("exhaustive semantic model checks", () => {
     expect(negative.answer).not.toMatch(/falling apart|it is over/i);
   });
 
-  it("uses the documented focal card for the primary theme and keeps houses contextual", () => {
+  it("requires proposition-specific evidence instead of treating favourable polarity as yes", async () => {
+    const generic = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "Will I move house?",
+      cardIds: [2, 31, 33],
+    });
+    expect(generic.plan.direction).toBe("favourable");
+    expect(generic.plan.proposition.support).toBe("unclear");
+    expect(generic.answer).not.toMatch(/^yes\b/i);
+    expect(generic.answer).toMatch(/not settled|unclear|do not/i);
+
+    const specific = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "Will I move house?",
+      cardIds: [17, 4, 2],
+    });
+    expect(specific.plan.proposition.support).toBe("supported");
+  });
+
+  it("uses the central card as primary theme and never defaults a significator by gender", () => {
     const fixture = [10, 1, 12, 5, 19, 11, 26, 32, 9, 15, 35, 14, 36, 2, 30, 21, 27, 4, 22, 17, 7, 31, 6, 3, 16, 28, 34, 18, 33, 8, 20, 13, 24, 25, 23, 29];
-    // Synchronous plan access through the public facts/relation builders is covered here via async reading.
     return buildNativeReading({ spreadId: "grand-tableau", question: "Should I contact my partner what should I do about our relationship?", cardIds: fixture }).then((reading) => {
-      expect(reading.plan.focalCard.basis).toBe("significator");
-      expect(reading.plan.primaryTheme.label).toBe("Woman");
-      expect(reading.plan.focalCard.name).toBe("Woman");
+      expect(reading.plan.focalCard.basis).toBe("centre");
+      expect(reading.plan.focalCard.position).toBe(reading.facts.centre?.position);
+      expect(reading.plan.primaryTheme.label).toBe(reading.facts.centre?.name);
+      const both = buildSpreadFacts("comprehensive", [28, 29, 1, 2, 3, 4, 5, 6, 7]);
+      expect(both.significators.map((sig) => sig.position)).toEqual([1, 2]);
+      expect(both.significator?.role).toBe("animus");
+      const reverse = buildSpreadFacts("comprehensive", [29, 28, 1, 2, 3, 4, 5, 6, 7]);
+      expect(reverse.significator?.role).toBe("anima");
     });
   });
 });
@@ -142,7 +199,7 @@ describe("seeded reproducible spread properties", () => {
 
   it("produces deterministic authoritative plans for seeded five-card, Petit and Grand Tableau draws", async () => {
     for (const spread of spreads) {
-      for (const seed of [7, 21]) {
+      for (const seed of [7, 11, 19, 21, 33, 42, 57, 64, 71, 88, 99, 123]) {
         const cardIds = shuffled(seed).slice(0, spread.count);
         const first = await buildNativeReading({ spreadId: spread.spreadId, question: "What is the outlook for my relationship?", cardIds });
         const second = await buildNativeReading({ spreadId: spread.spreadId, question: "What is the outlook for my relationship?", cardIds });
@@ -161,7 +218,7 @@ describe("seeded reproducible spread properties", () => {
         expect(exported).toContain(first.plan.primaryTheme.label);
       }
     }
-  });
+  }, 120_000);
 });
 
 describe("semantic reference corpus", () => {

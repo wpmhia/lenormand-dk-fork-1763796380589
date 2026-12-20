@@ -250,6 +250,8 @@ export function buildSpreadFacts(
   const manPos = wantMan ? cardIds.indexOf(SIGNIFICATOR_CARDS.animus) + 1 : 0;
   if (womanPos) significators.push({ position: womanPos, cardId: SIGNIFICATOR_CARDS.anima, role: "anima" });
   if (manPos) significators.push({ position: manPos, cardId: SIGNIFICATOR_CARDS.animus, role: "animus" });
+  // When both are present, neither gender defaults to primary: reading order decides.
+  significators.sort((a, b) => a.position - b.position);
   const significator = significators[0] ?? null;
 
   return {

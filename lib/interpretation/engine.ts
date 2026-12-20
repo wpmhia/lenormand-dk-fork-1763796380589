@@ -3,11 +3,13 @@ import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, ty
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
-import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
+import { buildSpreadFacts, pairKey, type PlacedCard, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type RelationEvidence } from "./relation-graph";
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { extractNamedEntities } from "./entities";
+import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { analyzeQuestionParts, isCompoundQuestion, type QuestionPart } from "./question-parts";
 import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile } from "./schema";
 
 /**
@@ -540,6 +542,319 @@ function predefinedNativeAnalysis(question: string, spreadId: string): QuestionA
   };
 }
 
+// Canonical alternative and compound-clause evaluation. The NLG consumes the resulting plan
+// fields; it never selects cards, scores leans or decides directions.
+const OPTION_STOP_WORDS = new Set([
+  "a", "an", "the", "to", "of", "or", "and", "my", "your", "her", "his", "their", "our",
+  "i", "me", "we", "us", "is", "are", "be", "do", "does", "should", "would", "could", "with",
+  "for", "in", "on", "at", "from", "by", "about", "as", "it", "this", "that", "than",
+]);
+const OPTION_SYNONYMS: Record<string, string[]> = {
+  alone: ["isolation", "distance", "boundaries", "self"],
+  solo: ["isolation", "distance", "boundaries", "self"],
+  someone: ["person", "friendship", "community", "public", "social", "support"],
+  together: ["connection", "friendship", "community", "support", "couple"],
+  company: ["friendship", "community", "public", "social"],
+  children: ["child", "family", "household"],
+  child: ["child", "family", "household"],
+  family: ["family", "home", "household"],
+  money: ["money", "finance", "resources", "flow"],
+  work: ["work", "career", "employment", "job"],
+  job: ["work", "career", "employment", "job"],
+  travel: ["travel", "journey", "departure", "arrival", "trip"],
+  home: ["home", "house", "housing", "security"],
+  house: ["home", "house", "housing", "security"],
+};
+
+function optionTokens(option: string): string[] {
+  return [...new Set(option.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 1 && !OPTION_STOP_WORDS.has(word)))];
+}
+
+function optionEvidence(
+  option: string,
+  sharedTokens: Set<string>,
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  domain: MeaningDomain,
+): { cards: { name: string; noun: string; lean: string }[]; matched: boolean } {
+  const tokens = optionTokens(option).filter((token) => !sharedTokens.has(token));
+  const terms = [...new Set(tokens.flatMap((token) => [token, ...(OPTION_SYNONYMS[token] ?? [])]))];
+  if (!terms.length) return { cards: [], matched: false };
+  const scored = facts.cards
+    .map((card) => {
+      const profile = CARD_PROFILES[card.cardId];
+      const meaning = contextualMeaning(card.cardId, domain);
+      if (!profile) return null;
+      const haystack = `${profile.name} ${profile.concepts.join(" ")} ${profile.subjects.join(" ")} ${meaning.noun} ${meaning.clause}`.toLowerCase();
+      const score = terms.reduce((total, term) => total + (term.length >= 3 && haystack.includes(term) ? 1 : 0), 0);
+      return score > 0 ? { card, score, meaning } : null;
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    .sort((a, b) => b.score - a.score);
+
+  return {
+    matched: scored.length > 0,
+    cards: scored.slice(0, 2).map(({ card, meaning }) => {
+      const edges = rel.edges.filter((edge) => edge.evidence.positions.includes(card.position));
+      const favourable = edges.filter((edge) => edge.direction === "favourable").length;
+      const adverse = edges.filter((edge) => edge.direction === "unfavourable").length;
+      const mixed = edges.filter((edge) => edge.direction === "mixed").length;
+      const lean = favourable > adverse && favourable >= mixed ? "leans constructive" : adverse > favourable ? "leans strained" : mixed > 0 ? "is mixed" : "is neutral";
+      return { name: card.name, noun: meaning.noun, lean };
+    }),
+  };
+}
+
+function compareAlternativeEvidence(
+  options: string[],
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  domain: MeaningDomain,
+): string {
+  const tokenSets = options.map((option) => new Set(optionTokens(option)));
+  const shared = new Set<string>();
+  for (const token of tokenSets[0] ?? []) {
+    if (tokenSets.slice(1).every((set) => set.has(token))) shared.add(token);
+  }
+  const analysed = options.map((option) => ({ option, evidence: optionEvidence(option, shared, facts, rel, domain) }));
+  const clauses = analysed.map(({ option, evidence }) => {
+    if (!evidence.matched) return `No placed card maps directly to ${option}; the spread leaves that option less defined.`;
+    const list = evidence.cards.map((card) => `${card.name} (${card.noun}; ${card.lean})`).join(" and ");
+    return `For ${option}, the nearest placed evidence is ${list}.`;
+  });
+  const matched = analysed.filter((item) => item.evidence.matched);
+  let conclusion: string;
+  if (matched.length === 0) {
+    conclusion = "The spread therefore cannot distinguish between these options; it describes the shared conditions of the decision instead.";
+  } else if (matched.length < analysed.length) {
+    conclusion = "The spread gives a clearer symbolic echo to one option than the other, but this is a lean rather than a fixed assignment.";
+  } else {
+    const leans = analysed.map((item) => `${item.option}: ${item.evidence.cards.map((card) => card.lean).join("/")}`);
+    conclusion = `Both options have symbolic echoes (${leans.join("; ")}), so the cards distinguish them by emphasis and condition rather than by certainty.`;
+  }
+  return `${clauses.join(" ")} ${conclusion}`;
+}
+
+const CLAUSE_STOP_WORDS = new Set([
+  "a", "an", "the", "and", "or", "but", "if", "then", "than", "so", "to", "of", "for", "from",
+  "with", "without", "in", "on", "at", "by", "about", "into", "over", "under", "after", "before",
+  "during", "between", "through", "against", "within", "around", "near", "as", "is", "are", "am",
+  "was", "were", "be", "been", "being", "do", "does", "did", "will", "would", "should", "could",
+  "can", "may", "might", "must", "shall", "has", "have", "had", "i", "me", "my", "mine", "we",
+  "us", "our", "ours", "you", "your", "yours", "he", "him", "his", "she", "her", "hers", "it",
+  "its", "they", "them", "their", "theirs", "this", "that", "these", "those", "what", "which",
+  "who", "whom", "whose", "when", "where", "why", "how", "whether", "now", "today", "tomorrow",
+  "currently", "still", "yet", "already", "fully", "completely", "really", "very", "just", "only",
+  "also", "too", "not", "no", "yes", "any", "some", "all", "more", "most", "ever", "again", "once",
+]);
+
+/** General concept bridges used to align everyday question words with the card vocabulary. */
+const CLAUSE_SYNONYMS: Record<string, string[]> = {
+  commit: ["commitment", "agreement", "loyalty", "stability"],
+  committed: ["commitment", "agreement", "loyalty", "stability"],
+  commitment: ["commitment", "agreement", "loyalty", "stability"],
+  commitments: ["commitment", "agreement", "loyalty", "stability"],
+  child: ["child", "family", "household"],
+  children: ["child", "family", "household"],
+  kid: ["child", "family", "household"],
+  kids: ["child", "family", "household"],
+  doubt: ["doubt", "uncertainty", "anxiety"],
+  doubts: ["doubt", "uncertainty", "anxiety"],
+  doubtful: ["doubt", "uncertainty", "anxiety"],
+  doubtfulness: ["doubt", "uncertainty", "anxiety"],
+  worry: ["anxiety", "uncertainty", "doubt"],
+  worried: ["anxiety", "uncertainty", "doubt"],
+  anxious: ["anxiety", "uncertainty", "doubt"],
+  withdraw: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdraws: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrew: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrawn: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrawal: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  distance: ["distance", "withdrawal", "journey"],
+  distant: ["distance", "withdrawal", "journey"],
+  family: ["family", "household", "home", "child"],
+  love: ["love", "connection-emotional", "affection", "commitment"],
+  loved: ["love", "connection-emotional", "affection", "commitment"],
+  relationship: ["love", "connection-emotional", "commitment", "agreement"],
+  communication: ["communication", "conversation", "message-written", "news"],
+  communicate: ["communication", "conversation", "message-written", "news"],
+  conversation: ["conversation", "communication", "message-written"],
+  trust: ["loyalty", "trust", "commitment", "agreement"],
+  money: ["money-flow", "resources", "abundance", "gain"],
+  finance: ["money-flow", "resources", "abundance"],
+  financial: ["money-flow", "resources", "abundance"],
+  work: ["work", "employment", "career"],
+  job: ["work", "employment", "career"],
+  career: ["work", "employment", "career"],
+  home: ["home", "house", "household", "property"],
+  house: ["home", "house", "household", "property"],
+  move: ["relocation", "journey", "change"],
+  moving: ["relocation", "journey", "change"],
+  health: ["health-vitality", "vitality", "growth", "rest"],
+  illness: ["health-vitality", "rest", "growth"],
+  decision: ["choice", "alternatives", "decision", "certainty"],
+  decide: ["choice", "alternatives", "decision", "certainty"],
+  choice: ["choice", "alternatives", "decision"],
+  choose: ["choice", "alternatives", "decision"],
+};
+
+const CLAUSE_OUTCOME_PATTERN = /\b(?:over|ended|finished|done|complete|completed|resolved|settled)\b/i;
+const CLAUSE_OUTCOME_CONCEPTS = ["ending", "closure", "resolution", "reopening", "opportunity"];
+
+const POSITIVE_CARD_EFFECTS: Record<string, number> = {
+  resolution: 1, reopening: 0.6, opportunity: 0.5, reinforcement: 0.5,
+  stabilisation: 0.4, continuation: 0.2,
+};
+const NEGATIVE_CARD_EFFECTS: Record<string, number> = {
+  obstruction: 0.8, closure: 0.8, escalation: 0.6, diminishment: 0.6, delay: 0.5, uncertainty: 0.5,
+};
+
+function clauseWords(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function clauseTokens(text: string, excludedNames: Set<string>): string[] {
+  return clauseWords(text).filter(
+    (word) => word.length > 2 && !CLAUSE_STOP_WORDS.has(word) && !excludedNames.has(word),
+  );
+}
+
+function expandClauseToken(token: string): string[] {
+  const direct = CLAUSE_SYNONYMS[token];
+  if (direct) return [token, ...direct];
+  const singular = token.replace(/(?:es|s)$/i, "");
+  const singularMatch = CLAUSE_SYNONYMS[singular];
+  if (singularMatch) return [token, ...singularMatch];
+  return [token];
+}
+
+function clauseWordMatches(term: string, words: string[]): boolean {
+  if (term.length < 3) return false;
+  return words.some((word) => {
+    if (word === term) return true;
+    if (word.length < 4 || term.length < 4) return false;
+    const min = Math.min(word.length, term.length);
+    let prefix = 0;
+    while (prefix < min && word[prefix] === term[prefix]) prefix += 1;
+    return prefix >= Math.min(6, Math.max(4, Math.floor(min * 0.75)));
+  });
+}
+
+function cardClauseWords(cardId: number, domain: MeaningDomain): string[] {
+  const profile = CARD_PROFILES[cardId];
+  const meaning = contextualMeaning(cardId, domain);
+  return clauseWords(
+    [
+      profile?.name ?? "",
+      ...(profile?.concepts ?? []).map((concept) => concept.replace(/-/g, " ")),
+      ...(profile?.subjects ?? []),
+      ...(profile?.effects ?? []).map((effect) => effect.replace(/-/g, " ")),
+      meaning.noun,
+      meaning.clause,
+    ].join(" "),
+  );
+}
+
+function cardLeanScore(cardId: number): number {
+  const profile = CARD_PROFILES[cardId];
+  if (!profile) return 0;
+  let score =
+    profile.polarity === "supportive" ? 1.2 :
+    profile.polarity === "challenging" ? -1.2 :
+    profile.polarity === "mixed" ? -0.4 : 0;
+  for (const effect of profile.effects) {
+    score += POSITIVE_CARD_EFFECTS[effect] ?? 0;
+    score -= NEGATIVE_CARD_EFFECTS[effect] ?? 0;
+  }
+  return score;
+}
+
+export interface ClauseCardHit {
+  card: PlacedCard;
+  noun: string;
+  lean: number;
+  conditionScore: number;
+  outcomeScore: number;
+  score: number;
+}
+
+export interface ClauseEvaluation {
+  part: QuestionPart;
+  direction: SymbolicDirection;
+  outcomeRequested: boolean;
+  hits: ClauseCardHit[];
+  conditionHits: ClauseCardHit[];
+  outcomeHits: ClauseCardHit[];
+}
+
+function evaluateClause(part: QuestionPart, input: { facts: SpreadFacts; rel: RelationGraph; plan: InterpretationPlan }, domain: MeaningDomain): ClauseEvaluation {
+  const entityNames = new Set(
+    (input.plan.analysis.entities ?? [])
+      .flatMap((entity) => clauseWords(entity.text))
+      .filter((word) => word.length > 1),
+  );
+  const tokens = clauseTokens(part.text, entityNames);
+  const outcomeRequested = CLAUSE_OUTCOME_PATTERN.test(part.text);
+  const conditionTokens = tokens.filter((token) => !CLAUSE_OUTCOME_PATTERN.test(token));
+  const conditionTerms = [...new Set(conditionTokens.flatMap(expandClauseToken))];
+  const outcomeTerms = outcomeRequested ? CLAUSE_OUTCOME_CONCEPTS : [];
+
+  const hits: ClauseCardHit[] = [];
+  for (const card of input.facts.cards) {
+    const words = cardClauseWords(card.cardId, domain);
+    const conditionMatches = conditionTerms.filter((term) => clauseWordMatches(term, words));
+    const outcomeMatches = outcomeTerms.filter((term) => clauseWordMatches(term, words));
+    if (!conditionMatches.length && !outcomeMatches.length) continue;
+    const lean = cardLeanScore(card.cardId);
+    const conditionScore = conditionMatches.length;
+    const outcomeScore = outcomeMatches.length;
+    hits.push({
+      card,
+      noun: contextualMeaning(card.cardId, domain).noun,
+      lean,
+      conditionScore,
+      outcomeScore,
+      score: conditionScore * lean + outcomeScore * lean * 0.55 + conditionScore * 0.2 + outcomeScore * 0.15,
+    });
+  }
+
+  const conditionHits = hits.filter((hit) => hit.conditionScore > 0).sort((a, b) => b.score - a.score);
+  const outcomeHits = hits.filter((hit) => hit.outcomeScore > 0).sort((a, b) => b.score - a.score);
+  const conditionLean = conditionHits.reduce((sum, hit) => sum + hit.conditionScore * hit.lean, 0);
+  const outcomeLean = outcomeHits.reduce((sum, hit) => sum + hit.outcomeScore * hit.lean, 0);
+  const totalLean = hits.reduce((sum, hit) => sum + hit.score, 0);
+
+  let direction: SymbolicDirection;
+  if (conditionHits.length > 0) {
+    if (conditionLean >= 0.8) {
+      direction = outcomeRequested && outcomeLean < -0.2 ? "mixed" : "favourable";
+    } else if (conditionLean <= -0.6) {
+      direction = outcomeLean >= 1.0 ? "mixed" : "unfavourable";
+    } else {
+      direction = outcomeLean > 0.8 && conditionLean > -0.2 ? "favourable" : "mixed";
+    }
+  } else if (hits.length > 0) {
+    direction = totalLean >= 0.8 ? "favourable" : totalLean <= -0.6 ? "unfavourable" : "mixed";
+  } else {
+    direction = input.plan.direction;
+  }
+
+  return { part, direction, outcomeRequested, hits, conditionHits, outcomeHits };
+}
+
+
+function describeAlternativeOption(option: string): string {
+  return option
+    .replace(/^take\s+/i, "choosing ")
+    .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
+    .replace(/^stay\s+/i, "staying ")
+    .replace(/^with\s+/i, "going with ")
+    .replace(/^collect\s+/i, "collecting ")
+    .replace(/^confront\s+/i, "confronting ")
+    .replace(/^tell\s+/i, "telling ")
+    .replace(/^send\s+/i, "sending ");
+}
+
 const NEGATIVE_PROPOSITION =
   /\b(fail|failing|failed|ruin\w*|bankrupt\w*|lose|losing|lost|drain\w*|fall(?:ing)? apart|break(?:ing)? up|breakup|divorc\w*|leave me|reject\w*|fired|dismissed|danger\w*|worse|worsen|disaster|hurt|harm|cheat\w*|affair|betray\w*|unfaithful|infidel\w*)\b/i;
 
@@ -568,13 +883,116 @@ function deriveProposition(question: string, analysis: QuestionAnalysis): Interp
   };
 }
 
-function supportFor(direction: Band, desirability: InterpretationPlan["proposition"]["desirability"]): InterpretationPlan["proposition"]["support"] {
-  if (direction === "mixed") return "mixed";
-  if (direction === "unclear") return "unclear";
-  if (desirability === "undesirable") {
-    return direction === "unfavourable" ? "supported" : "contradicted";
+const PROPOSITION_STOP_WORDS = new Set([
+  "will", "would", "should", "could", "can", "does", "did", "do", "is", "are", "am", "was", "were",
+  "has", "have", "had", "my", "our", "your", "his", "her", "their", "its", "the", "a", "an",
+  "i", "me", "we", "us", "you", "he", "she", "they", "them", "it", "this", "that", "these", "those",
+  "there", "here", "be", "been", "being", "get", "got", "become", "happen", "happens", "happening",
+  "work", "works", "working", "out", "okay", "ok", "good", "fine", "better", "best", "improve",
+  "improves", "improving", "improvement", "possible", "possibly", "chance", "likely", "really",
+  "now", "today", "tomorrow", "soon", "still", "again", "ever", "just", "about", "for", "of", "to",
+  "in", "on", "at", "with", "from", "by", "as", "or", "and", "but", "if", "whether", "what", "how",
+  "when", "where", "why", "who", "which",
+]);
+const PROPOSITION_SYNONYMS: Record<string, string[]> = {
+  move: ["relocation", "change", "movement", "journey", "home"],
+  moving: ["relocation", "change", "movement", "journey", "home"],
+  relocation: ["relocation", "change", "movement", "journey"],
+  house: ["home", "house", "housing", "security"],
+  home: ["home", "house", "housing", "security"],
+  flat: ["home", "house", "housing", "security"],
+  job: ["work", "career", "employment", "institution", "resources"],
+  career: ["work", "career", "employment", "institution"],
+  promotion: ["work", "career", "recognition", "resources"],
+  money: ["money-flow", "business", "abundance", "loss-small", "resources", "money"],
+  debt: ["money-flow", "loss-small", "resources", "money"],
+  savings: ["money-flow", "abundance", "resources", "loss-small"],
+  relationship: ["love", "connection-emotional", "affection", "commitment", "agreement", "couple"],
+  marriage: ["commitment", "agreement", "love", "connection-emotional"],
+  love: ["love", "connection-emotional", "affection", "commitment"],
+  trip: ["journey", "travel", "distance", "movement", "arrival"],
+  travel: ["journey", "travel", "distance", "movement", "arrival"],
+  holiday: ["journey", "travel", "distance", "pleasure", "rest"],
+  study: ["knowledge", "learning", "education", "clarity"],
+  exam: ["knowledge", "learning", "clarity", "certainty"],
+  education: ["knowledge", "learning", "education"],
+  health: ["health-vitality", "rest", "strength", "wellbeing"],
+  recovery: ["health-vitality", "rest", "strength", "renewal"],
+  baby: ["beginning", "family", "person-child", "home"],
+  child: ["beginning", "family", "person-child", "home"],
+  family: ["family", "home", "household", "person-child"],
+  friend: ["friendship", "loyalty", "support", "community"],
+  friendship: ["friendship", "loyalty", "support", "community"],
+  business: ["business", "trade", "work", "money-flow", "resources"],
+  contract: ["agreement", "commitment", "document", "stability"],
+  message: ["message-written", "conversation", "information", "news"],
+  contact: ["conversation", "message-written", "news", "arrival"],
+  fall: ["ending", "loss-small", "erosion", "obstruction", "burden", "closure"],
+  falling: ["ending", "loss-small", "erosion", "obstruction", "burden", "closure"],
+  apart: ["ending", "loss-small", "erosion", "obstruction", "burden", "closure", "distance"],
+  breakup: ["ending", "closure", "withdrawal", "complication"],
+  cheat: ["indirection", "secret", "complication", "doubt"],
+  cheating: ["indirection", "secret", "complication", "doubt"],
+  affair: ["indirection", "secret", "complication", "doubt"],
+  fail: ["obstruction", "delay", "loss-small", "burden"],
+  success: ["success", "opportunity", "breakthrough", "recognition"],
+  happy: ["pleasure", "mood", "relief", "success", "affection-shown"],
+  happiness: ["pleasure", "mood", "relief", "success", "affection-shown"],
+  trust: ["loyalty", "support", "commitment", "agreement", "connection-emotional", "affection"],
+  restored: ["reopening", "resolution", "renewal", "reconciliation", "repair"],
+  restore: ["reopening", "resolution", "renewal", "reconciliation", "repair"],
+};
+
+function propositionSupportFor(
+  question: string,
+  analysis: QuestionAnalysis,
+  facts: SpreadFacts,
+  direction: Band,
+  desirability: InterpretationPlan["proposition"]["desirability"],
+): InterpretationPlan["proposition"]["support"] {
+  const propositional =
+    analysis.intent === "yes-no" ||
+    analysis.intents.includes("yes-no") ||
+    analysis.requestedAnswerType === "yes-no" ||
+    /^(?:is|are|am|was|were|do|does|did|will|would|can|could|should|has|have)\b/i.test(question.trim());
+  if (!propositional) {
+    if (direction === "mixed") return "mixed";
+    if (direction === "unclear") return "unclear";
+    if (desirability === "undesirable") return direction === "unfavourable" ? "supported" : "contradicted";
+    return direction === "favourable" ? "supported" : "contradicted";
   }
-  return direction === "favourable" ? "supported" : "contradicted";
+  const tokens = clauseTokens(question, new Set())
+    .filter((token) => !PROPOSITION_STOP_WORDS.has(token));
+  const terms = [...new Set(tokens.flatMap((token) => [
+    token,
+    ...(PROPOSITION_SYNONYMS[token] ?? []),
+    ...(CLAUSE_SYNONYMS[token] ?? []),
+    ...(OPTION_SYNONYMS[token] ?? []),
+  ]))];
+  if (!terms.length) {
+    return desirability === "undesirable"
+      ? direction === "favourable" ? "contradicted" : direction === "unfavourable" ? "supported" : direction === "mixed" ? "mixed" : "unclear"
+      : direction === "favourable" ? "supported" : direction === "unfavourable" ? "contradicted" : direction === "mixed" ? "mixed" : "unclear";
+  }
+  const relevant = facts.cards.filter((card) => {
+    const profile = CARD_PROFILES[card.cardId];
+    if (!profile) return false;
+    const words = `${profile.name} ${profile.concepts.map((concept) => concept.replace(/-/g, " ")).join(" ")} ${profile.subjects.join(" ")}`.toLowerCase();
+    return terms.some((term) => term.length >= 3 && words.includes(term));
+  });
+  if (!relevant.length) {
+    if (desirability === "undesirable") {
+      return direction === "favourable" ? "contradicted" : direction === "mixed" ? "mixed" : "unclear";
+    }
+    return "unclear";
+  }
+  const lean = relevant.reduce((sum, card) => sum + cardLeanScore(card.cardId), 0) / relevant.length;
+  const relevantDirection: Band = lean >= 0.5 ? "favourable" : lean <= -0.5 ? "unfavourable" : "mixed";
+  if (relevantDirection === "mixed") return "mixed";
+  if (desirability === "undesirable") {
+    return relevantDirection === "unfavourable" ? "supported" : "contradicted";
+  }
+  return relevantDirection === "favourable" ? "supported" : "contradicted";
 }
 
 function evidenceRolesFor(
@@ -650,10 +1068,12 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
   const dominant = planned[0] ?? null;
 
-  const focalSource = facts.significator
-    ? { card: facts.cards[facts.significator.position - 1], basis: "significator" as const }
-    : facts.centre
-      ? { card: facts.centre, basis: "centre" as const }
+  // The central card is authoritative for every spread that has one; significators remain
+  // focal person cards but never displace the centre in smaller layouts or by gender default.
+  const focalSource = facts.centre
+    ? { card: facts.centre, basis: "centre" as const }
+    : facts.significator
+      ? { card: facts.cards[facts.significator.position - 1], basis: "significator" as const }
       : { card: facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0], basis: "opening" as const };
   const focalCard = {
     position: focalSource.card?.position ?? 1,
@@ -666,7 +1086,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     label: CARD_PROFILES[focalCard.cardId]?.name ?? "The cards",
   };
   const propositionBase = deriveProposition(analysis.normalizedQuestion ?? input.question, analysis);
-  const proposition = { ...propositionBase, support: supportFor(aggregation.direction, propositionBase.desirability) };
+  const proposition = { ...propositionBase, support: propositionSupportFor(analysis.normalizedQuestion ?? input.question, analysis, facts, aggregation.direction, propositionBase.desirability) };
   const evidenceRoles = evidenceRolesFor(facts, rel, analysis.understood ? subjects : [], aggregation);
 
   const dominantCluster = aggregation.dominant;
@@ -764,7 +1184,25 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         })) ?? [],
     },
     coverage: { selected: planned.length, missingKeys: [] },
+    alternativeComparison: null,
+    compoundClauses: [],
   };
+
+  const domain = meaningDomain(analysis.understood ? (subject ?? "general") : null);
+  if ((analysis.alternatives?.length ?? 0) >= 2) {
+    plan.alternativeComparison = compareAlternativeEvidence(
+      analysis.alternatives!.map(describeAlternativeOption),
+      facts,
+      rel,
+      domain,
+    );
+  }
+  const compoundQuestion = analysis.normalizedQuestion ?? input.question;
+  if (isCompoundQuestion(compoundQuestion)) {
+    plan.compoundClauses = analyzeQuestionParts(compoundQuestion).map((part) =>
+      evaluateClause(part, { facts, rel, plan }, domain),
+    );
+  }
 
   return { plan, facts, rel, aggregation, units };
 }
