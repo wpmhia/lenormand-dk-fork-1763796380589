@@ -51,11 +51,7 @@ export interface ContextualNarrativeResult {
   technical: string[];
 }
 
-interface QuestionFrame {
-  action: string | null;
-  personName: string | null;
-  negativeOutcome: boolean;
-}
+type QuestionFrame = InterpretationPlan["frame"];
 
 interface QuestionSemantics {
   suspicion: boolean;
@@ -78,26 +74,6 @@ function deriveQuestionSemantics(plan: InterpretationPlan): QuestionSemantics {
     presentConnection: analysis.intent === "yes-no" && analysis.semanticTarget === "person" && Boolean(analysis.subject && (analysis.subject === "love" || analysis.subject === "attraction" || analysis.subject === "marriage")),
   };
 }
-
-const ACTION_RULES: [RegExp, string][] = [
-  [/\b(sell|selling|sold)\b/i, "the sale"],
-  [/\b(rent|renting|buy|buying|purchase)\b/i, "renting or buying"],
-  [/\b(renovat)\b/i, "the renovation"],
-  [/\b(move|moving|relocat)\b/i, "the move"],
-  [/\b(send|message|text|write)\b/i, "contact or a written message"],
-  [/\b(meet|meeting)\b/i, "a meeting"],
-  [/\b(continue|carry on|go on)\b/i, "continuing on this path"],
-  [/\b(quit|resign|leave|stop)\b/i, "leaving or stopping"],
-  [/\b(stay|remain)\b/i, "staying"],
-  [/\b(get back|come back|return|reconcil)\b/i, "a return or reconciliation"],
-  [/\b(marry|marriage|wedding)\b/i, "marriage"],
-  [/\b(wait|waiting)\b/i, "waiting"],
-  [/\b(invest|investment)\b/i, "the investment"],
-  [/\b(study|studying)\b/i, "study"],
-  [/\b(travel|trip|journey)\b/i, "the journey"],
-  [/\b(improve|improving|better)\b/i, "improvement"],
-  [/\b(?:what should (?:i|we) do|should (?:i|we) do)\b/i, "taking action"],
-];
 
 /** Turn a reported event into a grammatical reference without altering a noun phrase. */
 function naturalEventPhrase(context: string | null | undefined, fallback = "what happened"): string | null {
@@ -146,19 +122,6 @@ const NAME_STOP_WORDS = new Set([
   "October", "November", "December",
   "Netherlands", "Denmark",
 ]);
-
-const NEGATIVE_OUTCOME =
-  /\b(fail|failing|failed|ruin|ruined|bankrupt|bankruptcy|lose|losing|lost|drain|drained|fall apart|falling apart|break up|leave me|reject|rejected|fired|dismissed|danger|dangerous|worse|worsen|disaster|wrong|hurt|harm|cheat|cheating|affair|betray|betrayed|unfaithful)\b/i;
-
-function extractQuestionFrame(question: string): QuestionFrame {
-  const action = ACTION_RULES.find(([pattern]) => pattern.test(question))?.[1] ?? null;
-  const personalQuestion =
-    /\b(he|she|him|her|his|hers|they|them|their|feel|feels|felt|think|thinks|intends|wants|want|message|text|write|call|contact|relationship|friendship|partner|about me|toward me|to me|with me|of me)\b/i.test(
-      question,
-    );
-  const personName = extractNamedEntities(question).find((entity) => entity.type === "person")?.text ?? null;
-  return { action, personName, negativeOutcome: NEGATIVE_OUTCOME.test(question) };
-}
 
 function semanticTargetFor(plan: InterpretationPlan, question: string): SemanticTarget {
   const analysis = plan.analysis;
@@ -296,26 +259,15 @@ function closingMitigationForLine(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
 ): string | null {
-  const { facts, rel, plan } = input;
+  const { facts, plan } = input;
   if (facts.layout !== "line" || facts.cardCount < 2) return null;
-  const previous = facts.cards[facts.cardCount - 2]!;
-  const closing = facts.cards[facts.cardCount - 1]!;
-  const edge = rel.edges.find(
-    (candidate) =>
-      candidate.evidence.positions.includes(previous.position) &&
-      candidate.evidence.positions.includes(closing.position),
-  );
-  if (!edge || edge.relation !== "adverse-mitigated") return null;
-  const previousProfile = CARD_PROFILES[previous.cardId];
-  const closingProfile = CARD_PROFILES[closing.cardId];
-  if (
-    !previousProfile ||
-    !closingProfile ||
-    !isAdverseCard(previousProfile, plan.analysis.subjects) ||
-    isAdverseCard(closingProfile, plan.analysis.subjects)
-  ) {
-    return null;
-  }
+  const mitigation = plan.evidenceRoles.mitigation;
+  if (!mitigation) return null;
+  const closingPosition = facts.cards[facts.cardCount - 1]!.position;
+  if (!mitigation.positions.includes(closingPosition)) return null;
+  const closing = facts.cards[closingPosition - 1]!;
+  const previous = cardFromRole(facts, mitigation);
+  if (!previous || previous.position === closing.position) return null;
   const previousMeaning = contextualMeaning(previous.cardId, domain);
   const closingMeaning = contextualMeaning(closing.cardId, domain);
   return `${previous.name} (${previousMeaning.noun}) is met by ${closing.name} (${closingMeaning.noun}) as a partial counterweight: the difficulty is softened rather than fully resolved.`;
@@ -2620,7 +2572,7 @@ export function buildContextualNarrative(input: ContextualNarrativeInput): Conte
         ? "love"
         : null;
   const domain = meaningDomain(subjectDomain);
-  const frame = extractQuestionFrame(input.question);
+  const frame = input.plan.frame;
   const semantics = deriveQuestionSemantics(input.plan);
   const answer = buildAnswer(input, domain, frame);
   const sections =

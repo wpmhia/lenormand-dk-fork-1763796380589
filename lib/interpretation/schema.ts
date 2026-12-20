@@ -240,6 +240,7 @@ export interface InterpretationPlan {
     semanticConfidence?: number;
   };
   primaryTheme: { concept: string; label: string };
+  frame: { action: string | null; personName: string | null; negativeOutcome: boolean };
   focalCard: { position: number; cardId: number; name: string; basis: "significator" | "centre" | "opening" };
   proposition: { desirability: QuestionDesirability; polarity: "affirmative" | "negative"; support: PropositionSupport };
   evidenceRoles: { obstruction: EvidenceRef | null; mitigation: EvidenceRef | null; renewal: EvidenceRef | null; resolution: EvidenceRef | null };
@@ -290,6 +291,7 @@ export const interpretationPlanSchema = z.object({
     semanticConfidence: z.number().min(0).max(1).optional(),
   }),
   primaryTheme: z.object({ concept: z.string(), label: z.string() }),
+  frame: z.object({ action: z.string().nullable(), personName: z.string().nullable(), negativeOutcome: z.boolean() }),
   focalCard: z.object({ position: z.number(), cardId: z.number(), name: z.string(), basis: z.enum(["significator", "centre", "opening"]) }),
   proposition: z.object({ desirability: z.enum(["desirable", "undesirable", "neutral"]), polarity: z.enum(["affirmative", "negative"]), support: z.enum(["supported", "contradicted", "mixed", "unclear"]) }),
   evidenceRoles: z.object({ obstruction: z.unknown().nullable(), mitigation: z.unknown().nullable(), renewal: z.unknown().nullable(), resolution: z.unknown().nullable() }),

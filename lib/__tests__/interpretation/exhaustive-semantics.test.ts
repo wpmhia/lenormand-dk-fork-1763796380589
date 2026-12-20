@@ -58,14 +58,49 @@ describe("exhaustive semantic model checks", () => {
           if (c === a || c === b) continue;
           triples += 1;
           const semantics = classifyTriple([a, b, c]);
-          expect(RELATION_DIRECTION[semantics.relation], `${a}-${b}-${c}:${semantics.relation}`).toBeTruthy();
-          expect(semantics.hasMitigation, `${a}-${b}-${c}`).toBe(semantics.relation === "triple-adverse-mitigated");
-          expect(tripleText(semantics, [a, b, c]).length).toBeGreaterThan(20);
+          const key = `${a}-${b}-${c}`;
+          expect(RELATION_DIRECTION[semantics.relation], `${key}:${semantics.relation}`).toBeTruthy();
+          // Semantic invariants: composition, role consistency and non-contradiction.
+          expect(semantics.adjacentRelations).toEqual([
+            classifyPairRelation(a, b),
+            classifyPairRelation(b, c),
+          ]);
+          expect(semantics.hasDifficulty, key).toBe(semantics.adverseAt.length > 0);
+          expect(semantics.hasResolution, key).toBe(semantics.resolutionAt !== null);
+          expect(semantics.hasMitigation, key).toBe(semantics.relation === "triple-adverse-mitigated");
+          expect(semantics.difficultyConcept === null, key).toBe(!semantics.hasDifficulty);
+          expect(semantics.resolutionConcept === null, key).toBe(!semantics.hasResolution);
+          expect(semantics.adverseAt.every((index) => index >= 0 && index < 3), key).toBe(true);
+          if (semantics.relation === "triple-compounds" || semantics.relation === "triple-closure") {
+            expect(semantics.hasDifficulty, key).toBe(true);
+            expect(semantics.hasResolution, key).toBe(false);
+            expect(semantics.hasMitigation, key).toBe(false);
+          }
+          if (semantics.relation === "triple-adverse-mitigated") {
+            expect(semantics.hasDifficulty, key).toBe(true);
+            expect(semantics.hasMitigation, key).toBe(true);
+            expect(semantics.hasResolution, key).toBe(false);
+          }
+          if (semantics.relation === "triple-resolves") {
+            expect(semantics.hasResolution, key).toBe(true);
+          }
+          const text = tripleText(semantics, [a, b, c]);
+          expect(text.length, key).toBeGreaterThan(20);
+          expect(text, key).not.toMatch(/undefined|null|\[object/);
+          if (!semantics.hasResolution) {
+            expect(text, `${key}: must not claim resolution`).not.toMatch(/\breleases\b|sustained resolution|is fully resolved|resolves cleanly/i);
+          }
+          if (semantics.hasMitigation) {
+            expect(text, `${key}: mitigation must be stated as partial`).toMatch(/partial counterweight|softened/i);
+          }
+          if (semantics.relation === "triple-closure") {
+            expect(text, key).toMatch(/clos|ending/i);
+          }
         }
       }
     }
     expect(triples).toBe(42840);
-  });
+  }, 30_000);
 
   it("composes triple semantics from the adjacent pair relations and keeps mitigation distinct", () => {
     expect(classifyPairRelation(7, 2)).toBe("adverse-mitigated");
@@ -173,6 +208,22 @@ describe("semantic reference corpus", () => {
       expect(reading.answer.length, item.id).toBeGreaterThan(30);
       expect(reading.reading.length, item.id).toBeGreaterThan(100);
       if (item.expectedSupport) expect(reading.plan.proposition.support, item.id).toBe(item.expectedSupport);
+      const text = `${reading.answer}\n${reading.reading}`;
+      expect(text, item.id).not.toMatch(/undefined|null|\[object|NaN|\{[^}]+\}/);
+      expect(text, item.id).not.toMatch(/[ \t]{2,}|\b(\w+) \1\b/i);
+      expect(reading.answer, item.id).not.toMatch(/nothing in the sequence offers a resolution or a counterweight/i);
+      if (item.semanticTarget === "state") {
+        expect(reading.answer, item.id).not.toMatch(/stance toward you|toward you/i);
+      }
+      if (item.semanticTarget === "person") {
+        expect(reading.answer, item.id).toMatch(/toward you|about you/i);
+      }
+      if (item.semanticTarget === "event" && item.referencedEvents?.length) {
+        expect(reading.answer, item.id).toContain(item.referencedEvents[0]!);
+      }
+      if (item.normalizedQuestion.includes("falling apart")) {
+        expect(reading.answer, item.id).not.toMatch(/falling apart|it is over/i);
+      }
       const exported = buildCopyForAiContext(item.spreadId, item.originalQuestion, item.cardIds.map((id, position) => ({ id, position })), "both", {
         nativeReading: { answer: reading.answer, reading: reading.reading },
         analysis: reading.plan.analysis as never,

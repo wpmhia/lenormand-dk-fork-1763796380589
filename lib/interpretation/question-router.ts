@@ -38,7 +38,7 @@ export interface QuestionAnalysis {
   entities?: NamedEntity[];
   alternatives?: string[];
   focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
-  understandingSource?: "rules" | "understanding-service" | "native-neutral";
+  understandingSource?: "rules" | "understanding-service" | "native-neutral" | "native-predefined";
   uncertain?: boolean;
   requestedAnswerType?: RequestedAnswerType | null;
   temporalOrientation?: TemporalOrientation | null;
@@ -372,6 +372,41 @@ export function resolveQuestionAnalysis(
   const sourceQuestion = options.understanding?.normalizedQuestion?.trim() || question;
   if (options.understanding) {
     return analysisFromUnderstanding(question, sourceQuestion, options, options.understanding);
+  }
+  if (!question.trim()) {
+    return {
+      question,
+      subjects: [],
+      subject: null,
+      intent: null,
+      intents: [],
+      negation: false,
+      conditional: false,
+      assumption: null,
+      ambiguous: false,
+      understood: false,
+      stakes: null,
+      temporalContext: null,
+      timeframe: null,
+      originalQuestion: options.originalQuestion ?? question,
+      normalizedQuestion: null,
+      semanticTarget: "situation",
+      detectedLanguage: "und",
+      normalizedLanguage: null,
+      entities: [],
+      alternatives: [],
+      focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
+      understandingSource: "native-predefined",
+      uncertain: true,
+      requestedAnswerType: "general",
+      temporalOrientation: "unspecified",
+      referencedEvents: [],
+      embeddedAssumptions: [],
+      unresolvedAmbiguities: [],
+      missingInformation: [],
+      implicitSubjects: [],
+      semanticConfidence: 0,
+    };
   }
   let effective = routeQuestion(sourceQuestion);
 

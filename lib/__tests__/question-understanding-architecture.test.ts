@@ -264,7 +264,7 @@ describe("one lightweight question-understanding call", () => {
     expect(empty.reason).toBe("empty-question");
 
     const blank = await buildNativeReading({ spreadId: "sentence-3", question: "", cardIds: [24, 21, 33] });
-    expect(blank.plan.analysis.understandingSource).toBe("rules");
+    expect(blank.plan.analysis.understandingSource).toBe("native-predefined");
     expect(blank.plan.analysis.understood).toBe(false);
 
     const daily = await buildNativeReading({
@@ -272,7 +272,7 @@ describe("one lightweight question-understanding call", () => {
       question: "What does today hold for me?",
       cardIds: [9],
     });
-    expect(daily.plan.analysis.understandingSource).toBe("rules");
+    expect(daily.plan.analysis.understandingSource).toBe("native-predefined");
     expect(daily.answer.length).toBeGreaterThan(30);
     expect(daily.reading).toContain("Bouquet");
   });

@@ -101,7 +101,7 @@ describe("local NLU removal and question-understanding boundary", () => {
     });
     expect(second.answer).toBe(first.answer);
     expect(second.reading).toBe(first.reading);
-    expect(first.plan.analysis.understandingSource).toBe("rules");
+    expect(first.plan.analysis.understandingSource).toBe("native-predefined");
     expect(routeQuestion("How is the weather on Mars?").understood).toBe(false);
   });
 });

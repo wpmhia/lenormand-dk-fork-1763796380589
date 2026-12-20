@@ -123,7 +123,7 @@ describe("provider language normalisation and native boundaries", () => {
   it("blank questions stay native without any understanding call", async () => {
     const blank = await buildNativeReading({ spreadId: "sentence-3", question: "", cardIds: [24, 21, 33] });
     expect(blank.answer.length).toBeGreaterThan(20);
-    expect(blank.plan.analysis.understandingSource).toBe("rules");
+    expect(blank.plan.analysis.understandingSource).toBe("native-predefined");
     const daily = await buildNativeReading({ spreadId: "daily-card", question: "What does today hold for me?", cardIds: [9] });
     expect(daily.answer.length).toBeGreaterThan(20);
   });

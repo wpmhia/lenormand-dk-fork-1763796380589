@@ -7,6 +7,7 @@ import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts"
 import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type RelationEvidence } from "./relation-graph";
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
+import { extractNamedEntities } from "./entities";
 import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile } from "./schema";
 
 /**
@@ -473,6 +474,72 @@ export function rankSignificatorNeighbours(
 }
 
 
+
+const ACTION_RULES: [RegExp, string][] = [
+  [/\b(sell|selling|sold)\b/i, "the sale"],
+  [/\b(rent|renting|buy|buying|purchase)\b/i, "renting or buying"],
+  [/\b(renovat)\b/i, "the renovation"],
+  [/\b(move|moving|relocat)\b/i, "the move"],
+  [/\b(send|message|text|write)\b/i, "contact or a written message"],
+  [/\b(meet|meeting)\b/i, "a meeting"],
+  [/\b(continue|carry on|go on)\b/i, "continuing on this path"],
+  [/\b(quit|resign|leave|stop)\b/i, "leaving or stopping"],
+  [/\b(stay|remain)\b/i, "staying"],
+  [/\b(get back|come back|return|reconcil)\b/i, "a return or reconciliation"],
+  [/\b(marry|marriage|wedding)\b/i, "marriage"],
+  [/\b(wait|waiting)\b/i, "waiting"],
+  [/\b(invest|investment)\b/i, "the investment"],
+  [/\b(study|studying)\b/i, "study"],
+  [/\b(travel|trip|journey)\b/i, "the journey"],
+  [/\b(improve|improving|better)\b/i, "improvement"],
+  [/\b(?:what should (?:i|we) do|should (?:i|we) do)\b/i, "taking action"],
+];
+const NEGATIVE_FRAME_OUTCOME =
+  /\b(fail|failing|failed|ruin|ruined|bankrupt|bankruptcy|lose|losing|lost|drain|drained|fall apart|falling apart|break up|leave me|reject|rejected|fired|dismissed|danger|dangerous|worse|worsen|disaster|wrong|hurt|harm|cheat|cheating|affair|betray|betrayed|unfaithful)\b/i;
+
+function extractPlanFrame(question: string): InterpretationPlan["frame"] {
+  const action = ACTION_RULES.find(([pattern]) => pattern.test(question))?.[1] ?? null;
+  const personName = extractNamedEntities(question).find((entity) => entity.type === "person")?.text ?? null;
+  return { action, personName, negativeOutcome: NEGATIVE_FRAME_OUTCOME.test(question) };
+}
+
+function predefinedNativeAnalysis(question: string, spreadId: string): QuestionAnalysis {
+  const daily = spreadId === "daily-card";
+  return {
+    question,
+    subjects: daily ? ["general"] : [],
+    subject: daily ? "general" : null,
+    intent: daily ? "current" : null,
+    intents: daily ? ["current"] : [],
+    negation: false,
+    conditional: false,
+    assumption: null,
+    ambiguous: false,
+    understood: daily,
+    stakes: null,
+    temporalContext: null,
+    timeframe: daily ? "today" : null,
+    originalQuestion: question,
+    normalizedQuestion: null,
+    semanticTarget: "situation",
+    detectedLanguage: "und",
+    normalizedLanguage: null,
+    entities: [],
+    alternatives: [],
+    focus: null,
+    understandingSource: "native-predefined",
+    uncertain: !daily,
+    requestedAnswerType: daily ? "interpretation" : "general",
+    temporalOrientation: "present",
+    referencedEvents: [],
+    embeddedAssumptions: [],
+    unresolvedAmbiguities: [],
+    missingInformation: [],
+    implicitSubjects: [],
+    semanticConfidence: 0,
+  };
+}
+
 const NEGATIVE_PROPOSITION =
   /\b(fail|failing|failed|ruin\w*|bankrupt\w*|lose|losing|lost|drain\w*|fall(?:ing)? apart|break(?:ing)? up|breakup|divorc\w*|leave me|reject\w*|fired|dismissed|danger\w*|worse|worsen|disaster|hurt|harm|cheat\w*|affair|betray\w*|unfaithful|infidel\w*)\b/i;
 
@@ -547,15 +614,18 @@ function evidenceRolesFor(
 }
 
 export function buildInterpretationPlan(input: EngineInput): PlanResult {
-  const analysis = resolveQuestionAnalysis(
-    input.question,
-    {
-      originalQuestion: input.originalQuestion,
-      originalUnderstanding: input.originalUnderstanding ?? null,
-      focus: input.focus,
-      understanding: input.understanding ?? null,
-    },
-  );
+  const nativeBoundary = input.spreadId === "daily-card" || !input.question.trim();
+  const analysis = nativeBoundary && !input.understanding
+    ? predefinedNativeAnalysis(input.question, input.spreadId)
+    : resolveQuestionAnalysis(
+        input.question,
+        {
+          originalQuestion: input.originalQuestion,
+          originalUnderstanding: input.originalUnderstanding ?? null,
+          focus: input.focus,
+          understanding: input.understanding ?? null,
+        },
+      );
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const subject = analysis.understood ? (analysis.subject ?? "general") : null;
   const subjects =
@@ -672,6 +742,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       semanticConfidence: analysis.semanticConfidence ?? 0,
     },
     primaryTheme,
+    frame: extractPlanFrame(analysis.normalizedQuestion ?? input.question),
     focalCard,
     proposition,
     evidenceRoles,
