@@ -2,6 +2,7 @@ import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type Questio
 import { normalizeDomainSpelling } from "./domain-spelling";
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { normalizeLanguageCode } from "./language-codes";
+import { semanticTargetFromSignals, type SemanticTarget } from "./semantic-target";
 import { extractNamedEntities, type NamedEntity } from "./entities";
 import { isCausalYesNoQuestion, isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
 import type { RequestedAnswerType, TemporalOrientation } from "./question-understanding";
@@ -31,6 +32,7 @@ export interface QuestionAnalysis {
   /** Original verbatim question and normalized question when an understanding layer was used. */
   originalQuestion?: string;
   normalizedQuestion?: string | null;
+  semanticTarget?: SemanticTarget | null;
   detectedLanguage?: string;
   normalizedLanguage?: string | null;
   entities?: NamedEntity[];
@@ -285,6 +287,20 @@ function analysisFromUnderstanding(
         : ["the wording does not yet provide a reliable subject or intent"]
       : [];
   const detectedLanguage = normalizeLanguageCode(hint.language) ?? "und";
+  const semanticTarget = semanticTargetFromSignals(
+    {
+      question: normalizedQuestion ?? sourceQuestion,
+      intent: effectiveIntent,
+      intents: effectiveIntents,
+      subject: effectiveSubject,
+      subjects: effectiveSubjects,
+      entities,
+      temporalContext,
+      referencedEvents,
+      requestedAnswerType,
+    },
+    hint.semanticTarget,
+  );
 
   let effective: QuestionAnalysis = {
     question,
@@ -302,6 +318,7 @@ function analysisFromUnderstanding(
     timeframe,
     originalQuestion: options.originalQuestion ?? question,
     normalizedQuestion,
+    semanticTarget,
     detectedLanguage,
     normalizedLanguage: normalizedQuestion ? "eng" : null,
     entities,
@@ -514,14 +531,26 @@ export function resolveQuestionAnalysis(
   const semanticConfidence = effective.understood
     ? Math.min(0.92, 0.55 + (effective.subjects.length ? 0.2 : 0) + (effective.intents.some((i) => i !== "general") ? 0.17 : 0))
     : 0;
+  const entities = extractNamedEntities(sourceForLanguage);
+  const semanticTarget = semanticTargetFromSignals({
+    question: effective.normalizedQuestion ?? sourceForLanguage,
+    intent: effective.intent,
+    intents: effective.intents,
+    subject: effective.subject,
+    subjects: effective.subjects,
+    entities,
+    temporalContext: effective.temporalContext,
+    requestedAnswerType,
+  });
   return {
     ...effective,
     question,
     originalQuestion: options.originalQuestion ?? question,
     normalizedQuestion: null,
+    semanticTarget,
     detectedLanguage: "und",
     normalizedLanguage: null,
-    entities: extractNamedEntities(sourceForLanguage),
+    entities,
     alternatives: extractAlternatives(sourceForLanguage),
     focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
     understandingSource: "rules",
@@ -1178,11 +1207,22 @@ export function routeQuestion(question: string): QuestionAnalysis {
   else if (LEGAL_WORDS.some((w) => text.includes(` ${w} `) || text.includes(` ${w}`))) stakes = "legal";
   else if (CRITICAL_FINANCIAL_WORDS.some((w) => text.includes(` ${w} `) || text.includes(` ${w}`))) stakes = "financial";
 
+  const routeIntent = understood ? intents[0] : null;
+  const routeEntities = extractNamedEntities(question);
+  const semanticTarget = semanticTargetFromSignals({
+    question,
+    intent: routeIntent,
+    intents,
+    subject: subjects[0] ?? null,
+    subjects,
+    entities: routeEntities,
+    temporalContext,
+  });
   return {
     question,
     subjects,
     subject: subjects[0] ?? null,
-    intent: understood ? intents[0] : null,
+    intent: routeIntent,
     intents,
     negation,
     conditional,
@@ -1194,9 +1234,10 @@ export function routeQuestion(question: string): QuestionAnalysis {
     timeframe,
     originalQuestion: question,
     normalizedQuestion: null,
+    semanticTarget,
     detectedLanguage: "und",
     normalizedLanguage: null,
-    entities: extractNamedEntities(question),
+    entities: routeEntities,
     alternatives: extractAlternatives(question),
     focus: null,
     understandingSource: "rules",

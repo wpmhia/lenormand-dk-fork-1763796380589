@@ -245,6 +245,7 @@ function resultFromValue(
     source: "ai",
     originalQuestion,
     normalizedQuestion: value.normalizedQuestion,
+    semanticTarget: value.semanticTarget ?? null,
     language: value.language,
     isEnglish: value.isEnglish,
     subject: value.subject,

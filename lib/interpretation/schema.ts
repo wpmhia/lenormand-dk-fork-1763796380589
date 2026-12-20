@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SEMANTIC_TARGETS } from "./semantic-target";
 
 export const QUESTION_SUBJECTS = [
   "love",
@@ -218,6 +219,7 @@ export interface InterpretationPlan {
     timeframe?: string | null;
     originalQuestion?: string;
     normalizedQuestion?: string | null;
+    semanticTarget?: string | null;
     detectedLanguage?: string;
     normalizedLanguage?: string | null;
     entities?: { text: string; type: string }[];
@@ -264,6 +266,7 @@ export const interpretationPlanSchema = z.object({
     timeframe: z.string().nullable().optional(),
     originalQuestion: z.string().optional(),
     normalizedQuestion: z.string().nullable().optional(),
+    semanticTarget: z.enum(SEMANTIC_TARGETS).nullable().optional(),
     detectedLanguage: z.string().optional(),
     normalizedLanguage: z.string().nullable().optional(),
     entities: z.array(z.object({ text: z.string(), type: z.string() })).optional(),

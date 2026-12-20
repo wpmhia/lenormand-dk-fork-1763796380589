@@ -11,6 +11,11 @@ import {
 import { classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, RELATION_PRIORITY } from "./engine-relations";
 import { analyzeQuestionNuance, nuanceLabels, type QuestionNuance } from "./question-nuance";
 import { extractNamedEntities } from "./entities";
+import {
+  semanticTargetFromSignals,
+  semanticTargetReference,
+  type SemanticTarget,
+} from "./semantic-target";
 import type { InterpretationPlan, QuestionSubject, SymbolicDirection } from "./schema";
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
@@ -133,6 +138,42 @@ function extractQuestionFrame(question: string): QuestionFrame {
   return { action, personName, negativeOutcome: NEGATIVE_OUTCOME.test(question) };
 }
 
+function semanticTargetFor(plan: InterpretationPlan, question: string): SemanticTarget {
+  const analysis = plan.analysis;
+  return semanticTargetFromSignals(
+    {
+      question: analysis.normalizedQuestion ?? question,
+      intent: analysis.intent,
+      intents: analysis.intents,
+      subject: analysis.subject,
+      subjects: analysis.subjects,
+      entities: analysis.entities ?? extractNamedEntities(analysis.normalizedQuestion ?? question),
+      temporalContext: analysis.temporalContext,
+      referencedEvents: analysis.referencedEvents,
+      requestedAnswerType: analysis.requestedAnswerType,
+    },
+    analysis.semanticTarget,
+  );
+}
+
+function semanticTargetReferenceFor(plan: InterpretationPlan, question: string): string | null {
+  const analysis = plan.analysis;
+  return semanticTargetReference(
+    {
+      question: analysis.normalizedQuestion ?? question,
+      intent: analysis.intent,
+      intents: analysis.intents,
+      subject: analysis.subject,
+      subjects: analysis.subjects,
+      entities: analysis.entities ?? extractNamedEntities(analysis.normalizedQuestion ?? question),
+      temporalContext: analysis.temporalContext,
+      referencedEvents: analysis.referencedEvents,
+      requestedAnswerType: analysis.requestedAnswerType,
+    },
+    analysis.semanticTarget,
+  );
+}
+
 function subjectPhraseFor(
   plan: InterpretationPlan,
   spreadId: string,
@@ -140,7 +181,6 @@ function subjectPhraseFor(
 ): string {
   if (spreadId === "daily-card") return SUBJECT_PHRASES.daily;
   const subject = plan.analysis.subject;
-  if (!subject || subject === "general") return SUBJECT_PHRASES.general;
   if (
     subject === "love" &&
     plan.analysis.subjects?.includes("communication") &&
@@ -148,7 +188,37 @@ function subjectPhraseFor(
   ) {
     return "communication and emotional closeness";
   }
-  return SUBJECT_PHRASES[subject] ?? SUBJECT_PHRASES.general;
+  const target = semanticTargetFor(plan, question);
+  const normalized = plan.analysis.normalizedQuestion ?? question;
+  const person =
+    plan.analysis.entities?.find((entity) => entity.type === "person")?.text ??
+    extractNamedEntities(normalized).find((entity) => entity.type === "person")?.text ??
+    null;
+  if (target === "state") {
+    return person ? `${person}'s emotional state` : "the emotional state in question";
+  }
+  const base = subject && subject !== "general" ? SUBJECT_PHRASES[subject] : null;
+  if (target === "person") {
+    const reference = semanticTargetReferenceFor(plan, question);
+    const toward = reference && reference !== "you" ? reference : "you";
+    const focus = person ? `${person}'s feelings toward ${toward}` : `how the other person feels toward ${toward}`;
+    return base ? `${base} and ${focus}` : focus;
+  }
+  if (target === "event") {
+    const reference = semanticTargetReferenceFor(plan, question);
+    return reference ? `feelings about ${reference}` : "the response to the event";
+  }
+  if (target === "action") {
+    const focus = person ? `${person}'s intentions` : "the intentions";
+    return base ? `${focus} in ${base}` : focus;
+  }
+  if (target === "relationship") {
+    return base && (subject === "love" || subject === "marriage" || subject === "attraction" || subject === "friendship")
+      ? base
+      : "the relationship";
+  }
+  if (!base) return SUBJECT_PHRASES.general;
+  return base;
 }
 
 function hash(value: string): number {
@@ -203,6 +273,36 @@ function resolvingCard(facts: SpreadFacts) {
       return profile ? isResolvingCard(profile) : false;
     }) ?? null
   );
+}
+
+/** A closing pair whose recorded relation softens an adjacent strain without resolving it. */
+function closingMitigationForLine(
+  input: ContextualNarrativeInput,
+  domain: MeaningDomain,
+): string | null {
+  const { facts, rel, plan } = input;
+  if (facts.layout !== "line" || facts.cardCount < 2) return null;
+  const previous = facts.cards[facts.cardCount - 2]!;
+  const closing = facts.cards[facts.cardCount - 1]!;
+  const edge = rel.edges.find(
+    (candidate) =>
+      candidate.evidence.positions.includes(previous.position) &&
+      candidate.evidence.positions.includes(closing.position),
+  );
+  if (!edge || edge.relation !== "adverse-mitigated") return null;
+  const previousProfile = CARD_PROFILES[previous.cardId];
+  const closingProfile = CARD_PROFILES[closing.cardId];
+  if (
+    !previousProfile ||
+    !closingProfile ||
+    !isAdverseCard(previousProfile, plan.analysis.subjects) ||
+    isAdverseCard(closingProfile, plan.analysis.subjects)
+  ) {
+    return null;
+  }
+  const previousMeaning = contextualMeaning(previous.cardId, domain);
+  const closingMeaning = contextualMeaning(closing.cardId, domain);
+  return `${previous.name} (${previousMeaning.noun}) is met by ${closing.name} (${closingMeaning.noun}) as a partial counterweight: the difficulty is softened rather than fully resolved.`;
 }
 
 function qualificationSentences(
@@ -1656,25 +1756,68 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       `At present, ${subjectPhrase} ${directionPhrase(direction)}${action}: ${beat}.`,
     );
   } else if (intent === "emotional") {
+    const target = semanticTargetFor(plan, question);
     const tone =
-      direction === "favourable"
-        ? "warmth, openness and a helpful current"
-        : direction === "unfavourable"
-          ? "reserve, distance or a blocked current"
-          : direction === "mixed"
-            ? "warmth and reservation together"
-            : "feeling that has not yet found a clear outlet";
+      target === "state"
+        ? direction === "favourable"
+          ? "warmth, openness and steady energy"
+          : direction === "unfavourable"
+            ? "withdrawal, heaviness or a blocked current"
+            : direction === "mixed"
+              ? "warmth and withdrawal together"
+              : "feeling that has not yet found a clear outlet"
+        : direction === "favourable"
+          ? "warmth, openness and a helpful current"
+          : direction === "unfavourable"
+            ? "reserve, distance or a blocked current"
+            : direction === "mixed"
+              ? "warmth and reservation together"
+              : "feeling that has not yet found a clear outlet";
     const focalName =
       frame.personName ??
       analysis.entities?.find((entity) => entity.type === "person")?.text ??
       null;
     const explicitRole =
       facts.significator ? explicitSignificatorRole(question, facts.significator.role) : null;
-    if (focalName) {
+    const targetReference = semanticTargetReferenceFor(plan, question);
+    if (target === "state") {
+      const subjectLabel = focalName
+        ? `${focalName}'s overall emotional state`
+        : explicitRole
+          ? `${explicitRole}'s overall emotional state`
+          : "The overall emotional state in question";
       sentences.push(
-        `In the connection, ${focalName}'s stance toward you comes across as ${tone}, not a report of private thoughts: ${beat}.`,
+        `${subjectLabel} comes across as ${tone}, not a report of private thoughts: ${beat}.`,
       );
-    } else if (explicitRole) {
+    } else if (target === "event") {
+      const event = targetReference ?? analysis.temporalContext ?? analysis.referencedEvents?.[0] ?? "the event";
+      const owner = focalName
+        ? `${focalName}'s response`
+        : explicitRole
+          ? `${explicitRole}'s response`
+          : "the emotional response";
+      sentences.push(
+        `Regarding ${event}, ${owner} comes across as ${tone}, not a report of private thoughts: ${beat}.`,
+      );
+    } else if (target === "relationship") {
+      const satisfaction = /\b(?:satisf\w*|happy with|content with|unhappy with|fulfil\w*)\b/i.test(question);
+      const owner = focalName
+        ? `${focalName}'s ${satisfaction ? "satisfaction with" : "sense of"} ${subjectPhrase}`
+        : `${satisfaction ? "Satisfaction in" : "The emotional current around"} ${subjectPhrase}`;
+      sentences.push(
+        `${owner} comes across as ${tone}, not a report of private thoughts: ${beat}.`,
+      );
+    } else if (target === "action") {
+      const owner = focalName ? `${focalName}'s wishes or intentions` : "The intended direction";
+      sentences.push(
+        `${owner} ${focalName ? "come" : "comes"} across as ${tone}, not a report of private thoughts: ${beat}.`,
+      );
+    } else if (target === "person" && focalName) {
+      const toward = targetReference && targetReference !== "you" ? targetReference : "you";
+      sentences.push(
+        `In the connection, ${focalName}'s stance toward ${toward} comes across as ${tone}, not a report of private thoughts: ${beat}.`,
+      );
+    } else if (target === "person" && explicitRole) {
       sentences.push(
         `In the connection, ${explicitRole} comes across as ${tone}, not a report of private thoughts: ${beat}.`,
       );
@@ -1806,6 +1949,10 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     if (centralTriple) {
       const centralText = interpretTripleContext(centralTriple.cardIds, centralTriple, domain).text;
       if (!sentences.some((sentence) => sentence.includes(centralText))) sentences.push(centralText);
+      const mitigation = closingMitigationForLine(input, domain);
+      if (mitigation && !sentences.some((sentence) => sentence.includes("partial counterweight") && sentence.includes(facts.cards[facts.cardCount - 1]!.name))) {
+        sentences.push(mitigation);
+      }
     }
   }
 
@@ -2071,8 +2218,11 @@ function lineSections(
     });
     if (laterSupport.length) {
       const pluralAdverse = /^(?:Birds|Clouds|Crossroads|Mice|Stars)$/.test(adverse.name);
+      const partial = !hasResolutionEvidence(rel, aggregation);
       synthesisParts.push(
-        `${adverse.name} (${contextualMeaning(adverse.cardId, domain).noun}) ${pluralAdverse ? "mark" : "marks"} a strain, but ${sectionCardsPhrase(laterSupport, domain)} ${laterSupport.length > 1 ? "come" : "comes"} later as a constructive counterweight, so the strain is mitigated rather than left as the final word.`,
+        partial
+          ? `${adverse.name} (${contextualMeaning(adverse.cardId, domain).noun}) ${pluralAdverse ? "mark" : "marks"} a strain, but ${sectionCardsPhrase(laterSupport, domain)} ${laterSupport.length > 1 ? "come" : "comes"} later as a partial counterweight, so the strain is softened rather than fully resolved.`
+          : `${adverse.name} (${contextualMeaning(adverse.cardId, domain).noun}) ${pluralAdverse ? "mark" : "marks"} a strain, but ${sectionCardsPhrase(laterSupport, domain)} ${laterSupport.length > 1 ? "come" : "comes"} later as a constructive counterweight, so the strain is mitigated rather than left as the final word.`,
       );
     } else if (earlierSupport.length >= 2 && plan.direction !== "unfavourable") {
       synthesisParts.push(

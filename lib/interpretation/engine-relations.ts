@@ -530,7 +530,7 @@ export function tripleText(semantics: TripleSemantics, cardIds: number[]): strin
         return `${a} (${ca}) gives way to ${b} (${cb}), and ${finalName} (${finalConcept}) closes the sequence.${renewalCard && renewalCard !== finalName ? ` ${renewalCard} is an opening that is not carried through.` : ""} Nothing after that closure reopens the line, so the movement ends in closure rather than renewal.`;
       case "triple-compounds":
         return difficultyCard
-          ? `${a} brings ${ca}, ${b} adds ${cb}, and ${c} closes with ${cc}. ${difficultyConcept} presses through the sequence, and nothing in it offers a resolution or counterweight.`
+          ? `${a} brings ${ca}, ${b} adds ${cb}, and ${c} closes with ${cc}. ${difficultyConcept ? difficultyConcept.charAt(0).toUpperCase() + difficultyConcept.slice(1) : difficultyConcept} presses through these three positions, with no resolving card inside the sequence.`
           : `${a}, ${b} and ${c} carry ${difficultyConcept} through the sequence.`;
       case "triple-reinforces":
         return semantics.sharedConcept && !semantics.allSupportive

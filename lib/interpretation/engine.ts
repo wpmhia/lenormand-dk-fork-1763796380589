@@ -679,6 +679,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       timeframe: analysis.timeframe ?? null,
       originalQuestion: analysis.originalQuestion,
       normalizedQuestion: analysis.normalizedQuestion ?? null,
+      semanticTarget: analysis.semanticTarget ?? null,
       detectedLanguage: analysis.detectedLanguage,
       normalizedLanguage: analysis.normalizedLanguage ?? null,
       entities: analysis.entities,

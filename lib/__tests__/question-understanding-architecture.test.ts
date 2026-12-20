@@ -64,7 +64,7 @@ describe("single shared question-understanding contract", () => {
     ]) {
       expect(keys, forbidden).not.toContain(forbidden);
     }
-    for (const general of ["negation", "conditional", "stakes", "alternatives", "entities"]) {
+    for (const general of ["semanticTarget", "negation", "conditional", "stakes", "alternatives", "entities"]) {
       expect(keys, general).toContain(general);
     }
   });
@@ -74,6 +74,7 @@ describe("single shared question-understanding contract", () => {
       language: "nl",
       isEnglish: false,
       normalizedQuestion: "Should I wait before deciding?",
+      semanticTarget: "action",
       subject: "decisions",
       subjects: ["decisions"],
       intent: "decision",
@@ -99,6 +100,7 @@ describe("single shared question-understanding contract", () => {
     expect(valid.ok).toBe(true);
     if (valid.ok) {
       expect(valid.value.conditional).toBe(true);
+      expect(valid.value.semanticTarget).toBe("action");
       expect(valid.value.timeframe).toBe("next month");
       expect(valid.value.entities).toEqual([{ text: "Nova", type: "person" }]);
     }
@@ -322,7 +324,7 @@ describe("browser client", () => {
     expect(schemaSource).toContain("QUESTION_UNDERSTANDING_PROMPT_VERSION");
     expect(serviceSource).toContain("QUESTION_UNDERSTANDING_SYSTEM_PROMPT");
     expect(serviceSource).toContain("parseQuestionUnderstandingContent");
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v3");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v4");
     expect(schemaSource).not.toMatch(/\bfidelityConcern\b|\brecurrence\b|\btrustRestoration\b/);
     expect(serviceSource).not.toMatch(/enhanceReadingWithEditorial|buildEditorialBrief|validateEditorialResponse/);
   });

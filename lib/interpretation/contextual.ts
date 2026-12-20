@@ -477,7 +477,7 @@ export function interpretTripleContext(
       break;
     }
     case "triple-compounds":
-      text = `${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}.${adverseNouns.length ? ` ${joinNatural(adverseNouns)} press through the line` : " The difficulty presses through the line"}, and nothing in the sequence offers a resolution or a counterweight.`;
+      text = `${A} brings ${a.noun}, ${B} adds ${b.noun}, and ${C} closes with ${c.noun}.${adverseNouns.length ? ` ${capitalized(joinNatural(adverseNouns))} press through these three positions` : " The difficulty presses through these three positions"}, with no resolving card inside the sequence.`;
       break;
     case "triple-reinforces":
       text = semantics.allSupportive
