@@ -215,12 +215,12 @@ export function DailyCardModal({
           </p>
         </div>
 
-        <p className="text-sm leading-relaxed text-foreground/90">
+        <p className="rr-mask text-sm leading-relaxed text-foreground/90">
           {card.meaning?.general}
         </p>
 
         {dailyReading && dailyReading.cardId === card.id && (
-          <div className="space-y-1.5 border-t border-border/40 pt-3" data-testid="daily-reading">
+          <div className="rr-mask space-y-1.5 border-t border-border/40 pt-3" data-testid="daily-reading">
             <h4 className="text-xs font-medium text-primary">Today</h4>
             <div className="text-sm leading-relaxed text-foreground/90">
               {dailyReading.reading || dailyReading.answer}

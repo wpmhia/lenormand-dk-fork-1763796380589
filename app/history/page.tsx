@@ -106,7 +106,7 @@ function ReadingItem({
   formatDate: (timestamp: number) => string;
 }) {
   return (
-    <article className="interactive-card" data-selected={isExpanded ? "true" : "false"}>
+    <article className="rr-mask interactive-card" data-selected={isExpanded ? "true" : "false"}>
       <div className="flex items-start gap-2 p-4">
         <button
           type="button"

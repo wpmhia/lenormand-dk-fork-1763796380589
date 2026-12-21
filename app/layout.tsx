@@ -10,6 +10,7 @@ import { ChunkLoadRecovery } from "@/components/ChunkLoadRecovery";
 import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 import { Suspense } from "react";
 import { createSafeJsonLd } from "@/lib/sanitize";
+import { UMAMI_PRIVACY_BOOTSTRAP } from "@/lib/analytics";
 import { Providers } from "./providers";
 
 // Self-hosted display face + system sans: the build never fetches fonts from the network.
@@ -192,6 +193,24 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/favicon-512.png" />
+        <script
+          id="umami-privacy-bootstrap"
+          dangerouslySetInnerHTML={{ __html: UMAMI_PRIVACY_BOOTSTRAP }}
+        />
+        <Script
+          defer
+          src="https://gstat.up.railway.app/script.js"
+          data-website-id="725954cf-c348-4e03-9516-bf3afd9dbaef"
+          data-exclude-search="true"
+          data-exclude-hash="true"
+          data-before-send="__umamiBeforeSend"
+          data-do-not-track="true"
+        />
+        <Script
+          defer
+          src="https://gstat.up.railway.app/recorder.js"
+          data-website-id="725954cf-c348-4e03-9516-bf3afd9dbaef"
+        />
         <Script
           id="schema-org"
           type="application/ld+json"

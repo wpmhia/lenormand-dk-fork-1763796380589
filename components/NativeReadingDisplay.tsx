@@ -84,7 +84,8 @@ function FollowUpBlock({
             placeholder="Ask about the same cards from another angle"
             aria-label="Follow-up question"
             maxLength={500}
-            className="h-11 w-full rounded-lg border border-input bg-card/55 px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            data-rr-is-password="true"
+            className="rr-mask h-11 w-full rounded-lg border border-input bg-card/55 px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           />
           <Button
             onClick={submit}
@@ -106,7 +107,7 @@ function FollowUpBlock({
           </div>
         )}
         {followUpHistory.length > 0 && (
-          <ul className="mt-4 space-y-3 border-t border-border/50 pt-3">
+          <ul className="rr-mask mt-4 space-y-3 border-t border-border/50 pt-3">
             {followUpHistory.map((turn, index) => (
               <li key={index} className={turn.role === "user" ? "text-sm font-medium text-foreground" : "text-sm text-muted-foreground"}>
                 <span className="mr-1.5 text-xs text-muted-foreground/70">
@@ -118,7 +119,7 @@ function FollowUpBlock({
           </ul>
         )}
         {followUpReading && (
-          <div className="mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
+          <div className="rr-mask mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
             <p className="text-xs font-medium text-primary">Follow-up answer</p>
             <div className="reading-copy text-sm leading-relaxed text-foreground">
               <ReadingMarkdown>{followUpReading.answer}</ReadingMarkdown>
@@ -198,13 +199,13 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
       <article className="mx-auto max-w-[46rem] space-y-7">
         <section aria-label="Answer" className="space-y-2.5">
           <h2 className="font-display text-2xl font-medium leading-none text-primary">Answer</h2>
-          <div className="reading-copy text-[1.06rem] leading-[1.78] text-foreground" data-testid="native-answer">
+          <div className="rr-mask reading-copy text-[1.06rem] leading-[1.78] text-foreground" data-testid="native-answer">
             <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
           </div>
         </section>
 
         <section aria-label="Your reading" className="border-t border-border/50 pt-6">
-          <div className="reading-copy text-[1rem] leading-[1.8] text-foreground/90" data-testid="native-reading-body">
+          <div className="rr-mask reading-copy text-[1rem] leading-[1.8] text-foreground/90" data-testid="native-reading-body">
             <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
           </div>
         </section>
@@ -297,7 +298,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
             Reading details
             <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </summary>
-          <div className="mt-3 space-y-2">
+          <div className="rr-mask mt-3 space-y-2">
             <ul className="space-y-1 font-mono text-[11px] leading-relaxed text-muted-foreground">
               {reading.technical.map((line, index) => (
                 <li key={index}>{line}</li>

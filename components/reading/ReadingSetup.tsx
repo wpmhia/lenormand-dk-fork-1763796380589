@@ -56,7 +56,8 @@ export function ReadingSetup({
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           placeholder="What would you like to know?"
-          className="min-h-[104px] resize-none rounded-xl border-border/80 bg-card/60 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
+          className="rr-mask min-h-[104px] resize-none rounded-xl border-border/80 bg-card/60 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
+          data-rr-is-password="true"
           maxLength={500}
           aria-describedby="question-count"
         />

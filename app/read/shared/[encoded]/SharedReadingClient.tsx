@@ -186,7 +186,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
             {reading.layoutType} card{reading.layoutType !== 1 ? "s" : ""}
           </p>
           {reading.question ? (
-            <p className="mt-3 max-w-[46rem] font-display text-xl leading-snug text-foreground/95">{reading.question}</p>
+            <p className="rr-mask mt-3 max-w-[46rem] font-display text-xl leading-snug text-foreground/95">{reading.question}</p>
           ) : null}
         </div>
 

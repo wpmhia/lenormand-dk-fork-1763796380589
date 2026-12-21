@@ -85,7 +85,7 @@ export const ReadingViewer = memo(function ReadingViewer({
 
       <section
         aria-label="Drawn cards"
-        className={disableAnimations ? "" : "fade-in-animation"}
+        className={`rr-block ${disableAnimations ? "" : "fade-in-animation"}`}
       >
         <ReadingLayout
           reading={reading}
@@ -109,7 +109,7 @@ export const ReadingViewer = memo(function ReadingViewer({
           if (!open) setSelectedCard(null);
         }}
       >
-        <DialogContent className="max-h-[82vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+        <DialogContent className="rr-block max-h-[82vh] overflow-y-auto rounded-2xl sm:max-w-lg">
           {selectedCard &&
             (() => {
               const readingCard = reading.cards.find((c) => c.id === selectedCard.id);
