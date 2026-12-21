@@ -375,7 +375,7 @@ function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): str
     }
     return `${opening.name} opens with ${o}, ${centre.name} sits at the centre with ${c}, and ${closing.name} closes with ${e}`;
   }
-  const ranked = rankGridFindings(facts, input.rel);
+  const ranked = rankGridFindings(facts, input.rel, input.plan.analysis.subjects);
   if (!ranked.length) {
     const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
     return `The reading gathers around ${centre.name} (${contextualMeaning(centre.cardId, domain).noun}) and its surrounding lines`;
@@ -652,7 +652,7 @@ function buildGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDom
       combinationLines.push(clauseOf(pairTextForCards(input, cards.length - 2, cards.length - 1, domain)));
     }
   } else if (facts.layout === "grid") {
-    const top = rankGridFindings(facts, rel)[0]?.triple;
+    const top = rankGridFindings(facts, rel, plan.analysis.subjects)[0]?.triple;
     if (top) combinationLines.push(conciseGridFinding(top, domain));
   }
   if (combinationLines.length === 1) {
@@ -1274,8 +1274,8 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         );
       } else if (resolution && adverse && resolving && adverse.cardId !== resolving.cardId) {
         const variants = [
-          `Yes — through the difficulty rather than around it. ${beat}. ${adverse.name} sets the obstacle, while ${resolving.name} supplies the way through for ${subjectPhrase}${action}. Trust and the relationship can continue through that opening, with conditions rather than a flat promise.`,
-          `Yes — the path runs through the obstacle rather than around it. ${beat}. ${adverse.name} marks the strain, while ${resolving.name} opens a way through for ${subjectPhrase}${action}; the relationship can continue with trust kept conditional rather than assumed.`,
+          `Yes — through the difficulty rather than around it. ${beat}. ${adverse.name} sets the obstacle, while ${resolving.name} supplies the way through for ${subjectPhrase}${action}, conditionally rather than as a flat promise.`,
+          `Yes — the path runs through the obstacle rather than around it. ${beat}. ${adverse.name} marks the strain, while ${resolving.name} opens a way through for ${subjectPhrase}${action}, with the opening kept conditional rather than assumed.`,
         ];
         sentences.push(pick(variants, seed));
       } else {
@@ -1465,7 +1465,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         const lead = personName ? `What turns ${personName} on` : "What sparks this attraction";
         sentences.push(`${lead} comes through ${joinNatural(cardThemes)}.`);
         sentences.push(
-          "Read together, these themes describe the conditions and qualities that awaken desire: fantasy, freedom, autonomy and trusted familiarity can each play a part, without establishing a specific sexual preference or a private fact about anyone.",
+          "Read together, these themes come only from the cards actually drawn; they describe symbolic conditions, not a fixed preference or a private fact about anyone.",
         );
       } else {
         const focus = frame.action ?? subjectPhrase;

@@ -463,37 +463,31 @@ export const ATTRACTION_CONTEXT: Record<number, ContextualCardMeaning> = {
   36: { noun: "guilt, pressure or desire carrying a heavy charge", clause: "attraction is entangled with duty, conflict or an old burden" },
 };
 
-/** Subject-specific profile overrides (never global changes to the traditional profile). */
-export interface ContextualProfileOverride {
-  polarity?: CardProfile["polarity"];
-  effects?: SemanticEffect[];
-  concepts?: string[];
-}
+const CONDITIONAL_ADVERSE_EFFECTS = new Set<SemanticEffect>([
+  "obstruction", "escalation", "closure", "diminishment", "delay",
+]);
 
-export const SUBJECT_PROFILE_OVERRIDES: Partial<Record<QuestionSubject, Partial<Record<number, ContextualProfileOverride>>>> = {
-  attraction: {
-    // In an attraction reading, the Tower's core theme is autonomy and personal space,
-    // not an institutional obstruction to the desire.
-    19: {
-      polarity: "supportive",
-      effects: ["stabilisation", "continuation"],
-      concepts: ["boundaries", "autonomy", "personal-space"],
-    },
-  },
-};
-
+/**
+ * Effective card profile for a question's subjects. The traditional profile stays the base:
+ * a mixed-polarity card keeps its polarity, but when the queried subject lies outside the
+ * card's traditional subject field its adverse effects are conditional rather than automatic.
+ * Actual difficulty is then established by the relation graph and surrounding evidence, while
+ * domain-aligned readings (for example Tower in career) retain the traditional obstruction.
+ */
 export function cardProfileForSubjects(
   cardId: number,
   subjects: readonly QuestionSubject[] = [],
 ): CardProfile | undefined {
   const base = CARD_PROFILES[cardId];
-  if (!base) return undefined;
-  let profile: CardProfile = base;
-  for (const subject of subjects) {
-    const override = SUBJECT_PROFILE_OVERRIDES[subject]?.[cardId];
-    if (override) profile = { ...profile, ...override };
+  if (!base || subjects.length === 0) return base;
+  const domainAligned = base.subjects.some((subject) => subjects.includes(subject));
+  if (base.polarity === "mixed" && !domainAligned) {
+    return {
+      ...base,
+      effects: base.effects.filter((effect) => !CONDITIONAL_ADVERSE_EFFECTS.has(effect)),
+    };
   }
-  return profile;
+  return base;
 }
 
 export function contextualMeaning(

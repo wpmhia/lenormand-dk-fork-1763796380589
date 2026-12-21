@@ -151,7 +151,11 @@ export function classifyPairRelation(
   const b = cardProfileForSubjects(cardB, subjects) ?? CARD_PROFILES[cardB];
   if (!a || !b) return "modification";
   const directed = PAIR_OVERRIDES[`${cardA}.${cardB}`];
-  if (directed?.relation && RELATION_DIRECTION[directed.relation]) {
+  const overrideApplies =
+    subjects.length === 0 ||
+    !directed?.subjects?.length ||
+    directed.subjects.some((subject) => subjects.includes(subject));
+  if (overrideApplies && directed?.relation && RELATION_DIRECTION[directed.relation]) {
     if (
       subjects.includes("communication") &&
       directed.relation === "resolution-blocked" &&

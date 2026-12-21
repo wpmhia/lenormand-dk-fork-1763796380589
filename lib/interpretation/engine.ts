@@ -405,7 +405,7 @@ export interface RankedGridLine {
   label: string;
 }
 
-export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLine[] {
+export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph, subjects: QuestionSubject[] = []): RankedGridLine[] {
   const centerPos = facts.centre?.position ?? 5;
   const primarySigPosition = facts.significator?.position ?? null;
   const significatorPositions = new Set(facts.significators.map((sig) => sig.position));
@@ -432,7 +432,7 @@ export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): Ranked
       const primarySigHit = primarySigPosition !== null && triple.positions.includes(primarySigPosition);
       const strength = relationStrength(triple.relation, triple.direction);
       const semanticTension =
-        triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => CARD_PROFILES[id]?.polarity === "supportive")) ? 2 : 0;
+        triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => cardProfileForSubjects(id, subjects)?.polarity === "supportive")) ? 2 : 0;
       const score =
         triple.evidence.relevance * 5 +
         triple.evidence.focal * 3 +
@@ -739,8 +739,8 @@ function cardClauseWords(cardId: number, domain: MeaningDomain): string[] {
   );
 }
 
-function cardLeanScore(cardId: number): number {
-  const profile = CARD_PROFILES[cardId];
+function cardLeanScore(cardId: number, subjects: QuestionSubject[] = []): number {
+  const profile = cardProfileForSubjects(cardId, subjects);
   if (!profile) return 0;
   let score =
     profile.polarity === "supportive" ? 1.2 :
@@ -789,7 +789,7 @@ function evaluateClause(part: QuestionPart, input: { facts: SpreadFacts; rel: Re
     const conditionMatches = conditionTerms.filter((term) => clauseWordMatches(term, words));
     const outcomeMatches = outcomeTerms.filter((term) => clauseWordMatches(term, words));
     if (!conditionMatches.length && !outcomeMatches.length) continue;
-    const lean = cardLeanScore(card.cardId);
+    const lean = cardLeanScore(card.cardId, input.plan.analysis.subjects);
     const conditionScore = conditionMatches.length;
     const outcomeScore = outcomeMatches.length;
     hits.push({
@@ -857,7 +857,7 @@ function propositionSupportFor(
   const concepts = (analysis.propositionConcepts ?? []).filter((concept) => concept.length >= 3);
   if (!concepts.length) return fromDirection();
   const matchingCards = facts.cards.filter((card) => {
-    const profile = CARD_PROFILES[card.cardId];
+    const profile = cardProfileForSubjects(card.cardId, analysis.subjects);
     if (!profile) return false;
     const words = `${profile.name} ${profile.concepts.map((concept) => concept.replace(/-/g, " ")).join(" ")} ${profile.subjects.join(" ")}`.toLowerCase();
     return concepts.some((concept) => words.includes(concept));
@@ -882,7 +882,7 @@ function propositionSupportFor(
     : edgeDirections.length
       ? edgeDirections
       : matchingCards.map((card) => {
-          const polarity = CARD_PROFILES[card.cardId]?.polarity;
+          const polarity = cardProfileForSubjects(card.cardId, analysis.subjects)?.polarity;
           return polarity === "supportive" ? "favourable" : polarity === "challenging" ? "unfavourable" : polarity === "mixed" ? "mixed" : "unclear";
         });
   const meaningful = candidate.filter((item) => item !== "unclear");

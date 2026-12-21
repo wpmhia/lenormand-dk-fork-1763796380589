@@ -1,4 +1,5 @@
 import { CARD_PROFILES } from "./knowledge/cards";
+import { cardProfileForSubjects } from "./knowledge/context";
 import { classifyPairRelation, classifyTriple, isAdverseCard, RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
 import type { SpreadFacts, PairFact, HouseFact } from "./structured-facts";
 import { HOUSE_THEMES, HOUSE_CONCEPTS, HOUSE_OPPOSING_CONCEPTS, HOUSE_SUPPORTING_CONCEPTS } from "./knowledge/houses";
@@ -195,7 +196,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   });
 
   const houses = facts.houses.map((house) => {
-    const cardProfile = CARD_PROFILES[house.cardId];
+    const cardProfile = cardProfileForSubjects(house.cardId, subjects) ?? CARD_PROFILES[house.cardId];
     const affinity = houseAffinity(house.house, cardProfile, subjects);
     const text = houseRelationText(house.house, cardProfile?.name ?? "", cardProfile?.concepts ?? [], affinity);
     const focal = significatorFocal(house.position) || (house.position === centrePos ? 1 : 0);
