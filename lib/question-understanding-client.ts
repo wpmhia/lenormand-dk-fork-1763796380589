@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  QUESTION_UNDERSTANDING_PROMPT_VERSION,
   QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
   parseQuestionUnderstandingResponse,
   type QuestionUnderstanding,
@@ -30,6 +31,7 @@ function buildCacheKey(
   conversationContext?: string,
 ): string {
   return JSON.stringify([
+    QUESTION_UNDERSTANDING_PROMPT_VERSION,
     question.trim(),
     originalQuestion?.trim() || null,
     conversationContext?.trim() || null,

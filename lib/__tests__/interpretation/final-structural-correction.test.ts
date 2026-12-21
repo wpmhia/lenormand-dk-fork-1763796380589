@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   parseQuestionUnderstandingContent,
@@ -115,8 +117,18 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
       ...content,
       semanticRoles: "not-an-object",
     }));
-    expect(malformed.ok).toBe(false);
-    if (!malformed.ok) expect(malformed.issues).toContain("invalid-semantic-roles");
+    expect(malformed.ok).toBe(true);
+    if (malformed.ok) expect(malformed.value.semanticRoles).toBeNull();
+
+    const missingOptional = parseQuestionUnderstandingContent(JSON.stringify({
+      normalizedQuestion: "How can I seduce Alex tonight?",
+    }));
+    expect(missingOptional.ok).toBe(true);
+    if (missingOptional.ok) {
+      expect(missingOptional.value.semanticRoles).toBeNull();
+      expect(missingOptional.value.subject).toBeNull();
+      expect(missingOptional.value.intents).toEqual([]);
+    }
   });
 
   it("propagates semantic roles through the DeepSeek service result and cache key", async () => {
@@ -691,5 +703,123 @@ describe("temporal relation preservation in guidance", () => {
     });
     expect(conditional.answer).not.toMatch(/around if they offer it|after if they offer it/i);
     expect(conditional.answer).toMatch(/Because the question depends on something else happening first/i);
+  });
+});
+
+describe("production reliability and tolerant semantic contract", () => {
+  it("accepts a correctly understood question with missing or incomplete optional semantic fields", async () => {
+    resetQuestionUnderstandingCache();
+    const config = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });
+    const minimal = await normalizeQuestionWithDeepSeek(
+      { question: "Will it work out?" },
+      {
+        config,
+        fetchImpl: async () => new Response(JSON.stringify({
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                normalizedQuestion: "Will it work out?",
+                requestedAnswerType: "not-a-valid-enum",
+                subject: "astrology",
+                subjects: ["astrology"],
+                semanticRoles: { actor: null, recipient: null, action: null, purpose: null, outcome: null },
+              }),
+            },
+            finish_reason: "stop",
+          }],
+          usage: { prompt_tokens: 500, completion_tokens: 60 },
+        }), { status: 200, headers: { "Content-Type": "application/json" } }),
+      },
+    );
+    expect(minimal.source).toBe("ai");
+    expect(minimal.fallback).toBe(false);
+    expect(minimal.normalizedQuestion).toBe("Will it work out?");
+    expect(minimal.subject).toBeNull();
+    expect(minimal.subjects).toEqual([]);
+    expect(minimal.requestedAnswerType).toBeNull();
+    expect(minimal.semanticRoles).toBeNull();
+
+    resetQuestionUnderstandingCache();
+    const missingRoles = await normalizeQuestionWithDeepSeek(
+      { question: "How can I approach this?" },
+      {
+        config,
+        fetchImpl: async () => new Response(JSON.stringify({
+          choices: [{ message: { content: JSON.stringify({ normalizedQuestion: "How can I approach this?" }) }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 500, completion_tokens: 30 },
+        }), { status: 200, headers: { "Content-Type": "application/json" } }),
+      },
+    );
+    expect(missingRoles.source).toBe("ai");
+    expect(missingRoles.semanticRoles).toBeNull();
+  });
+
+  it("accepts the live provider intent-array variation that caused the production 503", async () => {
+    resetQuestionUnderstandingCache();
+    const config = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });
+    const result = await normalizeQuestionWithDeepSeek(
+      { question: "Give me a reading." },
+      {
+        config,
+        fetchImpl: async () => new Response(JSON.stringify({
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                language: "English",
+                isEnglish: true,
+                normalizedQuestion: "Give me a reading.",
+                semanticTarget: "situation",
+                subject: null,
+                subjects: [],
+                intent: ["prediction"],
+                intents: ["prediction"],
+                requestedAnswerType: "general",
+                semanticRoles: { actor: null, recipient: "the querent", action: "give a reading", purpose: null, outcome: null, temporalContext: null },
+                isProposition: false,
+                propositionDesirability: "neutral",
+                propositionConcepts: [],
+                actionPhrase: "a reading",
+                temporalOrientation: "unspecified",
+                temporalContext: null,
+                timeframe: null,
+                referencedEvents: [],
+                implicitSubjects: [],
+                embeddedAssumptions: [],
+                unresolvedAmbiguities: ["No topic is specified"],
+                missingInformation: ["The topic the reading should address"],
+                semanticConfidence: 0.55,
+                uncertain: true,
+                negation: false,
+                conditional: false,
+                stakes: null,
+                alternatives: [],
+                entities: [],
+                assumption: null,
+              }),
+            },
+            finish_reason: "stop",
+          }],
+          usage: { prompt_tokens: 500, completion_tokens: 100 },
+        }), { status: 200, headers: { "Content-Type": "application/json" } }),
+      },
+    );
+    expect(result.source).toBe("ai");
+    expect(result.fallback).toBe(false);
+    expect(result.normalizedQuestion).toBe("Give me a reading.");
+    expect(result.intent).toBe("prediction");
+    expect(result.intents).toContain("prediction");
+    expect(result.semanticRoles?.recipient).toBe("the querent");
+  });
+
+  it("keeps provider failures and native interpretation failures on distinct retry paths", () => {
+    const hook = readFileSync(resolve(__dirname, "../../../hooks/useNativeReading.ts"), "utf8");
+    expect(hook).toContain("errorStage");
+    expect(hook).toContain("understandingRetryToken");
+    expect(hook).toContain("readingRetryToken");
+    expect(hook).toContain('setErrorStage("question-understanding")');
+    expect(hook).toContain('setErrorStage("native-interpretation")');
+    expect(hook).toContain("NATIVE_READING_ERROR_MESSAGE");
+    expect(hook).toMatch(/catch[\s\S]*setError\(NATIVE_READING_ERROR_MESSAGE\)/);
+    expect(hook).not.toMatch(/setError\(\s*shouldUnderstand\s*\?\s*QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE/);
   });
 });

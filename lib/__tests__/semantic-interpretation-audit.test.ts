@@ -231,17 +231,17 @@ describe("structured multilingual semantic understanding", () => {
     expect(parsed.value.semanticConfidence).toBe(0.9);
   });
 
-  it("rejects malformed structured values and returns validated values from the provider", async () => {
+  it("tolerates malformed optional structured values and returns sanitised values from the provider", async () => {
     const bad = parseQuestionNormalization(JSON.stringify({
       language: "nl",
       normalizedQuestion: NORMALIZED,
       requestedAnswerType: "not-a-type",
       semanticConfidence: 3,
     }));
-    expect(bad.ok).toBe(false);
-    if (!bad.ok) {
-      expect(bad.issues).toContain("invalid-answer-type");
-      expect(bad.issues).toContain("invalid-semantic-confidence");
+    expect(bad.ok).toBe(true);
+    if (bad.ok) {
+      expect(bad.value.requestedAnswerType).toBeNull();
+      expect(bad.value.semanticConfidence).toBe(1);
     }
 
     resetQuestionUnderstandingCache();

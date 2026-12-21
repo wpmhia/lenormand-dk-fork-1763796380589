@@ -164,6 +164,7 @@ export interface QuestionMetric {
   providerStatus: number | null;
   failureCategory: QuestionFailureCategory | null;
   finishReason?: string | null;
+  issues?: string[];
 }
 
 export interface QuestionMetricSummary {
@@ -207,6 +208,7 @@ export function recordQuestionMetric(metric: QuestionMetric): void {
         providerStatus: metric.providerStatus,
         failureCategory: metric.failureCategory,
         finishReason: metric.finishReason ?? null,
+        issues: metric.issues ?? [],
       }),
     );
   }
@@ -361,6 +363,7 @@ export async function normalizeQuestionWithDeepSeek(
     providerStatus?: number | null;
     failureCategory?: QuestionFailureCategory | null;
     finishReason?: string | null;
+    issues?: string[];
   }) => {
     recordQuestionMetric({
       timestamp: now(),
@@ -378,6 +381,7 @@ export async function normalizeQuestionWithDeepSeek(
       providerStatus: extra.providerStatus ?? null,
       failureCategory: extra.failureCategory ?? null,
       finishReason: extra.finishReason ?? null,
+      issues: extra.issues,
     });
   };
 
@@ -602,6 +606,7 @@ export async function normalizeQuestionWithDeepSeek(
       providerStatus,
       failureCategory: "output-truncated",
       finishReason,
+      issues,
     });
     return fallback(
       "provider-truncated-response",
@@ -639,6 +644,7 @@ export async function normalizeQuestionWithDeepSeek(
       providerStatus,
       failureCategory,
       finishReason,
+      issues: parsed.issues,
     });
     return fallback(
       "validation-failed",

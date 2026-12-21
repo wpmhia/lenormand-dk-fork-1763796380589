@@ -33,6 +33,9 @@ interface UseNativeReadingReturn {
 }
 
 type UnderstandingStatus = "idle" | "loading" | "ready" | "error";
+type FailureStage = "question-understanding" | "native-interpretation" | null;
+const NATIVE_READING_ERROR_MESSAGE = "We couldn't generate this reading right now. Please try again.";
+const NATIVE_FOLLOW_UP_ERROR_MESSAGE = "We couldn't generate this follow-up right now. Please try again.";
 
 interface UnderstandingState {
   key: string;
@@ -54,11 +57,15 @@ export function useNativeReading(
   const [reading, setReading] = useState<NativeReading | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [retryToken, setRetryToken] = useState(0);
+  const [errorStage, setErrorStage] = useState<FailureStage>(null);
+  const [understandingRetryToken, setUnderstandingRetryToken] = useState(0);
+  const [readingRetryToken, setReadingRetryToken] = useState(0);
   const [followUpReading, setFollowUpReading] = useState<NativeReading | null>(null);
   const [followUpPending, setFollowUpPending] = useState(false);
   const [followUpError, setFollowUpError] = useState<string | null>(null);
   const [followUpRetryQuestion, setFollowUpRetryQuestion] = useState<string | null>(null);
+  const followUpUnderstandingRef = useRef<{ question: string; understanding: QuestionUnderstanding | null } | null>(null);
+  const followUpFailureStageRef = useRef<FailureStage>(null);
   const [followUpHistory, setFollowUpHistory] = useState<FollowUpTurn[]>([]);
   const [understandingState, setUnderstandingState] = useState<UnderstandingState>(IDLE_UNDERSTANDING);
   const runIdRef = useRef(0);
@@ -102,7 +109,7 @@ export function useNativeReading(
       cancelled = true;
       controller.abort();
     };
-  }, [enabled, hasCards, question, questionKey, shouldUnderstand, retryToken]);
+  }, [enabled, hasCards, question, questionKey, shouldUnderstand, understandingRetryToken]);
 
   const understandingMatches = understandingState.key === questionKey;
   const effectiveUnderstandingStatus: UnderstandingStatus = !enabled || !hasCards
@@ -127,16 +134,14 @@ export function useNativeReading(
     if (effectiveUnderstandingStatus === "loading") {
       setReading(null);
       setError(null);
+      setErrorStage(null);
       setIsPending(true);
       return;
     }
     if (effectiveUnderstandingStatus === "error") {
       setReading(null);
-      setError(
-        shouldUnderstand
-          ? QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE
-          : "We couldn't generate this reading right now. Please try again.",
-      );
+      setErrorStage("question-understanding");
+      setError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
       setIsPending(false);
       return;
     }
@@ -145,6 +150,7 @@ export function useNativeReading(
     let cancelled = false;
     setIsPending(true);
     setError(null);
+    setErrorStage(null);
     setReading(null);
     const cardIds = drawnCards.map((card) => card.id);
 
@@ -160,15 +166,13 @@ export function useNativeReading(
         });
         if (cancelled || runId !== runIdRef.current) return;
         setReading(result);
+        setErrorStage(null);
         setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
       } catch {
         if (cancelled || runId !== runIdRef.current) return;
-        setError(
-          shouldUnderstand
-            ? QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE
-            : "We couldn't generate this reading right now. Please try again.",
-        );
+        setErrorStage("native-interpretation");
+        setError(NATIVE_READING_ERROR_MESSAGE);
         setIsPending(false);
       }
     })();
@@ -189,13 +193,19 @@ export function useNativeReading(
     effectiveUnderstandingStatus,
     effectiveUnderstanding,
     shouldUnderstand,
-    retryToken,
+    readingRetryToken,
   ]);
 
   const retry = useCallback(() => {
+    const stage = errorStage;
     setError(null);
-    setRetryToken((token) => token + 1);
-  }, []);
+    setErrorStage(null);
+    if (stage === "question-understanding") {
+      setUnderstandingRetryToken((token) => token + 1);
+    } else {
+      setReadingRetryToken((token) => token + 1);
+    }
+  }, [errorStage]);
 
   const reset = useCallback(() => {
     runIdRef.current += 1;
@@ -204,11 +214,14 @@ export function useNativeReading(
     setUnderstandingState(IDLE_UNDERSTANDING);
     setIsPending(false);
     setError(null);
+    setErrorStage(null);
     setFollowUpReading(null);
     setFollowUpPending(false);
     setFollowUpError(null);
     setFollowUpRetryQuestion(null);
     setFollowUpHistory([]);
+    followUpUnderstandingRef.current = null;
+    followUpFailureStageRef.current = null;
   }, []);
 
   const submitFollowUp = useCallback(
@@ -220,14 +233,21 @@ export function useNativeReading(
       setFollowUpRetryQuestion(null);
       const runId = ++followUpRunIdRef.current;
       const understanding = effectiveUnderstanding;
+      const reuseUnderstanding =
+        followUpFailureStageRef.current === "native-interpretation" &&
+        followUpUnderstandingRef.current?.question === trimmed;
       (async () => {
-        const shouldUnderstandFollowUp =
-          trimmed.length > 0 && selectedSpreadId !== "daily-card";
-        try {
-          let followUpUnderstanding: QuestionUnderstanding | null = null;
-          const originalQuestion = understanding?.normalizedQuestion ?? question;
-          if (shouldUnderstandFollowUp) {
-            const recentHistory = followUpHistory.slice(-4).map((turn) => `${turn.role === "user" ? "User" : "Reading"}: ${turn.content.slice(0, 600)}`).join("\n");
+        const shouldUnderstandFollowUp = trimmed.length > 0 && selectedSpreadId !== "daily-card";
+        let followUpUnderstanding: QuestionUnderstanding | null = reuseUnderstanding
+          ? followUpUnderstandingRef.current?.understanding ?? null
+          : null;
+        if (shouldUnderstandFollowUp && !reuseUnderstanding) {
+          try {
+            const originalQuestion = understanding?.normalizedQuestion ?? question;
+            const recentHistory = followUpHistory
+              .slice(-4)
+              .map((turn) => `${turn.role === "user" ? "User" : "Reading"}: ${turn.content.slice(0, 600)}`)
+              .join("\n");
             const conversationContext = [question !== originalQuestion ? `Original question: ${question}` : null, recentHistory || null]
               .filter(Boolean)
               .join("\n");
@@ -241,8 +261,20 @@ export function useNativeReading(
               throw new Error("Question understanding unavailable");
             }
             followUpUnderstanding = requested;
+            followUpUnderstandingRef.current = { question: trimmed, understanding: requested };
+          } catch {
+            if (runId !== followUpRunIdRef.current) return;
+            followUpFailureStageRef.current = "question-understanding";
+            setFollowUpError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
+            setFollowUpRetryQuestion(trimmed);
+            setFollowUpPending(false);
+            return;
           }
-          if (runId !== followUpRunIdRef.current) return;
+        } else if (!shouldUnderstandFollowUp) {
+          followUpUnderstanding = null;
+        }
+        if (runId !== followUpRunIdRef.current) return;
+        try {
           const result = await buildFollowUpReading({
             spreadId: selectedSpreadId as never,
             question: trimmed,
@@ -254,6 +286,7 @@ export function useNativeReading(
             understanding: followUpUnderstanding,
           });
           if (runId !== followUpRunIdRef.current) return;
+          followUpFailureStageRef.current = null;
           setFollowUpReading(result);
           setFollowUpHistory((history) => [
             ...history,
@@ -264,7 +297,8 @@ export function useNativeReading(
           trackEvent("native_followup_generated", { spreadId: selectedSpreadId });
         } catch {
           if (runId !== followUpRunIdRef.current) return;
-          setFollowUpError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
+          followUpFailureStageRef.current = "native-interpretation";
+          setFollowUpError(NATIVE_FOLLOW_UP_ERROR_MESSAGE);
           setFollowUpRetryQuestion(trimmed);
           setFollowUpPending(false);
         }
@@ -272,7 +306,6 @@ export function useNativeReading(
     },
     [reading, question, drawnCards, selectedSpreadId, significatorType, focus, effectiveUnderstanding, followUpHistory],
   );
-
   const retryFollowUp = useCallback(() => {
     if (followUpRetryQuestion) submitFollowUp(followUpRetryQuestion);
   }, [followUpRetryQuestion, submitFollowUp]);
@@ -284,6 +317,8 @@ export function useNativeReading(
     setFollowUpError(null);
     setFollowUpRetryQuestion(null);
     setFollowUpHistory([]);
+    followUpUnderstandingRef.current = null;
+    followUpFailureStageRef.current = null;
   }, []);
 
   return {

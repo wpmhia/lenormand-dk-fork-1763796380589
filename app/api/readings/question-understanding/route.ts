@@ -54,6 +54,17 @@ export async function POST(request: Request) {
       conversationContext: parsed.data.conversationContext,
     });
     if (result.source !== "ai" || result.fallback) {
+      console.error("[question-understanding] request failed", {
+        reason: result.reason ?? "unknown",
+        failureCategory: result.meta?.failureCategory ?? null,
+        issues: result.issues ?? [],
+        providerStatus: result.meta?.providerStatus ?? null,
+        finishReason: result.meta?.finishReason ?? null,
+        validationFailed: Boolean(result.meta?.validationFailed),
+        providerCalled: Boolean(result.meta?.providerCalled),
+        model: result.meta?.model ?? null,
+        latencyMs: result.meta?.latencyMs ?? null,
+      });
       return new Response(
         JSON.stringify({
           error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
@@ -78,8 +89,9 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-    console.error("question understanding route failed", {
-      message: error instanceof Error ? error.message : String(error),
+    console.error("[question-understanding] route exception", {
+      errorName: error instanceof Error ? error.name : "unknown",
+      message: (error instanceof Error ? error.message : String(error)).slice(0, 240),
     });
     return new Response(JSON.stringify({ error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, retryable: true }), {
       status: 500,

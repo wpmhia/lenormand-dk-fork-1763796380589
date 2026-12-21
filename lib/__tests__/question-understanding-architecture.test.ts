@@ -114,17 +114,13 @@ describe("single shared question-understanding contract", () => {
       alternatives: "a or b",
       entities: {},
     }));
-    expect(invalid.ok).toBe(false);
-    if (!invalid.ok) {
-      expect(invalid.issues).toEqual(
-        expect.arrayContaining([
-          "invalid-negation",
-          "invalid-conditional",
-          "invalid-stakes",
-          "invalid-alternatives",
-          "invalid-entities",
-        ]),
-      );
+    expect(invalid.ok).toBe(true);
+    if (invalid.ok) {
+      expect(invalid.value.negation).toBe(false);
+      expect(invalid.value.conditional).toBe(false);
+      expect(invalid.value.stakes).toBeNull();
+      expect(invalid.value.alternatives).toEqual([]);
+      expect(invalid.value.entities).toEqual([]);
     }
   });
 
@@ -327,7 +323,7 @@ describe("browser client", () => {
     expect(schemaSource).toContain("QUESTION_UNDERSTANDING_PROMPT_VERSION");
     expect(serviceSource).toContain("QUESTION_UNDERSTANDING_SYSTEM_PROMPT");
     expect(serviceSource).toContain("parseQuestionUnderstandingContent");
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v15");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v16");
     expect(schemaSource).not.toMatch(/\bfidelityConcern\b|\brecurrence\b|\btrustRestoration\b/);
     expect(serviceSource).not.toMatch(/enhanceReadingWithEditorial|buildEditorialBrief|validateEditorialResponse/);
   });
@@ -429,7 +425,7 @@ describe("question-understanding reliability", () => {
         config,
         fetchImpl: async () =>
           new Response(JSON.stringify({
-            choices: [{ message: { content: JSON.stringify({ normalizedQuestion: "Private question about Nova?", subject: "astrology" }) }, finish_reason: "stop" }],
+            choices: [{ message: { content: JSON.stringify({ subject: "astrology" }) }, finish_reason: "stop" }],
             usage: { prompt_tokens: 500, completion_tokens: 80 },
           }), { status: 200, headers: { "Content-Type": "application/json" } }),
       },

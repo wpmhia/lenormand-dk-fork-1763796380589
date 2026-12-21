@@ -212,10 +212,13 @@ describe("DeepSeek multilingual question understanding", () => {
       { question: NON_ENGLISH[0]!.question },
       { config: ENABLED_CONFIG, fetchImpl: async () => completion(invalidCategories) },
     );
-    expect(rejected.source).toBe("native-neutral");
-    expect(rejected.uncertain).toBe(true);
-    expect(rejected.issues).toContain("invalid-subject");
+    expect(rejected.source).toBe("ai");
+    expect(rejected.fallback).toBe(false);
+    expect(rejected.subject).toBeNull();
+    expect(rejected.subjects).toEqual([]);
+    expect(rejected.intent).toBe("yes-no");
 
+    resetQuestionUnderstandingCache();
     const broken = await normalizeQuestionWithDeepSeek(
       { question: NON_ENGLISH[0]!.question },
       { config: ENABLED_CONFIG, fetchImpl: async () => completion("not json") },

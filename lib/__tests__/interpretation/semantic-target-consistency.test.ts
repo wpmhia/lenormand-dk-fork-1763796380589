@@ -129,8 +129,11 @@ describe("semantic target stays distinct from life-domain context", () => {
     const invalid = parseQuestionUnderstandingContent(
       JSON.stringify({ normalizedQuestion: "How does Mahican feel?", semanticTarget: "toward-querent" }),
     );
-    expect(invalid.ok).toBe(false);
-    if (!invalid.ok) expect(invalid.issues).toContain("invalid-semantic-target");
+    expect(invalid.ok).toBe(true);
+    if (invalid.ok) {
+      expect(invalid.value.semanticTarget).not.toBe("toward-querent");
+      expect(["situation", "state", "person"]).toContain(invalid.value.semanticTarget);
+    }
   });
 });
 
