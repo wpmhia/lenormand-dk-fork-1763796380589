@@ -45,11 +45,17 @@ export const CARD_FACE_FILES: Readonly<Record<number, string>> = {
   36: "36-cross.webp",
 };
 
+export const CARD_FACE_REVISIONS: Readonly<Record<number, string>> = {
+  28: "dd3edc7fe786",
+  29: "e8f87790af4c",
+};
+
 export const CARD_FACE_URLS: Readonly<Record<number, string>> = Object.fromEntries(
-  Object.entries(CARD_FACE_FILES).map(([id, file]) => [
-    Number(id),
-    `${DECK_ASSET_ROOT}/cards/${file}`,
-  ]),
+  Object.entries(CARD_FACE_FILES).map(([id, file]) => {
+    const base = `${DECK_ASSET_ROOT}/cards/${file}`;
+    const revision = CARD_FACE_REVISIONS[Number(id)];
+    return [Number(id), revision ? `${base}?v=${revision}` : base];
+  }),
 );
 
 export function getCardFaceUrl(cardId: number): string {

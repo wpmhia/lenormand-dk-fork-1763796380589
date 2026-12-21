@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -6,6 +7,7 @@ import {
   CARD_ASSETS,
   CARD_BACK_URL,
   CARD_FACE_FILES,
+  CARD_FACE_REVISIONS,
   CARD_FACE_URLS,
   DECK_ASSET_ROOT,
   getCardFaceUrl,
@@ -13,7 +15,7 @@ import {
 import { CARD_CATALOG } from "@/lib/card-catalog";
 
 const root = resolve(__dirname, "../..");
-const publicFile = (url: string) => resolve(root, "public", url.slice(1));
+const publicFile = (url: string) => resolve(root, "public", url.split("?")[0].slice(1));
 
 describe("Victorian deck asset registry", () => {
   it("maps all 36 canonical card ids to their numbered face files", () => {
@@ -25,7 +27,7 @@ describe("Victorian deck asset registry", () => {
     for (const card of CARD_CATALOG) {
       const url = getCardFaceUrl(card.id);
       expect(url).toBe(CARD_FACE_URLS[card.id]);
-      expect(url).toMatch(new RegExp(`^${DECK_ASSET_ROOT}/cards/${String(card.id).padStart(2, "0")}-[a-z]+\\.webp$`));
+      expect(url).toMatch(new RegExp(`^${DECK_ASSET_ROOT}/cards/${String(card.id).padStart(2, "0")}-[a-z]+\\.webp(?:\\?v=[a-f0-9]+)?$`));
       expect(card.imageUrl).toBe(url);
       expect(CARD_FACE_FILES[card.id]).toBeTruthy();
     }
@@ -43,6 +45,23 @@ describe("Victorian deck asset registry", () => {
     }
     const cardDir = publicFile(`${DECK_ASSET_ROOT}/cards`);
     expect(readdirSync(cardDir).filter((name) => name.endsWith(".webp"))).toHaveLength(36);
+  });
+
+  it("cache-busts the revised portraits so immutable caches fetch the supplied artwork", () => {
+    const expectedHashes: Record<number, string> = {
+      28: "dd3edc7fe7869b1e1eebc1f22bc762ed408169c5e908e0333be5a9513ea3640b",
+      29: "e8f87790af4c8844c6ddc50acf8a2b505b4d32bc9078f952fd499b23fdd4eed7",
+    };
+    for (const [idKey, expectedHash] of Object.entries(expectedHashes)) {
+      const id = Number(idKey);
+      const url = getCardFaceUrl(id);
+      const revision = CARD_FACE_REVISIONS[id];
+      expect(revision).toBe(expectedHash.slice(0, 12));
+      expect(url).toBe(`${DECK_ASSET_ROOT}/cards/${CARD_FACE_FILES[id]}?v=${revision}`);
+      const file = publicFile(url);
+      expect(readFileSync(file).length).toBeGreaterThan(0);
+      expect(createHash("sha256").update(readFileSync(file)).digest("hex")).toBe(expectedHash);
+    }
   });
 
   it("removes legacy card artwork and keeps no obsolete references", () => {
