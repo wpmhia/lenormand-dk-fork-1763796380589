@@ -1,4 +1,5 @@
-import type { QuestionSubject } from "../schema";
+import type { CardProfile, QuestionSubject, SemanticEffect } from "../schema";
+import { CARD_PROFILES } from "./cards";
 
 /**
  * Contextual card semantics.
@@ -11,6 +12,7 @@ import type { QuestionSubject } from "../schema";
 export type MeaningDomain =
   | "relationships"
   | "marriage"
+  | "attraction"
   | "friendship"
   | "family"
   | "communication"
@@ -38,8 +40,9 @@ export type CardContextMap = {
 export function meaningDomain(subject: QuestionSubject | null | undefined): MeaningDomain {
   switch (subject) {
     case "love":
-    case "attraction":
       return "relationships";
+    case "attraction":
+      return "attraction";
     case "marriage":
       return "marriage";
     case "friendship":
@@ -73,6 +76,7 @@ export function meaningDomain(subject: QuestionSubject | null | undefined): Mean
 export const DOMAIN_LABELS: Record<MeaningDomain, string> = {
   relationships: "love and relationships",
   marriage: "marriage and commitment",
+  attraction: "attraction and intimacy",
   friendship: "friendship",
   family: "family and home life",
   communication: "communication",
@@ -414,10 +418,92 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   },
 };
 
+/**
+ * Attraction, desire and physical intimacy are their own semantic domain. The same card
+ * that speaks about money or institutional obstacles in other domains can describe
+ * pleasure, autonomy or trust here; it keeps the card's traditional core without
+ * importing a financial or obstructive reading from a different context.
+ */
+export const ATTRACTION_CONTEXT: Record<number, ContextualCardMeaning> = {
+  1: { noun: "a spark of pursuit, anticipation or flirtatious momentum", clause: "a new pull or playful approach sets the attraction in motion" },
+  2: { noun: "a light, playful chance or spontaneous chemistry", clause: "a small opening brings easy pleasure and a moment of luck" },
+  3: { noun: "longing, romantic distance or the pull of something new", clause: "desire reaches outward and draws toward a new experience" },
+  4: { noun: "comfort, privacy and feeling at home in intimacy", clause: "safety and familiar closeness create the setting for desire" },
+  5: { noun: "slow-growing desire with deep roots and steady energy", clause: "attraction builds patiently and becomes more grounded over time" },
+  6: { noun: "mixed signals, moodiness or uncertainty about desire", clause: "the pull is clouded by doubt or a changing mood" },
+  7: { noun: "seductive charm, magnetic allure or a tempting complication", clause: "desire has a magnetic, indirect or complicated edge" },
+  8: { noun: "a fading spark, a needed pause or an ending of old patterns", clause: "an old way of desiring closes down so energy can return later" },
+  9: { noun: "flirtation, pleasure and the joy of feeling admired", clause: "delight and appreciation awaken the senses" },
+  10: { noun: "a sharp spark, sudden boundary or decisive turn-on", clause: "desire arrives abruptly or is clarified by a clean cut" },
+  11: { noun: "intense passion, physical friction or charged repetition", clause: "magnetic tension and recurring heat run through the attraction" },
+  12: { noun: "nervous excitement, flirty talk and lively anticipation", clause: "conversation and nervous energy heighten the pull" },
+  13: { noun: "playful curiosity, fresh inexperience or a tentative new desire", clause: "attraction begins lightly and needs room to explore safely" },
+  14: { noun: "strategic flirting, self-interest or a guarded temptation", clause: "desire is playful but calculating and keeps part of itself back" },
+  15: { noun: "confident presence, protective strength and physical appetite", clause: "warmth, strength and embodied confidence draw the other closer" },
+  16: { noun: "fantasy, imagination and an idealized dream of desire", clause: "the mind and imagination ignite a longing for something more" },
+  17: { noun: "a changing desire, new phase or sensual renewal", clause: "attraction shifts into a fresh and more alive phase" },
+  18: { noun: "familiar trust, loyal affection and comfortable intimacy", clause: "desire grows safe and steady through familiarity and loyalty" },
+  19: { noun: "autonomy, personal space and firm boundaries", clause: "the attraction respects independence and needs room to breathe" },
+  20: { noun: "social chemistry, charm and meeting in a shared scene", clause: "other people and public settings spark a lively connection" },
+  21: { noun: "distance, a blocked spark or inhibited desire", clause: "desire meets a pause, a wall or slow-moving caution" },
+  22: { noun: "a choice of direction, novelty or exploration", clause: "attraction opens different paths and asks which one feels alive" },
+  23: { noun: "insecurity, worry or desire that erodes under doubt", clause: "small anxieties nibble at confidence and dampen the spark" },
+  24: { noun: "affection, romance and warm emotional desire", clause: "the heart opens with tenderness and longing" },
+  25: { noun: "reciprocity, commitment and a binding bond", clause: "the pull becomes mutual and asks for a clear agreement" },
+  26: { noun: "private fantasy, mystery and undiscovered desire", clause: "something stays hidden, intriguing and not yet disclosed" },
+  27: { noun: "flirty messages, written chemistry and anticipation", clause: "words and messages carry the tension and keep it alive" },
+  28: { noun: "a person of interest or masculine presence", clause: "a man or masculine figure is in view without fixing his identity" },
+  29: { noun: "a person of interest or feminine presence", clause: "a woman or feminine figure is in view without fixing her identity" },
+  30: { noun: "mature sensuality, peace and sensual familiarity", clause: "desire ripens into calm, experienced and unhurried pleasure" },
+  31: { noun: "warmth, radiance, joy and visible attraction", clause: "radiance and pleasure make the attraction unmistakable" },
+  32: { noun: "mood, romantic longing and imaginative desire", clause: "emotional tides and fantasy colour the attraction" },
+  33: { noun: "being opened, reached or touched in a meaningful way", clause: "attraction turns on being unlocked and genuinely reached" },
+  34: { noun: "free-flowing pleasure, abundance and spontaneity", clause: "desire moves freely with generosity, ease and spontaneity" },
+  35: { noun: "steady attraction, security and grounded intimacy", clause: "the pull feels stable, reliable and worth staying with" },
+  36: { noun: "guilt, pressure or desire carrying a heavy charge", clause: "attraction is entangled with duty, conflict or an old burden" },
+};
+
+/** Subject-specific profile overrides (never global changes to the traditional profile). */
+export interface ContextualProfileOverride {
+  polarity?: CardProfile["polarity"];
+  effects?: SemanticEffect[];
+  concepts?: string[];
+}
+
+export const SUBJECT_PROFILE_OVERRIDES: Partial<Record<QuestionSubject, Partial<Record<number, ContextualProfileOverride>>>> = {
+  attraction: {
+    // In an attraction reading, the Tower's core theme is autonomy and personal space,
+    // not an institutional obstruction to the desire.
+    19: {
+      polarity: "supportive",
+      effects: ["stabilisation", "continuation"],
+      concepts: ["boundaries", "autonomy", "personal-space"],
+    },
+  },
+};
+
+export function cardProfileForSubjects(
+  cardId: number,
+  subjects: readonly QuestionSubject[] = [],
+): CardProfile | undefined {
+  const base = CARD_PROFILES[cardId];
+  if (!base) return undefined;
+  let profile: CardProfile = base;
+  for (const subject of subjects) {
+    const override = SUBJECT_PROFILE_OVERRIDES[subject]?.[cardId];
+    if (override) profile = { ...profile, ...override };
+  }
+  return profile;
+}
+
 export function contextualMeaning(
   cardId: number,
   domain: MeaningDomain,
 ): ContextualCardMeaning {
+  if (domain === "attraction") {
+    const attraction = ATTRACTION_CONTEXT[cardId];
+    if (attraction) return attraction;
+  }
   const entry = CARD_CONTEXT[cardId];
   if (!entry) return { noun: "an unresolved card theme", clause: "the card's theme remains open" };
   const specific = domain !== "general" ? entry[domain] : undefined;

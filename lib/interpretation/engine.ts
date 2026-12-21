@@ -8,7 +8,7 @@ import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type 
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { extractNamedEntities } from "./entities";
-import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { cardProfileForSubjects, contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { analyzeQuestionParts, isCompoundQuestion, type QuestionPart } from "./question-parts";
 import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile } from "./schema";
 
@@ -268,8 +268,8 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
     } else {
       const shapeKey = lineShapeKey(rel);
       if (shapeKey) {
-        const openingProfile = CARD_PROFILES[input.cardIds[0]];
-        const closingProfile = CARD_PROFILES[input.cardIds[input.cardIds.length - 1]];
+        const openingProfile = cardProfileForSubjects(input.cardIds[0]!, subjects);
+        const closingProfile = cardProfileForSubjects(input.cardIds[input.cardIds.length - 1]!, subjects);
         const openingName = openingProfile?.name ?? "the opening card";
         const closingName = closingProfile?.name ?? "the closing card";
         const openingMeaning = openingProfile?.concepts[0] ?? "its theme";
@@ -955,7 +955,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         : [];
 
   const rel = buildRelationGraph(facts, analysis.understood ? subjects : []);
-  const singleProfile = facts.layout === "single" ? CARD_PROFILES[input.cardIds[0]] : null;
+  const singleProfile = facts.layout === "single" ? cardProfileForSubjects(input.cardIds[0]!, analysis.subjects) : null;
   const aggregation =
     facts.layout === "single"
       ? {

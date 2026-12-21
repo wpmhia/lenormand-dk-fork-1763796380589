@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import { CARD_PROFILES } from "./knowledge/cards";
+import { cardProfileForSubjects } from "./knowledge/context";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
 import type { CardProfile, QuestionSubject, SymbolicDirection } from "./schema";
 
@@ -28,18 +29,21 @@ const isBlockingCard = (profile: CardProfile): boolean =>
  * automatic blockage. Emotional uncertainty on Moon or Book is not automatically adverse.
  */
 export const isAdverseCard = (profile: CardProfile, subjects: QuestionSubject[] = []): boolean => {
+  // Apply subject-specific contextual overrides (for example Tower's autonomy in an
+  // attraction reading) without mutating the traditional profile.
+  const effective = cardProfileForSubjects(profile.id, subjects) ?? profile;
   const belongsToSubject =
-    subjects.length > 0 && profile.subjects.some((subject) => subjects.includes(subject));
+    subjects.length > 0 && effective.subjects.some((subject) => subjects.includes(subject));
   if (
     belongsToSubject &&
-    profile.polarity === "neutral" &&
-    !profile.effects.some((effect) => BLOCKING_EFFECTS.includes(effect as never))
+    effective.polarity === "neutral" &&
+    !effective.effects.some((effect) => BLOCKING_EFFECTS.includes(effect as never))
   ) {
     return false;
   }
   return (
-    profile.polarity === "challenging" ||
-    profile.effects.some((effect) => ADVERSE_EFFECTS.includes(effect as never))
+    effective.polarity === "challenging" ||
+    effective.effects.some((effect) => ADVERSE_EFFECTS.includes(effect as never))
   );
 };
 export const isResolvingCard = (profile: CardProfile): boolean => profile.effects.some((e) => RESOLVING_EFFECTS.includes(e as never));
@@ -143,12 +147,15 @@ export function classifyPairRelation(
   cardB: number,
   subjects: QuestionSubject[] = [],
 ): string {
+  const a = cardProfileForSubjects(cardA, subjects) ?? CARD_PROFILES[cardA];
+  const b = cardProfileForSubjects(cardB, subjects) ?? CARD_PROFILES[cardB];
+  if (!a || !b) return "modification";
   const directed = PAIR_OVERRIDES[`${cardA}.${cardB}`];
   if (directed?.relation && RELATION_DIRECTION[directed.relation]) {
     if (
       subjects.includes("communication") &&
       directed.relation === "resolution-blocked" &&
-      !isBlockingCard(CARD_PROFILES[cardB]!)
+      !isBlockingCard(b)
     ) {
       // A neutral communication card does not block a resolution when communication is the ask.
     } else {
@@ -158,9 +165,6 @@ export function classifyPairRelation(
   // A canonical/unordered overlay is storage only. It must never make card B -> A inherit
   // the direction of A -> B; un-overridden order is derived from the cards in draw order.
   // (Canonical pairKey lookup is reserved for meaning text, never for directed classification.)
-  const a = CARD_PROFILES[cardA];
-  const b = CARD_PROFILES[cardB];
-  if (!a || !b) return "modification";
   const resolving = (profile: CardProfile) => isResolvingCard(profile);
   const adverse = (profile: CardProfile) => isAdverseCard(profile, subjects);
 
@@ -312,7 +316,7 @@ export interface TripleSemantics {
  * "wins" by default.
  */
 export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = []): TripleSemantics {
-  const profiles = cardIds.map((id) => CARD_PROFILES[id]);
+  const profiles = cardIds.map((id) => cardProfileForSubjects(id, subjects) ?? CARD_PROFILES[id]);
   const empty: TripleSemantics = {
     relation: "triple-develops",
     direction: "unclear",
