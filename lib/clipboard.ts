@@ -13,8 +13,12 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     // Permission refused or API unavailable: fall through to the textarea path.
   }
 
+  let textarea: HTMLTextAreaElement | null = null;
+  const previouslyFocused = document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
   try {
-    const textarea = document.createElement("textarea");
+    textarea = document.createElement("textarea");
     textarea.value = text;
     textarea.setAttribute("readonly", "");
     textarea.style.position = "fixed";
@@ -27,11 +31,15 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     textarea.select();
     textarea.setSelectionRange(0, textarea.value.length);
 
-    const ok = document.execCommand("copy");
-    document.body.removeChild(textarea);
-
-    return ok;
+    return document.execCommand("copy");
   } catch {
     return false;
+  } finally {
+    textarea?.remove();
+    try {
+      previouslyFocused?.focus({ preventScroll: true });
+    } catch {
+      // Focus restoration is best-effort.
+    }
   }
 }

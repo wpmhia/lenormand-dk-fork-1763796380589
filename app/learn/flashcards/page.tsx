@@ -113,6 +113,17 @@ export default function FlashcardsPage() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (showComplete) return;
+      // Never hijack Space/Enter/arrow keys from focused buttons, links or form controls.
+      const target = e.target as HTMLElement | null;
+      const isActivationKey = e.key === " " || e.key === "Enter";
+      if (
+        isActivationKey &&
+        target?.closest(
+          'button, a, input, textarea, select, [role="button"], [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
       
       switch (e.key) {
         case " ":

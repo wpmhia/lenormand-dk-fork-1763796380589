@@ -8,7 +8,7 @@ export default function NotFound() {
     <StatePage
       icon={<div className="text-5xl font-bold text-primary">404</div>}
       title="This page wandered off"
-      description="Sometimes even the cards lose their way. Let&apos;s get you back on track."
+      description="Sometimes even the cards lose their way. Let's get you back on track."
     >
         <div className="flex flex-col gap-3">
           <Link href="/" className="w-full">

@@ -11,7 +11,7 @@ import Link from "next/link";
 import { SavedReading } from "@/lib/types/reading";
 
 function HistoryPageContent() {
-  const { readings, isLoading, removeReading } = useReadingHistory();
+  const { readings, isLoading, error, removeReading } = useReadingHistory();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -20,6 +20,8 @@ function HistoryPageContent() {
       setDeletingId(id);
       try {
         await removeReading(id);
+      } catch (deleteError) {
+        console.error("Failed to delete reading:", deleteError);
       } finally {
         setDeletingId(null);
       }
@@ -59,6 +61,12 @@ function HistoryPageContent() {
             : `${readings.length} reading${readings.length !== 1 ? "s" : ""} saved on this device`}
         </p>
       </header>
+
+      {error ? (
+        <div role="alert" className="status-error mb-4 text-sm">
+          {error}
+        </div>
+      ) : null}
 
       {readings.length === 0 ? (
         <div className="surface flex flex-col items-center px-6 py-12 text-center">

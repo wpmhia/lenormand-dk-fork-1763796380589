@@ -33,13 +33,33 @@ export async function reportCompletion(id: string, deps: SpreadCompletionDeps = 
   const key = successKey(id);
 
   if (!storage) return;
-  if (storage.getItem(key)) return;
+  const readMarker = () => {
+    try {
+      return storage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  const writeMarker = () => {
+    try {
+      storage.setItem(key, "1");
+    } catch {
+      // Storage may be blocked; the server-side completion marker still prevents double counts.
+    }
+  };
+  if (readMarker()) return;
   if (inFlight.has(id)) return;
   inFlight.add(id);
 
   try {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      if (attempt > 0) await ms(500 * 2 ** (attempt - 1));
+      if (attempt > 0) {
+        try {
+          await ms(500 * 2 ** (attempt - 1));
+        } catch {
+          return;
+        }
+      }
       try {
         const response = await doFetch("/api/readings/completed", {
           method: "POST",
@@ -47,7 +67,7 @@ export async function reportCompletion(id: string, deps: SpreadCompletionDeps = 
           body: JSON.stringify({ id }),
         });
         if (response.ok) {
-          storage.setItem(key, "1");
+          writeMarker();
           return;
         }
         // A rejected request means the client was wrong and will not be retried. A server-side

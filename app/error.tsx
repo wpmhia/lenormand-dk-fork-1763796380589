@@ -27,7 +27,7 @@ export default function Error({
     <StatePage
       icon={<AlertCircle className="h-10 w-10" />}
       title="Something interrupted the reading"
-      description="Even the best readings hit snags. Let&apos;s try again or start fresh."
+      description="Even the best readings hit snags. Let's try again or start fresh."
     >
           <Button
             onClick={() => (chunkError ? reloadForChunkError({ force: true }) : reset())}

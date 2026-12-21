@@ -81,10 +81,10 @@ function useLearningProgress() {
     }));
   };
 
-  const completedCount = Object.values(progress).filter(
-    (p) => p.completed,
-  ).length;
-  const progressPercentage = (completedCount / MODULES.length) * 100;
+  // Only count the eight course modules. Supplemental pages (e.g. ethics) may store their own
+  // completion flag without pushing the course progress above 100%.
+  const completedCount = MODULES.filter((moduleId) => progress[moduleId]?.completed).length;
+  const progressPercentage = Math.min(100, (completedCount / MODULES.length) * 100);
 
   return {
     progress,

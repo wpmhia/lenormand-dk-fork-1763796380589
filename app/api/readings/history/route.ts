@@ -132,6 +132,12 @@ export async function POST(request: Request) {
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
     const { id, timestamp, question, spreadType, cards, interpretationPreview, interpretationFull } = body;
 
     if (
@@ -142,7 +148,17 @@ export async function POST(request: Request) {
       !Array.isArray(cards) ||
       cards.length < 1 ||
       cards.length > 36 ||
-      cards.some((card) => !card || !Number.isInteger(card.id) || !Number.isInteger(card.position)) ||
+      cards.some(
+        (card) =>
+          !card ||
+          !Number.isInteger(card.id) ||
+          card.id < 1 ||
+          card.id > 36 ||
+          !Number.isInteger(card.position) ||
+          card.position < 0 ||
+          card.position >= 36 ||
+          (card.name !== undefined && (typeof card.name !== "string" || card.name.length > 100)),
+      ) ||
       (typeof question !== "undefined" && (typeof question !== "string" || question.length > 500)) ||
       (typeof spreadType !== "undefined" && (typeof spreadType !== "string" || spreadType.length > 100)) ||
       (typeof interpretationPreview !== "undefined" && (typeof interpretationPreview !== "string" || interpretationPreview.length > 500)) ||

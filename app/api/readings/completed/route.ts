@@ -2,8 +2,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { markReadingCompleted } from "@/lib/counter";
-import { rateLimit, getClientIP } from "@/lib/rate-limit";
+import { rateLimit, getClientIP, readBodyWithLimit, BodyTooLargeError } from "@/lib/rate-limit";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
+
+const MAX_COMPLETION_BODY_BYTES = 512;
 
 /**
  * Called once per displayed new spread. The body carries only the random completion id created in
@@ -26,7 +28,20 @@ export async function POST(request: Request) {
       });
     }
 
-    const body = (await request.json().catch(() => null)) as { id?: unknown } | null;
+    let body: { id?: unknown } | null = null;
+    try {
+      const raw = await readBodyWithLimit(request, MAX_COMPLETION_BODY_BYTES);
+      body = raw ? (JSON.parse(raw) as { id?: unknown }) : null;
+    } catch (error) {
+      const tooLarge = error instanceof BodyTooLargeError;
+      return new Response(
+        JSON.stringify({ error: tooLarge ? "Request body too large." : "Invalid JSON body." }),
+        {
+          status: tooLarge ? 413 : 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      );
+    }
     const id = typeof body?.id === "string" ? body.id.trim().toLowerCase() : "";
     if (!id || !ID_PATTERN.test(id)) {
       return new Response(JSON.stringify({ error: "Invalid completion id." }), {

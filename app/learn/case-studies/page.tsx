@@ -74,7 +74,7 @@ const CASE_STUDIES = [
     title: "Missing Item Search Question",
     category: "Lost Object",
     icon: Search,
-    question: "Where is my grandmother&apos;s necklace?",
+    question: "Where is my grandmother's necklace?",
     context: "Fictional practice scenario. The cards cannot verify the object's location or who moved it.",
     spread: "3-Card Line",
     cards: [
@@ -95,7 +95,7 @@ const CASE_STUDIES = [
     title: "Home Purchase Question",
     category: "Home",
     icon: Home,
-    question: "Should I buy this house I&apos;m considering?",
+    question: "Should I buy this house I'm considering?",
     context: "Fictional practice scenario. No property inspection, offer, or financial record is supplied.",
     spread: "5-Card Decision Spread",
     cards: [

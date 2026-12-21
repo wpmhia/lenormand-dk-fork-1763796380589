@@ -10,7 +10,12 @@ const redis = useRedis
   ? new Redis({ url: getEnv("UPSTASH_REDIS_REST_URL")!, token: getEnv("UPSTASH_REDIS_REST_TOKEN")! })
   : null;
 
-let memoryCounter = parseInt(getEnv("DEFAULT_READING_COUNT") || "12900", 10);
+function parseCounterSeed(value: string | undefined, fallback: number): number {
+  const parsed = parseInt(value ?? "", 10);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+let memoryCounter = parseCounterSeed(getEnv("DEFAULT_READING_COUNT"), 12900);
 const KEY = "reading_count:total";
 
 let cachedCount: number | null = null;
@@ -66,7 +71,7 @@ return tonumber(total) or 0
 export async function markReadingCompleted(id: string): Promise<number> {
   const doneKey = DONE_PREFIX + id;
   if (redis) {
-    const seed = parseInt(getEnv(HISTORICAL_TOTAL_ENV) || "0", 10);
+    const seed = parseCounterSeed(getEnv(HISTORICAL_TOTAL_ENV), 0);
     const result = (await redis.eval(
       COUNT_ONCE_SCRIPT,
       [KEY, doneKey],
@@ -130,7 +135,8 @@ export async function getReadingCount(): Promise<number> {
 }
 
 export function formatReadingCount(count: number): string {
+  if (!Number.isFinite(count) || count <= 0) return "0";
   if (count >= 1000000) return (count / 1000000).toFixed(1) + "M";
   if (count >= 1000) return (count / 1000).toFixed(1) + "k";
-  return count.toString();
+  return Math.floor(count).toString();
 }

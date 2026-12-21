@@ -21,6 +21,21 @@ export function ReadingCounter({
 
   // Intersection Observer to trigger count-up animation when in view
   useEffect(() => {
+    if (!Number.isFinite(count) || count <= 0) {
+      setDisplayCount(0);
+      return;
+    }
+    // After the initial count-up, keep the displayed total in sync with periodic API refreshes.
+    if (hasAnimated.current) {
+      setDisplayCount(count);
+      return;
+    }
+    if (typeof IntersectionObserver === "undefined") {
+      hasAnimated.current = true;
+      setHasCounted(true);
+      setDisplayCount(count);
+      return;
+    }
     let timer: ReturnType<typeof setInterval> | null = null;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -67,7 +82,9 @@ export function ReadingCounter({
         const response = await fetch("/api/readings/count");
         if (response.ok) {
           const data = await response.json();
-          setCount(data.count);
+          if (typeof data?.count === "number" && Number.isFinite(data.count) && data.count >= 0) {
+            setCount(data.count);
+          }
         }
       } catch {
         // Silently ignore errors

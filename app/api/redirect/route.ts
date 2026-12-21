@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { sanitizeRedirectDestination } from "@/lib/redirect-safety";
+import { BodyTooLargeError, readBodyWithLimit } from "@/lib/rate-limit";
 
 export async function OPTIONS() {
   return handleCorsPreflight();
@@ -43,9 +44,21 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  let body: { code?: unknown; url?: unknown; permanent?: unknown };
   try {
-    const body = await request.json();
-    const { code, url, permanent } = body;
+    body = JSON.parse(await readBodyWithLimit(request, 2_000)) as typeof body;
+  } catch (error) {
+    const tooLarge = error instanceof BodyTooLargeError;
+    return NextResponse.json(
+      { error: tooLarge ? "Request body too large" : "Invalid request body" },
+      { status: tooLarge ? 413 : 400, headers: corsHeaders },
+    );
+  }
+
+  try {
+    const code = typeof body.code === "string" ? body.code : null;
+    const url = body.url;
+    const permanent = body.permanent;
 
     let destination: string | null = null;
 

@@ -44,14 +44,26 @@ export async function POST(request: Request) {
     }
     let body: { count?: unknown };
     try {
-      body = JSON.parse(await readBodyWithLimit(request, 1_000)) as { count?: unknown };
+      const parsed: unknown = JSON.parse(await readBodyWithLimit(request, 1_000));
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return new Response(
+          JSON.stringify({ error: "Invalid count" }),
+          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+      body = parsed as { count?: unknown };
     } catch (error) {
       return new Response(
         JSON.stringify({ error: error instanceof BodyTooLargeError ? error.message : "Invalid JSON body" }),
         { status: error instanceof BodyTooLargeError ? 413 : 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
       );
     }
-    const count = typeof body.count === "number" ? body.count : parseInt(String(body.count ?? ""), 10);
+    const count =
+      typeof body.count === "number"
+        ? body.count
+        : typeof body.count === "string" && /^\d+$/.test(body.count.trim())
+          ? Number(body.count.trim())
+          : NaN;
 
     if (!Number.isSafeInteger(count) || count < 0 || count > 1_000_000_000) {
       return new Response(

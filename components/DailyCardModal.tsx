@@ -96,6 +96,8 @@ export function DailyCardModal({
   }, [open, viewState, card, dailyReading?.cardId]);
 
   const handleDraw = async () => {
+    // Ignore a second tap while the current draw is pending.
+    if (drawTokenRef.current) return;
     setViewState("drawing");
 
     const token = Symbol();

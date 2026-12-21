@@ -3,6 +3,47 @@ import { SavedReading } from "@/lib/types/reading";
 const STORAGE_KEY = "lenormand_readings";
 const MAX_READINGS = 30;
 
+function sanitizeSavedReading(item: unknown): SavedReading | null {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const raw = item as Partial<SavedReading>;
+  if (typeof raw.id !== "string" || !raw.id.trim()) return null;
+  if (typeof raw.timestamp !== "number" || !Number.isFinite(raw.timestamp)) return null;
+
+  const cards = Array.isArray(raw.cards)
+    ? raw.cards.flatMap((card) => {
+        if (!card || typeof card !== "object") return [];
+        const candidate = card as { id?: unknown; name?: unknown; position?: unknown };
+        const id = Number(candidate.id);
+        if (!Number.isInteger(id) || id < 1 || id > 36) return [];
+        return [{
+          id,
+          name: typeof candidate.name === "string" && candidate.name.trim()
+            ? candidate.name
+            : `Card ${id}`,
+          position:
+            typeof candidate.position === "string" || typeof candidate.position === "number"
+              ? String(candidate.position)
+              : "",
+        }];
+      })
+    : [];
+
+  return {
+    ...raw,
+    id: raw.id,
+    timestamp: raw.timestamp,
+    question: typeof raw.question === "string" ? raw.question : "",
+    spreadType: typeof raw.spreadType === "string" ? raw.spreadType : "",
+    cards,
+    interpretationPreview:
+      typeof raw.interpretationPreview === "string" ? raw.interpretationPreview : undefined,
+    interpretationFull:
+      typeof raw.interpretationFull === "string" ? raw.interpretationFull : undefined,
+    readingSource: raw.readingSource === "native" ? "native" : undefined,
+    notes: typeof raw.notes === "string" ? raw.notes : undefined,
+  };
+}
+
 function getReadingsSafe(): SavedReading[] {
   if (typeof window === "undefined") return [];
   try {
@@ -13,10 +54,9 @@ function getReadingsSafe(): SavedReading[] {
       localStorage.setItem(STORAGE_KEY, "[]");
       return [];
     }
-    return parsed.filter(
-      (item): item is SavedReading =>
-        Boolean(item) && typeof item === "object" && typeof (item as SavedReading).id === "string",
-    );
+    return parsed
+      .map(sanitizeSavedReading)
+      .filter((item): item is SavedReading => item !== null);
   } catch {
     try {
       localStorage.setItem(STORAGE_KEY, "[]");
