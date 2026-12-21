@@ -12,6 +12,7 @@ import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
+import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 import { AIThinkingIndicator } from "@/components/ui/loading";
 import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
@@ -119,7 +120,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     } catch {
       setNativeError(
         reading.question?.trim()
-          ? "We couldn't understand this question right now. Please try again."
+          ? QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE
           : "We couldn't interpret this spread right now. Please try again.",
       );
     } finally {

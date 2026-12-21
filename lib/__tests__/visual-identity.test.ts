@@ -16,11 +16,11 @@ describe("Victorian mystic visual identity", () => {
   });
 
   it("ships the approved 960x1280 hero portrait and references it in metadata and homepage", () => {
-    const hero = resolve(root, "public/images/hero-image-lenormand-mona-lisa.webp");
+    const hero = resolve(root, "public/images/hero-image-lenormand-victorian-portrait.webp");
     expect(existsSync(hero)).toBe(true);
     expect(existsSync(resolve(root, "public/images/hero-image.jpg"))).toBe(false);
-    expect(read("app/HomeClient.tsx")).toContain("hero-image-lenormand-mona-lisa.webp");
-    expect(read("app/layout.tsx")).toContain("hero-image-lenormand-mona-lisa.webp");
+    expect(read("app/HomeClient.tsx")).toContain("hero-image-lenormand-victorian-portrait.webp");
+    expect(read("app/layout.tsx")).toContain("hero-image-lenormand-victorian-portrait.webp");
     return sharp(hero).metadata().then((meta) => {
       expect(meta.format).toBe("webp");
       expect(meta.width).toBe(960);

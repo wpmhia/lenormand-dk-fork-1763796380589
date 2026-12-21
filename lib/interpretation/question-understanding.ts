@@ -94,6 +94,9 @@ export interface QuestionUnderstandingMeta {
   cacheHit?: boolean;
   reason?: string;
   issues?: string[];
+  providerStatus?: number | null;
+  failureCategory?: string | null;
+  finishReason?: string | null;
 }
 
 export interface QuestionUnderstanding extends QuestionUnderstandingHint {
@@ -108,9 +111,14 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v5";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v6";
 const MAX_NORMALIZED_QUESTION_CHARS = 320;
-const MAX_NORMALIZATION_OUTPUT_TOKENS = 300;
+// Measured DeepSeek responses: simple questions use ~200-205 completion tokens; complex
+// 29-field questions used ~384-417 before compact-JSON output discipline and ~300-321 after it.
+// Keep a hard ceiling well above the measured p95.
+const MAX_NORMALIZATION_OUTPUT_TOKENS = 1000;
+export const QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE =
+  "Question understanding is temporarily unavailable. Please try again.";
 
 const SUBJECT_KEYS = QUESTION_SUBJECTS.filter((subject) => subject !== "general").join(", ");
 const INTENT_KEYS = QUESTION_INTENTS.filter((intent) => intent !== "general").join(", ");
@@ -135,6 +143,7 @@ export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "Never record hypothetical, conditional, imagined or merely supposed remarks by the user or a third person as referencedEvents or temporalContext; only actual background events the user treats as established belong there, and such hypothetical remarks stay conditional/assumptions. negation is true only when the main question itself negates its verb or outcome. A negative statement in background context or a separate reported clause (for example 'she has not yet replied') must not classify the whole question as negative; record that background fact in referencedEvents or embeddedAssumptions instead. conditional is true when the main ask depends on an if/whether condition or asks what happens under a condition. referencedEvents records previous actions or user-reported facts as context; keep them distinct from proposed actions and assumption.",
   "For communication questions, preserve what the user is considering: initiating contact, replying, apologising, waiting, or requesting information. Use communication-guidance for how to send, reply, apologise, wait or phrase a message; keep decision only when explicit alternatives are compared. 'Should I send her something after I misbehaved?' is communication-guidance about initiating contact, not a general decision or explanation request.",
   "Never invent facts, admissions, wrongdoing, diagnoses or third-party intentions, and never use categories outside the supplied keys.",
+  "Output discipline: return one compact, valid JSON object containing every listed key, with no markdown, code fences, comments or pretty-printing. Use null for absent scalar values and [] for absent lists, include only genuinely present items in arrays, and keep strings and arrays concise so the complete JSON finishes well within the output budget. Never emit truncated JSON.",
 ].join(" ");
 
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = MAX_NORMALIZATION_OUTPUT_TOKENS;

@@ -114,7 +114,9 @@ test("malformed multilingual understanding surfaces a retryable error and recove
   await page.getByRole("button", { name: "Start Reading", exact: true }).click();
 
   await expect(page.getByTestId("native-answer")).toHaveCount(0);
-  await expect(page.getByText(/couldn't understand your question right now/i)).toBeVisible();
+  await expect(
+    page.getByText("Question understanding is temporarily unavailable. Please try again."),
+  ).toBeVisible();
   expect(calls).toBe(1);
 
   await page.getByRole("button", { name: "Try again" }).click();

@@ -11,7 +11,7 @@ import {
   getQuestionUnderstandingMetrics,
 } from "@/lib/question-understanding-service";
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
-import { QuestionUnderstandingUnavailableError, requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+import { QuestionUnderstandingUnavailableError, requestQuestionUnderstanding, resetQuestionUnderstandingClientCache } from "@/lib/question-understanding-client";
 import { normalizeLanguageCode } from "@/lib/interpretation/language-codes";
 
 const NON_ENGLISH = [
@@ -52,6 +52,7 @@ const VALID_NORMALIZATION = JSON.stringify({
 beforeEach(() => {
   resetQuestionUnderstandingCache();
   resetQuestionUnderstandingMetrics();
+  resetQuestionUnderstandingClientCache();
 });
 
 describe("provider language normalisation and native boundaries", () => {
@@ -152,7 +153,8 @@ describe("DeepSeek multilingual question understanding", () => {
     };
     expect(body.model).toBe("deepseek-flash");
     expect(body.thinking).toEqual({ type: "disabled" });
-    expect(body.max_tokens).toBeLessThanOrEqual(300);
+    expect(body.max_tokens).toBeGreaterThanOrEqual(600);
+    expect(body.max_tokens).toBeLessThanOrEqual(1000);
     expect(body.messages[1]!.content).toContain(question);
     expect(body.messages[1]!.content).toContain(`ORIGINAL QUESTION (verbatim; may be any language):\n${question}`);
     expect(result.source).toBe("ai");
@@ -276,10 +278,12 @@ describe("browser understanding client preserves the original question", () => {
     expect(result.originalQuestion).toBe(question);
     expect(result.normalizedQuestion).toBe(NORMALIZED);
 
+    resetQuestionUnderstandingClientCache();
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new Error("offline");
     }));
     await expect(requestQuestionUnderstanding(question)).rejects.toBeInstanceOf(QuestionUnderstandingUnavailableError);
+    resetQuestionUnderstandingClientCache();
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ source: "native-neutral" }), { status: 200 })));
     await expect(requestQuestionUnderstanding(question)).rejects.toBeInstanceOf(QuestionUnderstandingUnavailableError);
     vi.unstubAllGlobals();

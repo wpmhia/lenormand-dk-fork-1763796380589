@@ -3,7 +3,7 @@
 import { useState, lazy, Suspense, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import heroImage from "@/public/images/hero-image-lenormand-mona-lisa.webp";
+import heroImage from "@/public/images/hero-image-lenormand-victorian-portrait.webp";
 import { Button } from "@/components/ui/button";
 import { CardImage } from "@/components/CardImage";
 import { ReadingCounter } from "@/components/ReadingCounter";

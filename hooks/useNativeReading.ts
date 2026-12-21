@@ -7,7 +7,7 @@ import type { SignificatorType } from "@/lib/spreads";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
-import type { QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
+import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, type QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 
 export interface FollowUpTurn {
@@ -67,10 +67,11 @@ export function useNativeReading(
   const hasCards = drawnCards.length > 0;
   const shouldUnderstand =
     question.trim().length > 0 && selectedSpreadId !== "daily-card";
-  const questionKey = `${selectedSpreadId}\u0000${question}`;
 
-  // Question understanding is cached by question and spread only. Changing the drawn cards,
-  // significator or manual focus reuses the same understanding context without another call.
+  // Question understanding is reused by question only. Changing the drawn cards, spread,
+  // significator or manual focus keeps the validated context and never triggers another request.
+  const questionKey = question.trim();
+
   useEffect(() => {
     if (!enabled || !hasCards) {
       setUnderstandingState(IDLE_UNDERSTANDING);
@@ -101,7 +102,7 @@ export function useNativeReading(
       cancelled = true;
       controller.abort();
     };
-  }, [enabled, hasCards, question, selectedSpreadId, questionKey, shouldUnderstand, retryToken]);
+  }, [enabled, hasCards, question, questionKey, shouldUnderstand, retryToken]);
 
   const understandingMatches = understandingState.key === questionKey;
   const effectiveUnderstandingStatus: UnderstandingStatus = !enabled || !hasCards
@@ -133,7 +134,7 @@ export function useNativeReading(
       setReading(null);
       setError(
         shouldUnderstand
-          ? "We couldn't understand your question right now. Please try again."
+          ? QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE
           : "We couldn't generate this reading right now. Please try again.",
       );
       setIsPending(false);
@@ -165,7 +166,7 @@ export function useNativeReading(
         if (cancelled || runId !== runIdRef.current) return;
         setError(
           shouldUnderstand
-            ? "We couldn't understand your question right now. Please try again."
+            ? QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE
             : "We couldn't generate this reading right now. Please try again.",
         );
         setIsPending(false);
@@ -263,7 +264,7 @@ export function useNativeReading(
           trackEvent("native_followup_generated", { spreadId: selectedSpreadId });
         } catch {
           if (runId !== followUpRunIdRef.current) return;
-          setFollowUpError("We couldn't understand this follow-up right now. Please try again.");
+          setFollowUpError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
           setFollowUpRetryQuestion(trimmed);
           setFollowUpPending(false);
         }

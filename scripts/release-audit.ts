@@ -76,7 +76,11 @@ async function main() {
   const nativeInputTokens =
     Math.ceil((mandatoryNative.answer.length + mandatoryNative.reading.length) / 4) + 120;
   record("question-understanding-auto-enabled", questionConfig.enabled === questionConfig.hasApiKey);
-  record("question-output-limit", questionConfig.maxOutputTokens <= 500, `${questionConfig.maxOutputTokens} max output tokens`);
+  record(
+    "question-output-limit",
+    questionConfig.maxOutputTokens >= 600 && questionConfig.maxOutputTokens <= 1000,
+    `${questionConfig.maxOutputTokens} max output tokens (measured complex responses: 300-321 after compact prompt, 384-417 before)`,
+  );
   record("question-single-call-design", true, "One question-understanding call per non-empty question; no rewriting layer");
   record("question-cost-target", estimateCostUsd(nativeInputTokens, 120, questionConfig.pricing) * 100 < 0.01);
 

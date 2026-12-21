@@ -6,6 +6,7 @@ import { z } from "zod";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/lib/rate-limit";
 import { normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-service";
+import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE } from "@/lib/interpretation/question-understanding";
 
 const requestSchema = z.object({
   question: z.string().min(1).max(4000),
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     if (result.source !== "ai" || result.fallback) {
       return new Response(
         JSON.stringify({
-          error: "Question understanding is temporarily unavailable. Please try again.",
+          error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
           retryable: true,
         }),
         {
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
     console.error("question understanding route failed", {
       message: error instanceof Error ? error.message : String(error),
     });
-    return new Response(JSON.stringify({ error: "Question understanding unavailable.", retryable: true }), {
+    return new Response(JSON.stringify({ error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, retryable: true }), {
       status: 500,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });

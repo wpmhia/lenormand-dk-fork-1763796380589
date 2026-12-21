@@ -21,8 +21,30 @@ export const parseQuestionNormalization = parseQuestionUnderstandingContent;
 
 export const QUESTION_MODEL_DEFAULT = "deepseek-flash";
 export const QUESTION_BASE_URL_DEFAULT = "https://api.deepseek.com";
-export const DEFAULT_QUESTION_MAX_OUTPUT_TOKENS = 300;
-export const MAX_QUESTION_OUTPUT_TOKENS = 500;
+// Measured provider completions (production prompt/model, temperature 0):
+// simple questions 203-204 tokens; complex 29-field questions 384-417 tokens before the
+// compact-JSON prompt discipline and 300-321 tokens after it. The old 300 budget truncated
+// complex responses with finish_reason "length". 700 leaves more than 2x headroom over the
+// worst measured response without allowing runaway output.
+export const DEFAULT_QUESTION_MAX_OUTPUT_TOKENS = 700;
+export const MIN_QUESTION_OUTPUT_TOKENS = 200;
+export const MAX_QUESTION_OUTPUT_TOKENS = 1000;
+export const DEFAULT_QUESTION_TIMEOUT_MS = 12_000;
+export const MAX_QUESTION_TIMEOUT_MS = 18_000;
+
+export type QuestionFailureCategory =
+  | "configuration"
+  | "provider-auth"
+  | "provider-rate-limit"
+  | "provider-unavailable"
+  | "provider-request"
+  | "provider-http-error"
+  | "network-error"
+  | "timeout"
+  | "provider-invalid-json"
+  | "output-truncated"
+  | "empty-response"
+  | "schema-validation";
 
 export interface QuestionPricing {
   inputPerMillionUsd: number;
@@ -83,10 +105,15 @@ export function readQuestionUnderstandingConfig(
     maxOutputTokens: boundedInt(
       env.QUESTION_UNDERSTANDING_MAX_OUTPUT_TOKENS,
       DEFAULT_QUESTION_MAX_OUTPUT_TOKENS,
-      120,
+      MIN_QUESTION_OUTPUT_TOKENS,
       MAX_QUESTION_OUTPUT_TOKENS,
     ),
-    timeoutMs: boundedInt(env.QUESTION_UNDERSTANDING_TIMEOUT_MS, 12_000, 1_000, 25_000),
+    timeoutMs: boundedInt(
+      env.QUESTION_UNDERSTANDING_TIMEOUT_MS,
+      DEFAULT_QUESTION_TIMEOUT_MS,
+      1_000,
+      MAX_QUESTION_TIMEOUT_MS,
+    ),
     thinking:
       parseBool(env.QUESTION_UNDERSTANDING_THINKING ?? env.DEEPSEEK_THINKING) ? "enabled" : "disabled",
     cacheTtlMs: boundedInt(
@@ -132,6 +159,9 @@ export interface QuestionMetric {
   estimatedCostUsd: number;
   validationFailed: boolean;
   providerFailed: boolean;
+  providerStatus: number | null;
+  failureCategory: QuestionFailureCategory | null;
+  finishReason?: string | null;
 }
 
 export interface QuestionMetricSummary {
@@ -141,6 +171,7 @@ export interface QuestionMetricSummary {
   cacheHits: number;
   validationFailures: number;
   providerFailures: number;
+  failureCategories: Record<string, number>;
   inputTokens: number;
   outputTokens: number;
   totalTokens: number;
@@ -171,6 +202,9 @@ export function recordQuestionMetric(metric: QuestionMetric): void {
         estimatedCostUsd: Number(metric.estimatedCostUsd.toFixed(8)),
         validationFailed: metric.validationFailed,
         providerFailed: metric.providerFailed,
+        providerStatus: metric.providerStatus,
+        failureCategory: metric.failureCategory,
+        finishReason: metric.finishReason ?? null,
       }),
     );
   }
@@ -185,6 +219,12 @@ export function getQuestionUnderstandingMetrics(): QuestionMetricSummary {
     cacheHits: metricEntries.filter((entry) => entry.cached).length,
     validationFailures: metricEntries.filter((entry) => entry.validationFailed).length,
     providerFailures: metricEntries.filter((entry) => entry.providerFailed).length,
+    failureCategories: metricEntries.reduce<Record<string, number>>((counts, entry) => {
+      if (entry.failureCategory) {
+        counts[entry.failureCategory] = (counts[entry.failureCategory] ?? 0) + 1;
+      }
+      return counts;
+    }, {}),
     inputTokens: metricEntries.reduce((sum, entry) => sum + entry.inputTokens, 0),
     outputTokens: metricEntries.reduce((sum, entry) => sum + entry.outputTokens, 0),
     totalTokens: metricEntries.reduce((sum, entry) => sum + entry.inputTokens + entry.outputTokens, 0),
@@ -221,7 +261,7 @@ function hashKey(parts: unknown[]): string {
 }
 
 interface ProviderPayload {
-  choices?: { message?: { content?: string | null } }[];
+  choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
@@ -315,6 +355,9 @@ export async function normalizeQuestionWithDeepSeek(
     cost?: number;
     validationFailed?: boolean;
     providerFailed?: boolean;
+    providerStatus?: number | null;
+    failureCategory?: QuestionFailureCategory | null;
+    finishReason?: string | null;
   }) => {
     recordQuestionMetric({
       timestamp: now(),
@@ -329,6 +372,9 @@ export async function normalizeQuestionWithDeepSeek(
       estimatedCostUsd: extra.cost ?? 0,
       validationFailed: Boolean(extra.validationFailed),
       providerFailed: Boolean(extra.providerFailed),
+      providerStatus: extra.providerStatus ?? null,
+      failureCategory: extra.failureCategory ?? null,
+      finishReason: extra.finishReason ?? null,
     });
   };
 
@@ -337,13 +383,13 @@ export async function normalizeQuestionWithDeepSeek(
     return fallback("empty-question", undefined, { model: config.model, providerCalled: false, reason: "empty-question" });
   }
   if (config.killSwitch) {
-    record({ reason: "kill-switch" });
-    return fallback("kill-switch", undefined, { model: config.model, providerCalled: false, reason: "kill-switch" });
+    record({ reason: "kill-switch", failureCategory: "configuration" });
+    return fallback("kill-switch", undefined, { model: config.model, providerCalled: false, reason: "kill-switch", failureCategory: "configuration" });
   }
   if (!config.enabled) {
     const reason = config.hasApiKey ? "disabled" : "missing-api-key";
-    record({ reason });
-    return fallback(reason, undefined, { model: config.model, providerCalled: false, reason });
+    record({ reason, failureCategory: "configuration" });
+    return fallback(reason, undefined, { model: config.model, providerCalled: false, reason, failureCategory: "configuration" });
   }
 
   const system = QUESTION_UNDERSTANDING_SYSTEM_PROMPT;
@@ -399,20 +445,23 @@ export async function normalizeQuestionWithDeepSeek(
   if (cached) understandingCache.delete(cacheKey);
 
   if (!fetchImpl) {
-    record({ reason: "fetch-unavailable", providerFailed: true, inputTokens: estimatedInputTokens });
+    record({ reason: "fetch-unavailable", providerFailed: true, failureCategory: "configuration", inputTokens: estimatedInputTokens });
     return fallback("fetch-unavailable", undefined, {
       model: config.model,
       providerCalled: false,
       reason: "fetch-unavailable",
+      failureCategory: "configuration",
     });
   }
 
   const started = now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), config.timeoutMs);
-  let response: Response;
+  const maxOutputTokens = Math.min(config.maxOutputTokens, MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS);
+  let providerStatus: number | null = null;
+  let rawBody = "";
   try {
-    response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
+    const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
@@ -425,62 +474,107 @@ export async function normalizeQuestionWithDeepSeek(
           { role: "user", content: user },
         ],
         temperature: 0,
-        max_tokens: Math.min(config.maxOutputTokens, MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS),
+        max_tokens: maxOutputTokens,
         thinking: { type: config.thinking },
         stream: false,
       }),
       signal: controller.signal,
     });
+    providerStatus = response.status;
+    if (!response.ok) {
+      const latencyMs = now() - started;
+      const failureCategory: QuestionFailureCategory =
+        response.status === 429
+          ? "provider-rate-limit"
+          : response.status === 401 || response.status === 403
+            ? "provider-auth"
+            : response.status >= 500
+              ? "provider-unavailable"
+              : response.status >= 400 && response.status < 500
+                ? "provider-request"
+                : "provider-http-error";
+      const reason =
+        response.status === 429
+          ? "provider-rate-limit"
+          : response.status === 401 || response.status === 403
+            ? "provider-auth"
+            : "provider-failure";
+      record({
+        reason,
+        providerFailed: true,
+        inputTokens: estimatedInputTokens,
+        latencyMs,
+        providerStatus,
+        failureCategory,
+      });
+      return fallback(reason, undefined, {
+        model: config.model,
+        inputTokens: estimatedInputTokens,
+        latencyMs,
+        reason,
+        providerCalled: true,
+        providerStatus,
+        failureCategory,
+      });
+    }
+    // Read the body while the timeout is still active: a provider that sends headers but
+    // stalls mid-body must time out instead of hanging the route indefinitely.
+    rawBody = await response.text();
   } catch (error) {
-    clearTimeout(timeout);
-    const reason = error instanceof Error && error.name === "AbortError" ? "timeout" : "provider-failure";
     const latencyMs = now() - started;
-    record({ reason, providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
+    const timedOut =
+      controller.signal.aborted ||
+      (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
+    const reason = timedOut ? "timeout" : "provider-failure";
+    const failureCategory: QuestionFailureCategory = timedOut ? "timeout" : "network-error";
+    record({
+      reason,
+      providerFailed: true,
+      inputTokens: estimatedInputTokens,
+      latencyMs,
+      providerStatus,
+      failureCategory,
+    });
     return fallback(reason, undefined, {
       model: config.model,
       inputTokens: estimatedInputTokens,
       latencyMs,
       reason,
       providerCalled: true,
+      providerStatus,
+      failureCategory,
     });
   } finally {
     clearTimeout(timeout);
   }
 
-  if (!response.ok) {
-    const latencyMs = now() - started;
-    const reason =
-      response.status === 429
-        ? "provider-rate-limit"
-        : response.status === 401 || response.status === 403
-          ? "provider-auth"
-          : "provider-failure";
-    record({ reason, providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
-    return fallback(reason, undefined, {
-      model: config.model,
-      inputTokens: estimatedInputTokens,
-      latencyMs,
-      reason,
-      providerCalled: true,
-    });
-  }
-
   let payload: ProviderPayload;
   try {
-    payload = (await response.json()) as ProviderPayload;
+    payload = JSON.parse(rawBody) as ProviderPayload;
   } catch {
     const latencyMs = now() - started;
-    record({ reason: "provider-invalid-json", providerFailed: true, inputTokens: estimatedInputTokens, latencyMs });
+    record({
+      reason: "provider-invalid-json",
+      providerFailed: true,
+      inputTokens: estimatedInputTokens,
+      latencyMs,
+      providerStatus,
+      failureCategory: "provider-invalid-json",
+    });
     return fallback("provider-invalid-json", undefined, {
       model: config.model,
       inputTokens: estimatedInputTokens,
       latencyMs,
       reason: "provider-invalid-json",
       providerCalled: true,
+      providerStatus,
+      failureCategory: "provider-invalid-json",
     });
   }
 
-  const content = payload.choices?.[0]?.message?.content;
+  const choice = payload.choices?.[0];
+  const content = choice?.message?.content;
+  const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
   const inputTokens =
     typeof payload.usage?.prompt_tokens === "number" && payload.usage.prompt_tokens > 0
       ? payload.usage.prompt_tokens
@@ -492,12 +586,57 @@ export async function normalizeQuestionWithDeepSeek(
   const latencyMs = now() - started;
   const cost = estimateCostUsd(inputTokens, outputTokens, config.pricing);
 
+  if (finishReason === "length" || finishReason === "max_tokens") {
+    const issues = ["provider-truncated-response", "finish-reason-length"];
+    record({
+      reason: "provider-truncated-response",
+      providerFailed: true,
+      validationFailed: true,
+      inputTokens,
+      outputTokens,
+      latencyMs,
+      cost,
+      providerStatus,
+      failureCategory: "output-truncated",
+      finishReason,
+    });
+    return fallback(
+      "provider-truncated-response",
+      { issues },
+      {
+        model: config.model,
+        inputTokens,
+        outputTokens,
+        latencyMs,
+        estimatedCostUsd: cost,
+        reason: "provider-truncated-response",
+        issues,
+        providerCalled: true,
+        providerStatus,
+        failureCategory: "output-truncated",
+        finishReason,
+      },
+    );
+  }
+
   const parsed =
     typeof content === "string"
       ? parseQuestionUnderstandingContent(content)
       : { ok: false as const, issues: ["empty-response"] };
   if (!parsed.ok) {
-    record({ reason: "validation-failed", validationFailed: true, inputTokens, outputTokens, latencyMs, cost });
+    const failureCategory: QuestionFailureCategory =
+      parsed.issues.includes("empty-response") ? "empty-response" : "schema-validation";
+    record({
+      reason: "validation-failed",
+      validationFailed: true,
+      inputTokens,
+      outputTokens,
+      latencyMs,
+      cost,
+      providerStatus,
+      failureCategory,
+      finishReason,
+    });
     return fallback(
       "validation-failed",
       { issues: parsed.issues },
@@ -510,6 +649,9 @@ export async function normalizeQuestionWithDeepSeek(
         reason: "validation-failed",
         issues: parsed.issues,
         providerCalled: true,
+        providerStatus,
+        failureCategory,
+        finishReason,
       },
     );
   }
@@ -528,7 +670,17 @@ export async function normalizeQuestionWithDeepSeek(
       understandingCache.delete(oldest);
     }
   }
-  record({ reason: "normalized", success: true, inputTokens, outputTokens, latencyMs, cost });
+  record({
+    reason: "normalized",
+    success: true,
+    inputTokens,
+    outputTokens,
+    latencyMs,
+    cost,
+    providerStatus,
+    failureCategory: null,
+    finishReason,
+  });
   return resultFromValue(question, parsed.value, {
     model: config.model,
     inputTokens,
@@ -536,5 +688,8 @@ export async function normalizeQuestionWithDeepSeek(
     latencyMs,
     estimatedCostUsd: cost,
     providerCalled: true,
+    providerStatus,
+    failureCategory: null,
+    finishReason,
   });
 }
