@@ -17,19 +17,19 @@ A Lenormand card reading web application built with Next.js 15.5 and TypeScript.
 
 - Next.js 15.5 (App Router, security-patched direct dependencies; React 18.3.1)
 - TypeScript
-- Tailwind CSS + shadcn/ui
-- Zod, graphology, json-rules-engine
+- Tailwind CSS + shadcn/ui (Radix UI, class-variance-authority, tailwind-merge)
+- Zod, react-markdown + remark-gfm, Upstash Redis + Ratelimit, sharp
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 18.18+ (or Bun)
 
 ### Installation
 
 ```bash
-npm install
+bun install
 ```
 
 When a server-side `DEEPSEEK_API_KEY` (or legacy `DEEPSEEK_API`) is configured, one lightweight question-understanding call converts any non-empty user question into validated structured English context; `QUESTION_UNDERSTANDING_KILL_SWITCH=true` disables provider calls immediately. Without a key or when the provider fails, the reading request shows a retryable error instead of a fallback interpretation. Daily cards and blank questions stay native and never call a provider.

@@ -128,6 +128,20 @@ async function main() {
   );
   const layoutSource = readFileSync("app/layout.tsx", "utf8");
   const analyticsSource = readFileSync("lib/analytics.ts", "utf8");
+  const maskedSources = [
+    "components/reading/ReadingSetup.tsx",
+    "components/NativeReadingDisplay.tsx",
+    "app/read/new/page.tsx",
+    "app/read/shared/[encoded]/SharedReadingClient.tsx",
+    "app/history/page.tsx",
+    "components/ClassicAnalysisPanel.tsx",
+    "components/DailyCardModal.tsx",
+    "components/CopyForAIButton.tsx",
+    "components/ReadingViewer.tsx",
+  ];
+  const maskingImplemented = maskedSources.every((file) =>
+    /rr-(?:mask|block)/.test(readFileSync(file, "utf8")),
+  );
   record(
     "self-hosted-analytics",
     layoutSource.includes("https://gstat.up.railway.app/script.js") &&
@@ -137,7 +151,11 @@ async function main() {
       layoutSource.includes("data-exclude-hash=\"true\"") &&
       layoutSource.includes("data-before-send=\"__umamiBeforeSend\"") &&
       analyticsSource.includes("__umamiBeforeSend") &&
-      analyticsSource.includes("rr-mask"),
+      analyticsSource.includes("/read/shared") &&
+      analyticsSource.includes("sanitizePayload") &&
+      analyticsSource.includes("url.search = \"\"") &&
+      analyticsSource.includes("url.hash = \"\"") &&
+      maskingImplemented,
   );
   const privacySource = readFileSync("app/privacy/page.tsx", "utf8");
   const termsSource = readFileSync("app/terms/page.tsx", "utf8");

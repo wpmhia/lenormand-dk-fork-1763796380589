@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T16:25:45.500Z",
+  "generatedAt": "2026-12-21T16:29:43.803Z",
   "passed": 34,
   "total": 34,
   "checks": [
@@ -111,7 +111,7 @@
       "passed": true
     },
     {
-      "id": "no-third-party-recording",
+      "id": "self-hosted-analytics",
       "passed": true
     },
     {
@@ -164,8 +164,8 @@
       "timeframe": "over the coming weeks",
       "understood": true
     },
-    "nativeAnswer": "Looking ahead, the cards trace progress interrupted by obstacle for communication and emotional closeness over the coming weeks, with her visit to Denmark as the frame: Heart–Woman–Coffin carries love, affection or an emotional connection into closure without a reopening card. The cards treat her visit to Denmark as context rather than a fixed milestone: they describe how communication and emotional closeness may develop around it without promising an outcome.",
-    "nativeReadingWordCount": 769
+    "nativeAnswer": "Over the coming weeks, Nova is likely to come across as mixed, with warmth and caution together in communication and emotional closeness, with her visit to Denmark as context: Heart, Woman and Coffin carry love, affection or an emotional connection, a female figure in the relationship, an ending, emotional withdrawal or a long pause; Clouds and Fox add uncertainty about where things stand, caution, suspicion or guarded self-interest. The interpretation plan itself is mixed around communication and emotional closeness, so the outcome depends on how the difficult side is handled. This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.",
+    "nativeReadingWordCount": 727
   },
   "questionUnderstanding": {
     "autoEnabledWithKey": false,
