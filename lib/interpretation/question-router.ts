@@ -1,4 +1,4 @@
-import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
+import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent, type SemanticRoles } from "./schema";
 import { normalizeDomainSpelling } from "./domain-spelling";
 import { deriveQuestionContractFields, type QuestionUnderstandingHint } from "./question-understanding";
 import { normalizeLanguageCode } from "./language-codes";
@@ -52,6 +52,7 @@ export interface QuestionAnalysis {
   missingInformation?: string[];
   implicitSubjects?: QuestionSubject[];
   semanticConfidence?: number;
+  semanticRoles?: SemanticRoles;
 }
 
 export interface EffectiveQuestionOptions {
@@ -349,6 +350,20 @@ function analysisFromUnderstanding(
     missingInformation,
     implicitSubjects: hint.implicitSubjects ?? [],
     semanticConfidence: hint.semanticConfidence ?? 0,
+    semanticRoles: hint.semanticRoles
+      ? {
+          actor: hint.semanticRoles.actor ?? null,
+          recipient: hint.semanticRoles.recipient ?? null,
+          action: hint.semanticRoles.action ?? null,
+          purpose: hint.semanticRoles.purpose ?? null,
+          temporalContext: hint.semanticRoles.temporalContext ?? temporalContext ?? null,
+          outcome: hint.semanticRoles.outcome ?? null,
+        }
+      : deriveSemanticRoles(normalizedQuestion ?? sourceQuestion, {
+          temporalContext,
+          entities,
+          actionPhrase: typeof hint.actionPhrase === "string" ? hint.actionPhrase : contractFields.actionPhrase,
+        }),
   };
 
   if (options.focus) {
@@ -370,6 +385,307 @@ function analysisFromUnderstanding(
     }
   }
   return effective;
+}
+
+
+const ROLE_VERBS = [
+  "say", "says", "said", "saying", "tell", "tells", "told", "telling", "ask", "asks", "asked", "asking",
+  "send", "sends", "sent", "sending", "text", "texts", "texted", "texting", "message", "messages", "messaged", "messaging",
+  "call", "calls", "called", "calling", "contact", "contacts", "contacted", "contacting", "reach", "reached", "reaching",
+  "write", "writes", "wrote", "writing", "reply", "replies", "replied", "replying", "respond", "responds", "responded", "responding",
+  "answer", "answers", "answered", "answering", "apologise", "apologises", "apologised", "apologising",
+  "apologize", "apologizes", "apologized", "apologizing", "explain", "explains", "explained", "explaining",
+  "talk", "talks", "talked", "talking", "speak", "speaks", "spoke", "speaking", "meet", "meets", "met", "meeting",
+  "react", "reacts", "reacted", "reacting", "behave", "behaves", "behaved", "behaving", "act", "acts", "acted", "acting",
+  "handle", "handles", "handled", "handling", "deal", "deals", "dealt", "dealing", "approach", "approaches", "approached",
+  "confront", "confronts", "confronted", "confronting", "tell", "leave", "leaves", "left", "leaving", "stay", "stays", "stayed", "staying",
+  "move", "moves", "moved", "moving", "relocate", "relocates", "relocated", "get", "gets", "got", "getting",
+  "find", "finds", "found", "finding", "apply", "applies", "applied", "applying", "quit", "quits", "quitting",
+  "invest", "invests", "invested", "investing", "buy", "buys", "bought", "buying", "sell", "sells", "sold", "selling",
+  "propose", "proposes", "proposed", "proposing", "marry", "marries", "married", "marrying", "commit", "commits", "committed",
+  "take", "takes", "took", "taking", "accept", "accepts", "accepted", "accepting", "refuse", "refuses", "refused", "refusing",
+  "give", "gives", "gave", "giving", "show", "shows", "showed", "showing", "offer", "offers", "offered", "offering",
+  "admit", "admits", "admitted", "confess", "confesses", "confessed", "forgive", "forgives", "forgave", "forgiving",
+  "pay", "pays", "paid", "paying", "help", "helps", "helped", "helping", "support", "supports", "supported", "supporting",
+  "choose", "chooses", "chose", "choosing", "decide", "decides", "decided", "deciding", "wait", "waits", "waited", "waiting",
+  "improve", "improves", "improved", "improving", "recover", "recovers", "recovered", "recovering", "return", "returns", "returned", "returning",
+  "come", "comes", "came", "coming", "go", "goes", "went", "going", "feel", "feels", "felt", "feeling", "think", "thinks", "thought", "thinking",
+  "want", "wants", "wanted", "wanting", "need", "needs", "needed", "needing", "intend", "intends", "intended", "plan", "plans", "planned", "planning",
+  "present", "presents", "presented", "presenting", "communicate", "communicates", "communicated", "communicating",
+  "trust", "trusts", "trusted", "trusting", "fall", "falls", "falling", "fail", "fails", "failed", "failing",
+  "do", "does", "did", "doing", "develop", "develops", "developed", "developing", "evolve", "evolves", "evolved", "evolving",
+  "unfold", "unfolds", "unfolded", "unfolding", "happen", "happens", "happened", "happening",
+  "occur", "occurs", "occurred", "occurring", "arrive", "arrives", "arrived", "arriving", "see", "sees", "saw", "seen", "seeing", "hear", "hears", "heard", "hearing",
+  "read", "reads", "reading", "restore", "restores", "restored", "restoring", "survive", "survives", "survived", "surviving",
+  "want", "wants", "wanted", "wanting", "wish", "wishes", "wished", "wishing", "expect", "expects", "expected", "expecting",
+];
+const ROLE_VERB_RE = new RegExp(`\\b(?:${ROLE_VERBS.join("|")})\\b`, "i");
+const ROLE_PERSON_RE = new RegExp(
+  `^(?:me|you|us|him|her|them|he|she|his|hers|they|their|we|i|` +
+  `my\\s+(?:partner|wife|husband|boyfriend|girlfriend|ex|friend|best friend|mother|mom|mum|father|dad|parent|parents|brother|sister|sibling|daughter|son|child|children|boss|manager|colleague|coworker|neighbour|neighbor|investor|business partner|partner in business|fianc[eé]e?|spouse|family|relative|aunt|uncle|cousin|therapist|doctor|landlord|tenant)|` +
+  `your\\s+(?:partner|wife|husband|boyfriend|girlfriend|ex|friend|mother|mom|mum|father|dad|parent|parents|brother|sister|child|children|boss|manager|colleague|coworker|neighbour|neighbor|investor|spouse|family)|` +
+  `the\\s+(?:other person|interviewer|landlord|tenant|seller|buyer|estate agent|boss|manager|colleague|coworker|neighbour|neighbor|doctor|therapist))$`,
+  "i",
+);
+function isPersonReference(value: string): boolean {
+  return ROLE_PERSON_RE.test(value.trim()) || /^[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?$/.test(value.trim());
+}
+const ROLE_ACTION_STOP = /\b(?:after|before|when|if|because|since|until|while|although|though|unless|whether|so that|or|today|tonight|tomorrow|this (?:morning|afternoon|evening|night|week|weekend|month|year)|next (?:day|week|weekend|month|year)|in the (?:near )?future|for now|right now|now|later|again|soon)\b/i;
+const ROLE_PURPOSE_STOP = /\b(?:after|before|when|if|because|since|until|while|although|though|unless|today|tonight|tomorrow|soon|again|this (?:morning|afternoon|evening|night|week|weekend|month|year)|next (?:day|week|weekend|month|year)|right now|now|later)\b/i;
+
+function cleanRolePhrase(value: string | null | undefined): string | null {
+  if (!value) return null;
+  let text = value.trim().replace(/^[,;: ]+|[?,.;:!]+$/g, "").replace(/\s+/g, " ");
+  text = text.replace(/^(?:so that|in order to|about|regarding|concerning|over|to|for)\s+/i, "").trim();
+  text = text.replace(/\b(?:too|very|really|just|still|also|already|ever|again|now|today|tomorrow|tonight)\b/gi, " ").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  if (lower === "i" || lower === "me" || lower === "my" || lower === "myself") return "you";
+  if (lower === "we" || lower === "us" || lower === "our" || lower === "ourselves") return "you both";
+  text = text.replace(/^my\b/i, "your").replace(/^our\b/i, "your").replace(/^me\b/i, "you").replace(/^i\b/i, "you");
+  return text;
+}
+
+function resolvePersonRole(value: string | null, entities: NamedEntity[] | undefined): string | null {
+  if (!value) return null;
+  const cleaned = cleanRolePhrase(value);
+  if (!cleaned) return null;
+  const lower = cleaned.toLowerCase();
+  const personEntity = entities?.find((entity) => entity.type === "person");
+  if (personEntity && ["she", "her", "he", "him", "they", "them"].includes(lower)) {
+    return personEntity.text;
+  }
+  if (lower === "he" || lower === "him") return "the man you asked about";
+  if (lower === "she" || lower === "her") return "the woman you asked about";
+  if (lower === "they" || lower === "them") return "the person you asked about";
+  return cleaned;
+}
+
+function extractPersonReference(text: string): string | null {
+  const trimmed = text.replace(/^(?:the|a|an)\s+/i, "").trim();
+  if (!trimmed) return null;
+  const words = trimmed.split(/\s+/);
+  for (let size = Math.min(words.length, 3); size >= 1; size -= 1) {
+    const candidate = words.slice(0, size).join(" ");
+    if (isPersonReference(candidate)) return candidate;
+  }
+  return null;
+}
+
+function matchPersonAfter(text: string, start: number): { value: string; end: number } | null {
+  const rest = text.slice(start).replace(/^\s+/, "");
+  if (!rest) return null;
+  const match = rest.match(/^(?:(me|you|us|him|her|them|i|we)\b|(my\s+(?:[a-z]+\s+)?(?:partner|wife|husband|boyfriend|girlfriend|ex|friend|mother|mom|mum|father|dad|parent|parents|brother|sister|daughter|son|child|children|boss|manager|colleague|coworker|neighbour|neighbor|investor|spouse|fianc[eé]e?|family|relative|therapist|doctor|landlord|tenant))|(your\s+(?:[a-z]+\s+)?(?:partner|wife|husband|boyfriend|girlfriend|ex|friend|mother|mom|mum|father|dad|parent|parents|brother|sister|child|children|boss|manager|colleague|coworker|neighbour|neighbor|investor|spouse|family))|(the\s+(?:other person|interviewer|landlord|tenant|seller|buyer|estate agent|boss|manager|colleague|coworker|neighbour|neighbor|doctor|therapist))|([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?))\b/);
+  if (!match) return null;
+  const raw = match[0];
+  const end = start + (text.slice(start).match(/^\s+/) ? text.slice(start).match(/^\s+/)![0].length : 0) + raw.length;
+  let value = raw;
+  if (/^to\s+/i.test(rest.slice(0, raw.length))) {}
+  return { value, end };
+}
+
+/**
+ * Derive grammatical action roles from the normalized question without a second classifier.
+ * Roles are labels for the same understood question, so the named person is only the actor
+ * when the syntax places them in the actor slot.
+ */
+export function deriveSemanticRoles(
+  question: string,
+  context: {
+    temporalContext?: string | null;
+    entities?: NamedEntity[];
+    actionPhrase?: string | null;
+  } = {},
+): SemanticRoles {
+  const raw = question.replace(/[?!.]+$/g, "").trim();
+  if (!raw) {
+    return { actor: null, recipient: null, action: null, purpose: null, temporalContext: context.temporalContext ?? null, outcome: null };
+  }
+  const styled = raw;
+  const lower = raw.toLowerCase();
+  const entities = context.entities ?? [];
+  const mask = (text: string) => text
+    .replace(/\b(?:after|before|during|following|since|around|until|by the time of|leading up to)\s+[^,.;?!]+/gi, (m) => " ".repeat(m.length))
+    .replace(/\b(?:(?:over|in|during|across|throughout|within)\s+)?(?:the\s+)?(?:coming|next|upcoming)\s+(?:few\s+)?(?:days?|weeks?|months?|years?)|\b(?:this|next)\s+(?:week|month|year|weekend|season)\b|\bin the (?:near )?future\b|\btomorrow (?:morning|afternoon|evening|night)\b|\btoday\b|\btonight\b|\btomorrow\b|\bthis (?:morning|afternoon|evening)\b|\bright now\b|\blong[- ]term\b/gi, (m) => " ".repeat(m.length));
+  const structured = mask(styled);
+  const structuredLower = structured.toLowerCase();
+  const passiveMatch = styled.match(
+    /^(?:(?:what|how|when|where|why|who)\s+)?(?:should|shall|can|could|would|will)\s+(?:(.+?)\s+)?(?:be|get)\s+([a-z]+)\b(.*)$/i,
+  );
+  const baseMapForPassive: Record<string, string> = {
+    said: "say", sent: "send", told: "tell", asked: "ask", contacted: "contact", messaged: "message",
+    called: "call", written: "write", given: "give", made: "make", done: "do", explained: "explain",
+    answered: "answer", replied: "reply", left: "leave", kept: "keep", heard: "hear", seen: "see",
+    shown: "show", offered: "offer", paid: "pay", bought: "buy", sold: "sell", moved: "move",
+    found: "find", received: "receive", restored: "restore", trusted: "trust", forgiven: "forgive",
+    met: "meet", confronted: "confront", handled: "handle", changed: "change", fixed: "fix",
+  };
+  const passiveValid = Boolean(passiveMatch && (baseMapForPassive[passiveMatch[2]!.toLowerCase()] || /(?:ed|en|t)$/i.test(passiveMatch[2]!)));
+  if (passiveMatch && passiveValid) {
+    const subjectPart = (passiveMatch[1] ?? "").trim();
+    const participle = passiveMatch[2]!.toLowerCase();
+    const rest = (passiveMatch[3] ?? "").trim();
+    const base = baseMapForPassive[participle] ?? participle.replace(/(?:ed|en)$/i, "");
+    const subjectIsPerson = Boolean(subjectPart && isPersonReference(subjectPart));
+    const subjectIsObject = Boolean(subjectPart && !subjectIsPerson && !/^(?:i|me|we|us|you)$/i.test(subjectPart));
+    const recipientFromSubject = subjectIsPerson ? resolvePersonRole(subjectPart, entities) : null;
+    let recipient: string | null = recipientFromSubject;
+    const toMatch = rest.match(/^(?:to|with|toward|towards|for)\s+(.+?)(?=\s+(?:about|regarding|after|before|when|if|today|tonight|tomorrow)\b|$)/i);
+    let afterTo = rest;
+    if (toMatch?.[1] && isPersonReference(toMatch[1].trim())) {
+      recipient = resolvePersonRole(toMatch[1].trim(), entities);
+      afterTo = rest.slice(toMatch[0].length);
+    }
+    const aboutMatch = afterTo.match(/\b(?:about|regarding|concerning|over)\s+([^,;.?!]+)/i);
+    const purpose = aboutMatch?.[1]?.trim() ?? null;
+    const action = subjectIsObject ? `${base} ${subjectPart}` : base;
+    return {
+      actor: "you",
+      recipient: cleanRolePhrase(recipient),
+      action,
+      purpose: purpose ? cleanRolePhrase(purpose) : null,
+      temporalContext: context.temporalContext ?? null,
+      outcome: action,
+    };
+  }
+  let verbMatch: RegExpExecArray | null = null;
+  const verbRe = new RegExp(ROLE_VERB_RE.source, "gi");
+  let probe: RegExpExecArray | null;
+  while ((probe = verbRe.exec(structured))) {
+    const candidate = probe[0].toLowerCase();
+    if (/^(?:do|does|did)$/.test(candidate)) {
+      const rest = structured.slice(probe.index + probe[0].length);
+      const next = new RegExp(ROLE_VERB_RE.source, "i").exec(rest);
+      if (next && !/^(?:do|does|did)$/i.test(next[0])) continue;
+    }
+    if (/^(?:message|messages)$/.test(candidate) && /^\s+(?:from|to|about)\b/i.test(structured.slice(probe.index + probe[0].length))) {
+      continue;
+    }
+    verbMatch = probe;
+    break;
+  }
+  const verbIndex = verbMatch?.index ?? -1;
+  const verb = verbMatch?.[0]?.toLowerCase() ?? null;
+
+  let actor: string | null = null;
+  if (verbIndex >= 0) {
+    const before = structured.slice(0, verbIndex);
+    const split = before.split(/\b(?:should|shall|will|would|can|could|do|does|did|is|are|am|was|were|has|have|had|hasn't|haven't|hadn't|isn't|aren't|wasn't|weren't|didn't|doesn't|don't|won't|wouldn't|shouldn't|couldn't|can't|how|what|why|when|where|who|which|whether|if)\b/i);
+    let segment = (split[split.length - 1] ?? "").trim().replace(/^[,;:\s]+|[,;:\s]+$/g, "");
+    segment = segment.replace(/\b(?:not|never|still|also|really|just|ever|again|already|first|actually|even)\b/gi, " ").replace(/\s+/g, " ").trim();
+    const directFirst = segment.match(/\b(?:i|we|you)\b/i)?.[0];
+    if (directFirst) actor = /^we$/i.test(directFirst) ? "you both" : "you";
+    else if (segment) {
+      const person = extractPersonReference(segment);
+      if (person) actor = resolvePersonRole(person, entities);
+    }
+  }
+  if (!actor) {
+    if (/\b(?:should|shall|will|would|can|could|do|does|did|how|what|why|when|where)\s+(?:i|me)\b/i.test(lower)) actor = "you";
+    else if (/\b(?:should|shall|will|would|can|could|do|does|did)\s+we\b/i.test(lower)) actor = "you both";
+  }
+
+  let recipient: string | null = null;
+  let recipientRaw: string | null = null;
+  const afterVerb = verbIndex >= 0 ? styled.slice(verbIndex + (verb?.length ?? 0)) : "";
+  const afterStructured = verbIndex >= 0 ? structured.slice(verbIndex + (verb?.length ?? 0)) : "";
+  const afterLower = afterStructured.toLowerCase();
+  if (/\b(?:my|our)\s+(?:messages?|texts?|calls?|emails?|letters?|replies)\b/i.test(afterLower) || /\b(?:my|our)\s+(?:messages?|texts?|calls?|emails?|letters?|replies)\b/i.test(lower)) {
+    if (verb && /^(?:answer|answers|answered|answering|reply|replies|replied|replying|respond|responds|responded|responding|read|reads|reading|see|sees|saw|seen|get|gets|got|getting)$/i.test(verb)) {
+      recipient = "you";
+      recipientRaw = "my messages";
+    }
+  }
+  if (!recipient && afterStructured.trim()) {
+    let candidate = afterStructured.trim();
+    candidate = candidate.replace(/^(?:to|with|toward|towards|at|of)\s+/i, "");
+    const takesPersonObject = Boolean(verb && /^(?:tell|told|ask|asked|message|messaged|text|texted|call|called|contact|contacted|send|sent|give|gave|show|showed|offer|offered|write|wrote|teach|taught|remind|reminded|reply|replied|respond|responded|answer|answered|apologise|apologize|apologised|apologized|explain|explained|talk|spoke|speak|meet|met|confront|confronted|thank|thanked|greet|greeted|help|helped|support|supported|visit|visited|see|saw|find|found|leave|left|love|loved|forgive|forgave|trust|trusted)$/i.test(verb));
+    if (!/^(?:myself|yourself|himself|herself|themselves|ourselves)\b/i.test(candidate) && (takesPersonObject || /^(?:me|you|us|him|her|them|my\s+)/i.test(candidate))) {
+      const person = matchPersonAfter(candidate, 0);
+      if (person) {
+        recipientRaw = person.value;
+        recipient = resolvePersonRole(person.value, entities);
+      }
+    }
+  }
+  if (!recipient) {
+    const prep = /\b(?:to|toward|towards|with|at|for|of)\s+(me|you|us|him|her|them|my\s+[a-z]+(?:\s+[a-z]+)?|your\s+[a-z]+(?:\s+[a-z]+)?|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/;
+    const m = afterStructured.match(prep) ?? structured.match(prep);
+    if (m?.[1] && (isPersonReference(m[1]) || /\b(?:my|your|the|him|her|them|me|you|us)\b/i.test(m[1]))) {
+      recipientRaw = m[1];
+      recipient = resolvePersonRole(m[1], entities);
+    }
+  }
+
+  if (!recipient && verb && /^(?:want|wants|wanted|need|needs|needed|expect|expects|expected|ask|asks|asked)$/i.test(verb)) {
+    const fromMatch = afterStructured.match(/\bfrom\s+(me|you|us|him|her|them|my\s+[a-z]+|your\s+[a-z]+|[A-Z][a-z]+)\b/);
+    if (fromMatch?.[1]) {
+      recipientRaw = fromMatch[1];
+      recipient = resolvePersonRole(fromMatch[1], entities);
+    }
+  }
+
+  let action: string | null = null;
+  if (verbIndex >= 0 && verb) {
+    let tail = styled.slice(verbIndex, verbIndex + 90);
+    const stop = tail.slice(verb.length).search(ROLE_ACTION_STOP);
+    if (stop !== -1) tail = tail.slice(0, verb.length + stop);
+    const comma = tail.indexOf(",");
+    if (comma !== -1) tail = tail.slice(0, comma);
+    const prep = tail.slice(verb.length).search(/\b(?:about|regarding|concerning|over|after|before|with|toward|towards|to|for|from|into|onto|at|in|on|between|of)\b/i);
+    if (prep !== -1) tail = tail.slice(0, verb.length + prep);
+    tail = tail.trim().replace(/[.?!,;:]+$/g, "");
+    if (recipientRaw) {
+      const escaped = recipientRaw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      tail = tail.replace(new RegExp(`\\s+${escaped}\\b`, "i"), "").replace(/\s+/g, " ").trim();
+    }
+    tail = tail.replace(/^i\b/i, "you");
+    if (tail.split(/\s+/).filter(Boolean).length <= 1 && context.actionPhrase && /^(?:do|be|have)$/i.test(tail)) action = context.actionPhrase;
+    else action = tail || context.actionPhrase || null;
+  } else if (context.actionPhrase) {
+    action = context.actionPhrase;
+  }
+  if (action) action = action.replace(/\s+/g, " ").replace(/^me$/i, "you").trim();
+
+  let purpose: string | null = null;
+  if (verbIndex >= 0) {
+    const tail = structured.slice(verbIndex + (verb?.length ?? 0));
+    const purposeMatch =
+      tail.match(/\b(?:about|regarding|concerning|over)\s+([^,;.?!]+)/i) ??
+      tail.match(/\bso\s+that\s+([^,;.?!]+)/i) ??
+      tail.match(/\bso\s+(?:i|we|you|he|she|they)\s+(?:can|could|will|would|may|might)?\s*([^,;.?!]+)/i);
+    if (purposeMatch?.[1]) {
+      let phrase = purposeMatch[1].trim();
+      const stop = phrase.search(ROLE_PURPOSE_STOP);
+      if (stop !== -1) phrase = phrase.slice(0, stop).trim();
+      if (phrase && !isPersonReference(phrase)) purpose = phrase;
+    } else {
+      const forMatch = tail.match(/\bfor\s+([^,;.?!]+)/i);
+      if (forMatch?.[1]) {
+        let phrase = forMatch[1].trim();
+        const stop = phrase.search(ROLE_PURPOSE_STOP);
+        if (stop !== -1) phrase = phrase.slice(0, stop).trim();
+        if (phrase && !isPersonReference(phrase)) purpose = phrase;
+      } else {
+        const infMatch = tail.match(/\bto\s+([a-zA-Z]+(?:\s+[^,;.?!]+)?)/);
+        if (infMatch?.[1]) {
+          let phrase = infMatch[1].trim();
+          const stop = phrase.search(ROLE_PURPOSE_STOP);
+          if (stop !== -1) phrase = phrase.slice(0, stop).trim();
+          if (phrase && !isPersonReference(phrase) && !/^(?:me|you|him|her|them|us|my|your)\b/i.test(phrase)) purpose = phrase;
+        }
+      }
+    }
+  }
+  if (purpose) purpose = cleanRolePhrase(purpose);
+  return {
+    actor: actor ? cleanRolePhrase(actor) : null,
+    recipient: recipient ? cleanRolePhrase(recipient) : null,
+    action,
+    purpose: purpose ? cleanRolePhrase(purpose) : null,
+    temporalContext: context.temporalContext ?? null,
+    outcome: action ? cleanRolePhrase(action) : null,
+  };
 }
 
 /**
@@ -425,6 +741,7 @@ export function resolveQuestionAnalysis(
       missingInformation: [],
       implicitSubjects: [],
       semanticConfidence: 0,
+      semanticRoles: { actor: null, recipient: null, action: null, purpose: null, temporalContext: null, outcome: null },
     };
   }
   let effective = routeQuestion(sourceQuestion);
@@ -613,6 +930,11 @@ export function resolveQuestionAnalysis(
     propositionDesirability: contractFields.propositionDesirability,
     propositionConcepts: contractFields.propositionConcepts,
     actionPhrase: contractFields.actionPhrase,
+    semanticRoles: deriveSemanticRoles(sourceQuestion, {
+      temporalContext: effective.temporalContext ?? null,
+      entities: effective.entities,
+      actionPhrase: contractFields.actionPhrase,
+    }),
     detectedLanguage: "und",
     normalizedLanguage: null,
     entities,
@@ -670,7 +992,7 @@ const SUBJECT_PATTERNS: Record<QuestionSubject, Pattern> = {
       "communication", "communicate", "talk", "talking", "talk to", "conversation", "conversation",
       "text", "texting", "call", "calling", "argument", "arguments", "arguing", "fight",
       "fighting", "honest", "honesty", "lying", "lies", "truth", "apology", "apologize", "apologise",
-      "discuss", "contact", "hear from", "hear back", "hear nothing", "response", "say", "silence",
+      "discuss", "contact", "hear from", "hear back", "hear nothing", "response", "say", "says", "said", "tell", "tells", "told", "silence",
       "answering", "answer me", "message", "messages", "texts", "texted", "send", "sent", "sending",
       "reply", "replying", "replied", "gone quiet", "stopped replying", "no reply", "get in touch",
       "write back", "hear back", "hear nothing",
@@ -837,7 +1159,7 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
     words: ["what will happen", "going to happen", "will happen", "outcome", "how will", "turn out", "unfold", "develop", "evolve", "what's next", "whats next", "expect", "expectation", "foresee", "future hold", "future holds", "holds for"],
   },
   future: {
-    words: ["next", "soon", "again", "coming weeks", "coming months", "this year", "coming year", "in the future", "future", "later", "eventually", "tomorrow", "next week", "next month", "next year", "going forward", "long term", "long-term", "one day", "someday", "down the line", "where is this going", "where is it going", "where are we going", "where is she going", "where is he going", "is this going", "relationship going", "friendship going", "career going", "situation going"],
+    words: ["what will", "how will", "next", "soon", "again", "coming weeks", "coming months", "this year", "coming year", "in the future", "future", "later", "eventually", "tomorrow", "next week", "next month", "next year", "going forward", "long term", "long-term", "one day", "someday", "down the line", "where is this going", "where is it going", "where are we going", "where is she going", "where is he going", "is this going", "relationship going", "friendship going", "career going", "situation going"],
   },
   current: {
     words: ["now", "currently", "at the moment", "right now", "present", "today", "how is", "how are", "these days", "lately", "at present", "situation", "state of", "where do we stand", "where i stand"],
@@ -862,6 +1184,7 @@ const INTENT_PATTERNS: Record<QuestionIntent, Pattern> = {
       "how should i say", "how do i say", "what should i say", "what should i tell", "how should i reply",
       "how do i reply", "how should i respond to", "how should i message", "how should i text",
       "how should i write", "how to talk to", "how to communicate", "how to reply", "how to respond to",
+      "what should be said", "what should be told", "how should it be said",
       "how should i approach the conversation", "how do i bring it up", "what is the best way to tell",
       "what is the best way to ask", "what should i write",
     ],
@@ -1329,6 +1652,11 @@ export function routeQuestion(question: string): QuestionAnalysis {
       ? ["communication"]
       : [],
     semanticConfidence: understood ? Math.min(0.92, 0.55 + (subjects.length ? 0.2 : 0) + (intents.some((i) => i !== "general") ? 0.17 : 0)) : 0,
+    semanticRoles: deriveSemanticRoles(question, {
+      temporalContext,
+      entities: routeEntities,
+      actionPhrase: contractFields.actionPhrase,
+    }),
   };
 }
 

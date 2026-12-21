@@ -5,12 +5,12 @@ import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers"
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { buildSpreadFacts, pairKey, type PlacedCard, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type RelationEvidence } from "./relation-graph";
-import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, tripleText, RELATION_PRIORITY } from "./engine-relations";
+import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, hasEffect, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { extractNamedEntities } from "./entities";
 import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
-import { analyzeQuestionParts, isCompoundQuestion, type QuestionPart } from "./question-parts";
-import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile } from "./schema";
+import { analyzeQuestionParts, isCompoundQuestion, isFutureTemporalClause, isPresentTemporalClause, type QuestionPart } from "./question-parts";
+import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile, type SemanticRoles, type PlanSynthesis, type SynthesisCard, type PlanAnswerShape, type PlanGuidance } from "./schema";
 
 /**
  * Contextual evidence aggregation. Direction is not decided by one winning relation and
@@ -478,10 +478,17 @@ export function rankSignificatorNeighbours(
 
 
 function extractPlanFrame(analysis: QuestionAnalysis): InterpretationPlan["frame"] {
+  const roles = analysis.semanticRoles;
+  const personName = analysis.entities?.find((entity) => entity.type === "person")?.text ?? null;
   return {
     action: analysis.actionPhrase ?? null,
-    personName: analysis.entities?.find((entity) => entity.type === "person")?.text ?? null,
+    personName,
     negativeOutcome: analysis.propositionDesirability === "undesirable",
+    actor: roles?.actor ?? null,
+    recipient: roles?.recipient ?? null,
+    actionVerb: roles?.action ?? null,
+    purpose: roles?.purpose ?? null,
+    temporalContext: analysis.temporalContext ?? roles?.temporalContext ?? null,
   };
 }
 
@@ -523,6 +530,7 @@ function predefinedNativeAnalysis(question: string, spreadId: string): QuestionA
     missingInformation: [],
     implicitSubjects: [],
     semanticConfidence: 0,
+    semanticRoles: { actor: null, recipient: null, action: null, purpose: null, temporalContext: null, outcome: null },
   };
 }
 
@@ -829,7 +837,7 @@ function evaluateClause(part: QuestionPart, input: { facts: SpreadFacts; rel: Re
 
 
 function describeAlternativeOption(option: string): string {
-  return option
+  const cleaned = option
     .replace(/^take\s+/i, "choosing ")
     .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
     .replace(/^stay\s+/i, "staying ")
@@ -838,6 +846,11 @@ function describeAlternativeOption(option: string): string {
     .replace(/^confront\s+/i, "confronting ")
     .replace(/^tell\s+/i, "telling ")
     .replace(/^send\s+/i, "sending ");
+  if (/^(?:stay|leave|move|wait|ask|quit|apply|invest|text|call|contact|talk|speak|meet|change|start|end|choose|decide)$/i.test(cleaned)) {
+    if (/^(?:quit|sit|plan|stop|begin)$/i.test(cleaned)) return `${cleaned}${cleaned.slice(-1)}ing`;
+    return `${cleaned.replace(/e$/i, "")}ing`;
+  }
+  return cleaned;
 }
 
 function propositionSupportFor(
@@ -932,6 +945,638 @@ function evidenceRolesFor(
   };
 }
 
+
+const GERUND_IRREGULAR: Record<string, string> = {
+  get: "getting", put: "putting", cut: "cutting", set: "setting", let: "letting", run: "running",
+  sit: "sitting", begin: "beginning", stop: "stopping", plan: "planning", quit: "quitting", admit: "admitting",
+  commit: "committing", write: "writing", come: "coming", give: "giving", take: "taking", make: "making",
+  leave: "leaving", have: "having", be: "being", die: "dying", lie: "lying", tie: "tying",
+  said: "saying", sent: "sending", told: "telling", gave: "giving", made: "making", took: "taking",
+  kept: "keeping", left: "leaving", felt: "feeling", found: "finding", thought: "thinking",
+  brought: "bringing", bought: "buying", caught: "catching", taught: "teaching", wrote: "writing",
+  spoke: "speaking", chose: "choosing", paid: "paying", met: "meeting", ran: "running",
+  began: "beginning", came: "coming", went: "going", saw: "seeing", heard: "hearing", read: "reading",
+  lost: "losing", won: "winning", sat: "sitting", stood: "standing", understood: "understanding",
+  replied: "replying", asked: "asking", called: "calling", contacted: "contacting",
+};
+function gerundWord(word: string): string {
+  const lower = word.toLowerCase();
+  if (GERUND_IRREGULAR[lower]) return GERUND_IRREGULAR[lower]!;
+  if (/ing$/.test(lower)) return lower;
+  if (/ied$/.test(lower)) return `${lower.slice(0, -3)}ying`;
+  if (/ed$/.test(lower) && lower.length > 4) return `${lower.slice(0, -2)}ing`;
+  if (/ie$/.test(lower)) return `${lower.slice(0, -2)}ying`;
+  if (/[^e]e$/.test(lower)) return `${lower.slice(0, -1)}ing`;
+  if (/[^aeiou][aeiou][^aeiouwxy]$/.test(lower) && lower.length <= 4) return `${lower}${lower.slice(-1)}ing`;
+  return `${lower}ing`;
+}
+function gerundPhrase(phrase: string): string {
+  const words = phrase.trim().split(/\s+/);
+  if (!words.length) return phrase;
+  const parts = phrase.split(/\s+and\s+/i);
+  return parts
+    .map((part) => {
+      const tokens = part.trim().split(/\s+/);
+      if (!tokens.length) return part;
+      tokens[0] = gerundWord(tokens[0]!);
+      return tokens.join(" ");
+    })
+    .join(" and ");
+}
+function purposePreposition(purpose: string): string {
+  const first = purpose.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  const verbLike = /^(?:explain|apologise|apologize|ask|tell|find|get|learn|buy|see|check|talk|speak|meet|resolve|fix|understand|confirm|discuss|request|clarify|hear|know|share|give|send|write|call|book|plan|prepare|start|stop|leave|stay|move|improve|change|help|support|protect|save|earn|pay|apologize|respond|reply|react|be|have|do)$/.test(first);
+  return verbLike ? "to" : "about";
+}
+function isGenericAction(action: string): boolean {
+  return /^(?:do|be|have|happen|happens|happening|improve|change|work|go|going|feel|think|know|mean|matter|hold|look|seem|become|get)$/i.test(action.trim());
+}
+function roleFocusPhrase(roles: SemanticRoles, subjectPhrase: string, analysis?: QuestionAnalysis): string {
+  const action = roles.action?.trim();
+  const feared =
+    Boolean(analysis && (analysis.assumption === "loss-feared" || analysis.assumption === "deception-suspected")) ||
+    Boolean(action && /\b(?:falling apart|fall apart|breakup|break up|divorce|cheat\w*|affair|unfaithful|betray\w*|ruin\w*|bankrupt\w*|dying|die|hurt\w*|lose|losing|lost)\b/i.test(action));
+  if (feared) return subjectPhrase;
+  if (!roles.actor && !roles.recipient && !roles.purpose && action && !isGenericAction(action)) {
+    return subjectPhrase;
+  }
+  if (!action || isGenericAction(action)) {
+    if (roles.actor && roles.actor !== "you" && roles.actor !== "you both" && action && /^(?:do|be|have)$/i.test(action)) {
+      return `${roles.actor} acting`;
+    }
+    if (roles.action && roles.actor === "you" && roles.outcome && !/^(?:do|be|have)$/i.test(roles.outcome)) {
+      // A specific outcome/action with a subject ("get the job", "pass the exams") remains useful.
+      if (!isGenericAction(roles.outcome)) {
+        const base = gerundPhrase(roles.outcome);
+        return `${base}${roles.purpose ? ` about ${roles.purpose}` : ""}`;
+      }
+    }
+    return subjectPhrase;
+  }
+  let phrase = gerundPhrase(action);
+  if (roles.actor && roles.actor !== "you" && roles.actor !== "you both") phrase = `${roles.actor} ${phrase}`;
+  if (roles.recipient && !new RegExp(`\\b${roles.recipient.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(phrase)) {
+    const directPerson = /^(?:tell|telling|ask|asking|message|messaging|text|texting|call|calling|contact|contacting|meet|meeting|thank|thanking|remind|reminding|greet|greeting|confront|confronting|leave|leaving|love|loving|help|helping|support|supporting|visit|visiting|see|seeing|find|finding|forgive|forgiving|trust|trusting)\b/i.test(gerundPhrase(action));
+    const wantSource = /^(?:want|wanting|need|needing|expect|expecting|ask|asking)\b/i.test(gerundPhrase(action));
+    phrase += directPerson
+      ? ` ${roles.recipient}`
+      : /^taking action$/i.test(phrase)
+        ? ` for ${roles.recipient}`
+        : wantSource
+          ? ` from ${roles.recipient}`
+          : ` to ${roles.recipient}`;
+  }
+  if (roles.purpose && !phrase.toLowerCase().includes(roles.purpose.toLowerCase())) {
+    phrase += ` ${purposePreposition(roles.purpose)} ${roles.purpose}`;
+  }
+  return phrase;
+}
+
+function cardDomain(analysis: QuestionAnalysis): MeaningDomain {
+  const subject = analysis.subject && analysis.subject !== "general" ? analysis.subject : null;
+  return meaningDomain(subject ?? (analysis.intent === "emotional" ? "love" : null));
+}
+
+function synthesisRef(cardId: number, position: number, domain: MeaningDomain, relation: string | null): SynthesisCard {
+  const profile = CARD_PROFILES[cardId];
+  return {
+    cardId,
+    name: profile?.name ?? "the card",
+    noun: contextualMeaning(cardId, domain).noun,
+    position,
+    relation,
+  };
+}
+
+function findPrimaryEvidence(
+  rel: RelationGraph,
+  aggregation: EvidenceAggregation,
+): { relation: string; cardIds: number[]; positions: number[]; adverseAt: number[]; resolutionAt: number | null; renewalAt: number | null; closureAt: number | null; direction: Band } | null {
+  const dominantEvidence = aggregation.dominant?.evidence[0];
+  const targetPositions = dominantEvidence?.positions;
+  if (targetPositions) {
+    const triple = rel.triples.find(
+      (item) => item.positions.length === targetPositions.length && item.positions.every((p, i) => p === targetPositions[i]),
+    );
+    if (triple) {
+      const closureIndex = triple.cardIds.findIndex((id) => {
+        const profile = CARD_PROFILES[id];
+        return Boolean(profile && isAdverseCard(profile) && hasEffect(profile, "closure"));
+      });
+      return {
+        relation: triple.relation,
+        cardIds: triple.cardIds,
+        positions: triple.positions,
+        adverseAt: triple.adverseAt,
+        resolutionAt: triple.resolutionAt,
+        renewalAt: triple.renewalAt,
+        closureAt: closureIndex === -1 ? null : closureIndex,
+        direction: triple.direction,
+      };
+    }
+    const edge = rel.edges.find(
+      (item) => item.evidence.positions.length === targetPositions.length && item.evidence.positions.every((p, i) => p === targetPositions[i]),
+    );
+    if (edge) {
+      const relation = edge.relation;
+      const a = edge.pair.cardA;
+      const b = edge.pair.cardB;
+      const pa = CARD_PROFILES[a];
+      const pb = CARD_PROFILES[b];
+      const adverseA = Boolean(pa && isAdverseCard(pa));
+      const adverseB = Boolean(pb && isAdverseCard(pb));
+      const resolutionA = Boolean(pa && isResolvingCard(pa));
+      const resolutionB = Boolean(pb && isResolvingCard(pb));
+      const closureA = Boolean(pa && hasEffect(pa, "closure"));
+      const closureB = Boolean(pb && hasEffect(pb, "closure"));
+      const renewalA = Boolean(pa && isRenewalCard(pa));
+      const renewalB = Boolean(pb && isRenewalCard(pb));
+      const adverseAt: number[] = [];
+      if (adverseA) adverseAt.push(0);
+      if (adverseB) adverseAt.push(1);
+      if (!adverseAt.length && relation === "closure-threat") adverseAt.push(closureA ? 0 : 1);
+      if (!adverseAt.length && relation === "closure-then-renewal") adverseAt.push(closureA ? 0 : 1);
+      const resolutionAt = resolutionA ? 0 : resolutionB ? 1 : null;
+      const renewalAt = renewalA ? 0 : renewalB ? 1 : null;
+      const closureAt = closureA ? 0 : closureB ? 1 : null;
+      return {
+        relation,
+        cardIds: edge.evidence.cardIds,
+        positions: edge.evidence.positions,
+        adverseAt,
+        resolutionAt,
+        renewalAt,
+        closureAt,
+        direction: edge.direction,
+      };
+    }
+  }
+  return null;
+}
+
+function buildPlanSynthesis(
+  analysis: QuestionAnalysis,
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  aggregation: EvidenceAggregation,
+  subjects: QuestionSubject[],
+  subjectPhrase: string,
+  roles: SemanticRoles,
+  evidenceRoles: InterpretationPlan["evidenceRoles"],
+  domain: MeaningDomain,
+): PlanSynthesis {
+  const primary = findPrimaryEvidence(rel, aggregation);
+  const focus = roleFocusPhrase(roles, subjectPhrase, analysis);
+  const makeCard = (ref: EvidenceRef | null, fallbackRelation: string | null): SynthesisCard | null => {
+    if (!ref) return null;
+    const position = ref.positions[0];
+    const placed = facts.cards.find((card) => card.position === position) ?? facts.cards.find((card) => ref.cards.includes(card.cardId));
+    return placed ? synthesisRef(placed.cardId, placed.position, domain, ref.relationType === "single-card" ? fallbackRelation : ref.relationType) : null;
+  };
+  const cardAt = (index: number | null, relation: string | null): SynthesisCard | null => {
+    if (index === null || !primary) return null;
+    const cardId = primary.cardIds[index];
+    const position = primary.positions[index];
+    if (!cardId || !position) return null;
+    return synthesisRef(cardId, position, domain, relation);
+  };
+
+  let obstruction = cardAt(primary?.adverseAt[0] ?? null, primary?.relation ?? null) ?? makeCard(evidenceRoles.obstruction, null);
+  let resolution = cardAt(primary?.resolutionAt ?? null, primary?.relation ?? null) ?? makeCard(evidenceRoles.resolution, null);
+  let closure = cardAt(primary?.closureAt ?? null, primary?.relation ?? null);
+  if (!closure) {
+    const closureCard = facts.cards.find((card) => {
+      const profile = CARD_PROFILES[card.cardId];
+      return Boolean(profile && isAdverseCard(profile, subjects) && hasEffect(profile, "closure"));
+    });
+    closure = closureCard ? synthesisRef(closureCard.cardId, closureCard.position, domain, null) : null;
+  }
+  // Fallback obstruction/resolution from plan evidence roles when the dominant unit is a process pair.
+  if (!obstruction && evidenceRoles.obstruction) obstruction = makeCard(evidenceRoles.obstruction, null);
+  if (!resolution && evidenceRoles.resolution) resolution = makeCard(evidenceRoles.resolution, null);
+
+  let mitigation: SynthesisCard | null = null;
+  if (primary && /mitigat|support-under-strain|resolution-blocked|contradiction|interrupted|fragile/.test(primary.relation)) {
+    const mitigationIndex = primary.cardIds.findIndex((_, index) => !primary.adverseAt.includes(index) && !(resolution && primary.positions[index] === resolution.position));
+    if (mitigationIndex !== -1) mitigation = cardAt(mitigationIndex, primary.relation);
+  }
+  if (!mitigation && evidenceRoles.mitigation) {
+    const positions = evidenceRoles.mitigation.positions;
+    const mitigationCard = facts.cards.find((card) => positions.includes(card.position) && card.cardId !== obstruction?.cardId) ?? facts.cards.find((card) => positions.includes(card.position));
+    mitigation = mitigationCard ? synthesisRef(mitigationCard.cardId, mitigationCard.position, domain, "mitigation") : null;
+  }
+
+  let opportunity: SynthesisCard | null = cardAt(primary?.renewalAt ?? null, primary?.relation ?? null);
+  if (!opportunity && evidenceRoles.renewal) opportunity = makeCard(evidenceRoles.renewal, null);
+  if (!opportunity && resolution) opportunity = resolution;
+
+  const laterSupport = obstruction
+    ? facts.cards
+        .filter((card) => {
+          if (card.position <= obstruction!.position) return false;
+          const profile = CARD_PROFILES[card.cardId];
+          return Boolean(profile && !isAdverseCard(profile, subjects));
+        })
+        .map((card) => synthesisRef(card.cardId, card.position, domain, "support"))
+    : [];
+  const supportive = facts.cards
+    .filter((card) => {
+      const profile = CARD_PROFILES[card.cardId];
+      return Boolean(profile && profile.polarity === "supportive" && !isAdverseCard(profile, subjects));
+    })
+    .map((card) => synthesisRef(card.cardId, card.position, domain, "support"));
+
+  const dominantRelation = primary?.relation ?? (aggregation.dominant?.evidence[0]?.relation ?? null);
+  let kind: PlanSynthesis["kind"];
+  const singleProfile = facts.layout === "single" ? CARD_PROFILES[facts.cards[0]!.cardId] : null;
+  if (facts.layout === "single") {
+    kind = "single";
+  } else if (dominantRelation) {
+    if (/triple-closure/.test(dominantRelation) || closure && (dominantRelation === "closure-threat" || /standing/.test(dominantRelation) && aggregation.direction === "unfavourable" && primary?.closureAt !== null && primary?.closureAt !== undefined)) kind = "closure";
+    else if (/triple-resolves|adverse-resolved|clarity-after-doubt/.test(dominantRelation)) kind = "resolution";
+    else if (/triple-adverse-mitigated|adverse-mitigated|support-under-strain|resolution-blocked/.test(dominantRelation)) kind = "mitigation";
+    else if (/triple-interrupted-renewal|triple-fragile-renewal|contradiction/.test(dominantRelation)) kind = "mixed";
+    else if (/closure-then-renewal|reopening|opportunity-firming/.test(dominantRelation)) kind = "opportunity";
+    else if (/triple-compounds|escalation|diminishment|adverse-standing|obstruction-standing|closure-threat/.test(dominantRelation)) kind = closure ? "closure" : "obstruction";
+    else if (/triple-confirms|triple-reinforces|reinforcement|persons-meet/.test(dominantRelation)) kind = "support";
+    else if (aggregation.direction === "favourable") kind = "support";
+    else if (aggregation.direction === "unfavourable") kind = "obstruction";
+    else if (aggregation.direction === "mixed") kind = "mixed";
+    else kind = "develops";
+  } else {
+    kind = aggregation.direction === "favourable" ? "support" : aggregation.direction === "unfavourable" ? "obstruction" : aggregation.direction === "mixed" ? "mixed" : "develops";
+  }
+
+  const ref = (card: SynthesisCard) => `${card.name} (${card.noun})`;
+  const evidence = aggregation.dominant?.evidence.map((item) => ({
+    cards: item.cardIds,
+    positions: item.positions,
+    relationType: (item.positions.length >= 3 ? "sequence" : "adjacent-pair") as "sequence" | "adjacent-pair",
+    description: `${item.scope}, read as ${item.relation}`,
+  })) ?? [];
+  let summary: string;
+  switch (kind) {
+    case "resolution":
+      if (obstruction && resolution && obstruction.cardId !== resolution.cardId && dominantRelation && /clarity-after-doubt/.test(dominantRelation)) {
+        summary = `For ${focus}, ${ref(obstruction)} clears into ${ref(resolution)}, so doubt gives way to clarity.`;
+      } else {
+        summary = obstruction && resolution && obstruction.cardId !== resolution.cardId
+          ? `For ${focus}, ${ref(obstruction)} gives way to ${ref(resolution)}, so the difficulty is met rather than final.`
+          : resolution
+            ? `For ${focus}, ${ref(resolution)} opens a way through.`
+            : `For ${focus}, the line carries a constructive movement without a settled obstacle.`;
+      }
+      break;
+    case "closure":
+      summary = closure && obstruction && closure.cardId !== obstruction.cardId
+        ? `For ${focus}, the line closes on ${ref(closure)} after ${ref(obstruction)}, so the outcome is shut off for now rather than resolved.`
+        : closure
+          ? `For ${focus}, ${ref(closure)} closes the way and no later card reopens it.`
+          : obstruction
+            ? `For ${focus}, ${ref(obstruction)} closes the way and no later card reopens it.`
+            : `For ${focus}, the line closes without a reopening card.`;
+      break;
+    case "obstruction": {
+      const pressureCards = (primary?.cardIds ?? []).map((id, index) =>
+        synthesisRef(id, primary?.positions[index] ?? facts.cards[index]?.position ?? index + 1, domain, dominantRelation),
+      ).filter((card) => !obstruction || card.cardId !== obstruction.cardId || card.position === obstruction.position);
+      if (obstruction && dominantRelation && /compound|escalation/.test(dominantRelation)) {
+        const other = pressureCards.find((card) => card.cardId !== obstruction.cardId) ?? null;
+        summary = other
+          ? `For ${focus}, ${ref(obstruction)} and ${ref(other)} compound the pressure, and no resolving card intervenes.`
+          : `For ${focus}, ${ref(obstruction)} compounds the pressure with no resolving card in the line.`;
+      } else if (obstruction && dominantRelation && /diminish/.test(dominantRelation)) {
+        const other = pressureCards.find((card) => card.cardId !== obstruction.cardId) ?? null;
+        summary = other
+          ? `For ${focus}, ${ref(obstruction)} and ${ref(other)} wear the matter down, and no resolving card reverses it.`
+          : `For ${focus}, ${ref(obstruction)} wears the matter down with no resolving card in the line.`;
+      } else {
+        summary = obstruction
+          ? `For ${focus}, ${ref(obstruction)} stands in the way and no resolving card lifts it in this spread.`
+          : `For ${focus}, the heavy cards outweigh the help, so the outcome is blocked for now.`;
+      }
+      break;
+    }
+    case "mitigation":
+      if (obstruction && resolution && obstruction.cardId !== resolution.cardId && dominantRelation && /resolution-blocked/.test(dominantRelation)) {
+        summary = `For ${focus}, ${ref(resolution)} opens a way forward, but ${ref(obstruction)} blocks it for now.`;
+      } else if (obstruction && mitigation && obstruction.cardId !== mitigation.cardId && dominantRelation && /interrupted|fragile/.test(dominantRelation)) {
+        summary = `For ${focus}, ${ref(mitigation)} is a real opening, but ${ref(obstruction)} keeps it interrupted and fragile rather than resolved.`;
+      } else if (obstruction && mitigation && obstruction.cardId !== mitigation.cardId) {
+        summary = `For ${focus}, ${ref(obstruction)} is softened by ${ref(mitigation)}, so the difficulty meets a partial counterweight and is softened rather than fully resolved.`;
+      } else if (obstruction) {
+        summary = `For ${focus}, ${ref(obstruction)} is real but softened by surrounding support rather than fully resolved.`;
+      } else {
+        summary = `For ${focus}, the strain is softened by a partial counterweight rather than fully resolved.`;
+      }
+      break;
+    case "opportunity":
+      summary = opportunity
+        ? `For ${focus}, ${ref(opportunity)} opens an opportunity; the opening is real rather than a closed outcome.`
+        : `For ${focus}, the opening is present without a settled outcome yet.`;
+      break;
+    case "support": {
+      const primaryCards = (primary?.cardIds ?? []).map((id, index) =>
+        synthesisRef(id, primary?.positions[index] ?? facts.cards[index]?.position ?? index + 1, domain, dominantRelation),
+      );
+      const cards = primaryCards.length ? primaryCards.slice(0, 3) : supportive.slice(0, 3);
+      if (cards.length >= 2 && dominantRelation && /opportunity-firming/.test(dominantRelation)) {
+        summary = `For ${focus}, ${ref(cards[0]!)} opens an opportunity and ${ref(cards[1]!)} firms it, so the opening grows steadier.`;
+      } else if (cards.length >= 2 && dominantRelation && /reinforce|confirms|reinforces/.test(dominantRelation)) {
+        summary = `For ${focus}, ${ref(cards[0]!)} and ${ref(cards[1]!)} reinforce one another, making the constructive evidence consistent.`;
+      } else if (cards.length >= 2 && dominantRelation && /persons-meet/.test(dominantRelation)) {
+        summary = `For ${focus}, ${cards[0]!.name} and ${cards[1]!.name} meet directly, framing the connection without a private verdict.`;
+      } else {
+        summary = cards.length
+          ? `For ${focus}, ${cards.map(ref).join(", ")} ${cards.length === 1 ? "supports" : "support"} the direction without opposing weight.`
+          : `For ${focus}, the spread leans constructive.`;
+      }
+      break;
+    }
+    case "mixed": {
+      const opening = resolution ?? opportunity ?? supportive[0] ?? null;
+      const pressure = obstruction ?? closure ?? null;
+      if (pressure && opening && pressure.cardId !== opening.cardId && dominantRelation && /contradiction/.test(dominantRelation)) {
+        summary = `For ${focus}, ${ref(opening)} and ${ref(pressure)} pull in different directions, and neither cancels the other.`;
+      } else if (pressure && opening && pressure.cardId !== opening.cardId) {
+        summary = `For ${focus}, ${ref(opening)} and ${ref(pressure)} both appear, so the outcome stays conditional rather than settled.`;
+      } else if (pressure) {
+        summary = `For ${focus}, ${ref(pressure)} leaves the outcome qualified rather than settled.`;
+      } else {
+        summary = `For ${focus}, the cards hold an opening and a difficulty together without a settled verdict.`;
+      }
+      break;
+    }
+    case "single": {
+      const card = facts.cards[0]!;
+      summary = `For ${focus}, ${card.name} brings ${contextualMeaning(card.cardId, domain).noun} as the central emphasis.`;
+      break;
+    }
+    default: {
+      const cards = (primary?.cardIds ?? facts.cards.slice(0, 3).map((c) => c.cardId)).slice(0, 3).map((id, index) => synthesisRef(id, primary?.positions[index] ?? facts.cards[index]?.position ?? index + 1, domain, dominantRelation));
+      summary = cards.length
+        ? `For ${focus}, ${cards.map(ref).join(", ")} show ${cards.map((card) => card.noun).join(", ")} still developing without a settled outcome.`
+        : `For ${focus}, the cards show a process still in motion.`;
+    }
+  }
+
+  return {
+    kind,
+    relation: dominantRelation,
+    direction: aggregation.direction,
+    focus,
+    summary,
+    roles,
+    obstruction,
+    resolution,
+    mitigation,
+    opportunity,
+    closure,
+    laterSupport,
+    supportive,
+    mixedEvidence: aggregation.clusters.some((cluster) => cluster.direction === "mixed"),
+    evidence,
+  };
+}
+
+function buildAnswerShape(
+  analysis: QuestionAnalysis,
+  questionParts: QuestionPart[],
+  compound: boolean,
+  compoundClauses: ClauseEvaluation[] | undefined,
+): PlanAnswerShape {
+  const requestedAnswerType = analysis.requestedAnswerType ?? "general";
+  const intent = analysis.intent ?? "general";
+  const temporalOrientation = analysis.temporalOrientation;
+  const suspicion = analysis.assumption === "deception-suspected";
+  const advisory = analysis.intent === "decision" || analysis.intent === "advice" || analysis.intents.includes("decision") || analysis.intents.includes("advice");
+  const future = temporalOrientation === "future" || analysis.intents.includes("future");
+  const hasPresent = questionParts.some((part) => isPresentTemporalClause(part.text));
+  const hasFuture = questionParts.some((part) => isFutureTemporalClause(part.text));
+  const asksForAction = questionParts.some(
+    (part) => part.action || part.yesNo || part.explanationRequested || part.timingChoice || part.obstacleQuestion || part.relationshipAdvice,
+  );
+  const temporalDescription =
+    (requestedAnswerType === "interpretation" || requestedAnswerType === "general" || requestedAnswerType === "prediction") &&
+    questionParts.length >= 2 &&
+    (temporalOrientation === "mixed" || (hasPresent && hasFuture)) &&
+    hasPresent && hasFuture && !asksForAction;
+  const futurePartIndex = questionParts.findIndex((part) => isFutureTemporalClause(part.text));
+  const futurePart = futurePartIndex !== -1 ? questionParts[futurePartIndex] : null;
+  const windowMatch = futurePart?.text.match(/\b(tonight|tomorrow|later|this evening|next (?:day|week|weekend|month|year)|in the future)\b/i);
+  const temporalWindow = (analysis.timeframe ?? windowMatch?.[0] ?? null)?.toLowerCase() ?? null;
+
+  const primaryFutureIntent = intent === "prediction" || intent === "future";
+  const futureBehaviorQuestion = temporalOrientation === "future" && /^(?:how|what)\b[^?]*\b(?:will|going to)\b/i.test(analysis.normalizedQuestion ?? analysis.question);
+  const guidanceIntent = intent === "behavioral-guidance" || intent === "communication-guidance" || analysis.intents.includes("behavioral-guidance") || analysis.intents.includes("communication-guidance");
+  const wantsYesNo =
+    requestedAnswerType === "yes-no" ||
+    intent === "yes-no" ||
+    (requestedAnswerType === "general" && analysis.intents.includes("yes-no"));
+  const wantsPrediction =
+    requestedAnswerType === "prediction" ||
+    (requestedAnswerType === "general" &&
+      ((primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics") ||
+        (futureBehaviorQuestion && !primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics")));
+
+  let mode: PlanAnswerShape["mode"];
+  if (!analysis.understood) mode = "unrecognised";
+  else if (temporalDescription) mode = "temporal-description";
+  else if (compound) mode = "compound";
+  else if (requestedAnswerType === "prediction" || wantsPrediction) mode = "prediction";
+  else if (requestedAnswerType === "guidance" || requestedAnswerType === "communication-guidance") {
+    if (intent === "obstacles") mode = "obstacles";
+    else if (intent === "opportunities") mode = "opportunities";
+    else if (intent === "conditions") mode = "conditions";
+    else if (intent === "action") mode = "description";
+    else mode = "guidance";
+  } else if (requestedAnswerType === "yes-no" || (wantsYesNo && requestedAnswerType === "general")) mode = "yes-no";
+  else if (requestedAnswerType === "explanation" || (requestedAnswerType === "general" && intent === "explanation")) mode = "explanation";
+  else if (requestedAnswerType === "decision") mode = "decision";
+  else if (requestedAnswerType === "comparison") mode = "comparison";
+  else if (requestedAnswerType === "timing") mode = "timing";
+  else mode = "description";
+
+  const timingChoice = questionParts.some((part) => part.timingChoice);
+  const contactDecision = questionParts.some(
+    (part) =>
+      part.action &&
+      /\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet)\b/i.test(part.text),
+  );
+  const otherAction = questionParts.some((part) => part.action && !part.relationshipAdvice);
+  const explanationRequested = questionParts.some((part) => part.explanationRequested);
+  const otherPersonDevelopment = questionParts.some((part) => part.otherPersonDevelopment);
+  const relationshipAdvice =
+    questionParts.some((part) => part.relationshipAdvice) ||
+    (analysis.subjects.includes("love") && questionParts.some((part) => part.action));
+  const trustFramed =
+    suspicion ||
+    analysis.assumption === "deception-suspected" ||
+    /\b(?:cheat\w*|affair|betray\w*|unfaithful|wrongdoing|misconduct|trust)\b/i.test(analysis.normalizedQuestion ?? analysis.question);
+  return {
+    mode,
+    requestedAnswerType,
+    compound,
+    compoundYesNo: compound && questionParts.length > 0 && questionParts.every((part) => part.yesNo),
+    temporalDescription,
+    suspicion,
+    fearedOutcome: analysis.assumption === "loss-feared" || (suspicion && advisory),
+    recurrence: suspicion && future && !advisory,
+    reportedPast: temporalOrientation === "past" || intent === "event-interpretation" || intent === "retrospective",
+    presentConnection:
+      intent === "yes-no" &&
+      analysis.semanticTarget === "person" &&
+      Boolean(analysis.subject && (analysis.subject === "love" || analysis.subject === "attraction" || analysis.subject === "marriage")),
+    temporalWindow,
+    futurePartIndex: futurePartIndex === -1 ? null : futurePartIndex,
+    timingChoice,
+    contactDecision,
+    otherAction,
+    explanationRequested,
+    otherPersonDevelopment,
+    relationshipAdvice,
+    trustFramed,
+  };
+}
+
+function buildPlanGuidance(
+  analysis: QuestionAnalysis,
+  facts: SpreadFacts,
+  domain: MeaningDomain,
+  roles: SemanticRoles,
+  subjectPhrase: string,
+): PlanGuidance {
+  const cards = facts.cards;
+  const concepts = new Set(cards.flatMap((card) => CARD_PROFILES[card.cardId]?.concepts ?? []));
+  const hasAny = (values: string[]) => values.some((value) => concepts.has(value));
+  const tones: string[] = [];
+  if (hasAny(["caution", "self-interest", "strategy", "risk"])) tones.push("caution");
+  if (hasAny(["loyalty", "friendship", "support", "affection", "peace"])) tones.push("friendliness");
+  if (hasAny(["uncertainty", "doubt", "anxiety", "obstacle", "delay", "boundaries", "isolation", "conflict", "closure", "erosion", "burden"])) tones.push("restraint");
+  if (!tones.length) tones.push("care");
+  const communication =
+    domain === "communication" ||
+    analysis.subjects.includes("communication") ||
+    analysis.intents.includes("communication-guidance") ||
+    analysis.intents.includes("behavioral-guidance");
+  const qualities: string[] = [];
+  if (communication) {
+    if (hasAny(["beginning", "smallness", "person-child", "opportunity"])) qualities.push("simple");
+    if (hasAny(["loyalty", "friendship", "support", "affection", "peace"])) qualities.push("respectful");
+    if (hasAny(["peace", "maturity", "integrity"])) qualities.push("measured");
+    if (hasAny(["message-written", "conversation", "information", "document"])) qualities.push("clear");
+    if (!qualities.length) qualities.push("clear");
+  }
+  const action = roles.action?.toLowerCase() ?? null;
+  const contactKind =
+    action && /\b(?:reply|replying|respond|responding)\b/.test(action)
+      ? "reply"
+      : action && /\b(?:apolog\w*)\b/.test(action)
+        ? "apologise"
+        : action && /\b(?:wait|waiting|hold off|hold back)\b/.test(action)
+          ? "wait"
+          : action && /\b(?:ask|asking|find out|request)\b/.test(action)
+            ? "ask"
+            : action && /\b(?:tell|telling)\b/.test(action)
+              ? "tell"
+              : action && /\b(?:send|message|text|write|call|contact|reach out)\b/.test(action)
+                ? "reach out"
+                : null;
+  const communicationVerb =
+    contactKind === "reply"
+      ? "reply"
+      : contactKind === "apologise"
+        ? "offer a brief apology"
+        : contactKind === "wait"
+          ? "wait before reaching out"
+          : contactKind === "ask"
+            ? "ask for the information you need"
+            : contactKind === "tell"
+              ? "put it clearly into words"
+              : contactKind === "reach out"
+                ? "send a brief message"
+                : null;
+  const wantsCommunicationAction = communication && contactKind !== null;
+  const uncertainty = hasAny(["uncertainty", "doubt"]);
+  const sourceForEvent = `${analysis.normalizedQuestion ?? analysis.question} ${(analysis.referencedEvents ?? []).join(" ")} ${analysis.temporalContext ?? ""}`;
+  const apologyContext = /\b(?:misbehav\w*|mistake\w*|my fault|wrong(?:doing)?|hurt\w*|upset\w*|argu\w*|apolog\w*)\b/i.test(sourceForEvent);
+  const lastCard = cards[cards.length - 1] ?? null;
+  let closingGuidance: string | null = null;
+  if (lastCard) {
+    const closeConcepts = new Set(CARD_PROFILES[lastCard.cardId]?.concepts ?? []);
+    const hasClose = (values: string[]) => values.some((value) => closeConcepts.has(value));
+    if (hasClose(["uncertainty", "doubt"])) closingGuidance = "avoid drawing premature conclusions or reacting to assumptions";
+    else if (hasClose(["obstacle", "delay", "boundaries", "isolation", "closure", "conflict", "erosion", "burden"])) closingGuidance = "allow more time and avoid forcing a result";
+    else if (hasClose(["loyalty", "support", "affection", "opportunity", "beginning", "peace"])) closingGuidance = "let that constructive note guide the next step";
+    else closingGuidance = "keep the response measured and observe what follows";
+  }
+  return {
+    communication,
+    tones,
+    qualities,
+    action: roles.action,
+    actionPhrase: analysis.actionPhrase ?? null,
+    recipient: roles.recipient,
+    purpose: roles.purpose,
+    apologyContext,
+    closingCardId: lastCard?.cardId ?? null,
+    closingGuidance,
+    contactKind,
+    communicationVerb,
+    wantsCommunicationAction,
+    uncertainty,
+  };
+}
+
+function computeGridLines(facts: SpreadFacts, rel: RelationGraph): number[][] {
+  const ranked = rankGridFindings(facts, rel);
+  if (facts.cardCount === 9) {
+    const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
+    const chosen: RankedGridLine[] = [];
+    const add = (item: RankedGridLine | undefined) => {
+      if (!item) return;
+      if (chosen.some((entry) => entry.triple.positions.join("-") === item.triple.positions.join("-"))) return;
+      chosen.push(item);
+    };
+    add(ranked.find((item) => item.triple.positions.includes(centre.position)));
+    const priority = (triple: RelationGraph["triples"][number]): number => {
+      let score = triple.direction === "unclear" ? 0 : 2;
+      if (triple.relation === "triple-closure") score += 3;
+      else if (["triple-resolves", "triple-fragile-renewal", "triple-interrupted-renewal", "triple-compounds", "triple-blocked"].includes(triple.relation)) score += 2;
+      return score;
+    };
+    const byPriority = [...ranked].sort((a, b) => priority(b.triple) - priority(a.triple) || b.score - a.score);
+    for (const item of byPriority) {
+      if (chosen.length >= 4) break;
+      add(item);
+    }
+    const covered = new Set(chosen.flatMap((item) => item.triple.positions));
+    for (const item of byPriority) {
+      if (chosen.length >= 6) break;
+      if (item.triple.positions.some((position) => !covered.has(position))) {
+        add(item);
+        item.triple.positions.forEach((position) => covered.add(position));
+      }
+    }
+    return chosen.map((item) => [...item.triple.positions]);
+  }
+  const columns = facts.columns ?? 9;
+  const used = new Set<string>();
+  const selected: number[][] = [];
+  for (const item of ranked) {
+    if (selected.length >= 4) break;
+    const [p0, p1, p2] = item.triple.positions;
+    const diff = p1! - p0!;
+    const row = diff === 1 && p2! - p1! === 1 && Math.floor((p0! - 1) / columns) === Math.floor((p1! - 1) / columns);
+    const column = diff === columns && p2! - p1! === columns;
+    const line = row ? `row:${Math.floor((p0! - 1) / columns)}` : column ? `column:${(p0! - 1) % columns}` : null;
+    if (!line || used.has(line)) continue;
+    used.add(line);
+    selected.push([...item.triple.positions]);
+  }
+  return selected;
+}
+
 export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const nativeBoundary = input.spreadId === "daily-card" || !input.question.trim();
   const analysis = nativeBoundary && !input.understanding
@@ -965,6 +1610,15 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         }
       : aggregateEvidence(rel);
   const units = buildUnits(input, facts, rel, analysis.understood ? subjects : [], analysis.intents);
+  const roles: SemanticRoles = analysis.semanticRoles ?? {
+    actor: null,
+    recipient: null,
+    action: analysis.actionPhrase ?? null,
+    purpose: null,
+    temporalContext: analysis.temporalContext ?? null,
+    outcome: null,
+  };
+  const domain = cardDomain(analysis);
 
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
   const dominant = planned[0] ?? null;
@@ -1034,6 +1688,31 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     unresolved.push("The spread carries materially conflicting indications; both are kept in the reading.");
   }
 
+  const compoundQuestionText = analysis.normalizedQuestion ?? input.question;
+  const questionParts = analyzeQuestionParts(compoundQuestionText);
+  const compoundIs = isCompoundQuestion(compoundQuestionText) && questionParts.length >= 2;
+  const compoundClauses: ClauseEvaluation[] = [];
+  if (compoundIs) {
+    const stub = { facts, rel, plan: { analysis } } as unknown as { facts: SpreadFacts; rel: RelationGraph; plan: InterpretationPlan };
+    for (let index = 0; index < questionParts.length; index += 1) {
+      compoundClauses[index] = evaluateClause(questionParts[index]!, stub, domain);
+    }
+  }
+  const preliminarySynthesis = buildPlanSynthesis(
+    analysis,
+    facts,
+    rel,
+    aggregation,
+    analysis.understood ? subjects : [],
+    subjectPhrase,
+    roles,
+    evidenceRoles,
+    domain,
+  );
+  const answerShape = buildAnswerShape(analysis, questionParts, compoundIs, compoundClauses);
+  const guidance = buildPlanGuidance(analysis, facts, domain, roles, subjectPhrase);
+  const gridLines = facts.layout === "grid" ? computeGridLines(facts, rel) : undefined;
+
   const plan: InterpretationPlan = {
     question: input.question,
     spreadId: input.spreadId,
@@ -1068,6 +1747,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       missingInformation: analysis.missingInformation ?? [],
       implicitSubjects: analysis.implicitSubjects ?? [],
       semanticConfidence: analysis.semanticConfidence ?? 0,
+      semanticRoles: roles,
     },
     primaryTheme,
     frame: extractPlanFrame(analysis),
@@ -1090,13 +1770,22 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
           relationType: (e.positions.length >= 3 ? "sequence" : "adjacent-pair") as "sequence" | "adjacent-pair",
           description: `${e.scope}, read as ${e.relation}`,
         })) ?? [],
+      summary: preliminarySynthesis.summary,
+      kind: preliminarySynthesis.kind,
+      relation: preliminarySynthesis.relation,
+      focus: preliminarySynthesis.focus,
+      roles,
     },
     coverage: { selected: planned.length, missingKeys: [] },
     alternativeComparison: null,
-    compoundClauses: [],
+    compoundClauses,
+    synthesis: preliminarySynthesis,
+    answerShape,
+    guidance,
+    questionParts,
+    gridLines,
   };
 
-  const domain = meaningDomain(analysis.understood ? (subject ?? "general") : null);
   if ((analysis.alternatives?.length ?? 0) >= 2) {
     plan.alternativeComparison = compareAlternativeEvidence(
       analysis.alternatives!.map(describeAlternativeOption),
@@ -1105,12 +1794,18 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       domain,
     );
   }
-  const compoundQuestion = analysis.normalizedQuestion ?? input.question;
-  if (isCompoundQuestion(compoundQuestion)) {
-    plan.compoundClauses = analyzeQuestionParts(compoundQuestion).map((part) =>
-      evaluateClause(part, { facts, rel, plan }, domain),
-    );
-  }
+  // Refresh synthesis conclusion now that alternative comparison is attached.
+  plan.synthesis = buildPlanSynthesis(
+    analysis,
+    facts,
+    rel,
+    aggregation,
+    analysis.understood ? subjects : [],
+    subjectPhrase,
+    roles,
+    evidenceRoles,
+    domain,
+  );
 
   return { plan, facts, rel, aggregation, units };
 }

@@ -182,6 +182,108 @@ export const pairBankSchema = z.record(z.string().min(3), pairTextSchema);
 
 export type SymbolicDirection = "favourable" | "mixed" | "unfavourable" | "unclear";
 
+/** Semantic roles preserved from the question through planning and realisation. */
+export interface SemanticRoles {
+  actor: string | null;
+  recipient: string | null;
+  action: string | null;
+  purpose: string | null;
+  temporalContext: string | null;
+  outcome?: string | null;
+}
+
+export type SynthesisKind =
+  | "resolution"
+  | "obstruction"
+  | "closure"
+  | "opportunity"
+  | "mitigation"
+  | "support"
+  | "mixed"
+  | "develops"
+  | "single";
+
+export interface SynthesisCard {
+  cardId: number;
+  name: string;
+  noun: string;
+  position: number;
+  relation: string | null;
+}
+
+export interface PlanSynthesis {
+  kind: SynthesisKind;
+  relation: string | null;
+  direction: SymbolicDirection;
+  /** Question-specific focus phrase derived from the semantic roles and subject. */
+  focus: string;
+  /** Concise conclusion naming the actual cards and what they do to the asked focus. */
+  summary: string;
+  roles: SemanticRoles;
+  obstruction: SynthesisCard | null;
+  resolution: SynthesisCard | null;
+  mitigation: SynthesisCard | null;
+  opportunity: SynthesisCard | null;
+  closure: SynthesisCard | null;
+  laterSupport: SynthesisCard[];
+  supportive: SynthesisCard[];
+  mixedEvidence: boolean;
+  evidence: EvidenceRef[];
+}
+
+export interface PlanAnswerShape {
+  mode:
+    | "unrecognised"
+    | "guidance"
+    | "prediction"
+    | "yes-no"
+    | "description"
+    | "explanation"
+    | "decision"
+    | "comparison"
+    | "timing"
+    | "obstacles"
+    | "opportunities"
+    | "conditions"
+    | "temporal-description"
+    | "compound";
+  requestedAnswerType: string;
+  compound: boolean;
+  compoundYesNo: boolean;
+  temporalDescription: boolean;
+  suspicion: boolean;
+  fearedOutcome: boolean;
+  recurrence: boolean;
+  reportedPast: boolean;
+  presentConnection: boolean;
+  temporalWindow: string | null;
+  futurePartIndex: number | null;
+  timingChoice: boolean;
+  contactDecision: boolean;
+  otherAction: boolean;
+  explanationRequested: boolean;
+  otherPersonDevelopment: boolean;
+  relationshipAdvice: boolean;
+  trustFramed: boolean;
+}
+
+export interface PlanGuidance {
+  communication: boolean;
+  tones: string[];
+  qualities: string[];
+  action: string | null;
+  actionPhrase: string | null;
+  recipient: string | null;
+  purpose: string | null;
+  apologyContext: boolean;
+  closingCardId: number | null;
+  closingGuidance: string | null;
+  contactKind: string | null;
+  communicationVerb: string | null;
+  wantsCommunicationAction: boolean;
+  uncertainty: boolean;
+}
+
 export interface EvidenceRef {
   cards: number[];
   positions: number[];
@@ -238,9 +340,19 @@ export interface InterpretationPlan {
     missingInformation?: string[];
     implicitSubjects?: QuestionSubject[];
     semanticConfidence?: number;
+    semanticRoles?: SemanticRoles;
   };
   primaryTheme: { concept: string; label: string };
-  frame: { action: string | null; personName: string | null; negativeOutcome: boolean };
+  frame: {
+    action: string | null;
+    personName: string | null;
+    negativeOutcome: boolean;
+    actor?: string | null;
+    recipient?: string | null;
+    actionVerb?: string | null;
+    purpose?: string | null;
+    temporalContext?: string | null;
+  };
   focalCard: { position: number; cardId: number; name: string; basis: "significator" | "centre" | "opening" };
   proposition: { desirability: QuestionDesirability; polarity: "affirmative" | "negative"; support: PropositionSupport };
   evidenceRoles: { obstruction: EvidenceRef | null; mitigation: EvidenceRef | null; renewal: EvidenceRef | null; resolution: EvidenceRef | null };
@@ -253,8 +365,21 @@ export interface InterpretationPlan {
   direction: SymbolicDirection;
   alternativeComparison?: string | null;
   compoundClauses?: import("./engine").ClauseEvaluation[];
-  conclusion: { key: string; evidence: EvidenceRef[] };
+  conclusion: {
+    key: string;
+    evidence: EvidenceRef[];
+    summary?: string;
+    kind?: SynthesisKind;
+    relation?: string | null;
+    focus?: string;
+    roles?: SemanticRoles;
+  };
   coverage: { selected: number; missingKeys: string[] };
+  synthesis?: PlanSynthesis;
+  answerShape?: PlanAnswerShape;
+  guidance?: PlanGuidance;
+  questionParts?: import("./question-parts").QuestionPart[];
+  gridLines?: number[][];
 }
 
 export const interpretationPlanSchema = z.object({
@@ -291,9 +416,19 @@ export const interpretationPlanSchema = z.object({
     missingInformation: z.array(z.string()).optional(),
     implicitSubjects: z.array(z.enum(QUESTION_SUBJECTS)).optional(),
     semanticConfidence: z.number().min(0).max(1).optional(),
+    semanticRoles: z.unknown().optional(),
   }),
   primaryTheme: z.object({ concept: z.string(), label: z.string() }),
-  frame: z.object({ action: z.string().nullable(), personName: z.string().nullable(), negativeOutcome: z.boolean() }),
+  frame: z.object({
+    action: z.string().nullable(),
+    personName: z.string().nullable(),
+    negativeOutcome: z.boolean(),
+    actor: z.string().nullable().optional(),
+    recipient: z.string().nullable().optional(),
+    actionVerb: z.string().nullable().optional(),
+    purpose: z.string().nullable().optional(),
+    temporalContext: z.string().nullable().optional(),
+  }),
   focalCard: z.object({ position: z.number(), cardId: z.number(), name: z.string(), basis: z.enum(["significator", "centre", "opening"]) }),
   proposition: z.object({ desirability: z.enum(["desirable", "undesirable", "neutral"]), polarity: z.enum(["affirmative", "negative"]), support: z.enum(["supported", "contradicted", "mixed", "unclear"]) }),
   evidenceRoles: z.object({ obstruction: z.unknown().nullable(), mitigation: z.unknown().nullable(), renewal: z.unknown().nullable(), resolution: z.unknown().nullable() }),
@@ -318,8 +453,21 @@ export const interpretationPlanSchema = z.object({
   direction: z.enum(["favourable", "mixed", "unfavourable", "unclear"]),
   alternativeComparison: z.string().nullable().optional(),
   compoundClauses: z.array(z.any()).optional(),
-  conclusion: z.object({ key: z.string(), evidence: z.array(z.unknown()) }),
+  conclusion: z.object({
+    key: z.string(),
+    evidence: z.array(z.unknown()),
+    summary: z.string().optional(),
+    kind: z.string().optional(),
+    relation: z.string().nullable().optional(),
+    focus: z.string().optional(),
+    roles: z.unknown().optional(),
+  }),
   coverage: z.object({ selected: z.number(), missingKeys: z.array(z.string()) }),
+  synthesis: z.unknown().optional(),
+  answerShape: z.unknown().optional(),
+  guidance: z.unknown().optional(),
+  questionParts: z.array(z.unknown()).optional(),
+  gridLines: z.array(z.array(z.number())).optional(),
 });
 
 

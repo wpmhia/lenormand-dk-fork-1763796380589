@@ -117,6 +117,7 @@ export interface AiContext {
     unresolvedAmbiguities: string[];
     missingInformation: string[];
     semanticConfidence: number;
+    semanticRoles?: import("./schema").SemanticRoles | null;
   };
   subjectRelevance: Record<string, number[]>;
   interpretation: {
@@ -129,6 +130,13 @@ export interface AiContext {
     supporting: string[];
     contradicting: string[];
     unresolved: string[];
+    synthesis?: {
+      kind: string;
+      relation: string | null;
+      focus: string;
+      summary: string;
+      direction: string;
+    } | null;
   };
   plan: InterpretationPlan | null;
   source: "native";
@@ -280,6 +288,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
       unresolvedAmbiguities: analysis.unresolvedAmbiguities ?? [],
       missingInformation: analysis.missingInformation ?? [],
       semanticConfidence: analysis.semanticConfidence ?? 0,
+      semanticRoles: analysis.semanticRoles ?? plan?.analysis.semanticRoles ?? null,
     },
     subjectRelevance: relevantForSubject,
     interpretation: {
@@ -297,6 +306,15 @@ export function buildAiContext(input: AiContextInput): AiContext {
       supporting: plan?.supporting.map((item) => `${item.key} (${item.relation})`) ?? [],
       contradicting: plan?.contradicting.map((item) => `${item.key} (${item.relation})`) ?? [],
       unresolved: plan?.unresolved ?? [],
+      synthesis: plan?.synthesis
+        ? {
+            kind: plan.synthesis.kind,
+            relation: plan.synthesis.relation,
+            focus: plan.synthesis.focus,
+            summary: plan.synthesis.summary,
+            direction: plan.synthesis.direction,
+          }
+        : null,
     },
     plan,
     source: "native",
@@ -420,6 +438,10 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Unresolved ambiguities: ${context.questionAnalysis.unresolvedAmbiguities.join("; ") || "none"}`);
   lines.push(`- Missing information: ${context.questionAnalysis.missingInformation.join("; ") || "none"}`);
   lines.push(`- Semantic confidence: ${context.questionAnalysis.semanticConfidence.toFixed(2)}`);
+  const roles = context.questionAnalysis.semanticRoles;
+  if (roles) {
+    lines.push(`- Semantic roles: actor=${roles.actor ?? "none"}; recipient=${roles.recipient ?? "none"}; action=${roles.action ?? "none"}; purpose=${roles.purpose ?? "none"}; temporal context=${roles.temporalContext ?? "none"}`);
+  }
   if (context.questionAnalysis.temporalContext) lines.push(`- Temporal context: ${context.questionAnalysis.temporalContext}`);
   if (context.questionAnalysis.timeframe) lines.push(`- Timeframe: ${context.questionAnalysis.timeframe}`);
   if (context.questionAnalysis.entities.length) {
@@ -452,6 +474,10 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Supporting: ${context.interpretation.supporting.join("; ") || "none"}`);
   lines.push(`- Contradicting: ${context.interpretation.contradicting.join("; ") || "none"}`);
   lines.push(`- Unresolved: ${context.interpretation.unresolved.join("; ") || "none"}`);
+  if (context.interpretation.synthesis) {
+    lines.push(`- Synthesis (${context.interpretation.synthesis.kind}${context.interpretation.synthesis.relation ? `, ${context.interpretation.synthesis.relation}` : ""}): ${context.interpretation.synthesis.summary}`);
+    lines.push(`- Question focus: ${context.interpretation.synthesis.focus}`);
+  }
   if (context.nativeAnswer || context.nativeReading) {
     lines.push("");
     lines.push("## The application's own interpretation");

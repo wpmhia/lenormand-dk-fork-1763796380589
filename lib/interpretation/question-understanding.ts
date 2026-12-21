@@ -52,6 +52,7 @@ export interface QuestionUnderstandingHint {
   normalizedQuestion: string;
   /** Language reported by the understanding service (the native detector is used when absent). */
   language?: string | null;
+  isEnglish?: boolean;
   /** General-purpose target of the ask, independent of the life-domain subject. */
   semanticTarget?: SemanticTarget | null;
   subject: QuestionSubject | null;
@@ -82,6 +83,7 @@ export interface QuestionUnderstandingHint {
   propositionDesirability?: QuestionDesirability | null;
   propositionConcepts?: string[];
   actionPhrase?: string | null;
+  semanticRoles?: import("./schema").SemanticRoles | null;
 }
 
 export interface QuestionUnderstandingMeta {
@@ -202,6 +204,21 @@ export function cleanQuestionEntities(value: unknown, maxItems = 6): QuestionEnt
   return out;
 }
 
+function cleanSemanticRoles(value: unknown): import("./schema").SemanticRoles | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const read = (key: string) => (typeof record[key] === "string" && record[key].trim() ? record[key].trim().slice(0, 120) : null);
+  const roles = {
+    actor: read("actor"),
+    recipient: read("recipient"),
+    action: read("action"),
+    purpose: read("purpose"),
+    temporalContext: read("temporalContext"),
+    outcome: read("outcome"),
+  };
+  return Object.values(roles).some(Boolean) ? roles : null;
+}
+
 export function createNeutralQuestionUnderstanding(
   question: string,
   reason = "understanding-unavailable",
@@ -251,6 +268,7 @@ const ACTION_RULES: [RegExp, string][] = [
   [/\b(rent|renting|buy|buying|purchase)\b/i, "renting or buying"],
   [/\b(renovat)\b/i, "the renovation"],
   [/\b(move|moving|relocat)\b/i, "the move"],
+  [/\b(contact|call|reach out|reply|replying|respond|responding|apolog(?:ise|ize)|tell)\b/i, "contact or a written message"],
   [/\b(send|message|text|write)\b/i, "contact or a written message"],
   [/\b(meet|meeting)\b/i, "a meeting"],
   [/\b(continue|carry on|go on)\b/i, "continuing on this path"],
@@ -371,7 +389,9 @@ export function deriveQuestionContractFields(
     isProposition: propositional,
     propositionDesirability: desirability,
     propositionConcepts: concepts,
-    actionPhrase: ACTION_RULES.find(([pattern]) => pattern.test(trimmed))?.[1] ?? null,
+    actionPhrase: ACTION_RULES.find(([pattern]) =>
+      pattern.test(trimmed.replace(/\b(?:after|before|during|following|since|around|until|by the time of|leading up to)\s+[^,.;?!]+/gi, " ")),
+    )?.[1] ?? null,
   };
 }
 
@@ -487,6 +507,7 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     actionPhrase: typeof hint.actionPhrase === "string" && hint.actionPhrase.trim()
       ? hint.actionPhrase.trim().slice(0, 80)
       : contractFields.actionPhrase,
+    semanticRoles: cleanSemanticRoles(hint.semanticRoles),
   };
 }
 
@@ -596,6 +617,7 @@ export function parseQuestionUnderstandingContent(
       propositionDesirability: ["desirable", "undesirable", "neutral"].includes(String(record.propositionDesirability)) ? record.propositionDesirability as QuestionDesirability : undefined,
       propositionConcepts: Array.isArray(record.propositionConcepts) ? record.propositionConcepts.filter((item): item is string => typeof item === "string") : undefined,
       actionPhrase: typeof record.actionPhrase === "string" ? record.actionPhrase : undefined,
+      semanticRoles: cleanSemanticRoles(record.semanticRoles),
     });
     return {
       ok: true,
@@ -652,6 +674,7 @@ export function parseQuestionUnderstandingResponse(
     propositionDesirability: ["desirable", "undesirable", "neutral"].includes(String(record.propositionDesirability)) ? record.propositionDesirability as QuestionDesirability : undefined,
     propositionConcepts: Array.isArray(record.propositionConcepts) ? record.propositionConcepts.filter((item): item is string => typeof item === "string") : undefined,
     actionPhrase: typeof record.actionPhrase === "string" ? record.actionPhrase : undefined,
+    semanticRoles: cleanSemanticRoles(record.semanticRoles),
   });
   return {
     source: "ai",
@@ -685,6 +708,7 @@ export function parseQuestionUnderstandingResponse(
     propositionDesirability: hint.propositionDesirability ?? "neutral",
     propositionConcepts: hint.propositionConcepts ?? [],
     actionPhrase: hint.actionPhrase ?? null,
+    semanticRoles: hint.semanticRoles ?? null,
     cached: Boolean(record.cached),
     fallback: Boolean(record.fallback),
     reason: typeof record.reason === "string" ? record.reason : undefined,

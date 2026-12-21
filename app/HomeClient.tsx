@@ -2,8 +2,6 @@
 
 import { useState, lazy, Suspense, useMemo } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import heroImage from "@/public/images/hero-image-lenormand-victorian-portrait.webp";
 import { Button } from "@/components/ui/button";
 import { CardImage } from "@/components/CardImage";
 import { ReadingCounter } from "@/components/ReadingCounter";
@@ -21,6 +19,16 @@ import {
   Sparkles,
   Coffee,
 } from "lucide-react";
+
+const heroImage = "/images/lenormand-hero-desktop.webp";
+const heroDesktopAvifSrcSet =
+  "/images/lenormand-hero-desktop-640.avif 640w, /images/lenormand-hero-desktop-960.avif 960w, /images/lenormand-hero-desktop-1280.avif 1280w, /images/lenormand-hero-desktop.avif 1672w";
+const heroDesktopWebpSrcSet =
+  "/images/lenormand-hero-desktop-640.webp 640w, /images/lenormand-hero-desktop-960.webp 960w, /images/lenormand-hero-desktop-1280.webp 1280w, /images/lenormand-hero-desktop.webp 1672w";
+const heroMobileAvifSrcSet =
+  "/images/lenormand-hero-mobile-480.avif 480w, /images/lenormand-hero-mobile-768.avif 768w, /images/lenormand-hero-mobile-1080.avif 1080w, /images/lenormand-hero-mobile.avif 1536w";
+const heroMobileWebpSrcSet =
+  "/images/lenormand-hero-mobile-480.webp 480w, /images/lenormand-hero-mobile-768.webp 768w, /images/lenormand-hero-mobile-1080.webp 1080w, /images/lenormand-hero-mobile.webp 1536w";
 
 const DailyCardModal = lazy(() =>
   import("@/components/DailyCardModal").then((mod) => ({
@@ -51,42 +59,90 @@ export function HomeClient({
   return (
     <div className="bg-background text-foreground">
       {/* Hero Section */}
-      <div className="atmosphere-hero border-b border-border/30">
-        <div className="container-hero px-6 sm:px-8 lg:px-10">
-          <div className="grid items-center gap-8 md:grid-cols-[1.08fr_0.92fr] md:gap-10 lg:gap-16">
-            <div className="relative z-10 text-center md:text-left">
-              <h1 className="hero-title logo-font relative mb-8 text-balance text-ivory sm:mb-10">
+      <section className="lenormand-hero atmosphere-hero" aria-labelledby="home-hero-title">
+        <div className="lenormand-hero__media">
+          <picture className="lenormand-hero__picture">
+            <source
+              type="image/avif"
+              media="(max-width: 1023px) and (orientation: portrait)"
+              srcSet={heroMobileAvifSrcSet}
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              media="(max-width: 1023px) and (orientation: portrait)"
+              srcSet={heroMobileWebpSrcSet}
+              sizes="100vw"
+            />
+            <source
+              type="image/avif"
+              media="(orientation: landscape), (min-width: 1024px)"
+              srcSet={heroDesktopAvifSrcSet}
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              media="(orientation: landscape), (min-width: 1024px)"
+              srcSet={heroDesktopWebpSrcSet}
+              sizes="100vw"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={heroImage}
+              alt="Woman in a Victorian salon holding a Lenormand card, with cards laid out on a table"
+              width={1672}
+              height={941}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="lenormand-hero__image"
+            />
+          </picture>
+        </div>
+
+        <div className="container-hero lenormand-hero__inner">
+          <div className="lenormand-hero__grid">
+            <div className="lenormand-hero__spacer" aria-hidden="true" />
+            <div className="lenormand-hero__content">
+              <h1
+                id="home-hero-title"
+                className="hero-title logo-font relative mb-5 text-balance text-ivory sm:mb-6"
+              >
                 <span className="block">Every card</span>
                 <span className="block text-primary">tells a story.</span>
               </h1>
 
-              <div className="flex flex-col items-center gap-5 md:items-start">
-                <div className="flex w-full flex-col items-center gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+              <p className="lenormand-hero__subtitle">
+                Traditional Lenormand. Intelligent interpretations.
+              </p>
+
+              <div className="lenormand-hero__actions">
+                <div className="lenormand-hero__buttons">
                   <Button
                     asChild
-                    className="h-12 w-full rounded-full px-6 text-sm font-medium tracking-wide sm:w-auto"
+                    className="h-12 rounded-full px-6 text-sm font-medium tracking-wide shadow-none"
                   >
                     <Link href="/read/new">
                       Start a reading
-                      <ArrowRight className="ml-1 h-4 w-4" />
+                      <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
                     </Link>
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setShowDailyCard(true)}
-                    className="h-11 w-full gap-2 rounded-full px-4 text-sm font-normal text-muted-foreground hover:text-foreground sm:w-auto"
+                    className="h-11 gap-2 rounded-full px-4 text-sm font-normal text-muted-foreground hover:text-foreground"
                   >
-                    <Heart className="h-3.5 w-3.5" />
+                    <Heart className="h-3.5 w-3.5" aria-hidden="true" />
                     Daily card
                   </Button>
                 </div>
 
-                <p className="text-xs tracking-wide text-muted-foreground/90">
+                <p className="lenormand-hero__support">
                   Free to use · Private · No account required
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground md:justify-start">
+                <div className="lenormand-hero__meta">
                   <a
                     href="https://www.reddit.com/r/LenormandIntelligence/"
                     target="_blank"
@@ -107,29 +163,9 @@ export function HomeClient({
                 </div>
               </div>
             </div>
-
-            <div className="relative z-10 flex justify-center md:justify-end">
-              <div className="relative w-[78vw] max-w-[340px] sm:max-w-[370px] md:w-full md:max-w-[420px]">
-                <div
-                  aria-hidden
-                  className="absolute -inset-2 rounded-[6px] border border-primary/20 bg-primary/[0.04] shadow-elevation-2"
-                />
-                <div className="relative overflow-hidden rounded-[4px] border border-primary/30 bg-midnight p-1.5 shadow-elevation-4">
-                  <Image
-                    src={heroImage}
-                    alt="Woman in a Victorian salon holding a Lenormand card at a table with cards laid out"
-                    width={960}
-                    height={1280}
-                    priority
-                    sizes="(max-width: 640px) 78vw, (max-width: 1024px) 40vw, 420px"
-                    className="relative h-auto w-full rounded-sm object-cover"
-                  />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Astrodroid Banner */}
       <div className="container-section !py-0">

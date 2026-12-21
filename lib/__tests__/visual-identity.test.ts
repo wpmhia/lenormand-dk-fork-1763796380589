@@ -15,17 +15,36 @@ describe("Victorian mystic visual identity", () => {
     expect(read("app/layout.tsx")).not.toContain("#0a0f1a");
   });
 
-  it("ships the approved 960x1280 hero portrait and references it in metadata and homepage", () => {
-    const hero = resolve(root, "public/images/hero-image-lenormand-victorian-portrait.webp");
-    expect(existsSync(hero)).toBe(true);
+  it("ships responsive desktop and mobile hero illustrations with AVIF and WebP variants", async () => {
+    const desktop = resolve(root, "public/images/lenormand-hero-desktop.webp");
+    const mobile = resolve(root, "public/images/lenormand-hero-mobile.webp");
+    expect(existsSync(desktop)).toBe(true);
+    expect(existsSync(mobile)).toBe(true);
+    expect(existsSync(resolve(root, "public/images/lenormand-hero-desktop.avif"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/lenormand-hero-mobile.avif"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/hero-image.jpg"))).toBe(false);
-    expect(read("app/HomeClient.tsx")).toContain("hero-image-lenormand-victorian-portrait.webp");
-    expect(read("app/layout.tsx")).toContain("hero-image-lenormand-victorian-portrait.webp");
-    return sharp(hero).metadata().then((meta) => {
-      expect(meta.format).toBe("webp");
-      expect(meta.width).toBe(960);
-      expect(meta.height).toBe(1280);
-    });
+
+    const home = read("app/HomeClient.tsx");
+    const layout = read("app/layout.tsx");
+    expect(home).toContain("lenormand-hero-desktop.webp");
+    expect(home).toContain("lenormand-hero-mobile.webp");
+    expect(home).toContain("<picture");
+    expect(home).toContain('type="image/avif"');
+    expect(home).toContain('type="image/webp"');
+    expect(layout).toContain("lenormand-hero-desktop.webp");
+
+    const [desktopMeta, mobileMeta, desktopAvif] = await Promise.all([
+      sharp(desktop).metadata(),
+      sharp(mobile).metadata(),
+      sharp(resolve(root, "public/images/lenormand-hero-desktop.avif")).metadata(),
+    ]);
+    expect(desktopMeta.format).toBe("webp");
+    expect(desktopMeta.width).toBe(1672);
+    expect(desktopMeta.height).toBe(941);
+    expect(mobileMeta.format).toBe("webp");
+    expect(mobileMeta.width).toBe(1536);
+    expect(mobileMeta.height).toBe(1024);
+    expect(desktopAvif.format).toBe("heif");
   });
 
   it("replaces the old portrait favicons with the compass-rose identity", () => {
