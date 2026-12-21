@@ -33,6 +33,8 @@ export interface AiContextInput {
   analysis?: QuestionAnalysis | null;
   /** Authoritative interpretation plan from the displayed reading. */
   plan?: InterpretationPlan | null;
+  /** Which renderer produced the displayed Answer and Reading. */
+  narrativeSource?: "native" | "ai";
 }
 
 export interface AiContext {
@@ -140,6 +142,7 @@ export interface AiContext {
   };
   plan: InterpretationPlan | null;
   source: "native";
+  narrativeSource: "native" | "ai";
   nativeAnswer: string | null;
   nativeReading: string | null;
   instructions: string[];
@@ -349,6 +352,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
     },
     plan,
     source: "native",
+    narrativeSource: input.narrativeSource ?? "native",
     nativeAnswer: displayedAnswer,
     nativeReading: displayedReading,
     instructions: [
@@ -370,7 +374,11 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push("LENORMAND INTELLIGENCE — reading context for an external assistant");
   lines.push("");
   lines.push(`Context version: ${context.version}`);
-  lines.push("Displayed reading source: native deterministic engine");
+  lines.push(
+    context.narrativeSource === "ai"
+      ? "Displayed reading source: authoritative native interpretation plan with DeepSeek Flash narrative"
+      : "Displayed reading source: native deterministic engine",
+  );
   lines.push("");
   lines.push("## Question");
   lines.push(context.question);

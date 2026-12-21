@@ -18,9 +18,12 @@ export interface ReadingInput {
   understanding?: QuestionUnderstandingHint | null;
 }
 
+export type NarrativeSource = "native" | "ai";
+
 export interface NativeReading {
   answer: string;
   reading: string;
+  narrativeSource?: NarrativeSource;
   sections: Section[];
   plan: InterpretationPlan;
   missing: string[];
@@ -55,6 +58,7 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   return {
     answer: narrative.answer,
     reading: narrative.reading,
+    narrativeSource: "native",
     sections: narrative.sections,
     plan,
     missing: narrative.missing,
@@ -72,6 +76,23 @@ export async function buildFollowUpReading(
   return {
     ...reading,
     technical: [...reading.technical, "Follow-up on the original spread; no new cards were drawn."],
+  };
+}
+
+export function applyResultsNarrative(
+  reading: NativeReading,
+  narrative: { answer: string; reading: string },
+): NativeReading {
+  const answer = narrative.answer.trim();
+  const readingText = narrative.reading.trim();
+  const wordCount = `${answer} ${readingText}`.split(/\s+/).filter(Boolean).length;
+  return {
+    ...reading,
+    answer,
+    reading: readingText,
+    narrativeSource: "ai",
+    wordCount,
+    technical: [...reading.technical, "Narrative rendered by DeepSeek Flash."],
   };
 }
 

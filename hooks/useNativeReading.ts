@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { buildNativeReading, buildFollowUpReading, type NativeReading } from "@/lib/interpretation/narrative";
+import {
+  applyResultsNarrative,
+  buildNativeReading,
+  buildFollowUpReading,
+  type NativeReading,
+} from "@/lib/interpretation/narrative";
 import type { Card as CardType, ReadingCard } from "@/lib/types";
 import type { SignificatorType } from "@/lib/spreads";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
@@ -9,6 +14,7 @@ import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
 import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, type QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+import { requestResultsNarrative } from "@/lib/results-narrative-client";
 
 export interface FollowUpTurn {
   role: "user" | "assistant";
@@ -148,24 +154,40 @@ export function useNativeReading(
 
     const runId = ++runIdRef.current;
     let cancelled = false;
+    const narrativeController = new AbortController();
     setIsPending(true);
     setError(null);
     setErrorStage(null);
     setReading(null);
     const cardIds = drawnCards.map((card) => card.id);
+    const significatorPreference = significatorToPreference(significatorType);
 
     (async () => {
       try {
-        const result = await buildNativeReading({
+        const nativeResult = await buildNativeReading({
           spreadId: selectedSpreadId as never,
           question,
           cardIds,
-          significatorPreference: significatorToPreference(significatorType),
+          significatorPreference,
           focus,
           understanding: effectiveUnderstanding,
         });
         if (cancelled || runId !== runIdRef.current) return;
-        setReading(result);
+        let displayedResult = nativeResult;
+        if (shouldUnderstand) {
+          const narrative = await requestResultsNarrative({
+            spreadId: selectedSpreadId as never,
+            question,
+            cardIds,
+            significatorPreference,
+            analysis: nativeResult.plan.analysis,
+            plan: nativeResult.plan,
+            signal: narrativeController.signal,
+          });
+          if (cancelled || runId !== runIdRef.current) return;
+          if (narrative) displayedResult = applyResultsNarrative(nativeResult, narrative);
+        }
+        setReading(displayedResult);
         setErrorStage(null);
         setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
@@ -179,6 +201,7 @@ export function useNativeReading(
 
     return () => {
       cancelled = true;
+      narrativeController.abort();
     };
     // allCards is deliberately not a dependency: only drawn cards matter to the interpretation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -275,17 +298,32 @@ export function useNativeReading(
         }
         if (runId !== followUpRunIdRef.current) return;
         try {
-          const result = await buildFollowUpReading({
+          const cardIds = drawnCards.map((card) => card.id);
+          const significatorPreference = significatorToPreference(significatorType);
+          const nativeResult = await buildFollowUpReading({
             spreadId: selectedSpreadId as never,
             question: trimmed,
             originalQuestion: understanding?.normalizedQuestion ?? question,
             originalUnderstanding: understanding,
-            cardIds: drawnCards.map((card) => card.id),
-            significatorPreference: significatorToPreference(significatorType),
+            cardIds,
+            significatorPreference,
             focus,
             understanding: followUpUnderstanding,
           });
           if (runId !== followUpRunIdRef.current) return;
+          let result = nativeResult;
+          if (shouldUnderstandFollowUp) {
+            const narrative = await requestResultsNarrative({
+              spreadId: selectedSpreadId as never,
+              question: trimmed,
+              cardIds,
+              significatorPreference,
+              analysis: nativeResult.plan.analysis,
+              plan: nativeResult.plan,
+            });
+            if (runId !== followUpRunIdRef.current) return;
+            if (narrative) result = applyResultsNarrative(nativeResult, narrative);
+          }
           followUpFailureStageRef.current = null;
           setFollowUpReading(result);
           setFollowUpHistory((history) => [

@@ -93,7 +93,7 @@ export function useAutoSaveReading(
           full: interpretationText,
           analysis: reading.plan.analysis,
           plan: reading.plan,
-          readingSource: "native",
+          readingSource: reading.narrativeSource === "ai" ? "ai" : "native",
         });
       } catch (error) {
         console.error("Failed to attach interpretation:", error);

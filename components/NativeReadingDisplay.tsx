@@ -217,7 +217,11 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           question={question}
           drawn={drawnCards}
           significatorPreference={significatorPreference}
-          reading={{ answer: reading.answer, reading: reading.reading }}
+          reading={{
+            answer: reading.answer,
+            reading: reading.reading,
+            narrativeSource: reading.narrativeSource,
+          }}
           technical={reading.technical}
           analysis={reading.plan.analysis as never}
           plan={reading.plan}

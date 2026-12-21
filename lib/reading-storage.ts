@@ -39,7 +39,8 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
       typeof raw.interpretationPreview === "string" ? raw.interpretationPreview : undefined,
     interpretationFull:
       typeof raw.interpretationFull === "string" ? raw.interpretationFull : undefined,
-    readingSource: raw.readingSource === "native" ? "native" : undefined,
+    readingSource:
+      raw.readingSource === "native" || raw.readingSource === "ai" ? raw.readingSource : undefined,
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
   };
 }
@@ -92,7 +93,7 @@ export async function attachAIInterpretation(
     full: string;
     analysis?: unknown;
     plan?: unknown;
-    readingSource?: "native";
+    readingSource?: "native" | "ai";
   },
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;

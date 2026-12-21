@@ -1,0 +1,138 @@
+import { CARD_PROFILES } from "./knowledge/cards";
+
+export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v1";
+
+export interface ResultsNarrative {
+  answer: string;
+  reading: string;
+}
+
+export interface NarrativeValidationContext {
+  drawnCardIds?: number[];
+  direction?: string;
+  support?: string;
+  assumption?: string | null;
+  uncertain?: boolean;
+  synthesisKind?: string | null;
+}
+
+export interface NarrativeIssue {
+  code: string;
+}
+
+const INTERNAL_TERMS =
+  /\b(?:interpretation plan|dominant evidence|supporting evidence|contradicting evidence|evidenceRoles|semanticRoles|requested answer type|semanticTarget|answerShape|synthesis kind|relation graph|triple-[a-z-]+|adjacent-pair|proposition support|native reading|fallback|DeepSeek|AI model)\b/i;
+
+const ASSERTIVE_CERTAINTY =
+  /(?:\b(?:is|are|will be)\s+guaranteed\b|\b(?:cards?|spread|reading)\s+guarantees?\b|\bwill definitely\b|\b100%\s*(?:certain|sure|guaranteed)\b|(?<!not\s)(?<!never\s)\bproves?\s+(?:that\s+)?(?:he|she|they|you|it|your)\b)/i;
+
+const UNSUPPORTED_INFIDELITY =
+  /\b(?:he|she|they|your partner|your husband|your wife|your boyfriend|your girlfriend|your ex)\s+(?:is|are)\s+(?:definitely\s+)?(?:cheating|unfaithful|having an affair|betraying you)\b/i;
+
+export const RESULTS_NARRATIVE_SYSTEM_PROMPT = [
+  "You are a professional Lenormand reader writing the final Answer and Reading sections for an existing, authoritative card reading.",
+  "Act exclusively as a narrative writer. The supplied Interpretation Brief is the single source of truth: the native engine has already understood the question, selected the evidence, determined the cards, combinations, direction, conclusion and uncertainty. Do not reinterpret the cards, reclassify the question, change semantic roles, recalculate relationships, select or rank evidence, or change the conclusion, direction or uncertainty.",
+  "Write fluent, natural, professional English for a real person. Answer the actual question directly in the Answer section, respecting the requested answer type. In Your Reading, synthesise the supplied evidence into a coherent reading of the situation, proportioned to the spread: one paragraph for one card, two for three cards, two or three for five cards, three to five for Petit Tableau, and four to seven for Grand Tableau.",
+  "Do not produce a list of disconnected card keywords or dictionary definitions. Do not repeat the same point in different words. Do not expose internal engine terminology, field names, schema names, relationship codes, model names or the fact that a plan was provided.",
+  "Preserve the engine's nuance and uncertainty: symbolic readings are not verified real-world facts. Never assert another person's undisclosed intentions, infidelity, deception, location, medical condition or future actions as fact; never guarantee outcomes. Use only cards and combinations present in the brief; never invent a card, event or outcome. Avoid unnecessary disclaimers and filler.",
+  "Return strict JSON only with exactly two string keys: answer and reading. Answer should be concise (one to three sentences). Reading should be plain prose paragraphs with no markdown headings or bullet lists. Do not return anything before or after the JSON object.",
+].join(" ");
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function validateResultsNarrative(
+  value: unknown,
+  context: NarrativeValidationContext = {},
+): { ok: true; value: ResultsNarrative } | { ok: false; issues: string[] } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { ok: false, issues: ["response-not-object"] };
+  }
+  const record = value as Record<string, unknown>;
+  const answer = typeof record.answer === "string" ? record.answer.trim() : "";
+  const reading = typeof record.reading === "string" ? record.reading.trim() : "";
+  const issues: string[] = [];
+  if (!answer) issues.push("answer-missing");
+  if (!reading) issues.push("reading-missing");
+  if (answer.length > 0 && answer.length < 8) issues.push("answer-too-short");
+  if (reading.length > 0 && reading.length < 30) issues.push("reading-too-short");
+  if (answer.length > 1400) issues.push("answer-too-long");
+  if (reading.length > 12000) issues.push("reading-too-long");
+  if (answer && reading && answer === reading) issues.push("answer-reading-identical");
+  const combined = `${answer}\n${reading}`;
+  if (INTERNAL_TERMS.test(combined)) issues.push("internal-terminology");
+  if (ASSERTIVE_CERTAINTY.test(combined)) issues.push("unsupported-certainty");
+  if (UNSUPPORTED_INFIDELITY.test(combined)) issues.push("unsupported-factual-claim");
+  if (/^\s*#{1,6}\s/m.test(combined) || /^\s*(?:[-*]|\d+\.)\s+/m.test(combined)) {
+    issues.push("list-or-heading-formatting");
+  }
+
+  if (context.drawnCardIds && context.drawnCardIds.length > 0) {
+    const drawn = new Set(context.drawnCardIds);
+    const drawnNames = new Set(
+      [...drawn].map((id) => CARD_PROFILES[id]?.name).filter((name): name is string => Boolean(name)),
+    );
+    for (const [id, profile] of Object.entries(CARD_PROFILES)) {
+      if (drawn.has(Number(id))) continue;
+      const name = profile?.name;
+      if (!name || drawnNames.has(name)) continue;
+      if (new RegExp(`\\b${escapeRegExp(name)}\\b`).test(combined)) {
+        issues.push("invented-card-reference");
+        break;
+      }
+    }
+  }
+
+  if (context.support === "supported" && /^(?:no\b|not\b|cannot\b|won't\b)/i.test(answer)) {
+    issues.push("contradicts-plan-support");
+  }
+  if (context.support === "contradicted" && /^(?:yes\b|definitely\b|absolutely\b)/i.test(answer)) {
+    issues.push("contradicts-plan-support");
+  }
+  if (
+    (context.support === "mixed" || context.support === "unclear") &&
+    /^(?:definitely\b|absolutely\b|certainly\b)/i.test(answer)
+  ) {
+    issues.push("overstates-unsettled-answer");
+  }
+  if (
+    context.uncertain &&
+    /\b(?:beyond doubt|without question|absolutely certain|definitely certain)\b/i.test(combined)
+  ) {
+    issues.push("overstates-uncertainty");
+  }
+  if (
+    (context.direction === "unfavourable" || context.synthesisKind === "closure" || context.synthesisKind === "obstruction") &&
+    /(?<!not\s)\b(?:clearly|completely|entirely)\s+(?:favourable|positive|easy|open)\b/i.test(combined)
+  ) {
+    issues.push("contradicts-plan-direction");
+  }
+  if (
+    (context.direction === "favourable" || context.synthesisKind === "support" || context.synthesisKind === "resolution") &&
+    /(?<!not\s)\b(?:clearly|completely|entirely)\s+(?:unfavourable|negative|blocked|hopeless)\b/i.test(combined)
+  ) {
+    issues.push("contradicts-plan-direction");
+  }
+  if (context.assumption === "deception-suspected" && UNSUPPORTED_INFIDELITY.test(combined)) {
+    issues.push("contradicts-plan-assumption");
+  }
+  if (issues.length) return { ok: false, issues: [...new Set(issues)] };
+  return { ok: true, value: { answer, reading } };
+}
+
+export function parseResultsNarrativeContent(
+  content: string,
+  context: NarrativeValidationContext = {},
+): { ok: true; value: ResultsNarrative } | { ok: false; issues: string[] } {
+  let raw = content.trim();
+  if (!raw) return { ok: false, issues: ["empty-response"] };
+  raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, issues: ["response-not-json"] };
+  }
+  return validateResultsNarrative(parsed, context);
+}

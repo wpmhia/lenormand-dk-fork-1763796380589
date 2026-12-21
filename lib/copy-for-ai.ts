@@ -12,6 +12,7 @@ export interface CopyForAiOptions {
   nativeReading?: { answer: string; reading: string } | null;
   analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
+  narrativeSource?: "native" | "ai";
 }
 
 export function buildCopyForAiContext(
@@ -30,6 +31,7 @@ export function buildCopyForAiContext(
     nativeReading: options.nativeReading ?? null,
     analysis: options.analysis ?? null,
     plan: options.plan ?? null,
+    narrativeSource: options.narrativeSource,
   });
   const spreadLabel = getDefinition(spreadId)?.label ?? spreadId;
   const header = [
