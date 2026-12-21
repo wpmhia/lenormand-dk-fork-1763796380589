@@ -9,10 +9,14 @@ const globals = readFileSync(resolve(root, "app/globals.css"), "utf8");
 const heroBlock = home.slice(home.indexOf("{/* Hero Section */}"), home.indexOf("{/* Choose a Spread */}"));
 
 describe("homepage hero: understated historical identity", () => {
-  it("carries the intended headline and description", () => {
-    expect(heroBlock).toContain("The art of");
-    expect(heroBlock).toContain("reading the cards.");
-    expect(heroBlock).toContain("Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.");
+  it("carries the new headline and omits the descriptive subtitle", () => {
+    expect(heroBlock).toContain("Every card");
+    expect(heroBlock).toContain("tells a story.");
+    expect(heroBlock).toContain('className="block"');
+    expect(heroBlock).toContain('className="block text-primary"');
+    expect(heroBlock).not.toContain("The art of");
+    expect(heroBlock).not.toContain("Discover traditional Lenormand through thoughtful");
+    expect(heroBlock).not.toContain("max-w-[54ch]");
   });
 
   it("offers the two calls to action and the supporting line", () => {
@@ -35,13 +39,12 @@ describe("homepage hero: understated historical identity", () => {
     expect(heroBlock).not.toMatch(/free forever|sign up|get started now|limited time|act now|unlock|amazing|powerful/i);
   });
 
-  it("uses a restrained serif headline that is materially smaller than the previous scale", () => {
+  it("uses a prominent serif headline with balanced vertical rhythm", () => {
     const heroTitle = globals.slice(globals.indexOf(".hero-title {"), globals.indexOf("}", globals.indexOf(".hero-title {")));
     expect(heroTitle).toMatch(/font-size/);
     expect(heroTitle).toMatch(/font-weight:\s*500/);
-    // The previous scale was clamp(2.75rem, 6vw, 5rem); the new maximum is materially smaller.
-    expect(heroTitle).not.toMatch(/clamp\(2\.75rem/);
-    expect(heroTitle).toMatch(/clamp\(1\.875rem/);
+    expect(heroTitle).toMatch(/clamp\(2\.5rem/);
+    expect(heroTitle).toMatch(/line-height:\s*1\.04/);
   });
 
   it("keeps the portrait and the warm palette", () => {
@@ -59,8 +62,8 @@ describe("homepage: the technical note about local interpretation sits below the
     const below = home.slice(home.indexOf("{/* Choose a Spread */}"));
     expect(below).toMatch(/interpreted on your own device/i);
     expect(below).toMatch(/Copy for AI/i);
-    expect(below).toMatch(/question-understanding service/i);
-    expect(below).toMatch(/cards, positions and readings are never sent/i);
+    expect(below).toMatch(/question-understanding\s+service/i);
+    expect(below).toMatch(/cards, positions\s+and readings are never sent/i);
     expect(below).not.toMatch(/Nothing is sent to a model/i);
   });
 });

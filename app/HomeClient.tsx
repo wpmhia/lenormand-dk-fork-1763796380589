@@ -52,20 +52,15 @@ export function HomeClient({
     <div className="bg-background text-foreground">
       {/* Hero Section */}
       <div className="atmosphere-hero border-b border-border/30">
-        <div className="container-hero">
+        <div className="container-hero px-6 sm:px-8 lg:px-10">
           <div className="grid items-center gap-8 md:grid-cols-[1.08fr_0.92fr] md:gap-10 lg:gap-16">
             <div className="relative z-10 text-center md:text-left">
-              <h1 className="hero-title logo-font relative mb-4 text-foreground">
-                <span className="block">The art of</span>
-                <span className="block text-primary">reading the cards.</span>
+              <h1 className="hero-title logo-font relative mb-8 text-balance text-ivory sm:mb-10">
+                <span className="block">Every card</span>
+                <span className="block text-primary">tells a story.</span>
               </h1>
-              <p className="lead mx-auto mb-6 max-w-[54ch] text-muted-foreground md:mx-0">
-                Discover traditional Lenormand through thoughtful
-                interpretations of your cards, their combinations and
-                connections.
-              </p>
 
-              <div className="flex flex-col items-center gap-4 md:items-start">
+              <div className="flex flex-col items-center gap-5 md:items-start">
                 <div className="flex w-full flex-col items-center gap-2.5 sm:w-auto sm:flex-row sm:items-center">
                   <Button
                     asChild
@@ -91,7 +86,7 @@ export function HomeClient({
                   Free to use · Private · No account required
                 </p>
 
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground md:justify-start">
                   <a
                     href="https://www.reddit.com/r/LenormandIntelligence/"
                     target="_blank"

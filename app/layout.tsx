@@ -18,7 +18,7 @@ import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
-  title: "Lenormand Intelligence | The art of reading the cards",
+  title: "Lenormand Intelligence | Every card tells a story",
   description:
     "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
   keywords: [
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://lenormand.dk",
     siteName: "Lenormand Intelligence",
-    title: "Lenormand Intelligence | The art of reading the cards",
+    title: "Lenormand Intelligence | Every card tells a story",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.",
     images: [
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lenormand Intelligence | The art of reading the cards",
+    title: "Lenormand Intelligence | Every card tells a story",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards.",
     images: ["https://lenormand.dk/images/hero-image-lenormand-mona-lisa.webp"],
