@@ -6,8 +6,9 @@ import dynamic from "next/dynamic";
 import { Deck } from "@/components/Deck";
 import { Card as CardType, ReadingCard } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/BackLink";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, Spade, ArrowLeft } from "lucide-react";
+import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { significatorToPreference } from "@/lib/significator";
@@ -277,31 +278,16 @@ function NewReadingPageContent() {
 
   return (
       <div className="bg-ambience min-h-screen text-foreground">
-        <div className="container-narrow relative z-10 pb-10 pt-5 md:pb-14 md:pt-8">
+        <div className="container-narrow relative z-10 pb-8 pt-4 md:pb-12 md:pt-6">
           <div className="mb-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
-                {step !== "setup" && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleBack}
-                    className="h-9 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    Back
-                  </Button>
-                )}
-                <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
-                  {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "Your reading"}
-                </h1>
-              </div>
-              {step === "drawing" && (
-                <span className="text-xs text-muted-foreground">
-                  {selectedSpread.cards} card{selectedSpread.cards !== 1 ? "s" : ""} · {selectedSpread.label}
-                </span>
-              )}
-            </div>
+            {step !== "setup" && (
+              <BackLink onClick={handleBack} className="mb-1.5">
+                Back
+              </BackLink>
+            )}
+            <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
+              {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "Your reading"}
+            </h1>
           </div>
 
           {/* Error Alert */}
@@ -381,12 +367,9 @@ function NewReadingPageContent() {
           {step === "results" && drawnCards.length > 0 && (
             <div className="step-enter space-y-6">
               {question.trim() ? (
-                <div className="mx-auto max-w-[48rem] text-center">
-                  <p className="section-kicker mb-2">Your question</p>
-                  <p className="rr-mask font-display text-xl leading-snug text-foreground/95">
-                    {question}
-                  </p>
-                </div>
+                <p className="rr-mask mx-auto max-w-[48rem] text-center font-display text-xl leading-snug text-foreground/95">
+                  {question}
+                </p>
               ) : null}
 
               {/* Required reading order: question, drawn cards, answer, reading, actions, follow-up, details. */}

@@ -1,18 +1,17 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { BackToTop } from "@/components/BackToTop";
 import { cn } from "@/lib/utils";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import {
-  ArrowLeft,
   RotateCcw,
   Eye,
   EyeOff,
@@ -20,7 +19,6 @@ import {
   XCircle,
   Club,
   Trophy,
-  Brain,
   Shuffle,
 } from "lucide-react";
 
@@ -159,7 +157,10 @@ export default function FlashcardsPage() {
           </div>
         </div>
 
-        <div className="container mx-auto max-w-2xl px-4 py-16">
+        <div className="container mx-auto max-w-2xl px-4 py-10">
+          <BackLink href="/learn" className="mb-3">
+            Back to Learn
+          </BackLink>
           <Card className="border-border bg-card p-8 text-center">
             <div className="mb-6 flex justify-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-full border border-primary/35 bg-primary/15 text-primary">
@@ -189,12 +190,6 @@ export default function FlashcardsPage() {
                 <RotateCcw className="h-4 w-4" />
                 Start Over
               </Button>
-              <Link href="/learn">
-                <Button variant="outline" className="gap-2">
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Learn
-                </Button>
-              </Link>
             </div>
           </Card>
         </div>
@@ -217,28 +212,11 @@ export default function FlashcardsPage() {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="border-b border-border bg-card/80 backdrop-blur">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <Link href="/learn">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Course
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="gap-1">
-                <Brain className="h-3 w-3" />
-                Memorization Mode
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto max-w-2xl px-4 py-8">
-        <header className="mb-6 border-b border-border/60 pb-5">
+      <div className="container mx-auto max-w-2xl px-4 py-6">
+        <header className="mb-5 border-b border-border/60 pb-4">
+          <BackLink href="/learn" className="mb-1.5">
+            Back to Course
+          </BackLink>
           <p className="section-kicker mb-1.5">Memorization mode</p>
           <h1 className="font-display text-3xl font-medium text-foreground">Flashcards</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

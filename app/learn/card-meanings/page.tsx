@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { LearningProgressTracker } from "@/components/LearningProgressTracker";
 import { BackToTop } from "@/components/BackToTop";
 import {
@@ -463,10 +464,13 @@ export default function CardMeaningsPage() {
         </div>
       </div>
 
-      <div className="container-narrow py-8 md:py-10">
-        <header className="mb-7 border-b border-border/60 pb-6">
+      <div className="container-narrow py-6 md:py-8">
+        <header className="mb-6 border-b border-border/60 pb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl">
+              <BackLink href="/learn" className="mb-1.5">
+                Back to Course
+              </BackLink>
               <p className="section-kicker mb-1.5">Module 2 · Beginner</p>
               <h1 className="font-display text-3xl font-medium text-foreground sm:text-4xl">
                 Card meanings &amp; associations

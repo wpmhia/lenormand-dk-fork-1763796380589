@@ -41,26 +41,28 @@ export function ReadingSetup({
   const actionLabel = primaryActionLabel(selectedMethod);
 
   return (
-    <section className="reading-surface space-y-5" aria-label="Reading setup">
-      <div className="space-y-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="question" className="text-sm font-medium text-foreground">
-            Your Question
-          </label>
-          <span id="question-count" className="text-[11px] tabular-nums text-muted-foreground" aria-live="polite">
-            {charCount}/500
-          </span>
-        </div>
+    <section className="reading-surface space-y-4" aria-label="Reading setup">
+      <div className="relative">
+        <label htmlFor="question" className="sr-only">
+          Your Question
+        </label>
         <Textarea
           id="question"
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           placeholder="What would you like to know?"
-          className="rr-mask min-h-[104px] resize-none rounded-xl border-border/80 bg-card/60 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
+          className="rr-mask min-h-[104px] resize-none rounded-xl border-border/80 bg-card/60 pb-7 pr-16 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
           data-rr-is-password="true"
           maxLength={500}
           aria-describedby="question-count"
         />
+        <span
+          id="question-count"
+          className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] tabular-nums text-muted-foreground/75"
+          aria-live="polite"
+        >
+          {charCount}/500
+        </span>
       </div>
 
       {question.length === 0 && (
@@ -85,7 +87,7 @@ export function ReadingSetup({
         <MethodToggle value={method} onChange={onMethodChange} disabled={disabled} />
       </div>
 
-      <div className="border-t border-border/40 pt-4">
+      <div className="border-t border-border/40 pt-3.5">
         <Button
           type="button"
           onClick={onContinue}

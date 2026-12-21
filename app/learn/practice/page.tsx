@@ -1,23 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { BackToTop } from "@/components/BackToTop";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import {
-  ArrowLeft,
   Eye,
   EyeOff,
   CheckCircle2,
   RefreshCw,
   Heart,
   Lightbulb,
-  BookOpen,
 } from "lucide-react";
 
 // Practice exercises with different spreads
@@ -145,29 +143,11 @@ export default function PracticeReadingsPage() {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="border-b border-border bg-card/80 backdrop-blur">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <Link href="/learn">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Course
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="gap-1">
-                <BookOpen className="h-3 w-3" />
-                Practice Mode
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="container mx-auto max-w-4xl px-4 py-6">
         <header className="mb-6 border-b border-border/60 pb-5">
-          <p className="section-kicker mb-1.5">Practice mode</p>
+          <BackLink href="/learn" className="mb-1.5">
+            Back to Course
+          </BackLink>
           <h1 className="font-display text-3xl font-medium text-foreground">Practice readings</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
             Work through five fictional spreads, try your own reading first, then compare with a sample interpretation.

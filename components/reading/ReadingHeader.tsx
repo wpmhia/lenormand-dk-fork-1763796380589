@@ -73,10 +73,9 @@ export function ReadingHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>
-          {spreadId ? `${getDefinition(spreadId as never)?.label ?? ""} · ` : ""}
-          {reading.layoutType} card{reading.layoutType !== 1 ? "s" : ""}
-        </span>
+        {spreadId && (
+          <span>{getDefinition(spreadId as never)?.label ?? ""}</span>
+        )}
 
         {reading.layoutType === 36 && (
           <div className="flex items-center gap-1.5">

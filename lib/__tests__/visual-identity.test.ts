@@ -52,4 +52,30 @@ describe("Victorian mystic visual identity", () => {
     expect(home).toContain("CardImage");
     expect(home).toContain("getCardFaceUrl");
   });
+
+  it("uses one compact gold BackLink pattern above titles and drops duplicate labels and counts", () => {
+    const backLink = read("components/BackLink.tsx");
+    expect(backLink).toContain("ArrowLeft");
+    expect(backLink).toContain("min-h-11");
+    expect(backLink).toContain("text-primary/70");
+    expect(backLink).toContain("uppercase");
+    for (const file of [
+      "app/read/new/page.tsx",
+      "app/history/page.tsx",
+      "app/cards/[id]/CardDetailClient.tsx",
+      "app/learn/ethics/page.tsx",
+      "app/learn/practice/page.tsx",
+      "app/learn/case-studies/page.tsx",
+      "app/learn/flashcards/page.tsx",
+      "app/learn/card-meanings/page.tsx",
+      "app/learn/card-meanings/[id]/page.tsx",
+      "components/ModulePageClient.tsx",
+    ]) {
+      expect(read(file), file).toContain("BackLink");
+    }
+    expect(read("components/reading/ReadingSetup.tsx")).toContain('className="sr-only"');
+    expect(read("components/reading/ReadingHeader.tsx")).not.toContain("reading.layoutType} card");
+    expect(read("app/read/new/page.tsx")).not.toContain("selectedSpread.cards} card");
+    expect(read("app/read/new/page.tsx")).not.toContain(">Your question<");
+  });
 });

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { BackToTop } from "@/components/BackToTop";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getCards } from "@/lib/data";
@@ -43,9 +44,12 @@ export default async function CardMeaningPage({ params }: PageProps) {
         </div>
       </div>
 
-      <div className="container-narrow py-8 md:py-10">
-        <header className="mb-7 flex flex-col gap-4 border-b border-border/60 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="container-narrow py-6 md:py-8">
+        <header className="mb-6 flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
+            <BackLink href="/learn/card-meanings" className="mb-1.5">
+              Back to Card Meanings
+            </BackLink>
             <p className="section-kicker mb-1.5">Card {card.id.toString().padStart(2, "0")} of 36</p>
             <h1 className="font-display text-4xl font-medium text-foreground">{card.name}</h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">{card.uprightMeaning}</p>
@@ -53,9 +57,6 @@ export default async function CardMeaningPage({ params }: PageProps) {
           <div className="flex items-center gap-2">
             <Link href={`/learn/card-meanings/${previousCardId}`}>
               <Button variant="outline" size="sm" aria-label="Previous card"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></Button>
-            </Link>
-            <Link href="/learn/card-meanings">
-              <Button variant="outline" size="sm">All cards</Button>
             </Link>
             <Link href={`/learn/card-meanings/${nextCardId}`}>
               <Button variant="outline" size="sm" aria-label="Next card"><ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
@@ -131,15 +132,12 @@ export default async function CardMeaningPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 border-t border-border/60 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-7 flex flex-col gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <Link href={`/learn/card-meanings/${previousCardId}`}>
             <Button variant="outline" className="w-full gap-2 sm:w-auto">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Previous card
             </Button>
-          </Link>
-          <Link href="/learn/card-meanings">
-            <Button variant="outline">Back to all cards</Button>
           </Link>
           <Link href={`/learn/card-meanings/${nextCardId}`}>
             <Button className="w-full gap-2 sm:w-auto">

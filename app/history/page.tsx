@@ -5,7 +5,8 @@ import { CardImage } from "@/components/CardImage";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { BackLink } from "@/components/BackLink";
+import { Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { SavedReading } from "@/lib/types/reading";
 
@@ -47,14 +48,10 @@ function HistoryPageContent() {
 
   return (
     <div className="container-narrow py-8 md:py-12">
-      <header className="mb-6">
-        <Link
-          href="/"
-          className="focus-ring mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      <header className="mb-5">
+        <BackLink href="/" className="mb-1.5">
           Back
-        </Link>
+        </BackLink>
         <h1 className="font-display text-3xl font-medium text-foreground">Reading history</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           {readings.length === 0

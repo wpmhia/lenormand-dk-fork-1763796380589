@@ -6,6 +6,7 @@ import { ClassicAnalysisDisclosure, ClassicAnalysisWithInterpretation } from "@/
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { BackLink } from "@/components/BackLink";
 import { XCircle } from "lucide-react";
 import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
@@ -176,15 +177,18 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   return (
     <div className="min-h-screen bg-background">
       <div className="container-narrow py-6 md:py-10">
-        <div className="mb-6">
+        <div className="mb-5">
+          <BackLink href="/" className="mb-1.5">
+            Back
+          </BackLink>
           <h1 className="font-display text-2xl font-medium text-foreground sm:text-3xl">
             Shared reading
           </h1>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            {getSpreadIdFromLayoutType(reading.layoutType)
-              ? `${getSpreadIdFromLayoutType(reading.layoutType) === "single-card" ? "Single Card" : getSpreadIdFromLayoutType(reading.layoutType) === "sentence-3" ? "3-Card Sentence" : getSpreadIdFromLayoutType(reading.layoutType) === "sentence-5" ? "5-Card Sentence" : getSpreadIdFromLayoutType(reading.layoutType) === "comprehensive" ? "Petit Tableau" : "Grand Tableau"} · ` : ""}
-            {reading.layoutType} card{reading.layoutType !== 1 ? "s" : ""}
-          </p>
+          {getSpreadIdFromLayoutType(reading.layoutType) && (
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {getSpreadIdFromLayoutType(reading.layoutType) === "single-card" ? "Single Card" : getSpreadIdFromLayoutType(reading.layoutType) === "sentence-3" ? "3-Card Sentence" : getSpreadIdFromLayoutType(reading.layoutType) === "sentence-5" ? "5-Card Sentence" : getSpreadIdFromLayoutType(reading.layoutType) === "comprehensive" ? "Petit Tableau" : "Grand Tableau"}
+            </p>
+          )}
           {reading.question ? (
             <p className="rr-mask mt-3 max-w-[46rem] font-display text-xl leading-snug text-foreground/95">{reading.question}</p>
           ) : null}
