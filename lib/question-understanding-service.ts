@@ -315,6 +315,7 @@ function resultFromValue(
     propositionDesirability: value.propositionDesirability ?? "neutral",
     propositionConcepts: value.propositionConcepts ?? [],
     actionPhrase: value.actionPhrase ?? null,
+    semanticRoles: value.semanticRoles ?? null,
     cached: Boolean(options.cached),
     fallback: false,
     reason: options.reason,
@@ -416,7 +417,7 @@ export async function normalizeQuestionWithDeepSeek(
   const user = userLines.join("\n");
   const estimatedInputTokens = estimateTokens(system) + estimateTokens(user);
   const cacheKey = hashKey([
-    "question-understanding-v1",
+    "question-understanding-v2",
     QUESTION_UNDERSTANDING_PROMPT_VERSION,
     config.model,
     config.baseUrl,

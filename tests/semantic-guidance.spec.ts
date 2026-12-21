@@ -23,6 +23,14 @@ const STRUCTURED = {
   unresolvedAmbiguities: [],
   missingInformation: [],
   semanticConfidence: 0.92,
+  semanticRoles: {
+    actor: "the querent",
+    recipient: null,
+    action: "react",
+    purpose: null,
+    temporalContext: "the car ride",
+    outcome: null,
+  },
   uncertain: false,
   cached: false,
   fallback: false,
@@ -61,13 +69,13 @@ test("multilingual guidance runs through real UI, native engine and Copy for AI 
   const answer = await page.getByTestId("native-answer").innerText();
   const reading = await page.getByTestId("native-reading-body").innerText();
   expect(understandingRequests).toBe(1);
-  expect(answer).toMatch(/Respond with caution, friendliness and restraint\./i);
-  expect(answer).toMatch(/With Letter at the centre,.*keep communication simple and respectful/i);
-  expect(answer).toMatch(/about the car ride/i);
-  expect(answer).toMatch(/Fox and Dog combine caution with loyalty/i);
-  expect(answer).toMatch(/Letter and Child favour simple, brief and uncomplicated communication/i);
-  expect(answer).toMatch(/Clouds closes the line with unresolved uncertainty/i);
-  expect(answer).not.toMatch(/rephras|general picture|does not name/i);
+  expect(answer).toMatch(/react today after the car ride/i);
+  expect(answer).toMatch(/Letter at the centre/i);
+  expect(answer).toMatch(/avoid forcing|take a measured approach|lead with/i);
+  expect(answer).not.toMatch(/Respond with caution|rephras|general picture|does not name/i);
+  expect(reading).toMatch(/Fox and Dog combine caution with loyalty/i);
+  expect(reading).toMatch(/Letter and Child favour simple, brief and uncomplicated communication/i);
+  expect(reading).toMatch(/Clouds.*unclear message|premature conclusions/i);
   expect(reading).toMatch(/symbolic guidance.*not a factual account of the car ride/i);
   for (const name of ["Fox", "Dog", "Letter", "Child", "Clouds"]) expect(reading).toContain(name);
   expect(`${answer}\n${reading}`).not.toMatch(/second card changes the emphasis|keeps both currents in view/i);
@@ -82,6 +90,7 @@ test("multilingual guidance runs through real UI, native engine and Copy for AI 
   expect(copied).toContain("Requested answer type: guidance");
   expect(copied).toContain("Temporal orientation: mixed");
   expect(copied).toContain("Referenced events: the car ride");
+  expect(copied).toMatch(/Semantic roles: actor=the querent;.*action=react/i);
   expect(copied).toContain("Fox → Dog — modification");
   expect(copied).toContain(answer);
   expect(copied).not.toContain("No reviewed meaning is catalogued");
@@ -123,5 +132,7 @@ test("malformed multilingual understanding surfaces a retryable error and recove
   await page.getByTestId("native-answer").waitFor({ state: "visible", timeout: 15000 });
   expect(calls).toBe(2);
   const answer = await page.getByTestId("native-answer").innerText();
-  expect(answer).toMatch(/Respond with caution, friendliness and restraint\./i);
+  expect(answer).toMatch(/react today after the car ride/i);
+  expect(answer).toMatch(/Letter at the centre/i);
+  expect(answer).not.toMatch(/Respond with caution/i);
 });

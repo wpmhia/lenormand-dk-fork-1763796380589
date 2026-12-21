@@ -157,6 +157,14 @@ const CASE_B_UNDERSTANDING: QuestionUnderstandingHint = {
   negation: false,
   conditional: false,
   assumption: null,
+  semanticRoles: {
+    actor: "the querent",
+    recipient: "her",
+    action: "send something",
+    purpose: null,
+    temporalContext: "after I misbehaved",
+    outcome: "send her something",
+  },
 };
 
 describe("mandated regression: current and future situation", () => {
@@ -210,14 +218,13 @@ describe("mandated regression: communication decision", () => {
     });
     const text = `${reading.answer}\n${reading.reading}`;
     expect(reading.plan.analysis.negation).toBe(false);
-    expect(reading.answer).toMatch(/yes.*(?:send|reach out)|(?:send|reach out).*with care/i);
-    expect(reading.answer).toMatch(/nervous conversation/i);
-    expect(reading.answer).toMatch(/conciliatory gesture/i);
+    expect(reading.answer).toMatch(/^Yes\b/i);
+    expect(reading.answer).toMatch(/send/i);
+    expect(reading.answer).toMatch(/her/i);
+    expect(reading.answer).toMatch(/after I misbehaved/i);
+    expect(reading.answer).toMatch(/Snake/i);
     expect(reading.answer).toMatch(/complication|detour/i);
-    expect(reading.answer).toMatch(/calm|maturity/i);
-    expect(reading.answer).toMatch(/mood|feeling/i);
-    expect(reading.answer).toMatch(/if you have not yet apologised/i);
-    expect(reading.answer).toMatch(/if you already have/i);
+    expect(reading.answer).toMatch(/Bouquet|conciliatory gesture|inviting approach/i);
     expect(reading.answer).not.toMatch(/about I misbehaved|around I misbehaved/i);
     expect(text).not.toMatch(/guarantee an explanation|prove wrongdoing|no later card supplies a clear counterweight/i);
     expect(reading.reading).not.toMatch(/Birds leaves/i);
@@ -319,6 +326,14 @@ const CASE_C_UNDERSTANDING: QuestionUnderstandingHint = {
   negation: false,
   conditional: false,
   assumption: null,
+  semanticRoles: {
+    actor: "Mahican",
+    recipient: "you",
+    action: "think",
+    purpose: null,
+    temporalContext: null,
+    outcome: null,
+  },
 };
 
 describe("mandated regression: personal perception in a nine-card Petit Tableau", () => {
@@ -377,6 +392,14 @@ describe("mandated regression: personal perception in a nine-card Petit Tableau"
         ...CASE_C_UNDERSTANDING,
         normalizedQuestion: "What does he think of me now?",
         entities: [],
+        semanticRoles: {
+          actor: "the man you asked about",
+          recipient: "you",
+          action: "think",
+          purpose: null,
+          temporalContext: null,
+          outcome: null,
+        },
       },
     });
     expect(reading.reading).toMatch(/Man sits at position 3 as the man you asked about/i);
@@ -571,6 +594,14 @@ const CASE_E_UNDERSTANDING: QuestionUnderstandingHint = {
   negation: false,
   conditional: false,
   assumption: null,
+  semanticRoles: {
+    actor: "Mahican",
+    recipient: null,
+    action: "present herself and communicate",
+    purpose: null,
+    temporalContext: null,
+    outcome: null,
+  },
 };
 
 describe("mandated regression: prediction of presentation and communication", () => {

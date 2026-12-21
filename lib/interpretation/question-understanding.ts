@@ -84,6 +84,12 @@ export interface QuestionUnderstandingHint {
   propositionConcepts?: string[];
   actionPhrase?: string | null;
   semanticRoles?: import("./schema").SemanticRoles | null;
+  /** Optional flat role aliases accepted for older callers; normalized into semanticRoles. */
+  actor?: string | null;
+  recipient?: string | null;
+  action?: string | null;
+  purpose?: string | null;
+  outcome?: string | null;
 }
 
 export interface QuestionUnderstandingMeta {
@@ -113,7 +119,7 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v10";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v11";
 const MAX_NORMALIZED_QUESTION_CHARS = 320;
 // Measured DeepSeek responses: simple questions use ~200-205 completion tokens; complex
 // 29-field questions used ~384-417 before compact-JSON output discipline and ~300-321 after it.
@@ -135,13 +141,14 @@ export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "You convert a user question in any language into validated English question context for a Lenormand card-reading app. Never answer it, mention cards or spreads, or interpret the situation.",
   "Preserve the speaker's intended meaning, register, idioms, euphemisms, negation, modality and temporal orientation; never sanitize or substitute a lookalike English idiom. Use sentence grammar (separable verbs, transitivity, reflexivity, case) to resolve meaning: an arousal/excitement verb with a person as direct object is causal ('turns that person on'), not an intransitive emotion ('is upset') or vague activity ('is up to'). Use subject attraction for romantic or sexual desire, arousal, fantasy and intimacy even when phrased indirectly or euphemistically.",
   "Normalise into concise idiomatic standard English (at most 45 words), preserving meaning, polarity, conditions, temporal orientation, referenced events and assumptions. Correct imperfect grammar, spelling, colloquial speech, implicit subjects, ambiguous pronouns and multiple asks; never reject a clear question just because it lacks an explicit life-area noun.",
-  `Return strict JSON only with exactly these keys: language, isEnglish, normalizedQuestion, semanticTarget, subject, subjects, intent, intents, requestedAnswerType, isProposition, propositionDesirability, propositionConcepts, actionPhrase, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.`,
+  `Return strict JSON only with exactly these keys: language, isEnglish, normalizedQuestion, semanticTarget, subject, subjects, intent, intents, requestedAnswerType, semanticRoles, isProposition, propositionDesirability, propositionConcepts, actionPhrase, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.`,
   `Subject keys: ${SUBJECT_KEYS}; primary first; add communication as an implicit subject when asking how to talk, respond or behave. Intent keys: ${INTENT_KEYS}; behavioral-guidance for how to react/behave, communication-guidance for how to talk/message/reply, decision only for explicit options, event-interpretation for a past event or what changed, retrospective for what can be known of the past, conditions for what must change, comparative for options, explanation only for why. Add only relevant secondary intents; relationship-dynamics only for relationship dynamics, advice only when asking what to do. Personal perception questions ('What does X think of me?', 'Does X see me as...?', 'How does X feel about me?') use emotional as primary intent (+ current when about now), not intentions or a general situation; use love as their subject when no other life area is explicit, reserving communication for messages, speech or contact; intentions is only for plans or what someone will do.`,
   "For questions starting Will/Is/Are/Does/Do/Did/Can/Could/Would use intent yes-no while keeping other relevant intents. A single proposed action ('Should I send a message?') is communication-guidance or behavioral-guidance, not decision, and must not invent 'do not ...' alternatives. Use alternatives only for options explicitly named with or/versus/which.",
   "Subject may be null for clear questions with no explicit life-area noun, such as 'what changed', temporal-context or explanation questions, without making them uncertain. Do not derive a subject from a pronoun, a generic 'what changed' question or a temporal phrase. Only 'it', 'this' or 'things' with no antecedent is uncertain with unresolvedAmbiguities. An unspecified relationship type or role is not an ambiguous person reference: when the person is clearly named or addressed, keep uncertain false and leave it out of unresolvedAmbiguities.",
   "semanticTarget is the general-purpose target of the question, independent of its life-domain subject: state for a person's general emotional or mental state ('How does X feel right now?'); person for feelings, attitude or thoughts toward a specified person ('How does X feel about me?', 'What does X think of me?'); event for feelings or thoughts about an event ('How does X feel about the car ride?'); relationship for relationship satisfaction or dynamics ('Is X satisfied with the relationship?'); action for intentions or desired actions ('What does X intend to do?'); situation otherwise. The subject only supplies life-domain context and must never change semanticTarget: a relationship-related subject does not by itself mean the question is about feelings toward the querent.",
   "DeepSeek is the sole question-understanding authority. Also return isProposition (true only for a yes/no or proposition-check question), propositionDesirability for the literal proposition asked (desirable, undesirable or neutral; keep this separate from symbolic direction and from whether the user wants events to happen), propositionConcepts (short lowercase concept words describing the specific event/relationship/predicate asked about, e.g. relocation, home, work, reward, trust, health, travel, contract, safety), and actionPhrase (a short English noun phrase for the intended action, or null). Do not rely on keyword lists downstream; fill these fields from meaning.",
   "When ORIGINAL QUESTION CONTEXT is supplied, use it only to resolve personal references and demonstratives (she, her, they, it, this, that) into the explicit English referent in normalizedQuestion, subject and entities; make normalizedQuestion a self-contained question about the follow-up, carry the prior subject and temporal horizon when the follow-up depends on them, and do not answer the original question or repeat unrelated context.",
+  "semanticRoles preserves who does what to whom and why. Return an object {actor, recipient, action, purpose, outcome, temporalContext}: actor is the person performing the action (use 'the querent' when the asker acts, otherwise the named person or role); recipient is the person receiving or targeted by the action (use 'the querent' when the asker is the recipient), never copying the actor unless the action is genuinely reflexive; action is the requested action as a short verb phrase; purpose is the intended goal or reason; outcome is the desired or questioned outcome; temporalContext is the same short temporal event phrase as temporalContext above or null. Preserve these roles from the original language's grammar and idiom; never infer the actor from a person merely appearing in the question.",
   `Fields: temporalContext is the shortest event noun phrase only, without after/before/during/following prefix; timeframe is an explicit horizon; referencedEvents lists background or past events; implicitSubjects lists implied subject keys; embeddedAssumptions lists premises, not facts; unresolvedAmbiguities lists unresolved references; missingInformation only what makes an answer impossible; semanticConfidence is 0-1; uncertain is true only when meaning cannot be established; stakes is medical, legal or financial only for literal consequences; assumption is deception-suspected, loss-feared, reconciliation-hoped or success-assumed only when treated as fact; alternatives lists short English options; entities lists only explicitly named real people, places or organisations as {text,type} with type person, place, organization or other, never pronouns or generic terms like partner. requestedAnswerType is one of: ${ANSWER_TYPES.join(", ")}. temporalOrientation is one of: ${TEMPORAL_ORIENTATIONS.join(", ")} (mixed when the ask covers more than one time, e.g. now and tonight).`,
   "Never record hypothetical, conditional, imagined or merely supposed remarks by the user or a third person as referencedEvents or temporalContext; only actual background events the user treats as established belong there, and such hypothetical remarks stay conditional/assumptions. negation is true only when the main question itself negates its verb or outcome. A negative statement in background context or a separate reported clause (for example 'she has not yet replied') must not classify the whole question as negative; record that background fact in referencedEvents or embeddedAssumptions instead. conditional is true when the main ask depends on an if/whether condition or asks what happens under a condition. referencedEvents records previous actions or user-reported facts as context; keep them distinct from proposed actions and assumption.",
   "For communication questions, preserve what the user is considering: initiating contact, replying, apologising, waiting, or requesting information. Use communication-guidance for how to send, reply, apologise, wait or phrase a message; keep decision only when explicit alternatives are compared. 'Should I send her something after I misbehaved?' is communication-guidance about initiating contact, not a general decision or explanation request.",
@@ -204,6 +211,21 @@ export function cleanQuestionEntities(value: unknown, maxItems = 6): QuestionEnt
   return out;
 }
 
+function rolesFromRecord(record: Record<string, unknown>): unknown {
+  if (record.semanticRoles && typeof record.semanticRoles === "object" && !Array.isArray(record.semanticRoles)) {
+    return record.semanticRoles;
+  }
+  const flat = {
+    actor: record.actor,
+    recipient: record.recipient,
+    action: record.action,
+    purpose: record.purpose,
+    outcome: record.outcome,
+    temporalContext: record.temporalContext,
+  };
+  return Object.values(flat).some((value) => typeof value === "string" && value.trim()) ? flat : null;
+}
+
 function cleanSemanticRoles(value: unknown): import("./schema").SemanticRoles | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
@@ -256,6 +278,7 @@ export function createNeutralQuestionUnderstanding(
     propositionDesirability: "neutral",
     propositionConcepts: [],
     actionPhrase: null,
+    semanticRoles: null,
     cached: false,
     fallback: true,
     reason,
@@ -507,7 +530,11 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     actionPhrase: typeof hint.actionPhrase === "string" && hint.actionPhrase.trim()
       ? hint.actionPhrase.trim().slice(0, 80)
       : contractFields.actionPhrase,
-    semanticRoles: cleanSemanticRoles(hint.semanticRoles),
+    semanticRoles: (() => {
+      const roles = cleanSemanticRoles(rolesFromRecord(hint as unknown as Record<string, unknown>));
+      if (!roles) return null;
+      return { ...roles, temporalContext: roles.temporalContext ?? cleanedTemporalContext ?? null };
+    })(),
   };
 }
 
@@ -584,6 +611,24 @@ export function parseQuestionUnderstandingContent(
     if (record.propositionConcepts !== undefined && record.propositionConcepts !== null && !Array.isArray(record.propositionConcepts)) issues.push("invalid-proposition-concepts");
     if (record.alternatives !== undefined && record.alternatives !== null && !Array.isArray(record.alternatives)) issues.push("invalid-alternatives");
     if (record.entities !== undefined && record.entities !== null && !Array.isArray(record.entities)) issues.push("invalid-entities");
+    if (record.semanticRoles !== undefined && record.semanticRoles !== null) {
+      if (typeof record.semanticRoles !== "object" || Array.isArray(record.semanticRoles)) {
+        issues.push("invalid-semantic-roles");
+      } else {
+        const roles = record.semanticRoles as Record<string, unknown>;
+        for (const key of ["actor", "recipient", "action", "purpose", "outcome", "temporalContext"]) {
+          if (roles[key] !== undefined && roles[key] !== null && typeof roles[key] !== "string") {
+            issues.push(`invalid-semantic-role-${key}`);
+          }
+        }
+      }
+    } else {
+      for (const key of ["actor", "recipient", "action", "purpose", "outcome"]) {
+        if (record[key] !== undefined && record[key] !== null && typeof record[key] !== "string") {
+          issues.push(`invalid-semantic-role-${key}`);
+        }
+      }
+    }
     if (issues.length) return { ok: false, issues };
 
     const hint = sanitizeUnderstandingHint({
@@ -617,7 +662,7 @@ export function parseQuestionUnderstandingContent(
       propositionDesirability: ["desirable", "undesirable", "neutral"].includes(String(record.propositionDesirability)) ? record.propositionDesirability as QuestionDesirability : undefined,
       propositionConcepts: Array.isArray(record.propositionConcepts) ? record.propositionConcepts.filter((item): item is string => typeof item === "string") : undefined,
       actionPhrase: typeof record.actionPhrase === "string" ? record.actionPhrase : undefined,
-      semanticRoles: cleanSemanticRoles(record.semanticRoles),
+      semanticRoles: cleanSemanticRoles(rolesFromRecord(record)),
     });
     return {
       ok: true,
@@ -674,7 +719,7 @@ export function parseQuestionUnderstandingResponse(
     propositionDesirability: ["desirable", "undesirable", "neutral"].includes(String(record.propositionDesirability)) ? record.propositionDesirability as QuestionDesirability : undefined,
     propositionConcepts: Array.isArray(record.propositionConcepts) ? record.propositionConcepts.filter((item): item is string => typeof item === "string") : undefined,
     actionPhrase: typeof record.actionPhrase === "string" ? record.actionPhrase : undefined,
-    semanticRoles: cleanSemanticRoles(record.semanticRoles),
+    semanticRoles: cleanSemanticRoles(rolesFromRecord(record)),
   });
   return {
     source: "ai",

@@ -37,7 +37,7 @@ const CORRECT: QuestionUnderstandingHint = {
 
 describe("simple semantic contract and fixed traditional base", () => {
   it("keeps the DeepSeek contract general and small without downstream correction fields", () => {
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v10");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v11");
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve the speaker's intended meaning/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/sourceGloss/);
     const schemaSource = readFileSync(resolve(process.cwd(), "lib/interpretation/question-understanding.ts"), "utf8");

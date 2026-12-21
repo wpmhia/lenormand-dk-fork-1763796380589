@@ -203,8 +203,31 @@ describe("question distinctions survive into identical-card answers", () => {
   ];
 
   it("produces materially different, question-specific answers for all six questions", async () => {
+    const roleHints = [
+      { intent: "yes-no", intents: ["yes-no", "current"], assumption: "deception-suspected", temporalOrientation: "present", semanticRoles: { actor: "your partner", recipient: "you", action: "cheating", purpose: null, temporalContext: null, outcome: "infidelity" } },
+      { intent: "yes-no", intents: ["yes-no", "future"], assumption: "deception-suspected", temporalOrientation: "future", semanticRoles: { actor: "your partner", recipient: "you", action: "cheat again", purpose: null, temporalContext: null, outcome: "repeated infidelity" } },
+      { intent: "yes-no", intents: ["yes-no", "decision", "future"], assumption: "deception-suspected", temporalOrientation: "future", semanticRoles: { actor: "the querent", recipient: "you", action: "fear recurrence", purpose: "guard trust", temporalContext: null, outcome: "repeating pattern" } },
+      { intent: "yes-no", intents: ["yes-no"], assumption: null, temporalOrientation: "present", semanticRoles: { actor: "the querent", recipient: "your partner", action: "restore trust", purpose: "rebuild trust", temporalContext: null, outcome: "trust restored" } },
+      { intent: "yes-no", intents: ["yes-no"], assumption: null, temporalOrientation: "future", semanticRoles: { actor: "the relationship", recipient: null, action: "survive", purpose: "continue", temporalContext: null, outcome: "survival" } },
+      { intent: "yes-no", intents: ["yes-no", "current"], semanticTarget: "person", assumption: null, temporalOrientation: "present", semanticRoles: { actor: "your partner", recipient: "you", action: "love", purpose: null, temporalContext: null, outcome: "affection" } },
+    ];
     const answers = await Promise.all(
-      questions.map(async (question) => (await buildNativeReading({ spreadId: "sentence-3", question, cardIds: cards })).answer),
+      questions.map(async (question, index) => (await buildNativeReading({
+        spreadId: "sentence-3",
+        question,
+        cardIds: cards,
+        understanding: {
+          normalizedQuestion: question,
+          subject: "love",
+          subjects: ["love"],
+          requestedAnswerType: "yes-no",
+          uncertain: false,
+          negation: false,
+          conditional: false,
+          entities: [{ text: "partner", type: "person" }],
+          ...roleHints[index],
+        } as never,
+      })).answer),
     );
     expect(new Set(answers).size).toBe(questions.length);
 

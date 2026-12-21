@@ -268,20 +268,18 @@ export interface PlanAnswerShape {
 }
 
 export interface PlanGuidance {
+  requested: boolean;
   communication: boolean;
-  tones: string[];
-  qualities: string[];
   action: string | null;
-  actionPhrase: string | null;
   recipient: string | null;
   purpose: string | null;
-  apologyContext: boolean;
-  closingCardId: number | null;
-  closingGuidance: string | null;
-  contactKind: string | null;
-  communicationVerb: string | null;
-  wantsCommunicationAction: boolean;
-  uncertainty: boolean;
+  temporal: string | null;
+  /** Concrete card-derived recommendation opening the guidance answer. */
+  approach: string;
+  /** How the dominant and supporting combinations support that approach. */
+  basis: string | null;
+  /** What the obstructive/closure combinations advise avoiding or pacing. */
+  caution: string | null;
 }
 
 export interface EvidenceRef {

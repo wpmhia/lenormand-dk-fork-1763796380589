@@ -64,6 +64,14 @@ function understanding(overrides: Partial<QuestionUnderstanding> = {}): Question
     alternatives: [],
     entities: [],
     assumption: null,
+    semanticRoles: {
+      actor: "the querent",
+      recipient: null,
+      action: "react",
+      purpose: null,
+      temporalContext: "the car ride",
+      outcome: null,
+    },
     cached: false,
     fallback: false,
     ...overrides,
@@ -102,17 +110,15 @@ describe("semantic regression: behavioural guidance after an event", () => {
     const answer = reading.answer;
     const full = `${answer}\n${reading.reading}`;
 
-    expect(answer).toMatch(/Respond with .*caution/i);
-    expect(answer).toMatch(/friendliness/i);
-    expect(answer).toMatch(/restraint|avoid/i);
+    expect(answer).toMatch(/react today after the car ride/i);
     expect(answer).toMatch(/Letter at the centre/i);
-    expect(answer).toMatch(/communication.*simple.*respectful/i);
-    expect(answer).toMatch(/car ride/i);
-    expect(answer).toMatch(/Fox and Dog.*caution.*loyalty/i);
-    expect(answer).toMatch(/Letter and Child.*simple.*uncomplicated communication/i);
-    expect(answer).toMatch(/Clouds.*unresolved uncertainty/i);
-    expect(answer).toMatch(/avoid drawing premature conclusions|avoid premature conclusions/i);
-    expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(5);
+    expect(answer).toMatch(/message|communication/i);
+    expect(answer).toMatch(/avoid forcing|take a measured approach|lead with/i);
+    expect(answer).not.toMatch(/Respond with caution/i);
+    expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(6);
+    expect(reading.reading).toMatch(/Fox and Dog.*caution.*loyalty/i);
+    expect(reading.reading).toMatch(/Letter and Child.*simple.*uncomplicated/i);
+    expect(reading.reading).toMatch(/Clouds.*premature conclusions|unclear message/i);
     expect(answer).not.toMatch(/does not name|rephras|general picture/i);
     expect(answer).not.toMatch(/\b(?:cheat\w*|affair|infidelity|unfaithful|hidden|lover)\b/i);
     expect(answer).not.toMatch(/what happened during|you were wrong|she did/i);
@@ -175,6 +181,8 @@ describe("semantic regression: behavioural guidance after an event", () => {
     expect(exported).toContain("Temporal orientation: mixed");
     expect(exported).toContain("Referenced events: the car ride");
     expect(exported).toContain("Implicit subjects: communication");
+    expect(exported).toContain("Semantic roles: actor=the querent");
+    expect(exported).toContain("temporal context=the car ride");
     expect(exported).toContain("Fox → Dog");
     expect(exported).toContain("simple, brief and uncomplicated communication");
     expect(exported).toMatch(/Fox: The Fox works and watches[^\n]*caution/i);
@@ -296,10 +304,10 @@ describe("structured multilingual semantic understanding", () => {
         cardIds: CARDS,
         understanding: understanding({ originalQuestion: item.question }),
       });
-      expect(reading.answer, item.language).toMatch(/Respond with .*caution/i);
-      expect(reading.answer, item.language).toMatch(/simple.*respectful/i);
-      expect(reading.answer, item.language).toMatch(/avoid drawing premature conclusions/i);
-      expect(reading.answer, item.language).not.toMatch(/rephras|general picture/i);
+      expect(reading.answer, item.language).toMatch(/react today after the car ride/i);
+      expect(reading.answer, item.language).toMatch(/Letter at the centre/i);
+      expect(reading.answer, item.language).toMatch(/avoid forcing|take a measured approach|lead with/i);
+      expect(reading.answer, item.language).not.toMatch(/rephras|general picture|Respond with caution/i);
       expect(reading.plan.analysis.normalizedQuestion, item.language).toBe(NORMALIZED);
       expect(reading.plan.analysis.normalizedLanguage, item.language).toBe("eng");
     }
@@ -348,9 +356,9 @@ describe("intent, cards and spread invariants", () => {
     );
     expect(guidance.facts.triples).toEqual(retrospective.facts.triples);
     expect(new Set([guidance.answer, relationship.answer, retrospective.answer]).size).toBe(3);
-    expect(guidance.answer).toMatch(/Respond with/i);
+    expect(guidance.answer).toMatch(/approach|lead|avoid|react|respond/i);
     expect(relationship.answer).toMatch(/dynamics/i);
-    expect(retrospective.answer).toMatch(/symbolically/i);
+    expect(retrospective.answer).toMatch(/symbolically|symbolic/i);
     expect(retrospective.answer).toMatch(/not a factual record/i);
   });
 
@@ -367,7 +375,8 @@ describe("intent, cards and spread invariants", () => {
       cardIds: otherCards,
     });
     expect(first.answer).not.toBe(second.answer);
-    expect(first.answer).toMatch(/Fox and Dog/i);
+    expect(first.reading).toMatch(/Fox and Dog/i);
+    expect(first.answer).toMatch(/Letter|message|Child|Clouds/i);
     expect(second.answer).not.toMatch(/Fox and Dog/i);
     const drawn = new Set(otherCards.map((id) => CARD_PROFILES[id]!.name));
     for (const name of cardNamesIn(`${second.answer}\n${second.reading}`)) {
@@ -401,9 +410,9 @@ describe("intent, cards and spread invariants", () => {
       }
       if (item.spreadId === "sentence-5") {
         expect(reading.sections.find((section) => section.id === "movement")?.keys.filter((key) => key.startsWith("line.transition."))).toHaveLength(4);
-        expect(reading.answer).toMatch(/Fox and Dog/i);
-        expect(reading.answer).toMatch(/Letter and Child/i);
-        expect(reading.answer).toMatch(/Clouds/i);
+        expect(text).toMatch(/Fox and Dog/i);
+        expect(text).toMatch(/Letter and Child/i);
+        expect(text).toMatch(/Clouds/i);
       }
     }
   });

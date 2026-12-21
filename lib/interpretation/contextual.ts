@@ -126,7 +126,7 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `${a} from ${A} finds support in ${b} from ${B}. The pair repeats one signal in two related forms.`,
   ],
   "opportunity-firming": [
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}, so the constructive note is steadied rather than left as a passing chance.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} adds ${b}, strengthening a constructive opening.`,
     ({ A, B, a, b }) => `${A} brings ${a}; ${B} adds ${b} and makes the opening firmer than it first looked.`,
     ({ A, B, a, b }) => `${A} offers ${a}, and ${B} supplies ${b} to steady it. What starts lightly gains enough weight to be acted on.`,
   ],

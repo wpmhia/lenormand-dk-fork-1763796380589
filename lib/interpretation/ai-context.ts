@@ -440,7 +440,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Semantic confidence: ${context.questionAnalysis.semanticConfidence.toFixed(2)}`);
   const roles = context.questionAnalysis.semanticRoles;
   if (roles) {
-    lines.push(`- Semantic roles: actor=${roles.actor ?? "none"}; recipient=${roles.recipient ?? "none"}; action=${roles.action ?? "none"}; purpose=${roles.purpose ?? "none"}; temporal context=${roles.temporalContext ?? "none"}`);
+    lines.push(`- Semantic roles: actor=${roles.actor ?? "none"}; recipient=${roles.recipient ?? "none"}; action=${roles.action ?? "none"}; purpose=${roles.purpose ?? "none"}; outcome=${roles.outcome ?? "none"}; temporal context=${roles.temporalContext ?? "none"}`);
   }
   if (context.questionAnalysis.temporalContext) lines.push(`- Temporal context: ${context.questionAnalysis.temporalContext}`);
   if (context.questionAnalysis.timeframe) lines.push(`- Timeframe: ${context.questionAnalysis.timeframe}`);

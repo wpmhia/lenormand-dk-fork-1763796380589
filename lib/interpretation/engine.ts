@@ -431,8 +431,7 @@ export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph, subject
       const sigHits = triple.positions.filter((position) => significatorPositions.has(position)).length;
       const primarySigHit = primarySigPosition !== null && triple.positions.includes(primarySigPosition);
       const strength = relationStrength(triple.relation, triple.direction);
-      const semanticTension =
-        triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => CARD_PROFILES[id]?.polarity === "supportive")) ? 2 : 0;
+      const semanticTension = triple.hasDifficulty && (triple.hasResolution || triple.hasMitigation) ? 2 : 0;
       const score =
         triple.evidence.relevance * 5 +
         triple.evidence.focal * 3 +
@@ -915,34 +914,192 @@ function evidenceRolesFor(
   subjects: QuestionSubject[],
   aggregation: EvidenceAggregation,
 ): InterpretationPlan["evidenceRoles"] {
-  const cardRef = (card: SpreadFacts["cards"][number] | undefined, description: string): EvidenceRef | null =>
-    card
-      ? { cards: [card.cardId], positions: [card.position], relationType: "single-card", description }
-      : null;
-  const adverse = facts.cards.find((card) => {
-    const profile = CARD_PROFILES[card.cardId];
-    return profile ? isAdverseCard(profile, subjects) : false;
-  });
-  const resolving = facts.cards.find((card) => {
-    const profile = CARD_PROFILES[card.cardId];
-    return profile ? isResolvingCard(profile) : false;
-  });
-  const renewal = facts.cards.find((card) => {
-    const profile = CARD_PROFILES[card.cardId];
-    return profile ? isRenewalCard(profile) : false;
-  });
-  const mitigationEdge = rel.edges.find((edge) => MITIGATION_RELATIONS.has(edge.relation));
-  void aggregation;
-  return {
-    obstruction: cardRef(adverse, adverse ? `obstruction carried by ${adverse.name}` : ""),
-    mitigation: mitigationEdge
-      ? toEvidenceRef(mitigationEdge.evidence)
-      : adverse && rel.triples.some((triple) => triple.relation === "triple-adverse-mitigated")
-        ? cardRef(facts.cards.find((card) => card.position > adverse.position && CARD_PROFILES[card.cardId] && !isAdverseCard(CARD_PROFILES[card.cardId]!, subjects)), "partial mitigation")
-        : null,
-    renewal: cardRef(renewal, renewal ? `renewal carried by ${renewal.name}` : ""),
-    resolution: cardRef(resolving, resolving ? `resolution carried by ${resolving.name}` : ""),
+  const cardRefAt = (position: number | undefined, description: string): EvidenceRef | null => {
+    if (position === undefined) return null;
+    const card = facts.cards.find((item) => item.position === position);
+    return card ? { cards: [card.cardId], positions: [card.position], relationType: "single-card", description } : null;
   };
+  const relationRef = (cards: number[], positions: number[], relation: string): EvidenceRef => ({
+    cards,
+    positions,
+    relationType: positions.length >= 3 ? "sequence" : "adjacent-pair",
+    description: `positions ${positions.join("-")}, read as ${relation}`,
+  });
+  let obstruction: EvidenceRef | null = null;
+  let mitigation: EvidenceRef | null = null;
+  let renewal: EvidenceRef | null = null;
+  let resolution: EvidenceRef | null = null;
+
+  const primary = findPrimaryEvidence(rel, aggregation);
+  if (primary) {
+    const primaryTriple =
+      primary.positions.length >= 3
+        ? rel.triples.find(
+            (triple) =>
+              triple.positions.length === primary.positions.length &&
+              triple.positions.every((position, index) => position === primary.positions[index]),
+          )
+        : null;
+    const primaryEdge = !primaryTriple
+      ? rel.edges.find(
+          (edge) =>
+            edge.evidence.positions.length === primary.positions.length &&
+            edge.evidence.positions.every((position, index) => position === primary.positions[index]),
+        )
+      : null;
+    if (primaryTriple) {
+      const adverseIndex = primaryTriple.adverseAt[0];
+      if (adverseIndex !== undefined) {
+        obstruction = relationRef(
+          [primaryTriple.cardIds[adverseIndex]!],
+          [primaryTriple.positions[adverseIndex]!],
+          primaryTriple.relation,
+        );
+      }
+      if (primaryTriple.resolutionAt !== null) {
+        resolution = relationRef(
+          [primaryTriple.cardIds[primaryTriple.resolutionAt]!],
+          [primaryTriple.positions[primaryTriple.resolutionAt]!],
+          primaryTriple.relation,
+        );
+      }
+      if (primaryTriple.renewalAt !== null) {
+        renewal = relationRef(
+          [primaryTriple.cardIds[primaryTriple.renewalAt]!],
+          [primaryTriple.positions[primaryTriple.renewalAt]!],
+          primaryTriple.relation,
+        );
+      }
+      if (primaryTriple.hasMitigation) {
+        const mitigationIndex = primaryTriple.cardIds.findIndex(
+          (_id, index) => !primaryTriple.adverseAt.includes(index) && index !== primaryTriple.resolutionAt,
+        );
+        if (mitigationIndex !== -1) {
+          mitigation = relationRef(
+            [primaryTriple.cardIds[mitigationIndex]!],
+            [primaryTriple.positions[mitigationIndex]!],
+            primaryTriple.relation,
+          );
+        }
+      }
+    } else if (primaryEdge) {
+      const cards = primaryEdge.evidence.cardIds;
+      const positions = primaryEdge.evidence.positions;
+      const relation = primaryEdge.relation;
+      const adverseIndex = cards.findIndex((cardId) => {
+        const profile = CARD_PROFILES[cardId];
+        return Boolean(profile && isAdverseCard(profile, subjects));
+      });
+      const resolutionIndex = cards.findIndex((cardId) => {
+        const profile = CARD_PROFILES[cardId];
+        return Boolean(profile && isResolvingCard(profile));
+      });
+      const renewalIndex = cards.findIndex((cardId) => {
+        const profile = CARD_PROFILES[cardId];
+        return Boolean(profile && isRenewalCard(profile));
+      });
+      if (MITIGATION_RELATIONS.has(relation)) {
+        if (relation === "resolution-blocked") {
+          if (resolutionIndex !== -1) resolution = relationRef([cards[resolutionIndex]!], [positions[resolutionIndex]!], relation);
+          if (adverseIndex !== -1) obstruction = relationRef([cards[adverseIndex]!], [positions[adverseIndex]!], relation);
+        } else {
+          const pressureIndex = adverseIndex !== -1 ? adverseIndex : 0;
+          const reliefIndex = cards.findIndex((_id, index) => index !== pressureIndex);
+          if (adverseIndex !== -1) obstruction = relationRef([cards[pressureIndex]!], [positions[pressureIndex]!], relation);
+          if (reliefIndex !== -1) mitigation = relationRef([cards[reliefIndex]!], [positions[reliefIndex]!], relation);
+        }
+      } else {
+        if (adverseIndex !== -1) obstruction = relationRef([cards[adverseIndex]!], [positions[adverseIndex]!], relation);
+        if (resolutionIndex !== -1) resolution = relationRef([cards[resolutionIndex]!], [positions[resolutionIndex]!], relation);
+        if (renewalIndex !== -1) renewal = relationRef([cards[renewalIndex]!], [positions[renewalIndex]!], relation);
+      }
+    }
+  }
+
+  if (!obstruction && facts.layout === "single") {
+    const card = facts.cards[0]!;
+    const profile = CARD_PROFILES[card.cardId];
+    if (profile && isAdverseCard(profile, subjects)) {
+      obstruction = cardRefAt(card.position, `obstruction carried by ${card.name}`);
+    }
+  }
+  if (!resolution && facts.layout === "single") {
+    const card = facts.cards[0]!;
+    const profile = CARD_PROFILES[card.cardId];
+    if (profile && isResolvingCard(profile)) {
+      resolution = cardRefAt(card.position, `resolution carried by ${card.name}`);
+    }
+  }
+  if (!renewal && facts.layout === "single") {
+    const card = facts.cards[0]!;
+    const profile = CARD_PROFILES[card.cardId];
+    if (profile && isRenewalCard(profile)) {
+      renewal = cardRefAt(card.position, `renewal carried by ${card.name}`);
+    }
+  }
+  // If the dominant unit was a neutral process, derive roles from the first evidenced
+  // resolving or obstructing relation rather than scanning cards by presence.
+  if (!obstruction || !resolution || !mitigation || !renewal) {
+    for (const triple of rel.triples) {
+      if (!obstruction && triple.adverseAt.length) {
+        const index = triple.adverseAt[0]!;
+        obstruction = relationRef([triple.cardIds[index]!], [triple.positions[index]!], triple.relation);
+      }
+      if (!resolution && triple.resolutionAt !== null) {
+        resolution = relationRef(
+          [triple.cardIds[triple.resolutionAt]!],
+          [triple.positions[triple.resolutionAt]!],
+          triple.relation,
+        );
+      }
+      if (!renewal && triple.renewalAt !== null) {
+        renewal = relationRef(
+          [triple.cardIds[triple.renewalAt]!],
+          [triple.positions[triple.renewalAt]!],
+          triple.relation,
+        );
+      }
+      if (!mitigation && triple.hasMitigation) {
+        const index = triple.cardIds.findIndex((_id, cardIndex) => !triple.adverseAt.includes(cardIndex));
+        if (index !== -1) {
+          mitigation = relationRef([triple.cardIds[index]!], [triple.positions[index]!], triple.relation);
+        }
+      }
+      if (obstruction && resolution && mitigation && renewal) break;
+    }
+    for (const edge of rel.edges) {
+      if (!obstruction && OBSTRUCTION_RELATIONS.has(edge.relation)) {
+        const index = edge.evidence.cardIds.findIndex((cardId) => {
+          const profile = CARD_PROFILES[cardId];
+          return Boolean(profile && isAdverseCard(profile, subjects));
+        });
+        if (index !== -1) obstruction = relationRef([edge.evidence.cardIds[index]!], [edge.evidence.positions[index]!], edge.relation);
+      }
+      if (!resolution && RESOLUTION_RELATIONS.has(edge.relation)) {
+        const index = edge.evidence.cardIds.findIndex((cardId) => {
+          const profile = CARD_PROFILES[cardId];
+          return Boolean(profile && isResolvingCard(profile));
+        });
+        if (index !== -1) resolution = relationRef([edge.evidence.cardIds[index]!], [edge.evidence.positions[index]!], edge.relation);
+      }
+      if (!mitigation && MITIGATION_RELATIONS.has(edge.relation)) {
+        mitigation = relationRef(edge.evidence.cardIds, edge.evidence.positions, edge.relation);
+      }
+      if (!renewal && RENEWAL_RELATIONS.has(edge.relation)) {
+        const index = edge.evidence.cardIds.findIndex((cardId) => {
+          const profile = CARD_PROFILES[cardId];
+          return Boolean(profile && isRenewalCard(profile));
+        });
+        if (index !== -1) renewal = relationRef([edge.evidence.cardIds[index]!], [edge.evidence.positions[index]!], edge.relation);
+      }
+    }
+  }
+
+  const mitigationEdge = rel.edges.find((edge) => MITIGATION_RELATIONS.has(edge.relation));
+  if (mitigationEdge && (!mitigation || mitigation.positions.length < 2)) {
+    mitigation = relationRef(mitigationEdge.evidence.cardIds, mitigationEdge.evidence.positions, mitigationEdge.relation);
+  }
+  return { obstruction, mitigation, renewal, resolution };
 }
 
 
@@ -951,13 +1108,13 @@ const GERUND_IRREGULAR: Record<string, string> = {
   sit: "sitting", begin: "beginning", stop: "stopping", plan: "planning", quit: "quitting", admit: "admitting",
   commit: "committing", write: "writing", come: "coming", give: "giving", take: "taking", make: "making",
   leave: "leaving", have: "having", be: "being", die: "dying", lie: "lying", tie: "tying",
-  said: "saying", sent: "sending", told: "telling", gave: "giving", made: "making", took: "taking",
-  kept: "keeping", left: "leaving", felt: "feeling", found: "finding", thought: "thinking",
-  brought: "bringing", bought: "buying", caught: "catching", taught: "teaching", wrote: "writing",
-  spoke: "speaking", chose: "choosing", paid: "paying", met: "meeting", ran: "running",
-  began: "beginning", came: "coming", went: "going", saw: "seeing", heard: "hearing", read: "reading",
-  lost: "losing", won: "winning", sat: "sitting", stood: "standing", understood: "understanding",
-  replied: "replying", asked: "asking", called: "calling", contacted: "contacting",
+  said: "saying", sent: "sending", told: "telling", gave: "giving", kept: "keeping", left: "leaving",
+  felt: "feeling", found: "finding", thought: "thinking", brought: "bringing", bought: "buying",
+  caught: "catching", taught: "teaching", wrote: "writing", spoke: "speaking", chose: "choosing",
+  paid: "paying", met: "meeting", ran: "running", began: "beginning", came: "coming", went: "going",
+  saw: "seeing", heard: "hearing", read: "reading", lost: "losing", won: "winning", sat: "sitting",
+  stood: "standing", understood: "understanding", replied: "replying", asked: "asking",
+  called: "calling", contacted: "contacting",
 };
 function gerundWord(word: string): string {
   const lower = word.toLowerCase();
@@ -975,18 +1132,27 @@ function gerundPhrase(phrase: string): string {
   if (!words.length) return phrase;
   const parts = phrase.split(/\s+and\s+/i);
   return parts
-    .map((part) => {
+    .map((part, partIndex) => {
       const tokens = part.trim().split(/\s+/);
       if (!tokens.length) return part;
-      tokens[0] = gerundWord(tokens[0]!);
+      const first = tokens[0]!.toLowerCase();
+      if (partIndex === 0) {
+        tokens[0] = gerundWord(tokens[0]!);
+      } else if (!/(?:tion|sion|cy|ty|ness|ment|ance|ence|ity|ure|ship|hood|dom)$/i.test(first)) {
+        tokens[0] = gerundWord(tokens[0]!);
+      }
       return tokens.join(" ");
     })
     .join(" and ");
 }
 function purposePreposition(purpose: string): string {
   const first = purpose.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  const verbLike = /^(?:explain|apologise|apologize|ask|tell|find|get|learn|buy|see|check|talk|speak|meet|resolve|fix|understand|confirm|discuss|request|clarify|hear|know|share|give|send|write|call|book|plan|prepare|start|stop|leave|stay|move|improve|change|help|support|protect|save|earn|pay|apologize|respond|reply|react|be|have|do)$/.test(first);
+  const verbLike = /^(?:explain|apologise|apologize|ask|tell|find|get|learn|buy|see|check|talk|speak|meet|resolve|fix|understand|confirm|discuss|request|clarify|hear|know|share|give|send|write|call|book|plan|prepare|start|stop|leave|stay|move|improve|change|help|support|protect|save|earn|pay|respond|reply|react|create|build|develop|make|achieve|gain|win|deepen|strengthen|seduce|charm|attract|impress|invite|date|kiss|touch)$/.test(first);
   return verbLike ? "to" : "about";
+}
+function isQuerentRole(role: string | null | undefined): boolean {
+  if (!role) return false;
+  return /^(?:you|the querent|querent|the user|user|the asker|asker|speaker|i|me)$/i.test(role.trim());
 }
 function isGenericAction(action: string): boolean {
   return /^(?:do|be|have|happen|happens|happening|improve|change|work|go|going|feel|think|know|mean|matter|hold|look|seem|become|get)$/i.test(action.trim());
@@ -997,15 +1163,17 @@ function roleFocusPhrase(roles: SemanticRoles, subjectPhrase: string, analysis?:
     Boolean(analysis && (analysis.assumption === "loss-feared" || analysis.assumption === "deception-suspected")) ||
     Boolean(action && /\b(?:falling apart|fall apart|breakup|break up|divorce|cheat\w*|affair|unfaithful|betray\w*|ruin\w*|bankrupt\w*|dying|die|hurt\w*|lose|losing|lost)\b/i.test(action));
   if (feared) return subjectPhrase;
+  if (action && /\b(?:or a|or an|written message|taking action|the move|the decision|the sale|a meeting|improvement)\b/i.test(action)) {
+    return subjectPhrase;
+  }
   if (!roles.actor && !roles.recipient && !roles.purpose && action && !isGenericAction(action)) {
     return subjectPhrase;
   }
   if (!action || isGenericAction(action)) {
-    if (roles.actor && roles.actor !== "you" && roles.actor !== "you both" && action && /^(?:do|be|have)$/i.test(action)) {
+    if (roles.actor && !isQuerentRole(roles.actor) && roles.actor !== "you both" && action && /^(?:do|be|have)$/i.test(action)) {
       return `${roles.actor} acting`;
     }
-    if (roles.action && roles.actor === "you" && roles.outcome && !/^(?:do|be|have)$/i.test(roles.outcome)) {
-      // A specific outcome/action with a subject ("get the job", "pass the exams") remains useful.
+    if (roles.action && isQuerentRole(roles.actor) && roles.outcome && !/^(?:do|be|have)$/i.test(roles.outcome)) {
       if (!isGenericAction(roles.outcome)) {
         const base = gerundPhrase(roles.outcome);
         return `${base}${roles.purpose ? ` about ${roles.purpose}` : ""}`;
@@ -1014,9 +1182,9 @@ function roleFocusPhrase(roles: SemanticRoles, subjectPhrase: string, analysis?:
     return subjectPhrase;
   }
   let phrase = gerundPhrase(action);
-  if (roles.actor && roles.actor !== "you" && roles.actor !== "you both") phrase = `${roles.actor} ${phrase}`;
+  if (roles.actor && !isQuerentRole(roles.actor) && roles.actor !== "you both") phrase = `${roles.actor} ${phrase}`;
   if (roles.recipient && !new RegExp(`\\b${roles.recipient.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(phrase)) {
-    const directPerson = /^(?:tell|telling|ask|asking|message|messaging|text|texting|call|calling|contact|contacting|meet|meeting|thank|thanking|remind|reminding|greet|greeting|confront|confronting|leave|leaving|love|loving|help|helping|support|supporting|visit|visiting|see|seeing|find|finding|forgive|forgiving|trust|trusting)\b/i.test(gerundPhrase(action));
+    const directPerson = /^(?:tell|telling|ask|asking|message|messaging|text|texting|call|calling|contact|contacting|meet|meeting|thank|thanking|remind|reminding|greet|greeting|confront|confronting|leave|leaving|love|loving|help|helping|support|supporting|visit|visiting|see|seeing|find|finding|forgive|forgiving|trust|trusting|seduce|seducing|charm|charming|impress|impressing|attract|attracting|date|dating|invite|inviting|kiss|kissing|touch|touching)\b/i.test(gerundPhrase(action));
     const wantSource = /^(?:want|wanting|need|needing|expect|expecting|ask|asking)\b/i.test(gerundPhrase(action));
     phrase += directPerson
       ? ` ${roles.recipient}`
@@ -1031,12 +1199,26 @@ function roleFocusPhrase(roles: SemanticRoles, subjectPhrase: string, analysis?:
   }
   return phrase;
 }
-
+function uniqueNouns(values: string[]): string[] {
+  const out: string[] = [];
+  for (const value of values) {
+    const trimmed = value.trim();
+    if (!trimmed) continue;
+    if (out.some((item) => item.toLowerCase() === trimmed.toLowerCase())) continue;
+    out.push(trimmed);
+  }
+  return out;
+}
+function joinNaturalNames(values: string[]): string {
+  if (values.length === 0) return "";
+  if (values.length === 1) return values[0]!;
+  if (values.length === 2) return `${values[0]} and ${values[1]}`;
+  return `${values.slice(0, -1).join(", ")} and ${values[values.length - 1]}`;
+}
 function cardDomain(analysis: QuestionAnalysis): MeaningDomain {
   const subject = analysis.subject && analysis.subject !== "general" ? analysis.subject : null;
   return meaningDomain(subject ?? (analysis.intent === "emotional" ? "love" : null));
 }
-
 function synthesisRef(cardId: number, position: number, domain: MeaningDomain, relation: string | null): SynthesisCard {
   const profile = CARD_PROFILES[cardId];
   return {
@@ -1047,7 +1229,6 @@ function synthesisRef(cardId: number, position: number, domain: MeaningDomain, r
     relation,
   };
 }
-
 function findPrimaryEvidence(
   rel: RelationGraph,
   aggregation: EvidenceAggregation,
@@ -1113,7 +1294,6 @@ function findPrimaryEvidence(
   }
   return null;
 }
-
 function buildPlanSynthesis(
   analysis: QuestionAnalysis,
   facts: SpreadFacts,
@@ -1140,21 +1320,40 @@ function buildPlanSynthesis(
     if (!cardId || !position) return null;
     return synthesisRef(cardId, position, domain, relation);
   };
-
   let obstruction = cardAt(primary?.adverseAt[0] ?? null, primary?.relation ?? null) ?? makeCard(evidenceRoles.obstruction, null);
   let resolution = cardAt(primary?.resolutionAt ?? null, primary?.relation ?? null) ?? makeCard(evidenceRoles.resolution, null);
   let closure = cardAt(primary?.closureAt ?? null, primary?.relation ?? null);
   if (!closure) {
-    const closureCard = facts.cards.find((card) => {
-      const profile = CARD_PROFILES[card.cardId];
-      return Boolean(profile && isAdverseCard(profile, subjects) && hasEffect(profile, "closure"));
-    });
-    closure = closureCard ? synthesisRef(closureCard.cardId, closureCard.position, domain, null) : null;
+    const closureTriple = rel.triples.find(
+      (triple) => triple.relation === "triple-closure" || triple.closureAt !== null,
+    );
+    if (closureTriple && closureTriple.closureAt !== null) {
+      closure = synthesisRef(
+        closureTriple.cardIds[closureTriple.closureAt]!,
+        closureTriple.positions[closureTriple.closureAt]!,
+        domain,
+        closureTriple.relation,
+      );
+    } else {
+      const closureEdge = rel.edges.find((edge) => edge.relation === "closure-threat" || edge.relation === "closure-then-renewal");
+      if (closureEdge) {
+        const index = closureEdge.evidence.cardIds.findIndex((cardId) => {
+          const profile = CARD_PROFILES[cardId];
+          return Boolean(profile && hasEffect(profile, "closure"));
+        });
+        if (index !== -1) {
+          closure = synthesisRef(
+            closureEdge.evidence.cardIds[index]!,
+            closureEdge.evidence.positions[index]!,
+            domain,
+            closureEdge.relation,
+          );
+        }
+      }
+    }
   }
-  // Fallback obstruction/resolution from plan evidence roles when the dominant unit is a process pair.
   if (!obstruction && evidenceRoles.obstruction) obstruction = makeCard(evidenceRoles.obstruction, null);
   if (!resolution && evidenceRoles.resolution) resolution = makeCard(evidenceRoles.resolution, null);
-
   let mitigation: SynthesisCard | null = null;
   if (primary && /mitigat|support-under-strain|resolution-blocked|contradiction|interrupted|fragile/.test(primary.relation)) {
     const mitigationIndex = primary.cardIds.findIndex((_, index) => !primary.adverseAt.includes(index) && !(resolution && primary.positions[index] === resolution.position));
@@ -1165,30 +1364,47 @@ function buildPlanSynthesis(
     const mitigationCard = facts.cards.find((card) => positions.includes(card.position) && card.cardId !== obstruction?.cardId) ?? facts.cards.find((card) => positions.includes(card.position));
     mitigation = mitigationCard ? synthesisRef(mitigationCard.cardId, mitigationCard.position, domain, "mitigation") : null;
   }
-
   let opportunity: SynthesisCard | null = cardAt(primary?.renewalAt ?? null, primary?.relation ?? null);
   if (!opportunity && evidenceRoles.renewal) opportunity = makeCard(evidenceRoles.renewal, null);
   if (!opportunity && resolution) opportunity = resolution;
 
+  const evidenceCardEntries = (clusters: EvidenceCluster[]): { cardId: number; position: number }[] => {
+    const seen = new Map<string, { cardId: number; position: number }>();
+    for (const cluster of clusters) {
+      for (const evidence of cluster.evidence) {
+        evidence.cardIds.forEach((cardId, index) => {
+          const position = evidence.positions[index];
+          if (position === undefined) return;
+          const key = `${position}:${cardId}`;
+          if (!seen.has(key)) seen.set(key, { cardId, position });
+        });
+      }
+    }
+    return [...seen.values()];
+  };
   const laterSupport = obstruction
-    ? facts.cards
-        .filter((card) => {
-          if (card.position <= obstruction!.position) return false;
-          const profile = CARD_PROFILES[card.cardId];
-          return Boolean(profile && !isAdverseCard(profile, subjects));
-        })
-        .map((card) => synthesisRef(card.cardId, card.position, domain, "support"))
+    ? evidenceCardEntries(
+        aggregation.clusters.filter(
+          (cluster) =>
+            (cluster.direction === "favourable" || cluster.kind === "mitigation" || cluster.kind === "renewal") &&
+            cluster.evidence.some((evidence) =>
+              evidence.cardIds.some((_cardId, index) => (evidence.positions[index] ?? 0) > obstruction!.position),
+            ),
+        ),
+      )
+        .filter((entry) => entry.position > obstruction!.position && entry.cardId !== obstruction!.cardId)
+        .map((entry) => synthesisRef(entry.cardId, entry.position, domain, "support"))
     : [];
-  const supportive = facts.cards
-    .filter((card) => {
-      const profile = CARD_PROFILES[card.cardId];
-      return Boolean(profile && profile.polarity === "supportive" && !isAdverseCard(profile, subjects));
-    })
-    .map((card) => synthesisRef(card.cardId, card.position, domain, "support"));
+  const supportive = evidenceCardEntries(
+    aggregation.clusters.filter(
+      (cluster) => cluster.direction === "favourable" || cluster.kind === "renewal" || cluster.kind === "support",
+    ),
+  )
+    .filter((entry) => !(entry.cardId === obstruction?.cardId && entry.position === obstruction?.position))
+    .map((entry) => synthesisRef(entry.cardId, entry.position, domain, "support"));
 
   const dominantRelation = primary?.relation ?? (aggregation.dominant?.evidence[0]?.relation ?? null);
   let kind: PlanSynthesis["kind"];
-  const singleProfile = facts.layout === "single" ? CARD_PROFILES[facts.cards[0]!.cardId] : null;
   if (facts.layout === "single") {
     kind = "single";
   } else if (dominantRelation) {
@@ -1206,7 +1422,6 @@ function buildPlanSynthesis(
   } else {
     kind = aggregation.direction === "favourable" ? "support" : aggregation.direction === "unfavourable" ? "obstruction" : aggregation.direction === "mixed" ? "mixed" : "develops";
   }
-
   const ref = (card: SynthesisCard) => `${card.name} (${card.noun})`;
   const evidence = aggregation.dominant?.evidence.map((item) => ({
     cards: item.cardIds,
@@ -1319,7 +1534,6 @@ function buildPlanSynthesis(
         : `For ${focus}, the cards show a process still in motion.`;
     }
   }
-
   return {
     kind,
     relation: dominantRelation,
@@ -1338,13 +1552,13 @@ function buildPlanSynthesis(
     evidence,
   };
 }
-
 function buildAnswerShape(
   analysis: QuestionAnalysis,
   questionParts: QuestionPart[],
   compound: boolean,
   compoundClauses: ClauseEvaluation[] | undefined,
 ): PlanAnswerShape {
+  void compoundClauses;
   const requestedAnswerType = analysis.requestedAnswerType ?? "general";
   const intent = analysis.intent ?? "general";
   const temporalOrientation = analysis.temporalOrientation;
@@ -1365,7 +1579,6 @@ function buildAnswerShape(
   const futurePart = futurePartIndex !== -1 ? questionParts[futurePartIndex] : null;
   const windowMatch = futurePart?.text.match(/\b(tonight|tomorrow|later|this evening|next (?:day|week|weekend|month|year)|in the future)\b/i);
   const temporalWindow = (analysis.timeframe ?? windowMatch?.[0] ?? null)?.toLowerCase() ?? null;
-
   const primaryFutureIntent = intent === "prediction" || intent === "future";
   const futureBehaviorQuestion = temporalOrientation === "future" && /^(?:how|what)\b[^?]*\b(?:will|going to)\b/i.test(analysis.normalizedQuestion ?? analysis.question);
   const guidanceIntent = intent === "behavioral-guidance" || intent === "communication-guidance" || analysis.intents.includes("behavioral-guidance") || analysis.intents.includes("communication-guidance");
@@ -1378,7 +1591,6 @@ function buildAnswerShape(
     (requestedAnswerType === "general" &&
       ((primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics") ||
         (futureBehaviorQuestion && !primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics")));
-
   let mode: PlanAnswerShape["mode"];
   if (!analysis.understood) mode = "unrecognised";
   else if (temporalDescription) mode = "temporal-description";
@@ -1396,12 +1608,9 @@ function buildAnswerShape(
   else if (requestedAnswerType === "comparison") mode = "comparison";
   else if (requestedAnswerType === "timing") mode = "timing";
   else mode = "description";
-
   const timingChoice = questionParts.some((part) => part.timingChoice);
   const contactDecision = questionParts.some(
-    (part) =>
-      part.action &&
-      /\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet)\b/i.test(part.text),
+    (part) => part.action && /\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet)\b/i.test(part.text),
   );
   const otherAction = questionParts.some((part) => part.action && !part.relationshipAdvice);
   const explanationRequested = questionParts.some((part) => part.explanationRequested);
@@ -1438,96 +1647,230 @@ function buildAnswerShape(
     trustFramed,
   };
 }
-
 function buildPlanGuidance(
   analysis: QuestionAnalysis,
   facts: SpreadFacts,
+  rel: RelationGraph,
+  aggregation: EvidenceAggregation,
   domain: MeaningDomain,
   roles: SemanticRoles,
+  synthesis: PlanSynthesis,
   subjectPhrase: string,
 ): PlanGuidance {
-  const cards = facts.cards;
-  const concepts = new Set(cards.flatMap((card) => CARD_PROFILES[card.cardId]?.concepts ?? []));
-  const hasAny = (values: string[]) => values.some((value) => concepts.has(value));
-  const tones: string[] = [];
-  if (hasAny(["caution", "self-interest", "strategy", "risk"])) tones.push("caution");
-  if (hasAny(["loyalty", "friendship", "support", "affection", "peace"])) tones.push("friendliness");
-  if (hasAny(["uncertainty", "doubt", "anxiety", "obstacle", "delay", "boundaries", "isolation", "conflict", "closure", "erosion", "burden"])) tones.push("restraint");
-  if (!tones.length) tones.push("care");
+  const requested =
+    analysis.requestedAnswerType === "guidance" ||
+    analysis.requestedAnswerType === "communication-guidance";
+  const communicationSubject =
+    analysis.subject === "communication" || analysis.subjects.includes("communication");
+  const rawCommunicationAction = roles.action ?? analysis.actionPhrase ?? "";
+  const actionIsCommunication = /\b(?:send|ask|tell|reply|respond|apolog\w*|contact|call|text|message|write|wait|talk|speak|meet|communicate|say|invite)\b/i.test(rawCommunicationAction);
   const communication =
-    domain === "communication" ||
-    analysis.subjects.includes("communication") ||
+    analysis.intent === "communication-guidance" ||
     analysis.intents.includes("communication-guidance") ||
-    analysis.intents.includes("behavioral-guidance");
-  const qualities: string[] = [];
-  if (communication) {
-    if (hasAny(["beginning", "smallness", "person-child", "opportunity"])) qualities.push("simple");
-    if (hasAny(["loyalty", "friendship", "support", "affection", "peace"])) qualities.push("respectful");
-    if (hasAny(["peace", "maturity", "integrity"])) qualities.push("measured");
-    if (hasAny(["message-written", "conversation", "information", "document"])) qualities.push("clear");
-    if (!qualities.length) qualities.push("clear");
+    (analysis.intent !== "behavioral-guidance" && communicationSubject && actionIsCommunication);
+  const recipient = roles.recipient ?? null;
+  const rawRoleAction = (roles.action ?? "").trim();
+  const actionPhrase = (analysis.actionPhrase ?? "").trim();
+  const rawActionIsNounPhrase = /\b(?:or a|or an|written message|taking action|the move|the decision|the sale|a meeting|improvement)\b/i.test(rawRoleAction);
+  const action = rawRoleAction && !rawActionIsNounPhrase && !/^(?:do|be|have|taking action)$/i.test(rawRoleAction) ? rawRoleAction : null;
+  const actionLabel = action ?? (actionPhrase || rawRoleAction || null);
+  const timeframeText = analysis.timeframe?.trim() || null;
+  const rawContextText = roles.temporalContext?.trim() || null;
+  const contextText = rawContextText
+    ? /^(?:after|before|during|following|since|until)\b/i.test(rawContextText)
+      ? rawContextText
+      : `after ${rawContextText}`
+    : null;
+  const temporal =
+    timeframeText && contextText && !contextText.toLowerCase().includes(timeframeText.toLowerCase())
+      ? `${timeframeText} ${contextText}`
+      : timeframeText ?? contextText;
+  const actorIsQuerent = !roles.actor || isQuerentRole(roles.actor);
+  const uniqueCards = (cards: (SynthesisCard | null | undefined)[]): SynthesisCard[] => {
+    const seen = new Set<string>();
+    const out: SynthesisCard[] = [];
+    for (const card of cards) {
+      if (!card) continue;
+      const key = `${card.position}:${card.cardId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(card);
+    }
+    return out;
+  };
+  const cardFromPosition = (position: number): SynthesisCard | null => {
+    const placed = facts.cards.find((card) => card.position === position);
+    return placed ? synthesisRef(placed.cardId, placed.position, domain, null) : null;
+  };
+  const primaryEvidence = synthesis.evidence[0];
+  const primaryCards = uniqueCards(
+    primaryEvidence
+      ? primaryEvidence.cards.map((cardId, index) => {
+          const position = primaryEvidence.positions[index];
+          if (position === undefined) return null;
+          const placed = facts.cards.find((card) => card.position === position && card.cardId === cardId);
+          return placed ? synthesisRef(placed.cardId, placed.position, domain, synthesis.relation) : null;
+        })
+      : [],
+  );
+  const supportCards = uniqueCards([synthesis.resolution, synthesis.opportunity, synthesis.mitigation]).sort((a, b) => a.position - b.position);
+  const centre = facts.centre ? synthesisRef(facts.centre.cardId, facts.centre.position, domain, synthesis.relation) : null;
+  const constructiveCards = uniqueCards([centre, ...primaryCards, ...supportCards]);
+  const themeCard = constructiveCards.find((card) => card.position === centre?.position) ?? constructiveCards[0] ?? null;
+  const pressureFromRelations = (() => {
+    const seen = new Set<string>();
+    const out: SynthesisCard[] = [];
+    const add = (card: SynthesisCard | null | undefined) => {
+      if (!card) return;
+      const key = `${card.position}:${card.cardId}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(card);
+    };
+    add(synthesis.closure ?? synthesis.obstruction);
+    const centrePosition = centre?.position ?? null;
+    const orderedTriples = [
+      ...rel.triples.filter((triple) => centrePosition !== null && triple.positions.includes(centrePosition)),
+      ...rel.triples.filter((triple) => centrePosition === null || !triple.positions.includes(centrePosition)),
+    ];
+    for (const triple of orderedTriples) {
+      for (const index of triple.adverseAt) {
+        const placed = facts.cards.find((card) => card.position === triple.positions[index]);
+        if (placed) add(synthesisRef(placed.cardId, placed.position, domain, triple.relation));
+      }
+      if (out.length >= 2) break;
+    }
+    if (out.length < 2) {
+      for (const edge of rel.edges) {
+        const cards = [edge.pair.cardA, edge.pair.cardB];
+        cards.forEach((cardId, index) => {
+          const profile = CARD_PROFILES[cardId];
+          if (!profile || !isAdverseCard(profile)) return;
+          const position = index === 0 ? edge.pair.positionA : edge.pair.positionB;
+          const placed = facts.cards.find((card) => card.position === position);
+          if (placed) add(synthesisRef(placed.cardId, placed.position, domain, edge.relation));
+        });
+        if (out.length >= 2) break;
+      }
+    }
+    return out.slice(0, 2);
+  })();
+  const pressureNames = pressureFromRelations.map((card) => card.name);
+  const timeSuffix = temporal ? ` ${temporal}` : "";
+  const purposeText = roles.purpose?.trim() ?? "";
+  const purposeIsVerb = Boolean(purposeText && purposePreposition(purposeText) === "to");
+  const purposeSuffix = purposeText
+    ? purposeIsVerb
+      ? ` with the aim of ${gerundPhrase(purposeText)}`
+      : ` ${purposePreposition(purposeText)} ${purposeText}`
+    : "";
+  const actionWithRecipient = (form: "base" | "gerund") => {
+    if (!action) return null;
+    const verb = form === "gerund" ? gerundPhrase(action) : action;
+    if (!recipient || action.toLowerCase().includes(recipient.toLowerCase())) return verb;
+    if (/^(?:talk|speak|communicate|chat|negotiate|reason|meet)\b/i.test(action)) return `${verb} with ${recipient}`;
+    if (/^(?:say|reply|respond|apologise|apologize|write|return|reach out|get in touch)\b/i.test(action)) return `${verb} to ${recipient}`;
+    if (/^(?:send|post|mail)\b/i.test(action)) {
+      if (purposeText && !purposeIsVerb && /^(?:something|anything|it|this|that|a\s+\w+|an\s+\w+|the\s+\w+|money|cash|\w+)$/i.test(purposeText) && !/\b(?:deadline|meeting|plan|trip|job|work)\b/i.test(purposeText)) {
+        return `${verb} ${recipient} ${purposeText}`;
+      }
+      return `${verb} to ${recipient}`;
+    }
+    if (/^(?:tell|ask|message|text|call|contact|invite|thank|remind|confront|seduce|charm|impress|attract|date|kiss|touch|help|support|visit|see|find|forgive|trust|leave|love|greet)\b/i.test(action)) return `${verb} ${recipient}`;
+    return `${verb} ${recipient}`;
+  };
+  const actionWithRecipientGerund = actionWithRecipient("gerund");
+  const purposeAlreadyIncluded = Boolean(purposeText && actionWithRecipientGerund && actionWithRecipientGerund.toLowerCase().includes(purposeText.toLowerCase()));
+  const effectivePurposeSuffix = purposeAlreadyIncluded ? "" : purposeSuffix;
+  const goalGerund = action
+    ? actorIsQuerent
+      ? `${actionWithRecipientGerund ?? gerundPhrase(action)}${timeSuffix}${effectivePurposeSuffix}`
+      : `responding to ${roles.actor}'s ${action}${timeSuffix}`
+    : actionLabel
+      ? `${actionLabel}${recipient ? ` with ${recipient}` : ""}${timeSuffix}${purposeSuffix}`
+      : recipient
+        ? `approaching ${recipient}${timeSuffix}${purposeSuffix}`
+        : `handling ${subjectPhrase}${timeSuffix}${purposeSuffix}`;
+  const communicationAction = Boolean(action && /^(?:send|ask|tell|reply|respond|apolog\w*|contact|call|text|message|write|wait|talk|speak|meet|invite)/i.test(action)) ||
+    Boolean(!action && actionLabel && /\b(?:contact|message|written|call|reply|respond|tell|ask|send)\b/i.test(actionLabel));
+  const themeText = themeCard ? themeCard.noun : subjectPhrase;
+  let approach: string;
+  if (synthesis.kind === "closure") {
+    const closer = synthesis.closure ?? synthesis.obstruction;
+    approach = closer
+      ? `Hold back from ${goalGerund} for now: ${closer.name} (${closer.noun}) closes the way rather than opening it.`
+      : `Hold back from ${goalGerund} for now: the cards close the way rather than opening it.`;
+  } else if (synthesis.kind === "obstruction") {
+    const blocker = synthesis.obstruction;
+    approach = blocker
+      ? `Do not force ${goalGerund}: ${blocker.name} (${blocker.noun}) stands in the way, so wait until the resistance eases.`
+      : `Do not force ${goalGerund}: the spread shows more resistance than opening.`;
+  } else if (synthesis.kind === "mitigation") {
+    const blocker = synthesis.obstruction;
+    const relief = synthesis.mitigation ?? synthesis.resolution;
+    approach = blocker && relief
+      ? `Move carefully with ${goalGerund}: ${blocker.name} (${blocker.noun}) is tempered by ${relief.name} (${relief.noun}), so take it slowly rather than forcing a result.`
+      : `Move carefully with ${goalGerund}, working with ${themeText} without forcing a result.`;
+  } else if (communicationAction) {
+    approach = action
+      ? `Yes — ${goalGerund} can work, keeping the exchange centred on ${themeText}.`
+      : `Yes — ${goalGerund} can work in ${subjectPhrase}, keeping the exchange centred on ${themeText}.`;
+  } else if (synthesis.kind === "mixed" || synthesis.kind === "develops") {
+    approach = action
+      ? `To ${actionWithRecipient("base") ?? action}${timeSuffix}${effectivePurposeSuffix}, take a measured approach with ${themeText}.`
+      : actionLabel
+        ? `For ${actionLabel} in ${subjectPhrase}, take a measured approach with ${themeText}.`
+        : `For ${subjectPhrase}, take a measured approach with ${themeText}.`;
+  } else {
+    approach = action
+      ? `To ${actionWithRecipient("base") ?? action}${timeSuffix}${effectivePurposeSuffix}, lead with ${themeText}.`
+      : actionLabel
+        ? `For ${actionLabel} in ${subjectPhrase}, lead with ${themeText}.`
+        : `For ${subjectPhrase}, lead with ${themeText}.`;
   }
-  const action = roles.action?.toLowerCase() ?? null;
-  const contactKind =
-    action && /\b(?:reply|replying|respond|responding)\b/.test(action)
-      ? "reply"
-      : action && /\b(?:apolog\w*)\b/.test(action)
-        ? "apologise"
-        : action && /\b(?:wait|waiting|hold off|hold back)\b/.test(action)
-          ? "wait"
-          : action && /\b(?:ask|asking|find out|request)\b/.test(action)
-            ? "ask"
-            : action && /\b(?:tell|telling)\b/.test(action)
-              ? "tell"
-              : action && /\b(?:send|message|text|write|call|contact|reach out)\b/.test(action)
-                ? "reach out"
-                : null;
-  const communicationVerb =
-    contactKind === "reply"
-      ? "reply"
-      : contactKind === "apologise"
-        ? "offer a brief apology"
-        : contactKind === "wait"
-          ? "wait before reaching out"
-          : contactKind === "ask"
-            ? "ask for the information you need"
-            : contactKind === "tell"
-              ? "put it clearly into words"
-              : contactKind === "reach out"
-                ? "send a brief message"
-                : null;
-  const wantsCommunicationAction = communication && contactKind !== null;
-  const uncertainty = hasAny(["uncertainty", "doubt"]);
-  const sourceForEvent = `${analysis.normalizedQuestion ?? analysis.question} ${(analysis.referencedEvents ?? []).join(" ")} ${analysis.temporalContext ?? ""}`;
-  const apologyContext = /\b(?:misbehav\w*|mistake\w*|my fault|wrong(?:doing)?|hurt\w*|upset\w*|argu\w*|apolog\w*)\b/i.test(sourceForEvent);
-  const lastCard = cards[cards.length - 1] ?? null;
-  let closingGuidance: string | null = null;
-  if (lastCard) {
-    const closeConcepts = new Set(CARD_PROFILES[lastCard.cardId]?.concepts ?? []);
-    const hasClose = (values: string[]) => values.some((value) => closeConcepts.has(value));
-    if (hasClose(["uncertainty", "doubt"])) closingGuidance = "avoid drawing premature conclusions or reacting to assumptions";
-    else if (hasClose(["obstacle", "delay", "boundaries", "isolation", "closure", "conflict", "erosion", "burden"])) closingGuidance = "allow more time and avoid forcing a result";
-    else if (hasClose(["loyalty", "support", "affection", "opportunity", "beginning", "peace"])) closingGuidance = "let that constructive note guide the next step";
-    else closingGuidance = "keep the response measured and observe what follows";
+  const basisParts: string[] = [];
+  const primaryOthers = primaryCards.filter((card) => card.cardId !== themeCard?.cardId || card.position !== themeCard?.position);
+  if (themeCard && primaryOthers.length) {
+    const otherNouns = uniqueNouns(primaryOthers.map((card) => card.noun).filter((noun) => noun !== themeCard.noun));
+    const atCentre = themeCard.position === centre?.position;
+    basisParts.push(
+      `${themeCard.name}${atCentre ? " at the centre" : ""}, together with ${joinNaturalNames(primaryOthers.map((card) => card.name))}, emphasizes ${joinNaturalNames(otherNouns)}.`,
+    );
+  } else if (themeCard && supportCards.length > 0) {
+    const atCentre = themeCard.position === centre?.position;
+    basisParts.push(`${themeCard.name}${atCentre ? " at the centre" : ""} sets the tone for the reading.`);
+  } else if (synthesis.summary) {
+    basisParts.push(synthesis.summary);
+  }
+  const distinctSupportNames = supportCards
+    .map((card) => card.name)
+    .filter((name, index, all) => all.indexOf(name) === index && name !== themeCard?.name);
+  if (distinctSupportNames.length) {
+    basisParts.push(
+      `${joinNaturalNames(distinctSupportNames)} ${distinctSupportNames.length === 1 ? "supports" : "support"} an inviting approach.`,
+    );
+  }
+  let caution: string | null = null;
+  if (pressureNames.length) {
+    const connection = recipient ? `the connection with ${recipient}` : subjectPhrase;
+    const closureFramed =
+      synthesis.kind === "closure" || Boolean(synthesis.closure && pressureNames.includes(synthesis.closure.name));
+    caution = closureFramed
+      ? `${joinNaturalNames(pressureNames)} mark where the pace can turn abrupt or close down, so avoid rushing, sharp pressure or a premature pause, and let ${connection} develop naturally.`
+      : `${joinNaturalNames(pressureNames)} mark where ${goalGerund} meets resistance, so avoid forcing that point.`;
   }
   return {
+    requested,
     communication,
-    tones,
-    qualities,
     action: roles.action,
-    actionPhrase: analysis.actionPhrase ?? null,
-    recipient: roles.recipient,
+    recipient,
     purpose: roles.purpose,
-    apologyContext,
-    closingCardId: lastCard?.cardId ?? null,
-    closingGuidance,
-    contactKind,
-    communicationVerb,
-    wantsCommunicationAction,
-    uncertainty,
+    temporal,
+    approach,
+    basis: basisParts.length ? basisParts.join(" ") : null,
+    caution,
   };
 }
-
 function computeGridLines(facts: SpreadFacts, rel: RelationGraph): number[][] {
   const ranked = rankGridFindings(facts, rel);
   if (facts.cardCount === 9) {
@@ -1621,7 +1964,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const domain = cardDomain(analysis);
 
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
-  const dominant = planned[0] ?? null;
+  let dominant = planned[0] ?? null;
 
   // The central card is authoritative for every spread that has one; significators remain
   // focal person cards but never displace the centre in smaller layouts or by gender default.
@@ -1709,8 +2052,18 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     evidenceRoles,
     domain,
   );
+  const primaryEvidence = preliminarySynthesis.evidence[0];
+  if (primaryEvidence) {
+    const aligned = planned.find(
+      (combination) =>
+        combination.positions.length === primaryEvidence.positions.length &&
+        combination.positions.every((position, index) => position === primaryEvidence.positions[index]) &&
+        combination.cardIds.every((cardId, index) => cardId === primaryEvidence.cards[index]),
+    );
+    if (aligned) dominant = aligned;
+  }
   const answerShape = buildAnswerShape(analysis, questionParts, compoundIs, compoundClauses);
-  const guidance = buildPlanGuidance(analysis, facts, domain, roles, subjectPhrase);
+  const guidance = buildPlanGuidance(analysis, facts, rel, aggregation, domain, roles, preliminarySynthesis, subjectPhrase);
   const gridLines = facts.layout === "grid" ? computeGridLines(facts, rel) : undefined;
 
   const plan: InterpretationPlan = {
@@ -1806,6 +2159,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     evidenceRoles,
     domain,
   );
+  plan.guidance = buildPlanGuidance(analysis, facts, rel, aggregation, domain, roles, plan.synthesis, subjectPhrase);
 
   return { plan, facts, rel, aggregation, units };
 }
