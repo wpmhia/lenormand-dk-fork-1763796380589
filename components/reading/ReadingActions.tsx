@@ -23,7 +23,12 @@ export interface ReadingActionsProps {
   question: string;
   drawn: ReadingCard[];
   significatorPreference?: SignificatorPreference;
-  reading: { answer: string; reading: string; narrativeSource?: "native" | "ai" };
+  reading: {
+    answer: string;
+    reading: string;
+    narrativeSource?: "native" | "ai";
+    narrativeFallbackReason?: string | null;
+  };
   technical?: string[];
   followUpQuestion?: string | null;
   cards?: ExportCard[];
@@ -134,6 +139,7 @@ export function ReadingActions({
         analysis={analysis}
         plan={plan}
         narrativeSource={reading.narrativeSource}
+        narrativeFallbackReason={reading.narrativeFallbackReason}
         compact
       />
 

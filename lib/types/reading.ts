@@ -17,5 +17,6 @@ export interface SavedReading {
   analysis?: unknown;
   plan?: unknown;
   readingSource?: "native" | "ai";
+  narrativeFallbackReason?: string;
   notes?: string;
 }

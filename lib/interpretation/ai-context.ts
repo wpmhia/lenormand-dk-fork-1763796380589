@@ -35,6 +35,8 @@ export interface AiContextInput {
   plan?: InterpretationPlan | null;
   /** Which renderer produced the displayed Answer and Reading. */
   narrativeSource?: "native" | "ai";
+  /** Safe reason when the narrative renderer failed and native NLG was displayed. */
+  narrativeFallbackReason?: string | null;
 }
 
 export interface AiContext {
@@ -132,6 +134,14 @@ export interface AiContext {
     supporting: string[];
     contradicting: string[];
     unresolved: string[];
+    actionOutcome?: {
+      proposedAction: string | null;
+      desiredOutcome: string | null;
+      actionSupport: string;
+      outcomeSupport: string;
+      negated: boolean;
+      directive: boolean;
+    } | null;
     synthesis?: {
       kind: string;
       relation: string | null;
@@ -143,6 +153,7 @@ export interface AiContext {
   plan: InterpretationPlan | null;
   source: "native";
   narrativeSource: "native" | "ai";
+  narrativeFallbackReason: string | null;
   nativeAnswer: string | null;
   nativeReading: string | null;
   instructions: string[];
@@ -340,6 +351,16 @@ export function buildAiContext(input: AiContextInput): AiContext {
       supporting: plan?.supporting.map((item) => `${item.key} (${item.relation})`) ?? [],
       contradicting: plan?.contradicting.map((item) => `${item.key} (${item.relation})`) ?? [],
       unresolved: plan?.unresolved ?? [],
+      actionOutcome: plan?.actionOutcome
+        ? {
+            proposedAction: plan.actionOutcome.proposedAction,
+            desiredOutcome: plan.actionOutcome.desiredOutcome,
+            actionSupport: plan.actionOutcome.actionSupport,
+            outcomeSupport: plan.actionOutcome.outcomeSupport,
+            negated: plan.actionOutcome.negated,
+            directive: plan.actionOutcome.directive,
+          }
+        : null,
       synthesis: plan?.synthesis
         ? {
             kind: plan.synthesis.kind,
@@ -353,6 +374,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
     plan,
     source: "native",
     narrativeSource: input.narrativeSource ?? "native",
+    narrativeFallbackReason: input.narrativeFallbackReason ?? null,
     nativeAnswer: displayedAnswer,
     nativeReading: displayedReading,
     instructions: [
@@ -377,7 +399,9 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(
     context.narrativeSource === "ai"
       ? "Displayed reading source: authoritative native interpretation plan with DeepSeek Flash narrative"
-      : "Displayed reading source: native deterministic engine",
+      : context.narrativeFallbackReason
+        ? `Displayed reading source: native deterministic engine (DeepSeek narrative fallback: ${context.narrativeFallbackReason})`
+        : "Displayed reading source: native deterministic engine",
   );
   lines.push("");
   lines.push("## Question");
@@ -467,7 +491,11 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Embedded assumption: ${context.questionAnalysis.assumption ?? "none"}`);
   lines.push(`- Ambiguous references: ${context.questionAnalysis.ambiguous ? "yes" : "no"}`);
   lines.push(`- Understood: ${context.questionAnalysis.understood ? "yes" : "no"}`);
-  lines.push(`- Understanding source: ${context.questionAnalysis.understandingSource}`);
+  lines.push(
+    context.questionAnalysis.understandingSource === "understanding-service"
+      ? "- Understanding source: DeepSeek Flash validated question understanding (understanding-service)"
+      : `- Understanding source: ${context.questionAnalysis.understandingSource}`,
+  );
   lines.push(`- Uncertain: ${context.questionAnalysis.uncertain ? "yes" : "no"}`);
   lines.push(`- Requested answer type: ${context.questionAnalysis.requestedAnswerType ?? "general"}`);
   lines.push(`- Temporal orientation: ${context.questionAnalysis.temporalOrientation ?? "unspecified"}`);
@@ -513,6 +541,12 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Supporting: ${context.interpretation.supporting.join("; ") || "none"}`);
   lines.push(`- Contradicting: ${context.interpretation.contradicting.join("; ") || "none"}`);
   lines.push(`- Unresolved: ${context.interpretation.unresolved.join("; ") || "none"}`);
+  if (context.interpretation.actionOutcome) {
+    const action = context.interpretation.actionOutcome;
+    lines.push(
+      `- Action/outcome separation: proposed action=${action.proposedAction ?? "none"}; desired outcome=${action.desiredOutcome ?? "none"}; action support=${action.actionSupport}; outcome support=${action.outcomeSupport}; negated=${action.negated ? "yes" : "no"}; directive=${action.directive ? "yes" : "no"}`,
+    );
+  }
   if (context.interpretation.synthesis) {
     lines.push(`- Synthesis (${context.interpretation.synthesis.kind}${context.interpretation.synthesis.relation ? `, ${context.interpretation.synthesis.relation}` : ""}): ${context.interpretation.synthesis.summary}`);
     lines.push(`- Question focus: ${context.interpretation.synthesis.focus}`);
@@ -536,7 +570,9 @@ export function aiContextToMarkdown(context: AiContext): string {
   }
   lines.push("");
   lines.push(
-    "The Copy for AI action itself sent nothing externally. The displayed reading above was produced locally by the native deterministic engine.",
+    context.narrativeSource === "ai"
+      ? "The Copy for AI action itself sent nothing externally. The displayed reading above was produced from the native deterministic interpretation plan and expressed through DeepSeek Flash narrative."
+      : "The Copy for AI action itself sent nothing externally. The displayed reading above was produced locally by the native deterministic engine.",
   );
   return lines.join("\n");
 }

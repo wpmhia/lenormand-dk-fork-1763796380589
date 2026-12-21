@@ -221,6 +221,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
             answer: reading.answer,
             reading: reading.reading,
             narrativeSource: reading.narrativeSource,
+            narrativeFallbackReason: reading.narrativeFallbackReason,
           }}
           technical={reading.technical}
           analysis={reading.plan.analysis as never}

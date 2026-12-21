@@ -94,12 +94,9 @@ describe("multilingual semantic equivalence (10 languages × 15 categories)", ()
           understanding,
         });
         expect(reading.plan.analysis.normalizedQuestion).toBe(CANONICAL[category].normalizedQuestion);
-        const expectedPlanSubject =
-          CANONICAL[category].subject ?? (CANONICAL[category].uncertain ? null : "general");
+        const expectedPlanSubject = CANONICAL[category].subject ?? "general";
         expect(reading.plan.analysis.subject).toBe(expectedPlanSubject);
-        expect(reading.plan.analysis.intents).toEqual(
-          CANONICAL[category].uncertain ? ["general"] : CANONICAL[category].intents,
-        );
+        expect(reading.plan.analysis.intents).toEqual(CANONICAL[category].intents);
         expect(reading.missing).toEqual([]);
         expect(reading.answer.length).toBeGreaterThan(25);
         expect(reading.reading.length).toBeGreaterThan(120);

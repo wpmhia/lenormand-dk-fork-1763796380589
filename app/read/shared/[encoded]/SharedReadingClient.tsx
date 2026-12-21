@@ -11,7 +11,8 @@ import { XCircle } from "lucide-react";
 import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
-import { buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
+import { applyResultsNarrative, buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
+import { requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
 import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 import { AIThinkingIndicator } from "@/components/ui/loading";
@@ -116,7 +117,28 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         cardIds: reading.cards.map((card) => card.id),
         understanding,
       });
-      setNativeReading(result);
+      let displayed = result;
+      if (questionText) {
+        const attempt = await requestResultsNarrativeAttempt({
+          spreadId: spreadId as never,
+          question: questionText,
+          cardIds: reading.cards.map((card) => card.id),
+          analysis: result.plan.analysis,
+          plan: result.plan,
+        });
+        displayed = attempt.narrative
+          ? applyResultsNarrative(result, attempt.narrative)
+          : {
+              ...result,
+              narrativeSource: "native" as const,
+              narrativeFallbackReason: attempt.fallbackReason ?? "narrative-unavailable",
+              technical: [
+                ...result.technical,
+                `Narrative renderer fallback: ${attempt.fallbackReason ?? "narrative-unavailable"}.`,
+              ],
+            };
+      }
+      setNativeReading(displayed);
     } catch {
       setNativeError(
         reading.question?.trim()

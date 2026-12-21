@@ -267,6 +267,17 @@ export interface PlanAnswerShape {
   trustFramed: boolean;
 }
 
+export type SupportAssessment = "supported" | "contradicted" | "mixed" | "unclear";
+
+export interface ActionOutcomeAssessment {
+  proposedAction: string | null;
+  desiredOutcome: string | null;
+  actionSupport: SupportAssessment;
+  outcomeSupport: SupportAssessment;
+  negated: boolean;
+  directive: boolean;
+}
+
 export interface PlanGuidance {
   requested: boolean;
   communication: boolean;
@@ -274,6 +285,12 @@ export interface PlanGuidance {
   recipient: string | null;
   purpose: string | null;
   temporal: string | null;
+  actionSupport?: SupportAssessment;
+  outcomeSupport?: SupportAssessment;
+  negated?: boolean;
+  proposedAction?: string | null;
+  desiredOutcome?: string | null;
+  directive?: boolean;
   /** Concrete card-derived recommendation opening the guidance answer. */
   approach: string;
   /** How the dominant and supporting combinations support that approach. */
@@ -352,7 +369,18 @@ export interface InterpretationPlan {
     temporalContext?: string | null;
   };
   focalCard: { position: number; cardId: number; name: string; basis: "significator" | "centre" | "opening" };
-  proposition: { desirability: QuestionDesirability; polarity: "affirmative" | "negative"; support: PropositionSupport };
+  proposition: {
+    desirability: QuestionDesirability;
+    polarity: "affirmative" | "negative";
+    support: PropositionSupport;
+    action?: string | null;
+    desiredOutcome?: string | null;
+    actionSupport?: SupportAssessment;
+    outcomeSupport?: SupportAssessment;
+    negated?: boolean;
+    directive?: boolean;
+  };
+  actionOutcome?: ActionOutcomeAssessment;
   evidenceRoles: { obstruction: EvidenceRef | null; mitigation: EvidenceRef | null; renewal: EvidenceRef | null; resolution: EvidenceRef | null };
   dominant: PlannedCombination | null;
   combinations: PlannedCombination[];
@@ -428,7 +456,18 @@ export const interpretationPlanSchema = z.object({
     temporalContext: z.string().nullable().optional(),
   }),
   focalCard: z.object({ position: z.number(), cardId: z.number(), name: z.string(), basis: z.enum(["significator", "centre", "opening"]) }),
-  proposition: z.object({ desirability: z.enum(["desirable", "undesirable", "neutral"]), polarity: z.enum(["affirmative", "negative"]), support: z.enum(["supported", "contradicted", "mixed", "unclear"]) }),
+  proposition: z.object({
+    desirability: z.enum(["desirable", "undesirable", "neutral"]),
+    polarity: z.enum(["affirmative", "negative"]),
+    support: z.enum(["supported", "contradicted", "mixed", "unclear"]),
+    action: z.string().nullable().optional(),
+    desiredOutcome: z.string().nullable().optional(),
+    actionSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).optional(),
+    outcomeSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).optional(),
+    negated: z.boolean().optional(),
+    directive: z.boolean().optional(),
+  }),
+  actionOutcome: z.unknown().optional(),
   evidenceRoles: z.object({ obstruction: z.unknown().nullable(), mitigation: z.unknown().nullable(), renewal: z.unknown().nullable(), resolution: z.unknown().nullable() }),
   dominant: z
     .object({

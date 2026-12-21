@@ -14,7 +14,7 @@ import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
 import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, type QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
-import { requestResultsNarrative } from "@/lib/results-narrative-client";
+import { requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
 
 export interface FollowUpTurn {
   role: "user" | "assistant";
@@ -175,7 +175,7 @@ export function useNativeReading(
         if (cancelled || runId !== runIdRef.current) return;
         let displayedResult = nativeResult;
         if (shouldUnderstand) {
-          const narrative = await requestResultsNarrative({
+          const attempt = await requestResultsNarrativeAttempt({
             spreadId: selectedSpreadId as never,
             question,
             cardIds,
@@ -185,7 +185,17 @@ export function useNativeReading(
             signal: narrativeController.signal,
           });
           if (cancelled || runId !== runIdRef.current) return;
-          if (narrative) displayedResult = applyResultsNarrative(nativeResult, narrative);
+          displayedResult = attempt.narrative
+            ? applyResultsNarrative(nativeResult, attempt.narrative)
+            : {
+                ...nativeResult,
+                narrativeSource: "native" as const,
+                narrativeFallbackReason: attempt.fallbackReason ?? "narrative-unavailable",
+                technical: [
+                  ...nativeResult.technical,
+                  `Narrative renderer fallback: ${attempt.fallbackReason ?? "narrative-unavailable"}.`,
+                ],
+              };
         }
         setReading(displayedResult);
         setErrorStage(null);
@@ -313,7 +323,7 @@ export function useNativeReading(
           if (runId !== followUpRunIdRef.current) return;
           let result = nativeResult;
           if (shouldUnderstandFollowUp) {
-            const narrative = await requestResultsNarrative({
+            const attempt = await requestResultsNarrativeAttempt({
               spreadId: selectedSpreadId as never,
               question: trimmed,
               cardIds,
@@ -322,7 +332,17 @@ export function useNativeReading(
               plan: nativeResult.plan,
             });
             if (runId !== followUpRunIdRef.current) return;
-            if (narrative) result = applyResultsNarrative(nativeResult, narrative);
+            result = attempt.narrative
+              ? applyResultsNarrative(nativeResult, attempt.narrative)
+              : {
+                  ...nativeResult,
+                  narrativeSource: "native" as const,
+                  narrativeFallbackReason: attempt.fallbackReason ?? "narrative-unavailable",
+                  technical: [
+                    ...nativeResult.technical,
+                    `Narrative renderer fallback: ${attempt.fallbackReason ?? "narrative-unavailable"}.`,
+                  ],
+                };
           }
           followUpFailureStageRef.current = null;
           setFollowUpReading(result);

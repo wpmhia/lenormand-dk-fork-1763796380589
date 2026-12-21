@@ -13,6 +13,7 @@ export interface CopyForAiOptions {
   analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
   narrativeSource?: "native" | "ai";
+  narrativeFallbackReason?: string | null;
 }
 
 export function buildCopyForAiContext(
@@ -32,6 +33,7 @@ export function buildCopyForAiContext(
     analysis: options.analysis ?? null,
     plan: options.plan ?? null,
     narrativeSource: options.narrativeSource,
+    narrativeFallbackReason: options.narrativeFallbackReason,
   });
   const spreadLabel = getDefinition(spreadId)?.label ?? spreadId;
   const header = [

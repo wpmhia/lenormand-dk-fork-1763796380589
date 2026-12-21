@@ -196,6 +196,10 @@ export function classifyPairRelation(
         () => "diminishment",
       )
       .when(
+        ({ a, b }) => adverse(a) && isRenewalCard(b),
+        () => "adverse-mitigated",
+      )
+      .when(
         ({ a, b }) => {
           const aSig = a.id === 28 || a.id === 29;
           const bSig = b.id === 28 || b.id === 29;

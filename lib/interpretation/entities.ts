@@ -54,6 +54,7 @@ const PERSON_PATTERNS: RegExp[] = [
   /\b(?:my|her|his|their|our)\s+(?:partner|husband|wife|boyfriend|girlfriend|friend|ex|boss|colleague|mother|father|sister|brother|child|son|daughter)\s+([\p{L}][\p{L}'’-]{1,})\b/giu,
   /\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+([\p{L}][\p{L}'’-]{1,})\b/giu,
   /\b(?:contact|call|text|message|email|ask|tell|meet|marry|trust|forgive|visit)\s+([\p{L}][\p{L}'’-]{1,})\b/giu,
+  /\b(?:with|to|from|towards?|about|for)\s+([\p{L}][\p{L}'’-]{1,})\b/giu,
   /\b([\p{L}][\p{L}'’-]{1,})\s+(?:is|was|will be|seems|feels|thinks|wants|loves|cares|comes back|returns|replies|responds|contacts)\b/giu,
 ];
 
@@ -92,7 +93,10 @@ export function extractNamedEntities(question: string): NamedEntity[] {
   const entities: NamedEntity[] = [];
   const seen = new Set<string>();
   const add = (text: string, type: EntityType) => {
-    const cleaned = text.replace(/[^\p{L}'’-]/gu, "").trim();
+    const cleaned = text
+      .replace(/[^\p{L}'’-]/gu, "")
+      .replace(/['’]s$/u, "")
+      .trim();
     if (!cleaned || seen.has(cleaned.toLowerCase())) return;
     if (NON_NAME_WORDS.has(cleaned)) return;
     seen.add(cleaned.toLowerCase());

@@ -78,7 +78,13 @@ export async function POST(request: Request) {
         model: result.meta?.model ?? null,
         latencyMs: result.meta?.latencyMs ?? null,
       });
-      return new Response(JSON.stringify({ error: "Narrative generation unavailable.", retryable: true }), {
+      return new Response(
+        JSON.stringify({
+          error: "Narrative generation unavailable.",
+          retryable: true,
+          reason: result.reason ?? "narrative-unavailable",
+        }),
+        {
         status: 503,
         headers: {
           "Content-Type": "application/json",
@@ -109,9 +115,12 @@ export async function POST(request: Request) {
       errorName: error instanceof Error ? error.name : "unknown",
       message: (error instanceof Error ? error.message : String(error)).slice(0, 240),
     });
-    return new Response(JSON.stringify({ error: "Narrative generation unavailable.", retryable: true }), {
-      status: 500,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
+    return new Response(
+      JSON.stringify({ error: "Narrative generation unavailable.", retryable: true, reason: "route-exception" }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    );
   }
 }

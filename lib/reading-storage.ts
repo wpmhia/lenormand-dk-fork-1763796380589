@@ -41,6 +41,8 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
       typeof raw.interpretationFull === "string" ? raw.interpretationFull : undefined,
     readingSource:
       raw.readingSource === "native" || raw.readingSource === "ai" ? raw.readingSource : undefined,
+    narrativeFallbackReason:
+      typeof raw.narrativeFallbackReason === "string" ? raw.narrativeFallbackReason : undefined,
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
   };
 }
@@ -94,6 +96,7 @@ export async function attachAIInterpretation(
     analysis?: unknown;
     plan?: unknown;
     readingSource?: "native" | "ai";
+    narrativeFallbackReason?: string | null;
   },
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
@@ -106,6 +109,7 @@ export async function attachAIInterpretation(
   if (interpretation.analysis !== undefined) target.analysis = interpretation.analysis;
   if (interpretation.plan !== undefined) target.plan = interpretation.plan;
   if (interpretation.readingSource) target.readingSource = interpretation.readingSource;
+  if (interpretation.narrativeFallbackReason) target.narrativeFallbackReason = interpretation.narrativeFallbackReason;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
   return true;
 }

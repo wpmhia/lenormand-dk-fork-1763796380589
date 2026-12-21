@@ -218,6 +218,18 @@ export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): Record
         : null,
       conclusion: plan.conclusion?.summary ?? plan.conclusion?.key ?? null,
       answerMode: planAny.answerShape?.mode ?? null,
+      actionOutcome: plan.actionOutcome ?? null,
+      guidance: plan.guidance
+        ? {
+            approach: plan.guidance.approach,
+            basis: plan.guidance.basis,
+            caution: plan.guidance.caution,
+            actionSupport: plan.guidance.actionSupport ?? null,
+            outcomeSupport: plan.guidance.outcomeSupport ?? null,
+            negated: Boolean(plan.guidance.negated),
+            directive: Boolean(plan.guidance.directive),
+          }
+        : null,
     },
   };
 }
@@ -278,7 +290,7 @@ export async function generateResultsNarrative(
     `Return only the JSON object {"answer":"...","reading":"..."} in natural English.`,
   ].join("\n");
   const estimatedInputTokens = estimateTokens(system) + estimateTokens(user);
-  const timeoutMs = deps.timeoutMs ?? config.timeoutMs;
+  const timeoutMs = deps.timeoutMs ?? (deps.config ? config.timeoutMs : Math.min(18_000, Math.max(config.timeoutMs, 15_000)));
   const maxOutputTokens = deps.maxOutputTokens ?? Math.min(1200, Math.max(config.maxOutputTokens, 900));
   const started = now();
   const controller = new AbortController();
@@ -394,6 +406,9 @@ export async function generateResultsNarrative(
     assumption: input.plan.analysis?.assumption ?? null,
     uncertain: Boolean(input.plan.analysis?.uncertain || input.plan.analysis?.ambiguous),
     synthesisKind: (input.plan as unknown as { synthesis?: { kind?: string } }).synthesis?.kind ?? null,
+    actionSupport: input.plan.actionOutcome?.actionSupport ?? null,
+    actionNegated: Boolean(input.plan.actionOutcome?.negated),
+    directive: Boolean(input.plan.actionOutcome?.directive),
   };
   const parsed = typeof content === "string"
     ? parseResultsNarrativeContent(content, context)

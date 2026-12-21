@@ -24,6 +24,7 @@ export interface NativeReading {
   answer: string;
   reading: string;
   narrativeSource?: NarrativeSource;
+  narrativeFallbackReason?: string | null;
   sections: Section[];
   plan: InterpretationPlan;
   missing: string[];
@@ -91,6 +92,7 @@ export function applyResultsNarrative(
     answer,
     reading: readingText,
     narrativeSource: "ai",
+    narrativeFallbackReason: null,
     wordCount,
     technical: [...reading.technical, "Narrative rendered by DeepSeek Flash."],
   };

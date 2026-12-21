@@ -1,6 +1,6 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 
-export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v1";
+export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v2";
 
 export interface ResultsNarrative {
   answer: string;
@@ -14,6 +14,9 @@ export interface NarrativeValidationContext {
   assumption?: string | null;
   uncertain?: boolean;
   synthesisKind?: string | null;
+  actionSupport?: string | null;
+  actionNegated?: boolean;
+  directive?: boolean;
 }
 
 export interface NarrativeIssue {
@@ -23,11 +26,29 @@ export interface NarrativeIssue {
 const INTERNAL_TERMS =
   /\b(?:interpretation plan|dominant evidence|supporting evidence|contradicting evidence|evidenceRoles|semanticRoles|requested answer type|semanticTarget|answerShape|synthesis kind|relation graph|triple-[a-z-]+|adjacent-pair|proposition support|native reading|fallback|DeepSeek|AI model)\b/i;
 
-const ASSERTIVE_CERTAINTY =
-  /(?:\b(?:is|are|will be)\s+guaranteed\b|\b(?:cards?|spread|reading)\s+guarantees?\b|\bwill definitely\b|\b100%\s*(?:certain|sure|guaranteed)\b|(?<!not\s)(?<!never\s)\bproves?\s+(?:that\s+)?(?:he|she|they|you|it|your)\b)/i;
+const CERTAINTY_MARKERS =
+  /\b(?:guaranteed|guarantees?|will definitely|100%\s*(?:certain|sure)|proves?)\b/i;
+const NEGATED_CERTAINTY =
+  /\b(?:not|no|never|nothing|cannot|can't|doesn't|don't|won't|without|uncertain|unclear|may|might|could|possible|possibly|whether|if)\b/i;
 
 const UNSUPPORTED_INFIDELITY =
-  /\b(?:he|she|they|your partner|your husband|your wife|your boyfriend|your girlfriend|your ex)\s+(?:is|are)\s+(?:definitely\s+)?(?:cheating|unfaithful|having an affair|betraying you)\b/i;
+  /\b(?:he|she|they|your partner|your husband|your wife|your boyfriend|your girlfriend|your ex)\s+(?:is|are)\s+(?:definitely\s+|clearly\s+)?(?:being\s+)?(?:cheating|unfaithful|having an affair|betraying you)\b/i;
+const UNCERTAIN_FACT_MARKERS =
+  /\b(?:whether|if|not|cannot|can't|doesn't|don't|does not|do not|no proof|not proof|not evidence|cannot establish|cannot say|cannot confirm|unknown|uncertain|unclear|possible|might|may|could)\b/i;
+
+function sentencesOf(text: string): string[] {
+  return text.split(/(?<=[.!?])\s+|\n+/).map((sentence) => sentence.trim()).filter(Boolean);
+}
+function hasUnsupportedCertainty(text: string): boolean {
+  return sentencesOf(text).some(
+    (sentence) => CERTAINTY_MARKERS.test(sentence) && !NEGATED_CERTAINTY.test(sentence),
+  );
+}
+function hasUnsupportedInfidelityClaim(text: string): boolean {
+  return sentencesOf(text).some(
+    (sentence) => UNSUPPORTED_INFIDELITY.test(sentence) && !UNCERTAIN_FACT_MARKERS.test(sentence),
+  );
+}
 
 export const RESULTS_NARRATIVE_SYSTEM_PROMPT = [
   "You are a professional Lenormand reader writing the final Answer and Reading sections for an existing, authoritative card reading.",
@@ -62,8 +83,8 @@ export function validateResultsNarrative(
   if (answer && reading && answer === reading) issues.push("answer-reading-identical");
   const combined = `${answer}\n${reading}`;
   if (INTERNAL_TERMS.test(combined)) issues.push("internal-terminology");
-  if (ASSERTIVE_CERTAINTY.test(combined)) issues.push("unsupported-certainty");
-  if (UNSUPPORTED_INFIDELITY.test(combined)) issues.push("unsupported-factual-claim");
+  if (hasUnsupportedCertainty(combined)) issues.push("unsupported-certainty");
+  if (hasUnsupportedInfidelityClaim(combined)) issues.push("unsupported-factual-claim");
   if (/^\s*#{1,6}\s/m.test(combined) || /^\s*(?:[-*]|\d+\.)\s+/m.test(combined)) {
     issues.push("list-or-heading-formatting");
   }
@@ -84,10 +105,20 @@ export function validateResultsNarrative(
     }
   }
 
-  if (context.support === "supported" && /^(?:no\b|not\b|cannot\b|won't\b)/i.test(answer)) {
+  const negatedActionConsistent =
+    Boolean(context.directive && context.actionNegated && context.actionSupport && context.actionSupport !== "supported") &&
+    /^no\b[^.?!]*(?:\bnot\b|n't|\bavoid\b|\brefrain\b|\bstop\b|\bwithout\b)/i.test(answer);
+  if (
+    context.support === "supported" &&
+    /^(?:no(?:\s*[,.!:;—–-]|\s+(?:you|it|this|that|the\s+cards|there|definitely)\b)|not\b|cannot\b|won't\b)/i.test(answer) &&
+    !negatedActionConsistent
+  ) {
     issues.push("contradicts-plan-support");
   }
-  if (context.support === "contradicted" && /^(?:yes\b|definitely\b|absolutely\b)/i.test(answer)) {
+  if (
+    context.support === "contradicted" &&
+    /^(?:yes(?:\s*[,.!:;—–-]|\s+(?:you|it|this|that|the\s+cards|there|definitely|absolutely)\b)|definitely\b|absolutely\b)/i.test(answer)
+  ) {
     issues.push("contradicts-plan-support");
   }
   if (
@@ -114,8 +145,20 @@ export function validateResultsNarrative(
   ) {
     issues.push("contradicts-plan-direction");
   }
-  if (context.assumption === "deception-suspected" && UNSUPPORTED_INFIDELITY.test(combined)) {
+  if (context.assumption === "deception-suspected" && hasUnsupportedInfidelityClaim(combined)) {
     issues.push("contradicts-plan-assumption");
+  }
+  if (context.directive && context.actionSupport) {
+    if (!context.actionNegated && context.actionSupport !== "supported" && /^yes\b/i.test(answer)) {
+      issues.push("contradicts-action-assessment");
+    }
+    if (
+      context.actionNegated &&
+      context.actionSupport === "supported" &&
+      /^yes\b/i.test(answer)
+    ) {
+      issues.push("contradicts-action-assessment");
+    }
   }
   if (issues.length) return { ok: false, issues: [...new Set(issues)] };
   return { ok: true, value: { answer, reading } };

@@ -24,17 +24,25 @@ function validationContext(input: ResultsNarrativeRequest): NarrativeValidationC
     assumption: input.plan.analysis?.assumption ?? null,
     uncertain: Boolean(input.plan.analysis?.uncertain || input.plan.analysis?.ambiguous),
     synthesisKind: (input.plan as unknown as { synthesis?: { kind?: string } }).synthesis?.kind ?? null,
+    actionSupport: input.plan.actionOutcome?.actionSupport ?? null,
+    actionNegated: Boolean(input.plan.actionOutcome?.negated),
+    directive: Boolean(input.plan.actionOutcome?.directive),
   };
+}
+
+export interface ResultsNarrativeAttempt {
+  narrative: ResultsNarrative | null;
+  fallbackReason: string | null;
 }
 
 /**
  * Request the optional DeepSeek narrative realization of the authoritative native reading.
- * Any network, provider, parsing or validation failure returns null so the caller can keep the
- * native Answer and Reading without surfacing an error to the reader.
+ * The attempt result keeps the safe fallback reason for Copy for AI and diagnostics; callers
+ * keep the native Answer and Reading without surfacing an error to the reader.
  */
-export async function requestResultsNarrative(
+export async function requestResultsNarrativeAttempt(
   input: ResultsNarrativeRequest,
-): Promise<ResultsNarrative | null> {
+): Promise<ResultsNarrativeAttempt> {
   try {
     const response = await fetch("/api/readings/narrative", {
       method: "POST",
@@ -50,22 +58,45 @@ export async function requestResultsNarrative(
         plan: input.plan,
       }),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      let reason: string | null = null;
+      try {
+        const errorBody = await response.json() as { reason?: unknown };
+        if (typeof errorBody?.reason === "string" && errorBody.reason.trim()) reason = errorBody.reason.trim().slice(0, 80);
+      } catch {
+        // Ignore malformed error bodies.
+      }
+      return { narrative: null, fallbackReason: reason ?? `http-${response.status}` };
+    }
     let data: unknown;
     try {
       data = await response.json();
     } catch {
-      return null;
+      return { narrative: null, fallbackReason: "invalid-response" };
     }
-    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      return { narrative: null, fallbackReason: "invalid-response" };
+    }
     const record = data as Record<string, unknown>;
-    if (record.fallback === true || record.source === "native-fallback") return null;
+    if (record.fallback === true || record.source === "native-fallback") {
+      return { narrative: null, fallbackReason: "provider-fallback" };
+    }
     const validated = validateResultsNarrative(
       { answer: record.answer, reading: record.reading },
       validationContext(input),
     );
-    return validated.ok ? validated.value : null;
-  } catch {
-    return null;
+    if (!validated.ok) return { narrative: null, fallbackReason: "validation-failed" };
+    return { narrative: validated.value, fallbackReason: null };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      return { narrative: null, fallbackReason: "aborted" };
+    }
+    return { narrative: null, fallbackReason: "network-failure" };
   }
+}
+
+export async function requestResultsNarrative(
+  input: ResultsNarrativeRequest,
+): Promise<ResultsNarrative | null> {
+  return (await requestResultsNarrativeAttempt(input)).narrative;
 }

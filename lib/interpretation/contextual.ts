@@ -1,6 +1,6 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { contextualMeaning, type MeaningDomain } from "./knowledge/context";
-import { RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
+import { RELATION_DIRECTION, isAdverseCard, isRenewalCard, type TripleSemantics } from "./engine-relations";
 import type { SymbolicDirection } from "./schema";
 
 export interface ContextualCombination {
@@ -85,8 +85,8 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
     ({ A, B, a, b }) => `The sequence opens with ${a} from ${A}, then meets ${b} in ${B}. What could have unlocked the situation is held back by what comes next.`,
   ],
   "closure-threat": [
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} brings ${b} after it. What began with warmth or promise is interrupted before it can settle.`,
-    ({ A, B, a, b }) => `The promise in ${A} (${a}) is cut across by ${B} (${b}); the direction changes sharply and the earlier promise is not carried through.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} brings ${b} after it. The earlier movement is cut across before it can settle into an opening.`,
+    ({ A, B, a, b }) => `${A} (${a}) meets ${B} (${b}); the direction changes sharply toward closure or interruption, and what was open is not carried through.`,
   ],
   contradiction: [
     ({ A, B, a, b }) => `${A} and ${B} pull in different directions: ${a} against ${b}. Both are present in the draw, and neither cancels the other.`,
@@ -172,6 +172,9 @@ function semanticPairResolution(
   const A = profileA.name;
   const B = profileB.name;
   const has = (set: Set<string>, values: string[]) => values.some((value) => set.has(value));
+  if (relation === "adverse-mitigated" && isAdverseCard(profileA) && isRenewalCard(profileB)) {
+    return `${A} brings ${a}, and ${B} offers ${b} as a tentative opening; the new beginning is real but does not fully resolve the existing obstruction.`;
+  }
   const hopeful = ["hope", "clarity", "guidance"];
   const speech = ["conversation", "anxiety", "couple"];
   if (has(ca, hopeful) && has(cb, speech)) {
@@ -414,7 +417,7 @@ export function interpretTripleContext(
         text = pick(
           [
             `${resolutionCard ?? renewalCard ?? B} brings ${resolutionNoun ?? renewalNoun ?? b.noun} into this line, while ${laterAdverseCard} adds ${laterAdverseNoun}${other.length ? ` alongside ${joinNatural(other)}` : ""}: the opening is interrupted rather than cancelled and has to be carried through that pressure.`,
-            `${resolutionCard ?? renewalCard ?? B} opens the line with ${resolutionNoun ?? renewalNoun ?? b.noun}, but ${laterAdverseCard} (${laterAdverseNoun}) cuts across it${other.length ? ` beside ${joinNatural(other)}` : ""}; the promise is real, yet checked by friction.`,
+            `${resolutionCard ?? renewalCard ?? B} opens the line with ${resolutionNoun ?? renewalNoun ?? b.noun}, but ${laterAdverseCard} (${laterAdverseNoun}) cuts across it${other.length ? ` beside ${joinNatural(other)}` : ""}; the opening is real, yet checked by friction.`,
             `A real opening through ${resolutionCard ?? renewalCard ?? B} (${resolutionNoun ?? renewalNoun ?? b.noun}) meets ${laterAdverseCard} (${laterAdverseNoun})${other.length ? ` beside ${joinNatural(other)}` : ""}: the direction is mixed, with the opening qualified rather than removed.`,
           ],
           seed,

@@ -72,7 +72,8 @@ describe("local NLU removal and question-understanding boundary", () => {
     expect(analysis.subject).toBeNull();
     expect(analysis.intents).toEqual(["general"]);
     expect(analysis.understood).toBe(false);
-    expect(analysis.understandingSource).toBe("native-neutral");
+    expect(analysis.uncertain).toBe(true);
+    expect(analysis.understandingSource).toBe("understanding-service");
   });
 
   it("rejects clearly unrelated requests instead of forcing a subject", () => {

@@ -752,10 +752,9 @@ function renderTemporalDescription(
   const { facts, plan } = input;
   const analysis = plan.analysis;
   const subjectPhrase = subjectPhraseFor(plan, input.spreadId, input.question);
-  const count = facts.cards.length;
-  const centreCount = Math.ceil(count / 2);
-  const presentCards = facts.cards.slice(0, centreCount);
-  const laterCards = facts.cards.slice(centreCount);
+  const centrePosition = facts.centre?.position ?? Math.ceil(facts.cards.length / 2);
+  const presentCards = facts.cards.filter((card) => card.position <= centrePosition);
+  const laterCards = facts.cards.filter((card) => card.position > centrePosition);
   const window = (plan.answerShape?.temporalWindow ?? analysis.timeframe ?? "the period ahead").toLowerCase();
   const sentences: string[] = [];
   const presentPhrase = conciseTheme(presentCards.map((card) => card.cardId), domain);

@@ -191,13 +191,26 @@ function analysisFromUnderstanding(
   }
 
   const hintNeutral = Boolean(hint.uncertain);
-  const recoveredFollowUp = isFollowUp && hintNeutral && Boolean(subject || intent);
-  const neutral = hintNeutral && !recoveredFollowUp;
+  const hintMeta = hint as unknown as { source?: unknown; fallback?: unknown };
+  const explicitFallback = hintMeta.source === "native-neutral" || hintMeta.fallback === true;
+  const hasRoleSignal = Boolean(
+    (hint.semanticRoles &&
+      [hint.semanticRoles.actor, hint.semanticRoles.recipient, hint.semanticRoles.action, hint.semanticRoles.purpose, hint.semanticRoles.outcome]
+        .some((value) => typeof value === "string" && value.trim().length > 0)) ||
+      [hint.actor, hint.recipient, hint.action, hint.purpose, hint.outcome].some(
+        (value) => typeof value === "string" && value.trim().length > 0,
+      ),
+  );
+  const neutral = explicitFallback || (hintNeutral && !normalizedQuestion);
   const effectiveSubject = neutral ? null : subject;
   const effectiveSubjects = neutral ? [] : subjects;
   let effectiveIntent = neutral ? null : intent;
   let effectiveIntents = neutral ? ["general" as QuestionIntent] : intents.length ? intents : ["general" as QuestionIntent];
-  const understood = neutral ? false : Boolean(effectiveSubject) || effectiveIntents.some((item) => item !== "general");
+  const understood = neutral
+    ? false
+    : Boolean(effectiveSubject) ||
+      effectiveIntents.some((item) => item !== "general") ||
+      hasRoleSignal;
   const assumption =
     hint.assumption === undefined
       ? detectAssumptionText(text)
@@ -232,7 +245,7 @@ function analysisFromUnderstanding(
   const stakes = hint.stakes !== undefined ? hint.stakes ?? null : detectStakesText(effectiveSubject, text);
   const alternatives =
     hint.alternatives !== undefined ? hint.alternatives : extractAlternatives(sourceQuestion);
-  let entities: NamedEntity[] = hint.entities !== undefined
+  let entities: NamedEntity[] = hint.entities?.length
     ? hint.entities.map((entity) => ({
         text: entity.text,
         type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
@@ -262,7 +275,10 @@ function analysisFromUnderstanding(
     !neutral &&
     referentialAmbiguity &&
     !(isFollowUp && Boolean(subject || originalHintSubject));
-  const requestedAnswerType = hint.requestedAnswerType ?? answerTypeFor(effectiveIntents);
+  const requestedAnswerType =
+    hint.requestedAnswerType ??
+    (isFollowUp ? originalHint?.requestedAnswerType ?? null : null) ??
+    answerTypeFor(effectiveIntents);
   const temporalOrientation =
     hint.temporalOrientation ??
     temporalOrientationFor(effectiveIntents, temporalContext, timeframe, assumption);
@@ -341,7 +357,7 @@ function analysisFromUnderstanding(
     alternatives,
     focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
     understandingSource: neutral ? "native-neutral" : "understanding-service",
-    uncertain: !understood || ambiguous || neutral,
+    uncertain: !understood || ambiguous || neutral || Boolean(hint.uncertain),
     requestedAnswerType,
     temporalOrientation,
     referencedEvents,
@@ -363,16 +379,20 @@ function analysisFromUnderstanding(
             }
           : null
       );
-      return source
-        ? {
-            actor: source.actor ?? null,
-            recipient: source.recipient ?? null,
-            action: source.action ?? null,
-            purpose: source.purpose ?? null,
-            temporalContext: source.temporalContext ?? temporalContext ?? null,
-            outcome: source.outcome ?? null,
-          }
-        : null;
+      const originalRoles = isFollowUp ? originalHint?.semanticRoles ?? null : null;
+      if (!source && !originalRoles) return null;
+      return {
+        actor: source?.actor ?? originalRoles?.actor ?? null,
+        recipient: source?.recipient ?? originalRoles?.recipient ?? null,
+        action: source?.action ?? originalRoles?.action ?? null,
+        purpose: source?.purpose ?? originalRoles?.purpose ?? null,
+        temporalContext:
+          source?.temporalContext ??
+          (isFollowUp ? originalRoles?.temporalContext ?? null : null) ??
+          temporalContext ??
+          null,
+        outcome: source?.outcome ?? originalRoles?.outcome ?? null,
+      };
     })(),
   };
 
@@ -822,7 +842,11 @@ const WEAK_SUBJECT_WORDS = ["work", "move", "moving", "change", "end", "ending",
 
 const CONDITIONAL_WORDS = ["if", "whether", "suppose", "in case", "provided that", "assuming", "what happens if"];
 
-const NEGATION_WORDS = [" not ", "n't", "never", "no longer", "doesn't", "don't", "won't", "isn't", "aren't", "didn't", "can't", "couldn't", "wouldn't", "hasn't", "haven't", "without", "stop"];
+const NEGATION_WORDS = [
+  " not ", "n't", "never", "no longer", "doesn't", "don't", "won't", "isn't", "aren't", "didn't",
+  "can't", "couldn't", "wouldn't", "hasn't", "haven't", "without", "stop", "refrain from",
+  "avoid", "decline", "resist", "forego", "forgo", "abstain",
+];
 
 const AMBIGUOUS_REFERENCES = [" it ", " it?", " it,", " them ", " this ", " that ", " him ", " her ", " they "];
 
