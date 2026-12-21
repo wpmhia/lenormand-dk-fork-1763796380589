@@ -590,7 +590,7 @@ function optionEvidence(
       const favourable = edges.filter((edge) => edge.direction === "favourable").length;
       const adverse = edges.filter((edge) => edge.direction === "unfavourable").length;
       const mixed = edges.filter((edge) => edge.direction === "mixed").length;
-      const lean = favourable > adverse && favourable >= mixed ? "leans constructive" : adverse > favourable ? "leans strained" : mixed > 0 ? "is mixed" : "is neutral";
+      const lean = favourable > adverse && favourable >= mixed ? "leans constructive" : adverse > favourable ? "leans strained" : mixed > 0 ? "mixed" : "neutral";
       return { name: card.name, noun: meaning.noun, lean };
     }),
   };
@@ -610,7 +610,7 @@ function compareAlternativeEvidence(
   const analysed = options.map((option) => ({ option, evidence: optionEvidence(option, shared, facts, rel, domain) }));
   const clauses = analysed.map(({ option, evidence }) => {
     if (!evidence.matched) return `No placed card maps directly to ${option}; the spread leaves that option less defined.`;
-    const list = evidence.cards.map((card) => `${card.name} (${card.noun}; ${card.lean})`).join(" and ");
+    const list = evidence.cards.map((card) => `${card.name} (${card.noun}, ${card.lean})`).join(" and ");
     return `For ${option}, the nearest placed evidence is ${list}.`;
   });
   const matched = analysed.filter((item) => item.evidence.matched);
@@ -1040,7 +1040,10 @@ function evidenceRolesFor(
   // If the dominant unit was a neutral process, derive roles from the first evidenced
   // resolving or obstructing relation rather than scanning cards by presence.
   if (!obstruction || !resolution || !mitigation || !renewal) {
+    const isGrand = rel.houses.length === 36;
+    const inGrandFocus = (evidence: RelationEvidence) => evidence.focal > 0 || evidence.relevance >= 2;
     for (const triple of rel.triples) {
+      if (isGrand && !inGrandFocus(triple.evidence)) continue;
       if (!obstruction && triple.adverseAt.length) {
         const index = triple.adverseAt[0]!;
         obstruction = relationRef([triple.cardIds[index]!], [triple.positions[index]!], triple.relation);
@@ -1068,6 +1071,7 @@ function evidenceRolesFor(
       if (obstruction && resolution && mitigation && renewal) break;
     }
     for (const edge of rel.edges) {
+      if (isGrand && !inGrandFocus(edge.evidence)) continue;
       if (!obstruction && OBSTRUCTION_RELATIONS.has(edge.relation)) {
         const index = edge.evidence.cardIds.findIndex((cardId) => {
           const profile = CARD_PROFILES[cardId];
@@ -1095,7 +1099,11 @@ function evidenceRolesFor(
     }
   }
 
-  const mitigationEdge = rel.edges.find((edge) => MITIGATION_RELATIONS.has(edge.relation));
+  const isGrandRel = rel.houses.length === 36;
+  const inGrandFocusRel = (evidence: RelationEvidence) => evidence.focal > 0 || evidence.relevance >= 2;
+  const mitigationEdge = rel.edges.find(
+    (edge) => (!isGrandRel || inGrandFocusRel(edge.evidence)) && MITIGATION_RELATIONS.has(edge.relation),
+  );
   if (mitigationEdge && (!mitigation || mitigation.positions.length < 2)) {
     mitigation = relationRef(mitigationEdge.evidence.cardIds, mitigationEdge.evidence.positions, mitigationEdge.relation);
   }
@@ -1147,8 +1155,49 @@ function gerundPhrase(phrase: string): string {
 }
 function purposePreposition(purpose: string): string {
   const first = purpose.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  const verbLike = /^(?:explain|apologise|apologize|ask|tell|find|get|learn|buy|see|check|talk|speak|meet|resolve|fix|understand|confirm|discuss|request|clarify|hear|know|share|give|send|write|call|book|plan|prepare|start|stop|leave|stay|move|improve|change|help|support|protect|save|earn|pay|respond|reply|react|create|build|develop|make|achieve|gain|win|deepen|strengthen|seduce|charm|attract|impress|invite|date|kiss|touch)$/.test(first);
+  const verbLike = /^(?:explain|apologise|apologize|ask|tell|find|get|learn|buy|see|check|talk|speak|meet|resolve|fix|understand|confirm|discuss|request|clarify|hear|know|share|give|send|write|call|book|plan|prepare|start|stop|leave|stay|move|improve|change|help|support|protect|save|earn|pay|respond|reply|react|create|build|develop|make|achieve|gain|win|deepen|strengthen|seduce|charm|attract|impress|invite|date|kiss|touch|increase|improve|understand|assess|identify|determine|obtain|secure|prepare|handle|clarify|ensure|maintain)$/.test(first);
   return verbLike ? "to" : "about";
+}
+function isMeaningfulPurpose(purpose: string | null | undefined): boolean {
+  if (!purpose) return false;
+  const trimmed = purpose.trim();
+  return Boolean(trimmed) && !/^(?:unknown|none|unclear|not stated|n\/a|not known)$/i.test(trimmed);
+}
+function purposeAttachment(action: string | null | undefined, purpose: string | null | undefined): string {
+  if (!isMeaningfulPurpose(purpose)) return "";
+  const cleaned = (displayAction(purpose!.trim()) ?? purpose!.trim()).replace(/^to\s+/i, "");
+  const leadingTo = /^to\s+/i.test(purpose!.trim());
+  const actionTokens = new Set((action ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2));
+  const purposeTokens = cleaned.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2);
+  const overlap = purposeTokens.filter((word) => actionTokens.has(word)).length;
+  if (purposeTokens.length > 0 && overlap / purposeTokens.length >= 0.5) return "";
+  const firstPurposeWord = cleaned.split(/\s+/)[0]?.toLowerCase() ?? "";
+  const secondPurposeWord = cleaned.split(/\s+/)[1]?.toLowerCase() ?? "";
+  const functionWordAfterVerb = /^(?:the|a|an|to|how|whether|that|my|your|our|their|his|her|what|which|when|who)$/i.test(secondPurposeWord);
+  const verbPurpose =
+    leadingTo ||
+    purposePreposition(cleaned) === "to" ||
+    /ing$/.test(firstPurposeWord) ||
+    (functionWordAfterVerb && cleaned.split(/\s+/).length > 1);
+  if (verbPurpose) return ` with the goal of ${gerundPhrase(cleaned)}`;
+  if (/^(?:the|a|an|my|your|our|their|his|her|this|that|these|those)\b/i.test(cleaned)) {
+    return ` about ${cleaned}`;
+  }
+  return ` with the goal of ${cleaned}`;
+}
+function stripTemporalActionPhrase(action: string | null | undefined, temporalContext: string | null, conditional: boolean): string | null {
+  if (!action) return null;
+  if (!temporalContext || conditional) return action;
+  const eventCore = temporalContext
+    .replace(/^(?:before|after|during|following|since|until)\s+/i, "")
+    .replace(/^(?:the|a|an)\s+/i, "")
+    .trim();
+  if (eventCore.length < 3) return action;
+  const escaped = eventCore.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cleaned = action
+    .replace(new RegExp(`\\s+(?:(?:for|during|after|before|at|in|on|with)\\s+)?(?:the\\s+|a\\s+|an\\s+)?${escaped}\\b.*$`, "i"), "")
+    .trim();
+  return cleaned || action;
 }
 function isQuerentRole(role: string | null | undefined): boolean {
   if (!role) return false;
@@ -1157,8 +1206,48 @@ function isQuerentRole(role: string | null | undefined): boolean {
 function isGenericAction(action: string): boolean {
   return /^(?:do|be|have|happen|happens|happening|improve|change|work|go|going|feel|think|know|mean|matter|hold|look|seem|become|get)$/i.test(action.trim());
 }
+function possessiveRole(role: string | null | undefined): string | null {
+  if (!role) return null;
+  const lower = role.trim().toLowerCase();
+  if (lower === "he" || lower === "him" || lower === "his") return "his";
+  if (lower === "she" || lower === "her" || lower === "hers") return "her";
+  if (lower === "they" || lower === "them" || lower === "their") return "their";
+  return role.trim();
+}
+function displayRecipient(recipient: string | null | undefined, actor: string | null | undefined): string | null {
+  if (!recipient) return null;
+  if (isQuerentRole(recipient)) {
+    if (!actor || isQuerentRole(actor)) return null;
+    return "you";
+  }
+  return recipient.trim();
+}
+function displayAction(action: string | null | undefined): string | null {
+  if (!action) return action ?? null;
+  return action
+    .replace(/\bthe querent\b/gi, "you")
+    .replace(/\bquerent\b/gi, "you")
+    .replace(/\bthe asker\b/gi, "you")
+    .replace(/\byourself\b/gi, "you");
+}
+function attachRecipient(phrase: string, action: string, recipient: string): string {
+  if (phrase.toLowerCase().includes(recipient.toLowerCase())) return phrase;
+  if (/(?:about|of|to|for|with|at|on|toward|towards)\s*$/i.test(phrase)) return `${phrase} ${recipient}`;
+  if (/^(?:talk|speak|communicate|chat|negotiate|reason|prepare|act|decide)\b/i.test(action)) return `${phrase} with ${recipient}`;
+  if (/^(?:say|reply|respond|apologise|apologize|write|return|reach out|get in touch|react|feel about|think of|care about)\b/i.test(action)) return `${phrase} to ${recipient}`;
+  if (/^(?:send|post|mail)\b/i.test(action)) return `${phrase} to ${recipient}`;
+  if (/^(?:tell|ask|message|text|call|contact|invite|thank|remind|confront|seduce|charm|impress|attract|date|kiss|touch|help|support|visit|see|find|forgive|trust|leave|love|greet)\b/i.test(action)) return `${phrase} ${recipient}`;
+  return `${phrase} with ${recipient}`;
+}
 function roleFocusPhrase(roles: SemanticRoles, subjectPhrase: string, analysis?: QuestionAnalysis): string {
-  const action = roles.action?.trim();
+  const rawAction = displayAction(roles.action?.trim());
+  const roleTemporal = roles.temporalContext?.trim() ?? null;
+  const temporalRelationPresent = Boolean(roleTemporal && /^(?:before|after|during|following|since|until)\b/i.test(roleTemporal));
+  const action = stripTemporalActionPhrase(
+    rawAction,
+    temporalRelationPresent ? roleTemporal : null,
+    Boolean(roleTemporal && /^(?:if|unless|whether|when)\b/i.test(roleTemporal)),
+  );
   const feared =
     Boolean(analysis && (analysis.assumption === "loss-feared" || analysis.assumption === "deception-suspected")) ||
     Boolean(action && /\b(?:falling apart|fall apart|breakup|break up|divorce|cheat\w*|affair|unfaithful|betray\w*|ruin\w*|bankrupt\w*|dying|die|hurt\w*|lose|losing|lost)\b/i.test(action));
@@ -1176,26 +1265,30 @@ function roleFocusPhrase(roles: SemanticRoles, subjectPhrase: string, analysis?:
     if (roles.action && isQuerentRole(roles.actor) && roles.outcome && !/^(?:do|be|have)$/i.test(roles.outcome)) {
       if (!isGenericAction(roles.outcome)) {
         const base = gerundPhrase(roles.outcome);
-        return `${base}${roles.purpose ? ` about ${roles.purpose}` : ""}`;
+        return `${base}${purposeAttachment(action, roles.purpose)}`;
       }
     }
     return subjectPhrase;
   }
   let phrase = gerundPhrase(action);
-  if (roles.actor && !isQuerentRole(roles.actor) && roles.actor !== "you both") phrase = `${roles.actor} ${phrase}`;
-  if (roles.recipient && !new RegExp(`\\b${roles.recipient.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(phrase)) {
-    const directPerson = /^(?:tell|telling|ask|asking|message|messaging|text|texting|call|calling|contact|contacting|meet|meeting|thank|thanking|remind|reminding|greet|greeting|confront|confronting|leave|leaving|love|loving|help|helping|support|supporting|visit|visiting|see|seeing|find|finding|forgive|forgiving|trust|trusting|seduce|seducing|charm|charming|impress|impressing|attract|attracting|date|dating|invite|inviting|kiss|kissing|touch|touching)\b/i.test(gerundPhrase(action));
-    const wantSource = /^(?:want|wanting|need|needing|expect|expecting|ask|asking)\b/i.test(gerundPhrase(action));
-    phrase += directPerson
-      ? ` ${roles.recipient}`
-      : /^taking action$/i.test(phrase)
-        ? ` for ${roles.recipient}`
-        : wantSource
-          ? ` from ${roles.recipient}`
-          : ` to ${roles.recipient}`;
+  if (roles.actor && !isQuerentRole(roles.actor) && roles.actor !== "you both") {
+    const actorPrefix = possessiveRole(roles.actor) ?? roles.actor;
+    phrase = /^(?:he|she|they|him|her|them)$/i.test(roles.actor.trim()) ? `${actorPrefix} ${phrase}` : `${roles.actor} ${phrase}`;
   }
-  if (roles.purpose && !phrase.toLowerCase().includes(roles.purpose.toLowerCase())) {
-    phrase += ` ${purposePreposition(roles.purpose)} ${roles.purpose}`;
+  const recipientLabel = displayRecipient(roles.recipient, roles.actor);
+  if (recipientLabel) {
+    if (/^(?:want|wanting|need|needing|expect|expecting)\b/i.test(gerundPhrase(action))) {
+      phrase += ` from ${recipientLabel}`;
+    } else if (/^taking action$/i.test(phrase)) {
+      phrase += ` for ${recipientLabel}`;
+    } else {
+      phrase = attachRecipient(phrase, action, recipientLabel);
+    }
+  }
+  if (roles.purpose && !isMeaningfulPurpose(roles.purpose)) {
+    // Unknown purposes are intentionally left out of the conclusion.
+  } else if (!phrase.toLowerCase().includes((roles.purpose ?? "").toLowerCase())) {
+    phrase += purposeAttachment(action, roles.purpose);
   }
   return phrase;
 }
@@ -1324,8 +1417,12 @@ function buildPlanSynthesis(
   let resolution = cardAt(primary?.resolutionAt ?? null, primary?.relation ?? null) ?? makeCard(evidenceRoles.resolution, null);
   let closure = cardAt(primary?.closureAt ?? null, primary?.relation ?? null);
   if (!closure) {
+    const isGrand = rel.houses.length === 36;
+    const inGrandFocus = (evidence: RelationEvidence) => evidence.focal > 0 || evidence.relevance >= 2;
     const closureTriple = rel.triples.find(
-      (triple) => triple.relation === "triple-closure" || triple.closureAt !== null,
+      (triple) =>
+        (!isGrand || inGrandFocus(triple.evidence)) &&
+        (triple.relation === "triple-closure" || triple.closureAt !== null),
     );
     if (closureTriple && closureTriple.closureAt !== null) {
       closure = synthesisRef(
@@ -1335,7 +1432,11 @@ function buildPlanSynthesis(
         closureTriple.relation,
       );
     } else {
-      const closureEdge = rel.edges.find((edge) => edge.relation === "closure-threat" || edge.relation === "closure-then-renewal");
+      const closureEdge = rel.edges.find(
+        (edge) =>
+          (!isGrand || inGrandFocus(edge.evidence)) &&
+          (edge.relation === "closure-threat" || edge.relation === "closure-then-renewal"),
+      );
       if (closureEdge) {
         const index = closureEdge.evidence.cardIds.findIndex((cardId) => {
           const profile = CARD_PROFILES[cardId];
@@ -1668,24 +1769,45 @@ function buildPlanGuidance(
     analysis.intent === "communication-guidance" ||
     analysis.intents.includes("communication-guidance") ||
     (analysis.intent !== "behavioral-guidance" && communicationSubject && actionIsCommunication);
-  const recipient = roles.recipient ?? null;
-  const rawRoleAction = (roles.action ?? "").trim();
+  const actorIsQuerentBase = !roles.actor || isQuerentRole(roles.actor);
+  const rawRecipient = roles.recipient?.trim() || null;
+  const recipient = displayRecipient(rawRecipient, roles.actor);
+  const rawRoleAction = displayAction((roles.action ?? "").trim()) ?? "";
   const actionPhrase = (analysis.actionPhrase ?? "").trim();
   const rawActionIsNounPhrase = /\b(?:or a|or an|written message|taking action|the move|the decision|the sale|a meeting|improvement)\b/i.test(rawRoleAction);
-  const action = rawRoleAction && !rawActionIsNounPhrase && !/^(?:do|be|have|taking action)$/i.test(rawRoleAction) ? rawRoleAction : null;
-  const actionLabel = action ?? (actionPhrase || rawRoleAction || null);
+  const baseAction = rawRoleAction && !rawActionIsNounPhrase && !/^(?:do|be|have|taking action)$/i.test(rawRoleAction) ? rawRoleAction : null;
   const timeframeText = analysis.timeframe?.trim() || null;
   const rawContextText = roles.temporalContext?.trim() || null;
-  const contextText = rawContextText
-    ? /^(?:after|before|during|following|since|until)\b/i.test(rawContextText)
+  const conditionalContext = Boolean(rawContextText && /^(?:if|unless|whether|when)\b/i.test(rawContextText));
+  const temporalRelationPresent = Boolean(
+    (timeframeText && /^(?:before|after|during|following|since|until)\b/i.test(timeframeText)) ||
+      (rawContextText && /^(?:before|after|during|following|since|until)\b/i.test(rawContextText)),
+  );
+  const action = stripTemporalActionPhrase(
+    baseAction,
+    temporalRelationPresent ? rawContextText ?? timeframeText : null,
+    conditionalContext,
+  );
+  const actionLabel = action ?? (actionPhrase || rawRoleAction || null);
+  const contextHasRelation = Boolean(rawContextText && /^(?:after|before|during|following|since|until)\b/i.test(rawContextText));
+  const contextText = rawContextText && !conditionalContext
+    ? contextHasRelation
       ? rawContextText
-      : `after ${rawContextText}`
+      : `around ${rawContextText}`
     : null;
-  const temporal =
-    timeframeText && contextText && !contextText.toLowerCase().includes(timeframeText.toLowerCase())
-      ? `${timeframeText} ${contextText}`
-      : timeframeText ?? contextText;
-  const actorIsQuerent = !roles.actor || isQuerentRole(roles.actor);
+  const temporal = (() => {
+    if (timeframeText && contextText) {
+      const tf = timeframeText.toLowerCase();
+      const ctx = contextText.toLowerCase();
+      const ctxBare = ctx.replace(/^around\s+/, "");
+      if (tf.includes(ctxBare)) return timeframeText;
+      if (ctx.includes(tf)) return contextText;
+      if (/^(?:before|after|during|following|since|until)\b/i.test(timeframeText)) return timeframeText;
+      return `${timeframeText} ${contextText}`;
+    }
+    return timeframeText ?? contextText;
+  })();
+  const actorIsQuerent = actorIsQuerentBase;
   const uniqueCards = (cards: (SynthesisCard | null | undefined)[]): SynthesisCard[] => {
     const seen = new Set<string>();
     const out: SynthesisCard[] = [];
@@ -1756,28 +1878,18 @@ function buildPlanGuidance(
     return out.slice(0, 2);
   })();
   const pressureNames = pressureFromRelations.map((card) => card.name);
-  const timeSuffix = temporal ? ` ${temporal}` : "";
+  const actionIncludesTemporal = Boolean(temporal && action && action.toLowerCase().includes(temporal.toLowerCase()));
+  const timeSuffix = temporal && !actionIncludesTemporal ? ` ${temporal}` : "";
   const purposeText = roles.purpose?.trim() ?? "";
-  const purposeIsVerb = Boolean(purposeText && purposePreposition(purposeText) === "to");
-  const purposeSuffix = purposeText
-    ? purposeIsVerb
-      ? ` with the aim of ${gerundPhrase(purposeText)}`
-      : ` ${purposePreposition(purposeText)} ${purposeText}`
-    : "";
+  const purposeSuffix = purposeAttachment(action, purposeText);
   const actionWithRecipient = (form: "base" | "gerund") => {
     if (!action) return null;
     const verb = form === "gerund" ? gerundPhrase(action) : action;
     if (!recipient || action.toLowerCase().includes(recipient.toLowerCase())) return verb;
-    if (/^(?:talk|speak|communicate|chat|negotiate|reason|meet)\b/i.test(action)) return `${verb} with ${recipient}`;
-    if (/^(?:say|reply|respond|apologise|apologize|write|return|reach out|get in touch)\b/i.test(action)) return `${verb} to ${recipient}`;
-    if (/^(?:send|post|mail)\b/i.test(action)) {
-      if (purposeText && !purposeIsVerb && /^(?:something|anything|it|this|that|a\s+\w+|an\s+\w+|the\s+\w+|money|cash|\w+)$/i.test(purposeText) && !/\b(?:deadline|meeting|plan|trip|job|work)\b/i.test(purposeText)) {
-        return `${verb} ${recipient} ${purposeText}`;
-      }
-      return `${verb} to ${recipient}`;
+    if (/^(?:send|post|mail)\b/i.test(action) && purposeText && !/^to\s+/i.test(purposeText) && /^(?:something|anything|it|this|that|a\s+\w+|an\s+\w+|the\s+\w+|money|cash|\w+)$/i.test(purposeText) && !/\b(?:deadline|meeting|plan|trip|job|work)\b/i.test(purposeText)) {
+      return `${verb} ${recipient} ${purposeText}`;
     }
-    if (/^(?:tell|ask|message|text|call|contact|invite|thank|remind|confront|seduce|charm|impress|attract|date|kiss|touch|help|support|visit|see|find|forgive|trust|leave|love|greet)\b/i.test(action)) return `${verb} ${recipient}`;
-    return `${verb} ${recipient}`;
+    return attachRecipient(verb, action, recipient);
   };
   const actionWithRecipientGerund = actionWithRecipient("gerund");
   const purposeAlreadyIncluded = Boolean(purposeText && actionWithRecipientGerund && actionWithRecipientGerund.toLowerCase().includes(purposeText.toLowerCase()));
@@ -1785,7 +1897,7 @@ function buildPlanGuidance(
   const goalGerund = action
     ? actorIsQuerent
       ? `${actionWithRecipientGerund ?? gerundPhrase(action)}${timeSuffix}${effectivePurposeSuffix}`
-      : `responding to ${roles.actor}'s ${action}${timeSuffix}`
+      : `responding to ${possessiveRole(roles.actor) ?? roles.actor}'s ${action}${timeSuffix}`
     : actionLabel
       ? `${actionLabel}${recipient ? ` with ${recipient}` : ""}${timeSuffix}${purposeSuffix}`
       : recipient
@@ -1803,8 +1915,8 @@ function buildPlanGuidance(
   } else if (synthesis.kind === "obstruction") {
     const blocker = synthesis.obstruction;
     approach = blocker
-      ? `Do not force ${goalGerund}: ${blocker.name} (${blocker.noun}) stands in the way, so wait until the resistance eases.`
-      : `Do not force ${goalGerund}: the spread shows more resistance than opening.`;
+      ? `Hold back from ${goalGerund} for now: ${blocker.name} (${blocker.noun}) stands in the way, so wait until the resistance eases.`
+      : `Hold back from ${goalGerund} for now: the spread shows more resistance than opening.`;
   } else if (synthesis.kind === "mitigation") {
     const blocker = synthesis.obstruction;
     const relief = synthesis.mitigation ?? synthesis.resolution;
@@ -1855,15 +1967,16 @@ function buildPlanGuidance(
     const connection = recipient ? `the connection with ${recipient}` : subjectPhrase;
     const closureFramed =
       synthesis.kind === "closure" || Boolean(synthesis.closure && pressureNames.includes(synthesis.closure.name));
+    const pressureVerb = pressureNames.length === 1 ? "marks" : "mark";
     caution = closureFramed
-      ? `${joinNaturalNames(pressureNames)} mark where the pace can turn abrupt or close down, so avoid rushing, sharp pressure or a premature pause, and let ${connection} develop naturally.`
-      : `${joinNaturalNames(pressureNames)} mark where ${goalGerund} meets resistance, so avoid forcing that point.`;
+      ? `${joinNaturalNames(pressureNames)} ${pressureVerb} where the pace can turn abrupt or close down, so avoid rushing, sharp pressure or a premature pause, and let ${connection} develop naturally.`
+      : `${joinNaturalNames(pressureNames)} ${pressureVerb} where ${goalGerund} meets resistance, so avoid forcing that point.`;
   }
   return {
     requested,
     communication,
     action: roles.action,
-    recipient,
+    recipient: roles.recipient?.trim() ?? null,
     purpose: roles.purpose,
     temporal,
     approach,

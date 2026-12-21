@@ -625,3 +625,71 @@ function readingsHaveValidGeometry(facts: ReturnType<typeof buildSpreadFacts>, p
   const max = facts.cardCount;
   return positions.every((position) => Number.isInteger(position) && position >= 1 && position <= max);
 }
+
+describe("temporal relation preservation in guidance", () => {
+  it("keeps before, during and after distinct and never treats a conditional as a time", async () => {
+    const cards = [14, 18, 27];
+    const cases = [
+      { label: "before", question: "What should I do before the meeting with Alex?", timeframe: "before the meeting", context: "before the meeting", expect: /before the meeting/i, forbid: /after the meeting|during the meeting/i },
+      { label: "after", question: "How should I react after the meeting with Alex?", timeframe: "after the meeting", context: "after the meeting", expect: /after the meeting/i, forbid: /before the meeting|during the meeting/i },
+      { label: "during", question: "What should I say during the meeting with Alex?", timeframe: "during the meeting", context: "during the meeting", expect: /during the meeting/i, forbid: /before the meeting|after the meeting/i },
+    ];
+    for (const item of cases) {
+      const reading = await buildNativeReading({
+        spreadId: "sentence-3",
+        question: item.question,
+        cardIds: cards,
+        understanding: understanding({
+          question: item.question,
+          subject: "communication",
+          subjects: ["communication"],
+          intent: "communication-guidance",
+          intents: ["communication-guidance"],
+          requestedAnswerType: "communication-guidance",
+          temporalOrientation: "future",
+          timeframe: item.timeframe,
+          temporalContext: item.context,
+          semanticRoles: {
+            actor: "the querent",
+            recipient: "Alex",
+            action: "respond",
+            purpose: "communicate clearly",
+            temporalContext: item.context,
+            outcome: "clear communication",
+          },
+        }),
+      });
+      expect(reading.plan.analysis.timeframe, item.label).toBe(item.timeframe);
+      expect(reading.answer, item.label).toMatch(item.expect);
+      expect(reading.answer, item.label).not.toMatch(item.forbid);
+    }
+
+    const conditional = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "Should I take the job if they offer it?",
+      cardIds: [2, 31, 33],
+      understanding: understanding({
+        question: "Should I take the job if they offer it?",
+        subject: "career",
+        subjects: ["career"],
+        intent: "advice",
+        intents: ["advice"],
+        requestedAnswerType: "guidance",
+        temporalOrientation: "future",
+        timeframe: null,
+        temporalContext: "job offer",
+        conditional: true,
+        semanticRoles: {
+          actor: "the querent",
+          recipient: null,
+          action: "take the job",
+          purpose: "decide whether to accept the job",
+          temporalContext: "if they offer it",
+          outcome: "accept the job if offered",
+        },
+      }),
+    });
+    expect(conditional.answer).not.toMatch(/around if they offer it|after if they offer it/i);
+    expect(conditional.answer).toMatch(/Because the question depends on something else happening first/i);
+  });
+});

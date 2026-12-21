@@ -69,7 +69,7 @@ function understanding(overrides: Partial<QuestionUnderstanding> = {}): Question
       recipient: null,
       action: "react",
       purpose: null,
-      temporalContext: "the car ride",
+      temporalContext: "after the car ride",
       outcome: null,
     },
     cached: false,
@@ -182,7 +182,7 @@ describe("semantic regression: behavioural guidance after an event", () => {
     expect(exported).toContain("Referenced events: the car ride");
     expect(exported).toContain("Implicit subjects: communication");
     expect(exported).toContain("Semantic roles: actor=the querent");
-    expect(exported).toContain("temporal context=the car ride");
+    expect(exported).toContain("temporal context=after the car ride");
     expect(exported).toContain("Fox → Dog");
     expect(exported).toContain("simple, brief and uncomplicated communication");
     expect(exported).toMatch(/Fox: The Fox works and watches[^\n]*caution/i);

@@ -28,7 +28,7 @@ const STRUCTURED = {
     recipient: null,
     action: "react",
     purpose: null,
-    temporalContext: "the car ride",
+    temporalContext: "after the car ride",
     outcome: null,
   },
   uncertain: false,

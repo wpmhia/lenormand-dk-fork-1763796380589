@@ -853,7 +853,12 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
           ? ` in ${subjectPhrase}`
           : " in communication"
         : "";
-    const temporalNote = temporalContext ? `, with ${temporalContext} as context` : "";
+    const temporalNote =
+      temporalContext &&
+      !subjectPhrase.toLowerCase().includes(temporalContext.toLowerCase()) &&
+      !temporalContext.toLowerCase().includes(subjectPhrase.toLowerCase())
+        ? `, with ${temporalContext} as context`
+        : "";
     const cardsClause = summary ?? beat;
     const roleAction = roles?.action?.trim() ?? null;
     const roleRecipient = roles?.recipient ?? null;
@@ -907,7 +912,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
                 ? "both an opening and a difficulty"
                 : "a process without a settled answer";
         sentences.push(
-          `${pick(["The wording turns on something not happening, so the cards are read for the underlying situation", "Because the question is framed negatively, the reading looks at what the cards actually show"], seed)} around ${subjectPhrase}: ${leaning.toLowerCase()}, with ${summary ?? beat}.`,
+          `${pick(["The wording turns on something not happening, so the cards are read for the underlying situation", "Because the question is framed negatively, the reading looks at what the cards actually show"], seed)} around ${subjectPhrase}: ${leaning.toLowerCase()}, with ${(summary ?? beat).charAt(0).toLowerCase()}${(summary ?? beat).slice(1)}.`,
         );
       } else if (frame.negativeOutcome) {
         if (support === "contradicted") {
