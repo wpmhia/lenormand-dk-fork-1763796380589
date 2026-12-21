@@ -5,8 +5,12 @@ import { Reading, ReadingCard, Card as CardType } from "@/lib/types";
 import {
   getLinearAdjacentCards,
   getGrandTableauAdjacentCards,
-  getCombinationMeaning,
 } from "@/lib/data";
+import {
+  buildContextualCombinationMeanings,
+  type ContextualCombinationMeaning,
+} from "@/lib/interpretation/ai-context";
+import type { InterpretationPlan, QuestionSubject } from "@/lib/interpretation/schema";
 import { getDiagonalCards, SignificatorType, SIGNIFICATOR_CARDS } from "@/lib/spreads";
 import { MemoizedCard } from "./Card";
 import { ReadingLayout } from "./reading/ReadingLayout";
@@ -31,6 +35,10 @@ interface ReadingViewerProps {
   hideCardsDuringTransition?: boolean;
   significatorType: SignificatorType;
   onSignificatorChange: (value: SignificatorType) => void;
+  /** Authoritative native interpretation plan, when attached to the reading. */
+  plan?: InterpretationPlan | null;
+  /** Authoritative question analysis, used for effective meaning domain and relevance. */
+  analysis?: { subject?: QuestionSubject | null; subjects?: QuestionSubject[] } | null;
 }
 
 export const ReadingViewer = memo(function ReadingViewer({
@@ -45,6 +53,8 @@ export const ReadingViewer = memo(function ReadingViewer({
   hideCardsDuringTransition = false,
   significatorType,
   onSignificatorChange,
+  plan = null,
+  analysis = null,
 }: ReadingViewerProps) {
   const [selectedCard, setSelectedCard] = useState<CardType | null>(null);
   const [shareClicked, setShareClicked] = useState(false);
@@ -68,6 +78,57 @@ export const ReadingViewer = memo(function ReadingViewer({
     const index = reading.cards.findIndex((c) => c.position === currentCard.position);
     return getLinearAdjacentCards(reading.cards, index);
   };
+
+  const effectiveSpreadId = useMemo(() => {
+    if (spreadId) return spreadId;
+    return (
+      {
+        1: "single-card",
+        3: "sentence-3",
+        5: "sentence-5",
+        9: "comprehensive",
+        36: "grand-tableau",
+      } as Record<number, string>
+    )[reading.layoutType] ?? null;
+  }, [reading.layoutType, spreadId]);
+
+  const significatorPreference = significatorType === "anima" ? "woman" : significatorType === "animus" ? "man" : "both";
+
+  const orderedReadingCards = useMemo(
+    () => [...reading.cards].sort((a, b) => a.position - b.position),
+    [reading.cards],
+  );
+
+  const combinationMeanings = useMemo(() => {
+    if (!effectiveSpreadId || orderedReadingCards.length === 0) return [] as ContextualCombinationMeaning[];
+    try {
+      return buildContextualCombinationMeanings({
+        spreadId: effectiveSpreadId as never,
+        cardIds: orderedReadingCards.map((card) => card.id),
+        question: reading.question ?? "",
+        analysis,
+        plan,
+        significatorPreference,
+      });
+    } catch {
+      return [] as ContextualCombinationMeaning[];
+    }
+  }, [analysis, effectiveSpreadId, orderedReadingCards, plan, reading.question, significatorPreference]);
+
+  const combinationByOrdinalPair = useMemo(() => {
+    const map = new Map<string, ContextualCombinationMeaning>();
+    for (const combination of combinationMeanings) {
+      const [a, b] = combination.positions.split("-").map(Number);
+      if (!Number.isInteger(a) || !Number.isInteger(b)) continue;
+      map.set(`${a}-${b}`, combination);
+      map.set(`${b}-${a}`, combination);
+    }
+    return map;
+  }, [combinationMeanings]);
+
+  const ordinalByCardPosition = useMemo(() => {
+    return new Map(orderedReadingCards.map((card, index) => [card.position, index + 1]));
+  }, [orderedReadingCards]);
 
   return (
     <div className="space-y-4">
@@ -141,35 +202,53 @@ export const ReadingViewer = memo(function ReadingViewer({
                   {adjacentCards.length > 0 && (
                     <div>
                       <h4 className="mb-2 text-xs font-medium text-muted-foreground">
-                        Adjacent combinations
+                        Adjacent combinations · contextual interpretations
                       </h4>
                       <div className="space-y-2">
                         {adjacentCards.map((adjCard, index) => {
                           const card = getCardByIdMemo(adjCard.id);
                           if (!card) return null;
-                          const combination = getCombinationMeaning(
-                            selectedCard,
-                            card,
-                            readingCard?.position,
-                            adjCard.position,
-                          );
+                          const selectedOrdinal = ordinalByCardPosition.get(readingCard?.position ?? -1);
+                          const adjacentOrdinal = ordinalByCardPosition.get(adjCard.position);
+                          const combination =
+                            selectedOrdinal !== undefined && adjacentOrdinal !== undefined
+                              ? combinationByOrdinalPair.get(`${selectedOrdinal}-${adjacentOrdinal}`)
+                              : undefined;
+                          const [firstPosition, secondPosition] = combination
+                            ? combination.positions.split("-").map(Number)
+                            : [undefined, undefined];
+                          const firstCard = getCardByIdMemo(
+                            (firstPosition !== undefined ? orderedReadingCards[firstPosition - 1]?.id : undefined) ??
+                              selectedCard.id,
+                          ) ?? selectedCard;
+                          const secondCard = getCardByIdMemo(
+                            (secondPosition !== undefined ? orderedReadingCards[secondPosition - 1]?.id : undefined) ??
+                              adjCard.id,
+                          ) ?? card;
                           return (
                             <div
                               key={index}
                               className="flex items-center gap-3 rounded-lg border border-border/50 bg-card/50 p-2.5"
                             >
                               <div className="flex shrink-0 items-center gap-1">
-                                <MemoizedCard card={selectedCard} size="sm" showLabel={false} />
-                                <span className="text-sm font-medium text-primary">+</span>
-                                <MemoizedCard card={card} size="sm" showLabel={false} />
+                                <MemoizedCard card={firstCard} size="sm" showLabel={false} />
+                                <span className="text-sm font-medium text-primary">→</span>
+                                <MemoizedCard card={secondCard} size="sm" showLabel={false} />
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="text-xs font-medium text-foreground">
-                                  {selectedCard.name} + {card.name}
+                                  {combination?.cards ?? `${selectedCard.name} → ${card.name}`}
                                 </div>
-                                <div className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                                  {combination ||
-                                    "No source-reviewed pair meaning is catalogued; read these cards in the context of the question and spread."}
+                                <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-primary/80">
+                                  Contextual interpretation
+                                  {combination?.contextualDomain ? ` · ${combination.contextualDomain}` : ""}
+                                </div>
+                                <div
+                                  className="mt-0.5 text-xs leading-relaxed text-muted-foreground"
+                                  title={combination?.provenance}
+                                >
+                                  {combination?.meaning ??
+                                    "Contextual interpretation unavailable for this pair."}
                                 </div>
                               </div>
                             </div>

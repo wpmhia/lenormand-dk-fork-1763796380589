@@ -7,8 +7,8 @@ import { buildSpreadFacts, pairKey } from "./structured-facts";
 import { buildRelationGraph } from "./relation-graph";
 import { RELATION_DIRECTION, RELATION_PROVENANCE } from "./engine-relations";
 import { interpretPairContext } from "./contextual";
-import { contextualMeaning, DOMAIN_LABELS, meaningDomain } from "./knowledge/context";
-import { SUBJECT_LABELS, INTENT_LABELS, type InterpretationPlan } from "./schema";
+import { contextualMeaning, DOMAIN_LABELS, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { SUBJECT_LABELS, INTENT_LABELS, type InterpretationPlan, type QuestionSubject } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 export const AI_CONTEXT_VERSION = "lenormand.ai-context.v3";
@@ -145,6 +145,53 @@ export interface AiContext {
   instructions: string[];
 }
 
+export type ContextualCombinationMeaning = AiContext["combinationMeanings"][number];
+
+function combinationMeaningsForGraph(
+  rel: ReturnType<typeof buildRelationGraph>,
+  domain: MeaningDomain,
+): ContextualCombinationMeaning[] {
+  const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
+  const domainLabel = DOMAIN_LABELS[domain];
+  return rel.edges.map((edge) => {
+    const { cardA, cardB } = edge.pair;
+    const directedOverride = PAIR_OVERRIDES[`${cardA}.${cardB}`];
+    const provenance = directedOverride
+      ? REVIEW_STATUS_LABELS[directedOverride.reviewStatus] ?? directedOverride.reviewStatus
+      : `ordered semantics derived from card profiles (${RELATION_PROVENANCE[edge.relation] ?? "card-concepts"}); not a historical source claim`;
+    const ordered = interpretPairContext(cardA, cardB, edge.relation, domain, 0);
+    return {
+      positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
+      cards: `${name(cardA)} → ${name(cardB)}`,
+      relation: edge.relation,
+      directionBand: RELATION_DIRECTION[edge.relation] ?? edge.direction,
+      contextualDomain: domainLabel,
+      meaning: ordered.text,
+      provenance: `${provenance}; interpreted in ${domainLabel}`,
+    };
+  });
+}
+
+export interface ContextualCombinationInput {
+  spreadId: SpreadId;
+  cardIds: number[];
+  question?: string;
+  analysis?: { subject?: QuestionSubject | null; subjects?: QuestionSubject[] } | null;
+  plan?: InterpretationPlan | null;
+  significatorPreference?: "woman" | "man" | "both";
+}
+
+/** Shared authoritative combination meanings for ReadingViewer and Copy for AI. */
+export function buildContextualCombinationMeanings(input: ContextualCombinationInput): ContextualCombinationMeaning[] {
+  const activeQuestion = input.question?.trim() ?? "";
+  const fallbackAnalysis = !input.plan && !input.analysis && activeQuestion ? routeQuestion(activeQuestion) : null;
+  const analysis = (input.plan?.analysis ?? input.analysis ?? fallbackAnalysis) as { subject?: QuestionSubject | null; subjects?: QuestionSubject[] } | null;
+  const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
+  const rel = buildRelationGraph(facts, analysis?.subjects ?? []);
+  const domain = meaningDomain(analysis?.subject ?? null);
+  return combinationMeaningsForGraph(rel, domain);
+}
+
 export function buildAiContext(input: AiContextInput): AiContext {
   const activeQuestion = input.followUpQuestion ?? input.question;
   // Prefer the authoritative analysis/plan carried from the reading. The rules-only route is a
@@ -209,23 +256,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
     };
   });
 
-  const combinationMeanings: AiContext["combinationMeanings"] = rel.edges.map((edge) => {
-    const { cardA, cardB } = edge.pair;
-    const directedOverride = PAIR_OVERRIDES[`${cardA}.${cardB}`];
-    const provenance = directedOverride
-      ? REVIEW_STATUS_LABELS[directedOverride.reviewStatus] ?? directedOverride.reviewStatus
-      : `ordered semantics derived from card profiles (${RELATION_PROVENANCE[edge.relation] ?? "card-concepts"}); not a historical source claim`;
-    const ordered = interpretPairContext(cardA, cardB, edge.relation, domain, 0);
-    return {
-      positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
-      cards: `${name(cardA)} → ${name(cardB)}`,
-      relation: edge.relation,
-      directionBand: RELATION_DIRECTION[edge.relation] ?? edge.direction,
-      contextualDomain: domainLabel,
-      meaning: ordered.text,
-      provenance: `${provenance}; interpreted in ${domainLabel}`,
-    };
-  });
+  const combinationMeanings = combinationMeaningsForGraph(rel, domain);
 
   const relevantForSubject = analysis.subjects.length
     ? Object.fromEntries(analysis.subjects.map((s) => [s, SUBJECT_CARD_RELEVANCE[s]]))

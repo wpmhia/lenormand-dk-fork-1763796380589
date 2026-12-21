@@ -380,6 +380,11 @@ function NewReadingPageContent() {
                   spreadId={selectedSpread.id}
                   significatorType={significatorType}
                   onSignificatorChange={setSignificatorType}
+                  plan={nativeReading?.plan ?? null}
+                  analysis={
+                    nativeReading?.plan.analysis ??
+                    questionUnderstanding
+                  }
                 />
               ) : (
                 <div className="p-4 text-center text-muted-foreground">

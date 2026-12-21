@@ -198,11 +198,14 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         <ReadingViewer
           reading={reading}
           allCards={allCards}
+          spreadId={getSpreadIdFromLayoutType(reading.layoutType) ?? undefined}
           showShareButton={true}
           onShare={handleShare}
           showReadingHeader={false}
           significatorType="none"
           onSignificatorChange={() => {}}
+          plan={nativeReading?.plan ?? null}
+          analysis={nativeReading?.plan.analysis ?? null}
         />
 
         {/* Card meanings now accessed via hover on spread cards - removed redundant section */}
