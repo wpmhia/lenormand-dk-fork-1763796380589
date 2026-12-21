@@ -125,7 +125,7 @@ test("unavailable question understanding shows a retryable error and recovers on
     page.getByText("Question understanding is temporarily unavailable. Please try again."),
   ).toBeVisible();
   await expect(page.getByText("5-Card Sentence").first()).toBeVisible();
-  await expect(page.getByRole("region", { name: /Drawn cards/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Drawn cards", exact: true })).toBeVisible();
   const retry = page.getByRole("button", { name: "Try again" });
   await expect(retry).toBeVisible();
   expect(calls).toBe(1);
@@ -133,7 +133,7 @@ test("unavailable question understanding shows a retryable error and recovers on
   await retry.click();
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("5-Card Sentence").first()).toBeVisible();
-  await expect(page.getByRole("region", { name: /Drawn cards/i })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Drawn cards", exact: true })).toBeVisible();
   const answer = await page.getByTestId("native-answer").innerText();
   expect(answer).toMatch(/outcome|answer|path|yes|no/i);
   expect(calls).toBe(2);

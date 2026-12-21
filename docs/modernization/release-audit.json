@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T16:29:43.803Z",
+  "generatedAt": "2026-12-21T17:08:30.012Z",
   "passed": 34,
   "total": 34,
   "checks": [
@@ -79,7 +79,7 @@
     {
       "id": "question-output-limit",
       "passed": true,
-      "detail": "300 max output tokens"
+      "detail": "700 max output tokens (measured complex responses: 300-321 after compact prompt, 384-417 before)"
     },
     {
       "id": "question-single-call-design",
@@ -171,7 +171,7 @@
     "autoEnabledWithKey": false,
     "killSwitch": false,
     "model": "deepseek-flash",
-    "maxOutputTokens": 300,
+    "maxOutputTokens": 700,
     "liveProviderBenchmark": "Run `bun run benchmark:architecture` and `bun x tsx scripts/benchmark-multilingual.ts` with DEEPSEEK_API_KEY configured to record live usage."
   },
   "multilingual": {
