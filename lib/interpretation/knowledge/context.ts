@@ -463,33 +463,6 @@ export const ATTRACTION_CONTEXT: Record<number, ContextualCardMeaning> = {
   36: { noun: "guilt, pressure or desire carrying a heavy charge", clause: "attraction is entangled with duty, conflict or an old burden" },
 };
 
-const CONDITIONAL_ADVERSE_EFFECTS = new Set<SemanticEffect>([
-  "obstruction", "escalation", "closure", "diminishment", "delay",
-]);
-
-/**
- * Effective card profile for a question's subjects. The traditional profile stays the base:
- * a mixed-polarity card keeps its polarity, but when the queried subject lies outside the
- * card's traditional subject field its adverse effects are conditional rather than automatic.
- * Actual difficulty is then established by the relation graph and surrounding evidence, while
- * domain-aligned readings (for example Tower in career) retain the traditional obstruction.
- */
-export function cardProfileForSubjects(
-  cardId: number,
-  subjects: readonly QuestionSubject[] = [],
-): CardProfile | undefined {
-  const base = CARD_PROFILES[cardId];
-  if (!base || subjects.length === 0) return base;
-  const domainAligned = base.subjects.some((subject) => subjects.includes(subject));
-  if (base.polarity === "mixed" && !domainAligned) {
-    return {
-      ...base,
-      effects: base.effects.filter((effect) => !CONDITIONAL_ADVERSE_EFFECTS.has(effect)),
-    };
-  }
-  return base;
-}
-
 export function contextualMeaning(
   cardId: number,
   domain: MeaningDomain,

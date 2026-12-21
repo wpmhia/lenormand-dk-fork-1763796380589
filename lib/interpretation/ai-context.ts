@@ -7,7 +7,7 @@ import { buildSpreadFacts, pairKey } from "./structured-facts";
 import { buildRelationGraph } from "./relation-graph";
 import { RELATION_DIRECTION, RELATION_PROVENANCE } from "./engine-relations";
 import { interpretPairContext } from "./contextual";
-import { meaningDomain } from "./knowledge/context";
+import { contextualMeaning, DOMAIN_LABELS, meaningDomain } from "./knowledge/context";
 import { SUBJECT_LABELS, INTENT_LABELS, type InterpretationPlan } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
 
@@ -63,12 +63,27 @@ export interface AiContext {
   significators: { position: number; role: string; name: string }[];
   significatorPreference: "woman" | "man" | "both";
   focus: "Woman" | "Man" | null;
-  cardMeanings: { position: number; name: string; meaning: string; provenance: string }[];
+  cardMeanings: {
+    position: number;
+    name: string;
+    meaning: string;
+    provenance: string;
+    traditionalMeaning: string;
+    contextualMeaning: string;
+    contextualDomain: string;
+    contextualProvenance: string;
+    traditionalPolarity: string;
+    traditionalEffects: string[];
+    effectivePolarity: string;
+    effectiveEffects: string[];
+    effectiveProvenance: string;
+  }[];
   combinationMeanings: {
     positions: string;
     cards: string;
     relation: string;
     directionBand: string;
+    contextualDomain: string;
     meaning: string;
     provenance: string;
   }[];
@@ -162,14 +177,30 @@ export function buildAiContext(input: AiContextInput): AiContext {
     card: CARD_PROFILES[house.cardId]?.name ?? "",
   }));
 
-  const cardMeanings = facts.cards.map((card) => ({
-    position: card.position,
-    name: card.name,
-    meaning: KNOWLEDGE_BANK[`card.${card.cardId}`] ?? "No reviewed meaning is catalogued for this card.",
-    provenance: REVIEW_STATUS_LABELS["source-compared"],
-  }));
-
   const domain = meaningDomain(analysis.subject);
+  const domainLabel = DOMAIN_LABELS[domain];
+  const cardMeanings: AiContext["cardMeanings"] = facts.cards.map((card) => {
+    const profile = CARD_PROFILES[card.cardId];
+    const traditionalMeaning =
+      KNOWLEDGE_BANK[`card.${card.cardId}`] ?? "No reviewed meaning is catalogued for this card.";
+    const contextual = contextualMeaning(card.cardId, domain);
+    return {
+      position: card.position,
+      name: card.name,
+      meaning: traditionalMeaning,
+      provenance: `${REVIEW_STATUS_LABELS["source-compared"]}; fixed traditional base`,
+      traditionalMeaning,
+      contextualMeaning: `${contextual.noun}: ${contextual.clause}`,
+      contextualDomain: domainLabel,
+      contextualProvenance: `contextual meaning for ${domainLabel}; traditional card meaning remains the base`,
+      traditionalPolarity: profile?.polarity ?? "neutral",
+      traditionalEffects: profile?.effects ?? [],
+      effectivePolarity: profile?.polarity ?? "neutral",
+      effectiveEffects: profile?.effects ?? [],
+      effectiveProvenance: "fixed traditional card profile; contextual meaning does not change polarity or effects",
+    };
+  });
+
   const combinationMeanings: AiContext["combinationMeanings"] = rel.edges.map((edge) => {
     const { cardA, cardB } = edge.pair;
     const directedOverride = PAIR_OVERRIDES[`${cardA}.${cardB}`];
@@ -182,8 +213,9 @@ export function buildAiContext(input: AiContextInput): AiContext {
       cards: `${name(cardA)} → ${name(cardB)}`,
       relation: edge.relation,
       directionBand: RELATION_DIRECTION[edge.relation] ?? edge.direction,
+      contextualDomain: domainLabel,
       meaning: ordered.text,
-      provenance,
+      provenance: `${provenance}; interpreted in ${domainLabel}`,
     };
   });
 
@@ -350,9 +382,11 @@ export function aiContextToMarkdown(context: AiContext): string {
     }
   }
   lines.push("");
-  lines.push("## Traditional card meanings");
+  lines.push("## Card meanings (traditional and effective contextual)");
   for (const card of context.cardMeanings) {
-    lines.push(`- Position ${card.position} ${card.name}: ${card.meaning} (${card.provenance}).`);
+    lines.push(
+      `- Position ${card.position} ${card.name}: ${card.traditionalMeaning} (${card.provenance}). Effective contextual [${card.contextualDomain}]: ${card.contextualMeaning} (${card.contextualProvenance}); effective polarity ${card.effectivePolarity}, effects ${card.effectiveEffects.join(", ") || "none"} (${card.effectiveProvenance}).`,
+    );
   }
   if (context.combinationMeanings.length) {
     lines.push("");

@@ -315,7 +315,6 @@ function resultFromValue(
     propositionDesirability: value.propositionDesirability ?? "neutral",
     propositionConcepts: value.propositionConcepts ?? [],
     actionPhrase: value.actionPhrase ?? null,
-    sourceGloss: value.sourceGloss ?? null,
     cached: Boolean(options.cached),
     fallback: false,
     reason: options.reason,

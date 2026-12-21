@@ -8,7 +8,7 @@ import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type 
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { extractNamedEntities } from "./entities";
-import { cardProfileForSubjects, contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { analyzeQuestionParts, isCompoundQuestion, type QuestionPart } from "./question-parts";
 import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile } from "./schema";
 
@@ -268,8 +268,8 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
     } else {
       const shapeKey = lineShapeKey(rel);
       if (shapeKey) {
-        const openingProfile = cardProfileForSubjects(input.cardIds[0]!, subjects);
-        const closingProfile = cardProfileForSubjects(input.cardIds[input.cardIds.length - 1]!, subjects);
+        const openingProfile = CARD_PROFILES[input.cardIds[0]!];
+        const closingProfile = CARD_PROFILES[input.cardIds[input.cardIds.length - 1]!];
         const openingName = openingProfile?.name ?? "the opening card";
         const closingName = closingProfile?.name ?? "the closing card";
         const openingMeaning = openingProfile?.concepts[0] ?? "its theme";
@@ -432,7 +432,7 @@ export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph, subject
       const primarySigHit = primarySigPosition !== null && triple.positions.includes(primarySigPosition);
       const strength = relationStrength(triple.relation, triple.direction);
       const semanticTension =
-        triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => cardProfileForSubjects(id, subjects)?.polarity === "supportive")) ? 2 : 0;
+        triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => CARD_PROFILES[id]?.polarity === "supportive")) ? 2 : 0;
       const score =
         triple.evidence.relevance * 5 +
         triple.evidence.focal * 3 +
@@ -739,8 +739,8 @@ function cardClauseWords(cardId: number, domain: MeaningDomain): string[] {
   );
 }
 
-function cardLeanScore(cardId: number, subjects: QuestionSubject[] = []): number {
-  const profile = cardProfileForSubjects(cardId, subjects);
+function cardLeanScore(cardId: number): number {
+  const profile = CARD_PROFILES[cardId];
   if (!profile) return 0;
   let score =
     profile.polarity === "supportive" ? 1.2 :
@@ -789,7 +789,7 @@ function evaluateClause(part: QuestionPart, input: { facts: SpreadFacts; rel: Re
     const conditionMatches = conditionTerms.filter((term) => clauseWordMatches(term, words));
     const outcomeMatches = outcomeTerms.filter((term) => clauseWordMatches(term, words));
     if (!conditionMatches.length && !outcomeMatches.length) continue;
-    const lean = cardLeanScore(card.cardId, input.plan.analysis.subjects);
+    const lean = cardLeanScore(card.cardId);
     const conditionScore = conditionMatches.length;
     const outcomeScore = outcomeMatches.length;
     hits.push({
@@ -857,7 +857,7 @@ function propositionSupportFor(
   const concepts = (analysis.propositionConcepts ?? []).filter((concept) => concept.length >= 3);
   if (!concepts.length) return fromDirection();
   const matchingCards = facts.cards.filter((card) => {
-    const profile = cardProfileForSubjects(card.cardId, analysis.subjects);
+    const profile = CARD_PROFILES[card.cardId];
     if (!profile) return false;
     const words = `${profile.name} ${profile.concepts.map((concept) => concept.replace(/-/g, " ")).join(" ")} ${profile.subjects.join(" ")}`.toLowerCase();
     return concepts.some((concept) => words.includes(concept));
@@ -882,7 +882,7 @@ function propositionSupportFor(
     : edgeDirections.length
       ? edgeDirections
       : matchingCards.map((card) => {
-          const polarity = cardProfileForSubjects(card.cardId, analysis.subjects)?.polarity;
+          const polarity = CARD_PROFILES[card.cardId]?.polarity;
           return polarity === "supportive" ? "favourable" : polarity === "challenging" ? "unfavourable" : polarity === "mixed" ? "mixed" : "unclear";
         });
   const meaningful = candidate.filter((item) => item !== "unclear");
@@ -955,7 +955,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         : [];
 
   const rel = buildRelationGraph(facts, analysis.understood ? subjects : []);
-  const singleProfile = facts.layout === "single" ? cardProfileForSubjects(input.cardIds[0]!, analysis.subjects) : null;
+  const singleProfile = facts.layout === "single" ? CARD_PROFILES[input.cardIds[0]!] : null;
   const aggregation =
     facts.layout === "single"
       ? {

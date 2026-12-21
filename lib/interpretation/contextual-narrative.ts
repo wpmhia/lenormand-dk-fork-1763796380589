@@ -1,5 +1,5 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { cardProfileForSubjects, contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { SUBJECT_PHRASES } from "./knowledge/answers";
 import { HOUSE_DEFINITIONS, HOUSE_THEMES } from "./knowledge/houses";
 import {
@@ -419,7 +419,7 @@ function nuanceAnswer(
   const centre = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
   const centreMeaning = contextualMeaning(centre.cardId, domain);
   const adverseCards = facts.cards.filter((card) => {
-    const profile = cardProfileForSubjects(card.cardId, analysis.subjects);
+    const profile = CARD_PROFILES[card.cardId];
     return profile ? isAdverseCard(profile, analysis.subjects) : false;
   });
   const pressureNames = [...new Set(adverseCards.map((card) => card.name))].slice(0, 3);
@@ -1057,7 +1057,7 @@ function buildDescriptiveTemporalAnswer(
   const laterSupport = adverse
     ? facts.cards.filter((card) => {
         if (card.position <= adverse.position) return false;
-        const profile = cardProfileForSubjects(card.cardId, analysis.subjects);
+        const profile = CARD_PROFILES[card.cardId];
         return Boolean(profile && !isAdverseCard(profile, analysis.subjects));
       })
     : [];
@@ -1274,8 +1274,8 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         );
       } else if (resolution && adverse && resolving && adverse.cardId !== resolving.cardId) {
         const variants = [
-          `Yes — through the difficulty rather than around it. ${beat}. ${adverse.name} sets the obstacle, while ${resolving.name} supplies the way through for ${subjectPhrase}${action}, conditionally rather than as a flat promise.`,
-          `Yes — the path runs through the obstacle rather than around it. ${beat}. ${adverse.name} marks the strain, while ${resolving.name} opens a way through for ${subjectPhrase}${action}, with the opening kept conditional rather than assumed.`,
+          `Yes — through the difficulty rather than around it. ${beat}. ${adverse.name} sets the obstacle, while ${resolving.name} supplies the way through for ${subjectPhrase}${action}, with trust kept conditional rather than assumed, so the situation can continue through that opening.`,
+          `Yes — the path runs through the obstacle rather than around it. ${beat}. ${adverse.name} marks the strain, while ${resolving.name} opens a way through for ${subjectPhrase}${action}; trust stays conditional rather than assumed, so the situation can continue through that opening.`,
         ];
         sentences.push(pick(variants, seed));
       } else {
@@ -1452,59 +1452,40 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       `The opening around ${subjectPhrase} gathers around ${opportunity.name}: it brings ${opportunityMeaning.noun}, and the spread ${directionPhrase(direction)}.`,
     );
   } else if (intent === "explanation") {
-    const tension = adverse;
-    if (!tension) {
-      const personName =
-        frame.personName ??
-        analysis.entities?.find((entity) => entity.type === "person")?.text ??
-        null;
-      const cardThemes = facts.cards.map(
-        (card) => `${card.name} (${contextualMeaning(card.cardId, domain).noun})`,
-      );
-      if (domain === "attraction") {
-        const lead = personName ? `What turns ${personName} on` : "What sparks this attraction";
-        sentences.push(`${lead} comes through ${joinNatural(cardThemes)}.`);
-        sentences.push(
-          "Read together, these themes come only from the cards actually drawn; they describe symbolic conditions, not a fixed preference or a private fact about anyone.",
-        );
-      } else {
-        const focus = frame.action ?? subjectPhrase;
-        sentences.push(
-          `The cards trace what shapes ${focus} through ${joinNatural(cardThemes)}.`,
-        );
-      }
-      sentences.push("This is a symbolic reading of the likely reason, not a factual account of what happened.");
-    } else {
-      const tensionMeaning = contextualMeaning(tension.cardId, domain);
-      const openingMeaning = contextualMeaning(opening.cardId, domain);
-      const focus = frame.action ?? subjectPhrase;
-      const openingClause =
-        tension.cardId !== opening.cardId
-          ? `${opening.name} brings ${openingMeaning.noun}, which runs into ${tension.name}.`
-          : `${tension.name} opens the line with ${tensionMeaning.noun}.`;
+    const focus = frame.action ?? subjectPhrase;
+    const cardThemes = facts.cards.map(
+      (card) => `${card.name} (${contextualMeaning(card.cardId, domain).noun})`,
+    );
+    const normalizedLead = (analysis.normalizedQuestion ?? "").replace(/[?.!]+$/g, "").trim();
+    const lead = /^(?:what|why|how|who|where|when)\b/i.test(normalizedLead)
+      ? normalizedLead
+      : `What shapes ${focus}`;
+    sentences.push(`${capitalized(lead)} comes through ${joinNatural(cardThemes)}.`);
+    if (adverse) {
+      const adverseMeaning = contextualMeaning(adverse.cardId, domain);
       sentences.push(
-        `The cards point to ${tension.name} as the source of the difficulty around ${focus}: ${tensionMeaning.clause}. ${openingClause}`,
+        `${adverse.name} (${adverseMeaning.noun}) is the point of strain the plan identifies, so that theme qualifies the picture rather than standing as the whole answer.`,
       );
-      if (keyCard.cardId !== tension.cardId) {
-        const centreMeaning = contextualMeaning(keyCard.cardId, domain);
-        sentences.push(`At the centre, ${keyCard.name} shows that ${centreMeaning.clause}.`);
-      }
-      const supportAfterCentre = facts.cards.filter((card) => {
-        if (card.position <= keyCard.position || card.cardId === tension.cardId) return false;
-        const profile = cardProfileForSubjects(card.cardId, analysis.subjects);
+      const supportAfter = facts.cards.filter((card) => {
+        if (card.position <= keyCard.position || card.cardId === adverse.cardId) return false;
+        const profile = CARD_PROFILES[card.cardId];
         return Boolean(profile && !isAdverseCard(profile, analysis.subjects));
       });
-      if (supportAfterCentre.length) {
+      if (supportAfter.length) {
         sentences.push(
-          `${joinNatural(supportAfterCentre.map((card) => card.name))} later bring ${conciseTheme(supportAfterCentre.map((card) => card.cardId), domain)}, so the closing cards soften the interruption rather than making it final.`,
-        );
-      } else if (closing.cardId !== tension.cardId) {
-        sentences.push(
-          `${closing.name} closes the line with ${closingMeaning.noun}, so the difficulty is not clearly resolved in this spread.`,
+          `${joinNatural(supportAfter.map((card) => card.name))} later bring ${conciseTheme(supportAfter.map((card) => card.cardId), domain)}, so the closing cards soften the interruption rather than making it final.`,
         );
       }
-      sentences.push("This is a symbolic reading of the likely reason, not a factual account of what happened.");
     }
+    const resolver = resolvingCard(facts, plan);
+    if (resolver && resolver.cardId !== adverse?.cardId) {
+      const resolverMeaning = contextualMeaning(resolver.cardId, domain);
+      sentences.push(
+        `${resolver.name} (${resolverMeaning.noun}) supplies the counterweight the plan records.`,
+      );
+    }
+    sentences.push(`Taken as a whole, the spread ${directionPhrase(direction)}.`);
+    sentences.push("This is a symbolic reading of the likely reason, not a factual account of what happened.");
   } else if (intent === "timing") {
     const tempo = CARD_PROFILES[keyCard.cardId]?.tempo ?? "moderate";
     const pace =
@@ -1749,36 +1730,6 @@ function lineSections(
   const countName = count === 3 ? "three-card" : count === 5 ? "five-card" : `${count}-card`;
   const seed = `${input.question}|${cardIds.join(",")}|${domain}`;
 
-  // In a constructive attraction reading, keep the detailed reading concrete and avoid
-  // repeating the same abstract card gloss in every transition and synthesis sentence.
-  if (domain === "attraction" && count >= 3 && !adverseCard(facts, plan)) {
-    const cardMovement = facts.cards
-      .map((card, index) => {
-        const noun = contextualMeaning(card.cardId, domain).noun;
-        const role =
-          index === 0
-            ? "opens the line with"
-            : index === count - 1
-              ? "closes it with"
-              : index === centreIndex
-                ? "at the centre brings"
-                : index < centreIndex
-                  ? "adds"
-                  : "continues with";
-        return `${card.name} ${role} ${noun}`;
-      })
-      .join("; ");
-    const overview = `This ${countName} line runs from ${opening.name} to ${closing.name}, with ${centre.name} at the centre. Read in an attraction context, the cards describe what sparks and sustains desire rather than a fixed preference.`;
-    const movement = `${capitalized(cardMovement)}.`;
-    const synthesis = `Taken as a whole, ${joinNatural(facts.cards.map((card) => card.name))} link arousal to these themes without establishing a specific sexual preference or a private fact about anyone.`;
-    const frameText = frameParagraph(plan, frame, domain, input.question);
-    const coreParagraphs = frameText ? [frameText, movement, synthesis] : [movement, synthesis];
-    return [
-      section("overview", "The line", [overview], ["line.overview"]),
-      section("core", "The cards", coreParagraphs, ["line.attraction"]),
-    ];
-  }
-
   const overviewOpen = pick(
     [
       `The ${countName} line runs from ${opening.name} to ${closing.name}, with ${centre.name} at the centre.`,
@@ -1856,7 +1807,7 @@ function lineSections(
   const adverse = adverseCard(facts, plan);
   const resolving = resolvingCard(facts, plan);
   const supportiveCards = facts.cards.filter((card) => {
-    const profile = cardProfileForSubjects(card.cardId, subjects);
+    const profile = CARD_PROFILES[card.cardId];
     return profile?.polarity === "supportive" && !isAdverseCard(profile, subjects);
   });
   const synthesisParts: string[] = [];
@@ -1866,12 +1817,12 @@ function lineSections(
   if (adverse) {
     const laterSupport = facts.cards.filter((card) => {
       if (card.position <= adverse.position) return false;
-      const profile = cardProfileForSubjects(card.cardId, subjects);
+      const profile = CARD_PROFILES[card.cardId];
       return Boolean(profile && !isAdverseCard(profile, subjects));
     });
     const earlierSupport = facts.cards.filter((card) => {
       if (card.position >= adverse.position) return false;
-      const profile = cardProfileForSubjects(card.cardId, subjects);
+      const profile = CARD_PROFILES[card.cardId];
       return Boolean(profile && !isAdverseCard(profile, subjects));
     });
     if (laterSupport.length) {
@@ -2216,7 +2167,7 @@ function gridSections(
     );
   } else if (adverse) {
     const supportiveCards = facts.cards.filter((card) => {
-      const profile = cardProfileForSubjects(card.cardId, plan.analysis.subjects);
+      const profile = CARD_PROFILES[card.cardId];
       return profile?.polarity === "supportive" && !isAdverseCard(profile, plan.analysis.subjects);
     });
     if (supportiveCards.length >= 2 && plan.direction !== "unfavourable") {
