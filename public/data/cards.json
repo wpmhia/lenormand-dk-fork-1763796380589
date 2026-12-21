@@ -7,7 +7,6 @@
       "uprightMeaning": "News, messages, arrival, movement.",
       "meaning": { "general": "News, messages, arrival, movement.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/01-rider.png",
       "strength": "NEUTRAL"
     },
     {
@@ -18,7 +17,6 @@
       "uprightMeaning": "Small luck, opportunity, brief relief, a short-lived chance.",
       "meaning": { "general": "Small luck, opportunity, brief relief, a short-lived chance.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/02-clover.png",
       "strength": "STRONG"
     },
     {
@@ -29,7 +27,6 @@
       "uprightMeaning": "Travel, distance, departure, trade or commerce.",
       "meaning": { "general": "Travel, distance, departure, trade or commerce.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/03-ship.png",
       "strength": "NEUTRAL"
     },
     {
@@ -40,7 +37,6 @@
       "uprightMeaning": "Home, household, family, property, security.",
       "meaning": { "general": "Home, household, family, property, security.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/04-house.png",
       "strength": "NEUTRAL"
     },
     {
@@ -51,7 +47,6 @@
       "uprightMeaning": "Health, growth, roots, vitality, long duration.",
       "meaning": { "general": "Health, growth, roots, vitality, long duration.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/05-tree.png",
       "strength": "NEUTRAL"
     },
     {
@@ -62,7 +57,6 @@
       "uprightMeaning": "Confusion, uncertainty, doubt, lack of clarity.",
       "meaning": { "general": "Confusion, uncertainty, doubt, lack of clarity.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/06-clouds.png",
       "strength": "WEAK"
     },
     {
@@ -73,7 +67,6 @@
       "uprightMeaning": "Complication, desire, cunning, caution; deception in some contexts.",
       "meaning": { "general": "Complication, desire, cunning, caution; deception in some contexts.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/07-snake.png",
       "strength": "WEAK"
     },
     {
@@ -84,7 +77,6 @@
       "uprightMeaning": "Ending, loss, grief, illness, rest, absence.",
       "meaning": { "general": "Ending, loss, grief, illness, rest, absence.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/08-coffin.png",
       "strength": "NEUTRAL"
     },
     {
@@ -95,7 +87,6 @@
       "uprightMeaning": "Gift, invitation, pleasantness, beauty, social grace.",
       "meaning": { "general": "Gift, invitation, pleasantness, beauty, social grace.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/09-bouquet.png",
       "strength": "STRONG"
     },
     {
@@ -106,7 +97,6 @@
       "uprightMeaning": "A sudden cut or decision, a warning, risk, harvest.",
       "meaning": { "general": "A sudden cut or decision, a warning, risk, harvest.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/10-scythe.png",
       "strength": "NEUTRAL"
     },
     {
@@ -117,7 +107,6 @@
       "uprightMeaning": "Conflict, arguments, repeated exchanges, discipline.",
       "meaning": { "general": "Conflict, arguments, repeated exchanges, discipline.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/11-whip.png",
       "strength": "NEUTRAL"
     },
     {
@@ -128,7 +117,6 @@
       "uprightMeaning": "Conversation, chatter, discussion, nervousness or anxiety.",
       "meaning": { "general": "Conversation, chatter, discussion, nervousness or anxiety.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/12-birds.png",
       "strength": "NEUTRAL"
     },
     {
@@ -139,7 +127,6 @@
       "uprightMeaning": "Child, new beginning, smallness, youth, inexperience.",
       "meaning": { "general": "Child, new beginning, smallness, youth, inexperience.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/13-child.png",
       "strength": "NEUTRAL"
     },
     {
@@ -157,7 +144,6 @@
         "sourceIds": ["lenormand-reader-card-meanings", "lisa-boswell-fox"]
       },
       "combos": [],
-      "imageUrl": "/images/cards/14-fox.png",
       "strength": "NEUTRAL"
     },
     {
@@ -168,7 +154,6 @@
       "uprightMeaning": "Power, resources, authority, protection, leadership.",
       "meaning": { "general": "Power, resources, authority, protection, leadership.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/15-bear.png",
       "strength": "NEUTRAL"
     },
     {
@@ -179,7 +164,6 @@
       "uprightMeaning": "Hope, goals, guidance, inspiration, clarity.",
       "meaning": { "general": "Hope, goals, guidance, inspiration, clarity.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/16-stars.png",
       "strength": "NEUTRAL"
     },
     {
@@ -190,7 +174,6 @@
       "uprightMeaning": "Change, movement, relocation, return or a new cycle.",
       "meaning": { "general": "Change, movement, relocation, return or a new cycle.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/17-stork.png",
       "strength": "NEUTRAL"
     },
     {
@@ -201,7 +184,6 @@
       "uprightMeaning": "Friendship, loyalty, support, companion.",
       "meaning": { "general": "Friendship, loyalty, support, companion.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/18-dog.png",
       "strength": "NEUTRAL"
     },
     {
@@ -212,7 +194,6 @@
       "uprightMeaning": "Institution, authority, boundaries, distance or isolation.",
       "meaning": { "general": "Institution, authority, boundaries, distance or isolation.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/19-tower.png",
       "strength": "NEUTRAL"
     },
     {
@@ -223,7 +204,6 @@
       "uprightMeaning": "Public life, social spaces, gatherings, community.",
       "meaning": { "general": "Public life, social spaces, gatherings, community.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/20-garden.png",
       "strength": "NEUTRAL"
     },
     {
@@ -234,7 +214,6 @@
       "uprightMeaning": "Obstacle, delay, difficulty, distance, blockage.",
       "meaning": { "general": "Obstacle, delay, difficulty, distance, blockage.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/21-mountain.png",
       "strength": "NEUTRAL"
     },
     {
@@ -252,7 +231,6 @@
         "sourceIds": ["lenormand-reader-card-meanings", "lisa-boswell-crossroads"]
       },
       "combos": [],
-      "imageUrl": "/images/cards/22-paths.png",
       "strength": "NEUTRAL"
     },
     {
@@ -263,7 +241,6 @@
       "uprightMeaning": "Loss, theft, worry, gradual erosion, depletion.",
       "meaning": { "general": "Loss, theft, worry, gradual erosion, depletion.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/23-mice.png",
       "strength": "WEAK"
     },
     {
@@ -274,7 +251,6 @@
       "uprightMeaning": "Love, affection, emotional matters, preference.",
       "meaning": { "general": "Love, affection, emotional matters, preference.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/24-heart.png",
       "strength": "STRONG"
     },
     {
@@ -285,7 +261,6 @@
       "uprightMeaning": "Commitment, agreement, contract, partnership, cycle.",
       "meaning": { "general": "Commitment, agreement, contract, partnership, cycle.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/25-ring.png",
       "strength": "NEUTRAL"
     },
     {
@@ -296,7 +271,6 @@
       "uprightMeaning": "Knowledge, learning, study, records, something not yet known.",
       "meaning": { "general": "Knowledge, learning, study, records, something not yet known.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/26-book.png",
       "strength": "NEUTRAL"
     },
     {
@@ -307,7 +281,6 @@
       "uprightMeaning": "Letter, document, written message, information.",
       "meaning": { "general": "Letter, document, written message, information.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/27-letter.png",
       "strength": "NEUTRAL"
     },
     {
@@ -318,7 +291,6 @@
       "uprightMeaning": "Male person card; any specific identity depends on the current question or selected focus.",
       "meaning": { "general": "Male person card; any specific identity depends on the current question or selected focus.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/28-gentleman.png",
       "strength": "NEUTRAL"
     },
     {
@@ -329,7 +301,6 @@
       "uprightMeaning": "Female person card; any specific identity depends on the current question or selected focus.",
       "meaning": { "general": "Female person card; any specific identity depends on the current question or selected focus.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/29-lady.png",
       "strength": "NEUTRAL"
     },
     {
@@ -346,7 +317,6 @@
         "sourceIds": ["lenormand-reader-card-meanings", "lenormand-reader-lily"]
       },
       "combos": [],
-      "imageUrl": "/images/cards/30-lilies.png",
       "strength": "NEUTRAL"
     },
     {
@@ -357,7 +327,6 @@
       "uprightMeaning": "Success, vitality, clarity, achievement.",
       "meaning": { "general": "Success, vitality, clarity, achievement.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/31-sun.png",
       "strength": "STRONG"
     },
     {
@@ -368,7 +337,6 @@
       "uprightMeaning": "Recognition, reputation, moods, imagination, emotion.",
       "meaning": { "general": "Recognition, reputation, moods, imagination, emotion.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/32-moon.png",
       "strength": "NEUTRAL"
     },
     {
@@ -379,7 +347,6 @@
       "uprightMeaning": "Solution, access, answer, importance, certainty.",
       "meaning": { "general": "Solution, access, answer, importance, certainty.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/33-key.png",
       "strength": "NEUTRAL"
     },
     {
@@ -396,7 +363,6 @@
         "sourceIds": ["lenormand-reader-card-meanings", "lenormand-reader-fish"]
       },
       "combos": [],
-      "imageUrl": "/images/cards/34-fish.png",
       "strength": "STRONG"
     },
     {
@@ -407,7 +373,6 @@
       "uprightMeaning": "Stability, security, persistence, work, endurance.",
       "meaning": { "general": "Stability, security, persistence, work, endurance.", "positive": [], "negative": [], "reviewStatus": "source-compared; expert review pending", "sourceIds": ["lenormand-reader-card-meanings"] },
       "combos": [],
-      "imageUrl": "/images/cards/35-anchor.png",
       "strength": "NEUTRAL"
     },
     {
@@ -425,7 +390,6 @@
         "sourceIds": ["lenormand-reader-card-meanings", "lenormand-reader-cross"]
       },
       "combos": [],
-      "imageUrl": "/images/cards/36-cross.png",
       "strength": "WEAK"
     }
 ]

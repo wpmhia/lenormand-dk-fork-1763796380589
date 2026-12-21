@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
 import { BackToTop } from "@/components/BackToTop";
-import { CARD_CATALOG } from "@/lib/card-catalog";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import {
   ArrowLeft,
   Eye,
@@ -90,7 +90,7 @@ const PRACTICE_EXERCISES = [
 ];
 
 function getCardImageUrl(cardId: number): string {
-  return CARD_CATALOG.find((card) => card.id === cardId)?.imageUrl || "/images/cards-placeholder.jpg";
+  return getCardFaceUrl(cardId);
 }
 
 export default function PracticeReadingsPage() {
@@ -235,17 +235,13 @@ export default function PracticeReadingsPage() {
             <div className="grid gap-4 md:grid-cols-3">
               {exercise.cards.map((card, index) => (
                 <Card key={card.id} className="overflow-hidden border-border/60 bg-card/45 shadow-none">
-                  <div className="relative aspect-[2.5/3.5] w-full">
+                  <div className="relative aspect-[2/3] w-full">
                     <CardImage
                       src={getCardImageUrl(card.id)}
-                      alt={card.name}
+                      alt={`${card.name} Lenormand card, number ${card.id}`}
                       fill
-                      className="object-cover"
+                      className="object-contain"
                       sizes="(max-width: 768px) 33vw, 128px"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.style.display = 'none';
-                      }}
                     />
                   </div>
                   <CardContent className="p-3">

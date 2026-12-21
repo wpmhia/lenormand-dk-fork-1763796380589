@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { CardImage } from "@/components/CardImage";
+import { CardBack } from "@/components/CardBack";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import Link from "next/link";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -146,16 +148,9 @@ export function DailyCardModal({
         className="focus-ring relative mx-auto block rounded-xl transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
         aria-label="Draw your daily card"
       >
-        <div
-          className="lenormand-card overflow-hidden rounded-xl shadow-2xl shadow-primary/20"
-          style={{
-            width: "140px",
-            height: "200px",
-            backgroundImage: "url(/images/card-back.png)",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            backgroundColor: "#1a1a1a",
-          }}
+        <CardBack
+          className="w-[140px] rounded-lg shadow-2xl shadow-primary/20"
+          decorative
         />
       </button>
 
@@ -167,17 +162,7 @@ export function DailyCardModal({
     <div className="flex items-center justify-center p-16">
       <div className="space-y-4 text-center">
         <div className="relative">
-          <div
-            className="lenormand-card mx-auto animate-pulse overflow-hidden rounded-xl"
-            style={{
-              width: "140px",
-              height: "200px",
-              backgroundImage: "url(/images/card-back.png)",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              backgroundColor: "#1a1a1a",
-            }}
-          />
+          <CardBack className="mx-auto w-[140px] animate-pulse rounded-lg" decorative />
         </div>
         <p className="animate-pulse text-sm text-muted-foreground">
           Drawing…
@@ -198,12 +183,14 @@ export function DailyCardModal({
         </div>
 
         <div className="relative mx-auto w-32 sm:w-40">
-          <div className="relative aspect-[2.5/3.5] overflow-hidden rounded-xl shadow-lg shadow-primary/20">
+          <div className="relative aspect-[2/3] overflow-hidden rounded-md shadow-elevation-3 shadow-primary/10">
             <CardImage
-              src={card.imageUrl || "/images/cards-placeholder.jpg"}
-              alt={card.name}
+              src={getCardFaceUrl(card.id)}
+              alt={`${card.name} Lenormand card, number ${card.id}`}
               fill
-              className="object-cover"
+              className="object-contain"
+              sizes="(max-width: 640px) 128px, 160px"
+              priority
             />
           </div>
         </div>

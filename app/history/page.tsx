@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import { CardImage } from "@/components/CardImage";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -149,6 +151,28 @@ function ReadingItem({
       {isExpanded && (
         <div className="border-t border-border/60 bg-background/35 px-4 py-4">
           <div className="space-y-3">
+            {reading.cards.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-xs font-medium text-primary">Cards</h4>
+                <ul className="grid grid-cols-5 gap-2 sm:grid-cols-9">
+                  {reading.cards.map((card, index) => (
+                    <li key={`${card.id}-${card.position}-${index}`} className="min-w-0">
+                      <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-1">
+                        <CardImage
+                          src={getCardFaceUrl(card.id)}
+                          alt={`${card.name} Lenormand card`}
+                          fill
+                          className="object-contain"
+                          sizes="(max-width: 640px) 18vw, 90px"
+                          loading="lazy"
+                        />
+                      </div>
+                      <p className="mt-1 truncate text-[10px] text-muted-foreground">{card.name}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div>
               <h4 className="mb-1 text-xs font-medium text-primary">
                 {reading.interpretationFull ? "Interpretation" : "Card details"}

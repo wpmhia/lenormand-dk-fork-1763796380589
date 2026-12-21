@@ -10,6 +10,7 @@ import { BreadcrumbNav } from "@/components/BreadcrumbNav";
 import { BackToTop } from "@/components/BackToTop";
 import { cn } from "@/lib/utils";
 import { CARD_CATALOG } from "@/lib/card-catalog";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import {
   ArrowLeft,
   RotateCcw,
@@ -32,7 +33,7 @@ const FLASHCARDS = CARD_CATALOG.map((card) => ({
 }));
 
 function getCardImageUrl(cardId: number): string {
-  return CARD_CATALOG.find((card) => card.id === cardId)?.imageUrl || "/images/cards-placeholder.jpg";
+  return getCardFaceUrl(cardId);
 }
 
 interface FlashcardProgress {
@@ -301,13 +302,13 @@ export default function FlashcardsPage() {
                 )}
                 style={{ backfaceVisibility: "hidden" }}
               >
-                <div className="relative mb-3 h-32 w-24 overflow-hidden rounded-lg shadow-md sm:h-40 sm:w-32">
+                <div className="relative mb-3 aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32">
                   <CardImage
                     src={getCardImageUrl(currentCard.id)}
-                    alt={currentCard.name}
+                    alt={`${currentCard.name} Lenormand card, number ${currentCard.id}`}
                     fill
-                    className="object-cover"
-                    sizes="96px"
+                    className="object-contain"
+                    sizes="(max-width: 640px) 96px, 128px"
                   />
                 </div>
                 <div className="mb-2 text-sm text-muted-foreground">
@@ -349,13 +350,13 @@ export default function FlashcardsPage() {
                   transform: "rotateY(180deg)",
                 }}
               >
-                <div className="relative mb-3 h-32 w-24 overflow-hidden rounded-lg shadow-md sm:h-40 sm:w-32">
+                <div className="relative mb-3 aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32">
                   <CardImage
                     src={getCardImageUrl(currentCard.id)}
-                    alt={currentCard.name}
+                    alt={`${currentCard.name} Lenormand card, number ${currentCard.id}`}
                     fill
-                    className="object-cover"
-                    sizes="96px"
+                    className="object-contain"
+                    sizes="(max-width: 640px) 96px, 128px"
                   />
                 </div>
                 <h3 className="mb-3 text-lg font-semibold text-foreground">

@@ -11,6 +11,7 @@ import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 import { Suspense } from "react";
 import { createSafeJsonLd } from "@/lib/sanitize";
 import { UMAMI_PRIVACY_BOOTSTRAP } from "@/lib/analytics";
+import { CARD_BACK_URL } from "@/lib/card-assets";
 import { Providers } from "./providers";
 
 // Self-hosted display face + system sans: the build never fetches fonts from the network.
@@ -179,7 +180,7 @@ export default function RootLayout({
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
-        <meta name="theme-color" content="#1a100d" />
+        <meta name="theme-color" content="#0a0f1a" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Lenormand" />
@@ -190,6 +191,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }}
         />
         <link rel="manifest" href="/manifest.json" />
+        <link rel="preload" href={CARD_BACK_URL} as="image" type="image/webp" />
         <link rel="apple-touch-icon" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/favicon-512.png" />

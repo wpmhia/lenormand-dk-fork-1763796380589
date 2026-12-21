@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -64,14 +65,15 @@ export default async function CardMeaningPage({ params }: PageProps) {
 
         <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
           <div>
-            <div className="surface overflow-hidden p-3">
-              <div className="relative aspect-[2.5/3.5] overflow-hidden rounded-lg border border-card-border/60">
+            <div className="mx-auto w-full max-w-[220px]">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-3 shadow-primary/10">
                 <CardImage
-                  src={card.imageUrl || "/images/cards-placeholder.jpg"}
-                  alt={card.name}
+                  src={getCardFaceUrl(card.id)}
+                  alt={`${card.name} Lenormand card, number ${card.id}`}
                   fill
-                  className="object-cover"
-                  sizes="(max-width: 1024px) 40vw, 200px"
+                  className="object-contain"
+                  sizes="(max-width: 1024px) 45vw, 220px"
+                  priority
                 />
               </div>
             </div>

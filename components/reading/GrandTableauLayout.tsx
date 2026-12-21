@@ -109,7 +109,7 @@ export function GrandTableauLayout({
                 : { zone: "general", distance: 0, direction: "" };
             const zone = DIRECTIONAL_ZONES[zoneInfo.zone];
 
-            let borderClass = "border-border/55";
+            let borderClass = "border-transparent";
             if (isSignificator) borderClass = "border-primary/70 bg-primary/[0.06]";
             else if (activeRow === row) borderClass = "border-primary/45 bg-primary/[0.03]";
             else if (showAdvancedAnalysis && isCorner) borderClass = "gt-context";
@@ -124,7 +124,7 @@ export function GrandTableauLayout({
               >
                 <MemoizedAnimatedCard
                   delay={index * 0.01}
-                  className={`flex flex-col items-center rounded-lg border p-1 transition-colors ${borderClass}`}
+                  className={`flex flex-col items-center rounded-lg border p-0.5 transition-colors sm:p-1 ${borderClass}`}
                 >
                   {showAdvancedAnalysis ? (
                     <div className="flex w-full items-center justify-between px-0.5 pb-0.5 text-[9px] leading-none text-muted-foreground">

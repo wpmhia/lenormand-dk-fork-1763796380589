@@ -2,6 +2,7 @@ import cardCatalogData from "@/public/data/cards.json";
 import canonicalPairsData from "@/public/data/canonical-pairs.json";
 import cardMeaningSourceData from "@/public/data/card-meaning-sources.json";
 import type { Card } from "@/lib/types";
+import { getCardFaceUrl } from "@/lib/card-assets";
 
 export interface CanonicalPair {
   firstCardId: number;
@@ -19,7 +20,10 @@ export interface CardMeaningSource {
   scope: string;
 }
 
-const catalog = cardCatalogData as Card[];
+const catalog: Card[] = (cardCatalogData as Omit<Card, "imageUrl">[]).map((card) => ({
+  ...card,
+  imageUrl: getCardFaceUrl(card.id),
+}));
 const meaningSourceRegistry = cardMeaningSourceData as { sources: CardMeaningSource[] };
 const pairRegistry = canonicalPairsData as { pairs: CanonicalPair[] };
 

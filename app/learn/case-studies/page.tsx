@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
 import { BackToTop } from "@/components/BackToTop";
 import { cn } from "@/lib/utils";
-import { CARD_CATALOG } from "@/lib/card-catalog";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import {
   ArrowLeft,
   ChevronDown,
@@ -146,7 +146,7 @@ const CASE_STUDIES = [
 ];
 
 function getCardImageUrl(cardId: number): string {
-  return CARD_CATALOG.find((card) => card.id === cardId)?.imageUrl || "/images/cards-placeholder.jpg";
+  return getCardFaceUrl(cardId);
 }
 
 export default function CaseStudiesPage() {
@@ -261,12 +261,12 @@ export default function CaseStudiesPage() {
                       <div className="grid gap-3 md:grid-cols-5">
                         {study.cards.map((card, index) => (
                           <Card key={card.id} className="overflow-hidden border-border/60 bg-card/50 shadow-none">
-                            <div className="relative aspect-[2.5/3.5] w-full">
+                            <div className="relative aspect-[2/3] w-full">
                               <CardImage
                                 src={getCardImageUrl(card.id)}
-                                alt={card.name}
+                                alt={`${card.name} Lenormand card, number ${card.id}`}
                                 fill
-                                className="object-cover"
+                                className="object-contain"
                                 sizes="(max-width: 768px) 20vw, 128px"
                               />
                             </div>

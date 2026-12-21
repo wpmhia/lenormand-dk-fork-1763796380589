@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import { Card as CardType } from "@/lib/types";
 import {
   SIGNIFICATOR_CARDS,
@@ -96,22 +97,18 @@ export default function CardDetailClient({
 
           <div className="grid gap-8 lg:grid-cols-5">
             <div className="lg:col-span-1">
-              {card.imageUrl && (
-                <div className="group relative mx-auto w-40">
-                  <div className="absolute -inset-2 rounded-xl border border-primary/15 bg-primary/5"></div>
-                  <div className="relative overflow-hidden rounded-lg border border-card-border/70 shadow-elevation-3">
-                    <div className="relative aspect-[2.5/3.5]">
-                      <CardImage
-                        src={card.imageUrl}
-                        alt={card.name}
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        priority
-                      />
-                    </div>
-                  </div>
+              <div className="group relative mx-auto w-40">
+                <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-4 shadow-primary/10">
+                  <CardImage
+                    src={getCardFaceUrl(card.id)}
+                    alt={`${card.name} Lenormand card, number ${card.id}`}
+                    fill
+                    className="object-contain"
+                    sizes="(max-width: 640px) 160px, 200px"
+                    priority
+                  />
                 </div>
-              )}
+              </div>
             </div>
 
             <div className="space-y-4 lg:col-span-4">
