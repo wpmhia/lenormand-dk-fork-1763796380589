@@ -195,23 +195,23 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   if (!reading) return null;
 
   return (
-    <div className="space-y-7" data-testid="native-reading">
-      <article className="mx-auto max-w-[46rem] space-y-7">
-        <section aria-label="Answer" className="space-y-2.5">
+    <div className="space-y-6" data-testid="native-reading">
+      <article className="reading-surface mx-auto max-w-[48rem] space-y-8">
+        <section aria-label="Answer" className="reading-answer space-y-2.5">
           <h2 className="font-display text-2xl font-medium leading-none text-primary">Answer</h2>
-          <div className="rr-mask reading-copy text-[1.06rem] leading-[1.78] text-foreground" data-testid="native-answer">
+          <div className="rr-mask reading-copy text-[1.06rem] text-foreground" data-testid="native-answer">
             <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
           </div>
         </section>
 
-        <section aria-label="Your reading" className="border-t border-border/50 pt-6">
-          <div className="rr-mask reading-copy text-[1rem] leading-[1.8] text-foreground/90" data-testid="native-reading-body">
+        <section aria-label="Your reading" className="border-t border-border/40 pt-6">
+          <div className="rr-mask reading-copy text-[1rem] text-foreground/90" data-testid="native-reading-body">
             <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
           </div>
         </section>
       </article>
 
-      <div className="mx-auto max-w-[46rem] space-y-3">
+      <div className="mx-auto max-w-[48rem] space-y-3">
         <ReadingActions
           spreadId={spreadId}
           question={question}

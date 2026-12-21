@@ -64,7 +64,7 @@ export default function EthicsPage() {
               <Scale className="h-8 w-8 text-primary" />
             </div>
           </div>
-          <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
+          <h1 className="mb-4 font-display text-3xl font-medium text-foreground sm:text-4xl">
             Ethics & Guidelines
           </h1>
           <p className="text-lg text-muted-foreground">
@@ -101,7 +101,7 @@ export default function EthicsPage() {
 
         {/* Ethical Guidelines */}
         <div className="mb-8 space-y-6">
-          <h2 className="text-2xl font-bold text-foreground">Ethical Guidelines for Readers</h2>
+          <h2 className="font-display text-2xl font-medium text-foreground">Ethical Guidelines for Readers</h2>
 
           <Card>
             <CardHeader>

@@ -166,7 +166,7 @@ export default function FlashcardsPage() {
                 <Trophy className="h-10 w-10" aria-hidden="true" />
               </div>
             </div>
-            <h1 className="mb-4 text-3xl font-bold text-foreground">
+            <h1 className="mb-4 font-display text-3xl font-medium text-foreground">
               Deck Complete!
             </h1>
             <p className="mb-6 text-lg text-muted-foreground">
@@ -314,7 +314,7 @@ export default function FlashcardsPage() {
                 <div className="mb-2 text-sm text-muted-foreground">
                   Card #{currentCard.id}
                 </div>
-                <h2 className="mb-2 text-center text-xl font-bold text-foreground">
+                <h2 className="mb-2 text-center font-display text-xl font-medium text-foreground">
                   {currentCard.name}
                 </h2>
                 <div className="flex flex-wrap justify-center gap-2">

@@ -56,18 +56,18 @@ export const metadata: Metadata = {
       "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.",
     images: [
       {
+        url: "https://lenormand.dk/images/hero-image-lenormand-mona-lisa.webp",
+        width: 960,
+        height: 1280,
+        alt: "Woman in a Victorian salon holding a Lenormand card at a table with cards laid out",
+        type: "image/webp",
+      },
+      {
         url: "https://lenormand.dk/favicon-512.png",
         width: 512,
         height: 512,
-        alt: "Lenormand Intelligence - Your cards. Your reading.",
+        alt: "Lenormand Intelligence compass-rose mark",
         type: "image/png",
-      },
-      {
-        url: "https://lenormand.dk/images/hero-image.jpg",
-        width: 1200,
-        height: 800,
-        alt: "Lenormand Intelligence - Your cards. Your reading.",
-        type: "image/jpeg",
       },
     ],
   },
@@ -76,11 +76,12 @@ export const metadata: Metadata = {
     title: "Lenormand Intelligence | The art of reading the cards",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards.",
-    images: ["https://lenormand.dk/favicon-512.png"],
+    images: ["https://lenormand.dk/images/hero-image-lenormand-mona-lisa.webp"],
     creator: "@LenormandAI",
   },
   icons: {
     icon: [
+      { rel: "icon", url: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", url: "/favicon.ico" },
       {
         rel: "icon",
@@ -180,7 +181,7 @@ export default function RootLayout({
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
-        <meta name="theme-color" content="#0a0f1a" />
+        <meta name="theme-color" content="#0B141E" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Lenormand" />

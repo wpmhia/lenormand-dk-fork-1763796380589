@@ -128,8 +128,10 @@ export default function LearnPage() {
         <div className="grid gap-3 md:grid-cols-2">
           {MODULES.map((module, index) => (
             <Link key={module.id} href={`/learn/${module.id}`} className="group block">
-              <article className="flex h-full gap-3 rounded-lg border border-border/45 bg-card/25 p-4 transition-colors hover:border-primary/35 hover:bg-card/45">
-                <module.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary/80" aria-hidden="true" />
+              <article className="flex h-full gap-3 rounded-xl border border-border/50 bg-card/30 p-4 shadow-elevation-1 transition-[border-color,background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/50 hover:shadow-elevation-2">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-[10px] font-semibold tabular-nums text-primary" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">

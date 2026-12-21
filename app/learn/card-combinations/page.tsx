@@ -72,8 +72,8 @@ export default function CardCombinationsPage() {
             The old generated pair list contained uncited, highly specific statements and is quarantined from the reading model. No pair meanings are currently marked source-reviewed in the canonical registry, so this course does not present a generic pair list as established tradition. Novel combinations may still be interpreted from the reviewed core meanings and the current spread.
           </p>
           <Link href="/cards">
-            <Button variant="outline" className="gap-2">
-              Browse the 36 core card meanings <ArrowRight className="h-4 w-4" />
+            <Button variant="outline" className="h-auto min-h-11 w-full gap-2 whitespace-normal px-4 py-2.5 text-center sm:w-auto">
+              Browse the 36 core card meanings <ArrowRight className="h-4 w-4 shrink-0" />
             </Button>
           </Link>
         </CardContent>

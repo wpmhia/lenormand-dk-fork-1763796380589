@@ -351,7 +351,7 @@ function NewReadingPageContent() {
           {step === "drawing" && (
             <div className="step-enter">
               {method === "virtual" ? (
-                <div className="py-1">
+                <div className="reading-surface py-6 sm:py-8">
                   {loadingCards ? (
                     <div className="flex justify-center p-8">
                       <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
@@ -365,7 +365,7 @@ function NewReadingPageContent() {
                   )}
                 </div>
               ) : (
-                <div className="py-1">
+                <div className="reading-surface p-4 sm:p-6">
                   <PhysicalCardInput
                     allCards={allCards}
                     targetCount={selectedSpread.cards}
@@ -381,9 +381,12 @@ function NewReadingPageContent() {
           {step === "results" && drawnCards.length > 0 && (
             <div className="step-enter space-y-6">
               {question.trim() ? (
-                <p className="rr-mask mx-auto max-w-[46rem] font-display text-xl leading-snug text-foreground/95">
-                  {question}
-                </p>
+                <div className="mx-auto max-w-[48rem] text-center">
+                  <p className="section-kicker mb-2">Your question</p>
+                  <p className="rr-mask font-display text-xl leading-snug text-foreground/95">
+                    {question}
+                  </p>
+                </div>
               ) : null}
 
               {/* Required reading order: question, drawn cards, answer, reading, actions, follow-up, details. */}

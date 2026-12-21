@@ -56,7 +56,9 @@ function DeckComponent({
         <button
           onClick={drawCards}
           disabled={!canDraw}
-          className={`relative aspect-[2/3] w-[116px] rounded-lg p-0 transition-[transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+          className={`deck-stack relative aspect-[2/3] w-[116px] rounded-lg p-0 transition-[transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+            isDrawing ? "deck-shuffling" : ""
+          } ${
             !canDraw
               ? "cursor-not-allowed opacity-60"
               : "cursor-pointer hover:-translate-y-1 hover:shadow-elevation-4 active:translate-y-0"

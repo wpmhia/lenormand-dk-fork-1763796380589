@@ -41,7 +41,7 @@ export function ReadingSetup({
   const actionLabel = primaryActionLabel(selectedMethod);
 
   return (
-    <section className="space-y-5" aria-label="Reading setup">
+    <section className="reading-surface space-y-5" aria-label="Reading setup">
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <label htmlFor="question" className="text-sm font-medium text-foreground">

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 
 export function Footer() {
   return (
-    <footer className="mt-4 border-t border-border/60">
+    <footer className="mt-4 border-t border-border/50 bg-gradient-to-b from-transparent to-teal/15">
       <div className="container py-9 md:py-12">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 md:gap-8">
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="font-display text-xl tracking-wide text-foreground transition-opacity hover:opacity-80">
+            <Link href="/" className="inline-flex items-center gap-2 font-display text-xl tracking-wide text-foreground transition-opacity hover:opacity-80">
+              <BrandMark className="h-5 w-5" />
               Lenormand Intelligence
             </Link>
             <p className="mt-2 max-w-[20rem] text-xs leading-5 text-muted-foreground">

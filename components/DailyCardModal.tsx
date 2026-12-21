@@ -145,7 +145,7 @@ export function DailyCardModal({
 
       <button
         onClick={handleDraw}
-        className="focus-ring relative mx-auto block rounded-xl transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
+        className="focus-ring deck-stack relative mx-auto block rounded-lg transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
         aria-label="Draw your daily card"
       >
         <CardBack
@@ -182,7 +182,7 @@ export function DailyCardModal({
           </p>
         </div>
 
-        <div className="relative mx-auto w-32 sm:w-40">
+        <div className="card-reveal relative mx-auto w-32 sm:w-40">
           <div className="relative aspect-[2/3] overflow-hidden rounded-md shadow-elevation-3 shadow-primary/10">
             <CardImage
               src={getCardFaceUrl(card.id)}

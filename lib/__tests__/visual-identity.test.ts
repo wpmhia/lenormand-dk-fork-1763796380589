@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import sharp from "sharp";
+
+const root = resolve(__dirname, "../..");
+const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+
+describe("Victorian mystic visual identity", () => {
+  it("keeps PWA, browser and layout theme colours unified on midnight navy", () => {
+    const manifest = JSON.parse(read("public/manifest.json"));
+    expect(manifest.theme_color).toBe("#0B141E");
+    expect(manifest.background_color).toBe("#0B141E");
+    expect(read("app/layout.tsx")).toContain('name="theme-color" content="#0B141E"');
+    expect(read("app/layout.tsx")).not.toContain("#0a0f1a");
+  });
+
+  it("ships the approved 960x1280 hero portrait and references it in metadata and homepage", () => {
+    const hero = resolve(root, "public/images/hero-image-lenormand-mona-lisa.webp");
+    expect(existsSync(hero)).toBe(true);
+    expect(existsSync(resolve(root, "public/images/hero-image.jpg"))).toBe(false);
+    expect(read("app/HomeClient.tsx")).toContain("hero-image-lenormand-mona-lisa.webp");
+    expect(read("app/layout.tsx")).toContain("hero-image-lenormand-mona-lisa.webp");
+    return sharp(hero).metadata().then((meta) => {
+      expect(meta.format).toBe("webp");
+      expect(meta.width).toBe(960);
+      expect(meta.height).toBe(1280);
+    });
+  });
+
+  it("replaces the old portrait favicons with the compass-rose identity", () => {
+    for (const file of ["favicon.svg", "favicon.ico", "favicon-32x32.png", "favicon-192.png", "favicon-512.png"]) {
+      expect(existsSync(resolve(root, "public", file)), file).toBe(true);
+    }
+    const svg = read("public/favicon.svg");
+    expect(svg).toContain("#0B141E");
+    expect(svg).toContain("#C6A063");
+    expect(read("components/header.tsx")).toContain("BrandMark");
+  });
+
+  it("keeps cards at 2:3 and removes legacy 2.5/3.1 styles", () => {
+    const css = read("app/globals.css");
+    expect(css).toContain("aspect-ratio: 2 / 3;");
+    expect(css).not.toContain("2.5 / 3.1");
+    expect(css).toContain("--midnight: 212 46% 8%");
+    expect(read("tailwind.config.ts")).toContain('midnight: "hsl(var(--midnight))"');
+  });
+
+  it("presents spread choices with miniature layouts and featured card artwork", () => {
+    expect(read("components/ReadingTypeCard.tsx")).toContain("SpreadMiniature");
+    const home = read("app/HomeClient.tsx");
+    expect(home).toContain("CardImage");
+    expect(home).toContain("getCardFaceUrl");
+  });
+});

@@ -204,7 +204,7 @@ export default function CaseStudiesPage() {
       <div className="container mx-auto max-w-4xl px-4 py-8">
         {/* Title */}
         <div className="mb-8 text-center">
-          <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
+          <h1 className="mb-4 font-display text-3xl font-medium text-foreground sm:text-4xl">
             Illustrative Reading Case Studies
           </h1>
           <p className="text-lg text-muted-foreground">
