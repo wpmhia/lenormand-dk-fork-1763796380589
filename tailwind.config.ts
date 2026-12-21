@@ -10,6 +10,11 @@ export default {
   theme: {
     extend: {
       colors: {
+        midnight: "hsl(var(--midnight))",
+        teal: "hsl(var(--teal))",
+        gold: "hsl(var(--gold))",
+        amber: "hsl(var(--amber))",
+        ivory: "hsl(var(--ivory))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: "hsl(var(--card))",

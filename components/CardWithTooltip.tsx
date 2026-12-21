@@ -68,7 +68,7 @@ function CardWithTooltipInner({
 
           {card.keywords && card.keywords.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
                 Keywords
               </p>
               <div className="flex flex-wrap gap-1.5">

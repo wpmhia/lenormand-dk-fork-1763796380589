@@ -124,16 +124,47 @@ async function main() {
       nextConfigSource.includes("base-uri 'self'") &&
       nextConfigSource.includes("form-action 'self'") &&
       nextConfigSource.includes('isDev ? " \'unsafe-eval\'" : ""') &&
-      !nextConfigSource.includes("gstat.up.railway.app"),
+      nextConfigSource.includes("https://gstat.up.railway.app"),
   );
   const layoutSource = readFileSync("app/layout.tsx", "utf8");
-  record("no-third-party-recording", !/gstat|recorder\.js|data-website-id/.test(layoutSource));
+  const analyticsSource = readFileSync("lib/analytics.ts", "utf8");
+  const maskedSources = [
+    "components/reading/ReadingSetup.tsx",
+    "components/NativeReadingDisplay.tsx",
+    "app/read/new/page.tsx",
+    "app/read/shared/[encoded]/SharedReadingClient.tsx",
+    "app/history/page.tsx",
+    "components/ClassicAnalysisPanel.tsx",
+    "components/DailyCardModal.tsx",
+    "components/CopyForAIButton.tsx",
+    "components/ReadingViewer.tsx",
+  ];
+  const maskingImplemented = maskedSources.every((file) =>
+    /rr-(?:mask|block)/.test(readFileSync(file, "utf8")),
+  );
+  record(
+    "self-hosted-analytics",
+    layoutSource.includes("https://gstat.up.railway.app/script.js") &&
+      layoutSource.includes("https://gstat.up.railway.app/recorder.js") &&
+      layoutSource.includes("725954cf-c348-4e03-9516-bf3afd9dbaef") &&
+      layoutSource.includes("data-exclude-search=\"true\"") &&
+      layoutSource.includes("data-exclude-hash=\"true\"") &&
+      layoutSource.includes("data-before-send=\"__umamiBeforeSend\"") &&
+      analyticsSource.includes("__umamiBeforeSend") &&
+      analyticsSource.includes("/read/shared") &&
+      analyticsSource.includes("sanitizePayload") &&
+      analyticsSource.includes("url.search = \"\"") &&
+      analyticsSource.includes("url.hash = \"\"") &&
+      maskingImplemented,
+  );
   const privacySource = readFileSync("app/privacy/page.tsx", "utf8");
   const termsSource = readFileSync("app/terms/page.tsx", "utf8");
   record(
     "privacy-disclosure-accurate",
     privacySource.includes("DeepSeek") &&
       privacySource.includes("reading_session") &&
+      /self-hosted Umami/i.test(privacySource) &&
+      privacySource.includes("session recording") &&
       !/not sent to any AI service|does NOT use cookies/i.test(privacySource),
   );
   record(

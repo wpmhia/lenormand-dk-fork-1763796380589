@@ -55,8 +55,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         ? [
             {
               url: card.imageUrl,
-              width: 400,
-              height: 560,
+              width: 340,
+              height: 510,
               alt: `${card.name} Lenormand Card`,
             },
           ]

@@ -46,7 +46,7 @@ test("both methods survive navigating backwards from the drawing step", async ({
   await page.getByRole("radio", { name: "My own cards" }).click();
   await page.getByLabel("Your Question").fill("Will this situation move forward?");
   await page.getByRole("button", { name: "Enter My Cards", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Enter Your Cards" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Draw the cards" })).toBeVisible();
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("radio", { name: "My own cards" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("button", { name: "Enter My Cards", exact: true })).toBeVisible();
@@ -55,7 +55,7 @@ test("both methods survive navigating backwards from the drawing step", async ({
   // Virtual method
   await page.getByRole("radio", { name: "Virtual deck" }).click();
   await page.getByRole("button", { name: "Draw the Cards", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Draw Virtual Cards" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Draw the cards" })).toBeVisible();
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("radio", { name: "Virtual deck" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("button", { name: "Draw the Cards", exact: true })).toBeVisible();

@@ -1,6 +1,7 @@
 import {
   QUESTION_INTENTS,
   QUESTION_SUBJECTS,
+  type QuestionDesirability,
   type QuestionIntent,
   type QuestionSubject,
 } from "./schema";
@@ -77,6 +78,10 @@ export interface QuestionUnderstandingHint {
   alternatives?: string[];
   entities?: QuestionEntity[];
   assumption?: string | null;
+  isProposition?: boolean;
+  propositionDesirability?: QuestionDesirability | null;
+  propositionConcepts?: string[];
+  actionPhrase?: string | null;
 }
 
 export interface QuestionUnderstandingMeta {
@@ -103,7 +108,7 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v4";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v5";
 const MAX_NORMALIZED_QUESTION_CHARS = 320;
 const MAX_NORMALIZATION_OUTPUT_TOKENS = 300;
 
@@ -119,11 +124,12 @@ const ENTITY_TYPES: readonly QuestionEntityType[] = ["person", "place", "organiz
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "You convert a user question in any language into validated English question context for a Lenormand card-reading app. Never answer it, mention cards or spreads, or interpret the situation.",
   "Normalise into concise idiomatic standard English (at most 45 words), preserving meaning, polarity, conditions, temporal orientation, referenced events and assumptions. Correct imperfect grammar, spelling, colloquial speech, implicit subjects, ambiguous pronouns and multiple asks; never reject a clear question just because it lacks an explicit life-area noun.",
-  `Return strict JSON only with exactly these keys: language, isEnglish, normalizedQuestion, semanticTarget, subject, subjects, intent, intents, requestedAnswerType, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.`,
+  `Return strict JSON only with exactly these keys: language, isEnglish, normalizedQuestion, semanticTarget, subject, subjects, intent, intents, requestedAnswerType, isProposition, propositionDesirability, propositionConcepts, actionPhrase, temporalOrientation, temporalContext, timeframe, referencedEvents, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, semanticConfidence, uncertain, negation, conditional, stakes, alternatives, entities, assumption.`,
   `Subject keys: ${SUBJECT_KEYS}; primary first; add communication as an implicit subject when asking how to talk, respond or behave. Intent keys: ${INTENT_KEYS}; behavioral-guidance for how to react/behave, communication-guidance for how to talk/message/reply, decision only for explicit options, event-interpretation for a past event or what changed, retrospective for what can be known of the past, conditions for what must change, comparative for options, explanation only for why. Add only relevant secondary intents; relationship-dynamics only for relationship dynamics, advice only when asking what to do. Personal perception questions ('What does X think of me?', 'Does X see me as...?', 'How does X feel about me?') use emotional as primary intent (+ current when about now), not intentions or a general situation; use love as their subject when no other life area is explicit, reserving communication for messages, speech or contact; intentions is only for plans or what someone will do.`,
   "For questions starting Will/Is/Are/Does/Do/Did/Can/Could/Would use intent yes-no while keeping other relevant intents. A single proposed action ('Should I send a message?') is communication-guidance or behavioral-guidance, not decision, and must not invent 'do not ...' alternatives. Use alternatives only for options explicitly named with or/versus/which.",
   "Subject may be null for clear questions with no explicit life-area noun, such as 'what changed', temporal-context or explanation questions, without making them uncertain. Do not derive a subject from a pronoun, a generic 'what changed' question or a temporal phrase. Only 'it', 'this' or 'things' with no antecedent is uncertain with unresolvedAmbiguities. An unspecified relationship type or role is not an ambiguous person reference: when the person is clearly named or addressed, keep uncertain false and leave it out of unresolvedAmbiguities.",
   "semanticTarget is the general-purpose target of the question, independent of its life-domain subject: state for a person's general emotional or mental state ('How does X feel right now?'); person for feelings, attitude or thoughts toward a specified person ('How does X feel about me?', 'What does X think of me?'); event for feelings or thoughts about an event ('How does X feel about the car ride?'); relationship for relationship satisfaction or dynamics ('Is X satisfied with the relationship?'); action for intentions or desired actions ('What does X intend to do?'); situation otherwise. The subject only supplies life-domain context and must never change semanticTarget: a relationship-related subject does not by itself mean the question is about feelings toward the querent.",
+  "DeepSeek is the sole question-understanding authority. Also return isProposition (true only for a yes/no or proposition-check question), propositionDesirability for the literal proposition asked (desirable, undesirable or neutral; keep this separate from symbolic direction and from whether the user wants events to happen), propositionConcepts (short lowercase concept words describing the specific event/relationship/predicate asked about, e.g. relocation, home, work, reward, trust, health, travel, contract, safety), and actionPhrase (a short English noun phrase for the intended action, or null). Do not rely on keyword lists downstream; fill these fields from meaning.",
   "When ORIGINAL QUESTION CONTEXT is supplied, use it only to resolve personal references and demonstratives (she, her, they, it, this, that) into the explicit English referent in normalizedQuestion, subject and entities; make normalizedQuestion a self-contained question about the follow-up, carry the prior subject and temporal horizon when the follow-up depends on them, and do not answer the original question or repeat unrelated context.",
   `Fields: temporalContext is the shortest event noun phrase only, without after/before/during/following prefix; timeframe is an explicit horizon; referencedEvents lists background or past events; implicitSubjects lists implied subject keys; embeddedAssumptions lists premises, not facts; unresolvedAmbiguities lists unresolved references; missingInformation only what makes an answer impossible; semanticConfidence is 0-1; uncertain is true only when meaning cannot be established; stakes is medical, legal or financial only for literal consequences; assumption is deception-suspected, loss-feared, reconciliation-hoped or success-assumed only when treated as fact; alternatives lists short English options; entities lists only explicitly named real people, places or organisations as {text,type} with type person, place, organization or other, never pronouns or generic terms like partner. requestedAnswerType is one of: ${ANSWER_TYPES.join(", ")}. temporalOrientation is one of: ${TEMPORAL_ORIENTATIONS.join(", ")} (mixed when the ask covers more than one time, e.g. now and tonight).`,
   "Never record hypothetical, conditional, imagined or merely supposed remarks by the user or a third person as referencedEvents or temporalContext; only actual background events the user treats as established belong there, and such hypothetical remarks stay conditional/assumptions. negation is true only when the main question itself negates its verb or outcome. A negative statement in background context or a separate reported clause (for example 'she has not yet replied') must not classify the whole question as negative; record that background fact in referencedEvents or embeddedAssumptions instead. conditional is true when the main ask depends on an if/whether condition or asks what happens under a condition. referencedEvents records previous actions or user-reported facts as context; keep them distinct from proposed actions and assumption.",
@@ -218,10 +224,143 @@ export function createNeutralQuestionUnderstanding(
     alternatives: [],
     entities: [],
     assumption: null,
+    isProposition: false,
+    propositionDesirability: "neutral",
+    propositionConcepts: [],
+    actionPhrase: null,
     cached: false,
     fallback: true,
     reason,
     issues,
+  };
+}
+
+const ACTION_RULES: [RegExp, string][] = [
+  [/\b(sell|selling|sold)\b/i, "the sale"],
+  [/\b(rent|renting|buy|buying|purchase)\b/i, "renting or buying"],
+  [/\b(renovat)\b/i, "the renovation"],
+  [/\b(move|moving|relocat)\b/i, "the move"],
+  [/\b(send|message|text|write)\b/i, "contact or a written message"],
+  [/\b(meet|meeting)\b/i, "a meeting"],
+  [/\b(continue|carry on|go on)\b/i, "continuing on this path"],
+  [/\b(quit|resign|leave|stop)\b/i, "leaving or stopping"],
+  [/\b(stay|remain)\b/i, "staying"],
+  [/\b(get back|come back|return|reconcil)\b/i, "a return or reconciliation"],
+  [/\b(marry|marriage|wedding)\b/i, "marriage"],
+  [/\b(wait|waiting)\b/i, "waiting"],
+  [/\b(invest|investment)\b/i, "the investment"],
+  [/\b(study|studying)\b/i, "study"],
+  [/\b(travel|trip|journey)\b/i, "the journey"],
+  [/\b(improve|improving|better)\b/i, "improvement"],
+  [/\b(?:what should (?:i|we) do|should (?:i|we) do)\b/i, "taking action"],
+];
+const NEGATIVE_PROPOSITION =
+  /\b(fail|failing|failed|ruin\w*|bankrupt\w*|lose|losing|lost|drain\w*|fall(?:ing)? apart|break(?:ing)? up|breakup|divorc\w*|leave me|reject\w*|fired|dismissed|danger\w*|worse|worsen|disaster|hurt|harm|cheat\w*|affair|betray\w*|unfaithful|infidel\w*)\b/i;
+
+const CONTRACT_PROPOSITIONAL_START =
+  /^(?:is|are|am|was|were|do|does|did|will|would|can|could|should|has|have)\b/i;
+const PROPOSITION_STOP_WORDS = new Set([
+  "will", "would", "should", "could", "can", "does", "did", "do", "is", "are", "am", "was", "were",
+  "has", "have", "had", "my", "our", "your", "his", "her", "their", "its", "the", "a", "an",
+  "i", "me", "we", "us", "you", "he", "she", "they", "them", "it", "this", "that", "these", "those",
+  "there", "here", "be", "been", "being", "get", "got", "become", "happen", "happens", "happening",
+  "work", "works", "working", "out", "okay", "ok", "good", "fine", "better", "best", "improve",
+  "improves", "improving", "improvement", "possible", "possibly", "chance", "likely", "really",
+  "now", "today", "tomorrow", "soon", "still", "again", "ever", "just", "about", "for", "of", "to",
+  "in", "on", "at", "with", "from", "by", "as", "or", "and", "but", "if", "whether", "what", "how",
+  "when", "where", "why", "who", "which",
+]);
+const PROPOSITION_SYNONYMS: Record<string, string[]> = {
+  move: ["relocation", "change", "movement", "journey", "home"],
+  moving: ["relocation", "change", "movement", "journey", "home"],
+  relocation: ["relocation", "change", "movement", "journey"],
+  house: ["home", "house", "housing", "security"],
+  home: ["home", "house", "housing", "security"],
+  flat: ["home", "house", "housing", "security"],
+  job: ["work", "career", "employment", "institution", "resources"],
+  career: ["work", "career", "employment", "institution"],
+  promotion: ["work", "career", "recognition", "resources"],
+  money: ["money-flow", "business", "abundance", "loss-small", "resources", "money"],
+  debt: ["money-flow", "loss-small", "resources", "money"],
+  savings: ["money-flow", "abundance", "resources", "loss-small"],
+  relationship: ["love", "connection-emotional", "affection", "commitment", "agreement", "couple"],
+  marriage: ["commitment", "agreement", "love", "connection-emotional"],
+  love: ["love", "connection-emotional", "affection", "commitment"],
+  trip: ["journey", "travel", "distance", "movement", "arrival"],
+  travel: ["journey", "travel", "distance", "movement", "arrival"],
+  holiday: ["journey", "travel", "distance", "pleasure", "rest"],
+  study: ["knowledge", "learning", "education", "clarity"],
+  exam: ["knowledge", "learning", "clarity", "certainty"],
+  education: ["knowledge", "learning", "education"],
+  health: ["health-vitality", "rest", "strength", "wellbeing"],
+  recovery: ["health-vitality", "rest", "strength", "renewal"],
+  baby: ["beginning", "family", "person-child", "home"],
+  child: ["beginning", "family", "person-child", "home"],
+  family: ["family", "home", "household", "person-child"],
+  friend: ["friendship", "loyalty", "support", "community"],
+  friendship: ["friendship", "loyalty", "support", "community"],
+  business: ["business", "trade", "work", "money-flow", "resources"],
+  contract: ["agreement", "commitment", "document", "stability"],
+  message: ["message-written", "conversation", "information", "news"],
+  contact: ["conversation", "message-written", "news", "arrival"],
+  fall: ["ending", "loss-small", "erosion", "obstruction", "burden", "closure"],
+  falling: ["ending", "loss-small", "erosion", "obstruction", "burden", "closure"],
+  apart: ["ending", "loss-small", "erosion", "obstruction", "burden", "closure", "distance"],
+  breakup: ["ending", "closure", "withdrawal", "complication"],
+  cheat: ["indirection", "secret", "complication", "doubt"],
+  cheating: ["indirection", "secret", "complication", "doubt"],
+  affair: ["indirection", "secret", "complication", "doubt"],
+  fail: ["obstruction", "delay", "loss-small", "burden"],
+  success: ["success", "opportunity", "breakthrough", "recognition"],
+  happy: ["pleasure", "mood", "relief", "success", "affection-shown"],
+  happiness: ["pleasure", "mood", "relief", "success", "affection-shown"],
+  trust: ["loyalty", "support", "commitment", "agreement", "connection-emotional", "affection"],
+  restored: ["reopening", "resolution", "renewal", "reconciliation", "repair"],
+  restore: ["reopening", "resolution", "renewal", "reconciliation", "repair"],
+};
+
+
+export interface QuestionContractFields {
+  isProposition: boolean;
+  propositionDesirability: QuestionDesirability;
+  propositionConcepts: string[];
+  actionPhrase: string | null;
+}
+
+export function deriveQuestionContractFields(
+  question: string,
+  context: {
+    assumption?: string | null;
+    negation?: boolean;
+    intent?: string | null;
+    intents?: readonly string[] | null;
+    requestedAnswerType?: string | null;
+  } = {},
+): QuestionContractFields {
+  const trimmed = question.trim();
+  const propositional =
+    context.intent === "yes-no" ||
+    Boolean(context.intents?.includes("yes-no")) ||
+    context.requestedAnswerType === "yes-no" ||
+    CONTRACT_PROPOSITIONAL_START.test(trimmed);
+  const baseUndesirable =
+    context.assumption === "loss-feared" ||
+    context.assumption === "deception-suspected" ||
+    NEGATIVE_PROPOSITION.test(trimmed);
+  let desirability: QuestionDesirability = propositional
+    ? baseUndesirable ? "undesirable" : "desirable"
+    : "neutral";
+  if (propositional && context.negation) {
+    desirability = desirability === "undesirable" ? "desirable" : "undesirable";
+  }
+  const tokens = trimmed.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 1 && !PROPOSITION_STOP_WORDS.has(word));
+  const concepts = [...new Set(tokens.flatMap((token) => [token, ...(PROPOSITION_SYNONYMS[token] ?? [])]))]
+    .filter((concept) => concept.length >= 3);
+  return {
+    isProposition: propositional,
+    propositionDesirability: desirability,
+    propositionConcepts: concepts,
+    actionPhrase: ACTION_RULES.find(([pattern]) => pattern.test(trimmed))?.[1] ?? null,
   };
 }
 
@@ -284,6 +423,13 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
   const cleanedReferencedEvents = cleanStringList(hint.referencedEvents).filter((item) => !isHypotheticalReference(item, conditionalLike));
   const cleanedEntities = cleanQuestionEntities(hint.entities);
   const hasSemanticSignal = Boolean(subject || intent || subjects.length || intents.length || hint.temporalContext || hint.referencedEvents?.length);
+  const contractFields = deriveQuestionContractFields(normalizedQuestion, {
+    assumption,
+    negation: Boolean(hint.negation),
+    intent: intent ?? (intents[0] ?? null),
+    intents,
+    requestedAnswerType,
+  });
   const semanticTarget = semanticTargetFromSignals(
     {
       question: normalizedQuestion,
@@ -322,6 +468,14 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     alternatives: cleanStringList(hint.alternatives, 4, 120),
     entities: cleanedEntities,
     assumption,
+    isProposition: typeof hint.isProposition === "boolean" ? hint.isProposition : contractFields.isProposition,
+    propositionDesirability: hint.propositionDesirability === "desirable" || hint.propositionDesirability === "undesirable" || hint.propositionDesirability === "neutral" ? hint.propositionDesirability : contractFields.propositionDesirability,
+    propositionConcepts: cleanStringList(hint.propositionConcepts, 12, 40).length
+      ? cleanStringList(hint.propositionConcepts, 12, 40).map((item) => item.toLowerCase())
+      : contractFields.propositionConcepts,
+    actionPhrase: typeof hint.actionPhrase === "string" && hint.actionPhrase.trim()
+      ? hint.actionPhrase.trim().slice(0, 80)
+      : contractFields.actionPhrase,
   };
 }
 
@@ -393,6 +547,9 @@ export function parseQuestionUnderstandingContent(
     if (record.conditional !== undefined && record.conditional !== null && typeof record.conditional !== "boolean") issues.push("invalid-conditional");
     if (record.stakes !== undefined && record.stakes !== null && !isValidQuestionStakes(record.stakes)) issues.push("invalid-stakes");
     if (record.semanticTarget !== undefined && record.semanticTarget !== null && !isValidSemanticTarget(record.semanticTarget)) issues.push("invalid-semantic-target");
+    if (record.isProposition !== undefined && record.isProposition !== null && typeof record.isProposition !== "boolean") issues.push("invalid-is-proposition");
+    if (record.propositionDesirability !== undefined && record.propositionDesirability !== null && !["desirable", "undesirable", "neutral"].includes(String(record.propositionDesirability))) issues.push("invalid-proposition-desirability");
+    if (record.propositionConcepts !== undefined && record.propositionConcepts !== null && !Array.isArray(record.propositionConcepts)) issues.push("invalid-proposition-concepts");
     if (record.alternatives !== undefined && record.alternatives !== null && !Array.isArray(record.alternatives)) issues.push("invalid-alternatives");
     if (record.entities !== undefined && record.entities !== null && !Array.isArray(record.entities)) issues.push("invalid-entities");
     if (issues.length) return { ok: false, issues };
@@ -424,6 +581,10 @@ export function parseQuestionUnderstandingContent(
       alternatives: Array.isArray(record.alternatives) ? record.alternatives as string[] : [],
       entities: Array.isArray(record.entities) ? record.entities as QuestionUnderstandingHint["entities"] : [],
       assumption: typeof record.assumption === "string" ? record.assumption : null,
+      isProposition: typeof record.isProposition === "boolean" ? record.isProposition : undefined,
+      propositionDesirability: ["desirable", "undesirable", "neutral"].includes(String(record.propositionDesirability)) ? record.propositionDesirability as QuestionDesirability : undefined,
+      propositionConcepts: Array.isArray(record.propositionConcepts) ? record.propositionConcepts.filter((item): item is string => typeof item === "string") : undefined,
+      actionPhrase: typeof record.actionPhrase === "string" ? record.actionPhrase : undefined,
     });
     return {
       ok: true,
@@ -476,6 +637,10 @@ export function parseQuestionUnderstandingResponse(
     alternatives: Array.isArray(record.alternatives) ? record.alternatives as string[] : [],
     entities: Array.isArray(record.entities) ? record.entities as QuestionEntity[] : [],
     assumption: typeof record.assumption === "string" ? record.assumption : null,
+    isProposition: typeof record.isProposition === "boolean" ? record.isProposition : undefined,
+    propositionDesirability: ["desirable", "undesirable", "neutral"].includes(String(record.propositionDesirability)) ? record.propositionDesirability as QuestionDesirability : undefined,
+    propositionConcepts: Array.isArray(record.propositionConcepts) ? record.propositionConcepts.filter((item): item is string => typeof item === "string") : undefined,
+    actionPhrase: typeof record.actionPhrase === "string" ? record.actionPhrase : undefined,
   });
   return {
     source: "ai",
@@ -505,6 +670,10 @@ export function parseQuestionUnderstandingResponse(
     alternatives: hint.alternatives ?? [],
     entities: hint.entities ?? [],
     assumption: hint.assumption ?? null,
+    isProposition: hint.isProposition ?? false,
+    propositionDesirability: hint.propositionDesirability ?? "neutral",
+    propositionConcepts: hint.propositionConcepts ?? [],
+    actionPhrase: hint.actionPhrase ?? null,
     cached: Boolean(record.cached),
     fallback: Boolean(record.fallback),
     reason: typeof record.reason === "string" ? record.reason : undefined,

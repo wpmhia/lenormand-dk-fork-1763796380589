@@ -3,20 +3,17 @@
 /* eslint-disable react/no-unescaped-entities */
 
 import { useState } from "react";
-import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { BackToTop } from "@/components/BackToTop";
 import { cn } from "@/lib/utils";
-import { CARD_CATALOG } from "@/lib/card-catalog";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronUp,
-  BookOpen,
   Briefcase,
   Heart,
   Home,
@@ -146,7 +143,7 @@ const CASE_STUDIES = [
 ];
 
 function getCardImageUrl(cardId: number): string {
-  return CARD_CATALOG.find((card) => card.id === cardId)?.imageUrl || "/images/cards-placeholder.jpg";
+  return getCardFaceUrl(cardId);
 }
 
 export default function CaseStudiesPage() {
@@ -181,35 +178,20 @@ export default function CaseStudiesPage() {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="border-b border-border bg-card/80 backdrop-blur">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <Link href="/learn">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Course
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="gap-1">
-                <BookOpen className="h-3 w-3" />
-                Fictional Examples
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="container mx-auto max-w-4xl px-4 py-6">
         {/* Title */}
-        <div className="mb-8 text-center">
-          <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
-            Illustrative Reading Case Studies
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            Fictional practice scenarios. These interpretations are examples, not validated outcomes or evidence about specific people.
-          </p>
+        <div className="mb-7">
+          <BackLink href="/learn" className="mb-2">
+            Back to Course
+          </BackLink>
+          <div className="text-center">
+            <h1 className="mb-3 font-display text-3xl font-medium text-foreground sm:text-4xl">
+              Illustrative Reading Case Studies
+            </h1>
+            <p className="text-lg text-muted-foreground">
+              Fictional practice scenarios. These interpretations are examples, not validated outcomes or evidence about specific people.
+            </p>
+          </div>
         </div>
 
         {/* Case Studies */}
@@ -261,12 +243,12 @@ export default function CaseStudiesPage() {
                       <div className="grid gap-3 md:grid-cols-5">
                         {study.cards.map((card, index) => (
                           <Card key={card.id} className="overflow-hidden border-border/60 bg-card/50 shadow-none">
-                            <div className="relative aspect-[2.5/3.5] w-full">
+                            <div className="relative aspect-[2/3] w-full">
                               <CardImage
                                 src={getCardImageUrl(card.id)}
-                                alt={card.name}
+                                alt={`${card.name} Lenormand card, number ${card.id}`}
                                 fill
-                                className="object-cover"
+                                className="object-contain"
                                 sizes="(max-width: 768px) 20vw, 128px"
                               />
                             </div>

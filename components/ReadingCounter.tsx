@@ -88,7 +88,7 @@ export function ReadingCounter({
   return (
     <div
       ref={counterRef}
-      className="relative inline-flex items-center gap-1.5 text-sm text-muted-foreground"
+      className="relative inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground"
     >
       <Diamond className="h-3 w-3 text-primary/70" aria-hidden="true" />
 

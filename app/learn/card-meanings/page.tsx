@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { LearningProgressTracker } from "@/components/LearningProgressTracker";
 import { BackToTop } from "@/components/BackToTop";
 import {
@@ -20,9 +21,7 @@ import {
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { getCardTimingKnowledge } from "@/lib/timing";
-import { CARD_CATALOG } from "@/lib/card-catalog";
-
-const cardImagesByNumber = new Map(CARD_CATALOG.map((card) => [card.number, card.imageUrl]));
+import { getCardFaceUrl } from "@/lib/card-assets";
 
 const cardMeanings = [
   {
@@ -465,10 +464,13 @@ export default function CardMeaningsPage() {
         </div>
       </div>
 
-      <div className="container-narrow py-8 md:py-10">
-        <header className="mb-7 border-b border-border/60 pb-6">
+      <div className="container-narrow py-6 md:py-8">
+        <header className="mb-6 border-b border-border/60 pb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl">
+              <BackLink href="/learn" className="mb-1.5">
+                Back to Course
+              </BackLink>
               <p className="section-kicker mb-1.5">Module 2 · Beginner</p>
               <h1 className="font-display text-3xl font-medium text-foreground sm:text-4xl">
                 Card meanings &amp; associations
@@ -533,12 +535,12 @@ export default function CardMeaningsPage() {
                         <CardTitle className="text-xl text-foreground">{card.name}</CardTitle>
                       </div>
                       <CardImage
-                        src={cardImagesByNumber.get(card.number) || "/images/cards-placeholder.jpg"}
-                        alt={card.name}
-                        width={72}
-                        height={100}
-                        sizes="72px"
-                        className="h-[92px] w-16 rounded-lg object-cover shadow-elevation-2"
+                        src={getCardFaceUrl(card.number)}
+                        alt={`${card.name} Lenormand card, number ${card.number}`}
+                        width={68}
+                        height={102}
+                        sizes="68px"
+                        className="aspect-[2/3] w-16 shrink-0 rounded-[3px] object-contain shadow-elevation-2"
                         priority={cardIndex < 4}
                       />
                     </div>
@@ -567,12 +569,12 @@ export default function CardMeaningsPage() {
                   <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                       <CardImage
-                        src={cardImagesByNumber.get(card.number) || "/images/cards-placeholder.jpg"}
-                        alt={card.name}
+                        src={getCardFaceUrl(card.number)}
+                        alt={`${card.name} Lenormand card, number ${card.number}`}
                         width={48}
-                        height={68}
+                        height={72}
                         sizes="48px"
-                        className="h-16 w-12 shrink-0 rounded-md object-cover"
+                        className="aspect-[2/3] w-12 shrink-0 rounded-[3px] object-contain shadow-elevation-1"
                       />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">

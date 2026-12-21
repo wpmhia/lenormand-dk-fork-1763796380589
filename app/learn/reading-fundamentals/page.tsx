@@ -59,38 +59,38 @@ export default function ReadingFundamentalsPage() {
               Example: Three-Card Spread
             </h3>
             <div className="space-y-3">
-              <div className="flex flex-col items-center">
-                <div className="inline-flex items-center space-x-4 rounded-lg bg-card p-4 shadow-sm">
-                  <div className="flex flex-col items-center">
-                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+              <div className="flex w-full flex-col items-center">
+                <div className="flex w-full items-start justify-between gap-1.5 rounded-lg bg-card p-2.5 shadow-sm sm:inline-flex sm:w-auto sm:gap-4 sm:p-4">
+                  <div className="flex min-w-0 flex-1 flex-col items-center sm:flex-none">
+                    <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary sm:h-16 sm:w-16">
                       <span className="font-bold text-primary">1</span>
                     </div>
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-[11px] font-medium text-foreground sm:text-sm">
                       Card 1
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-center text-[10px] leading-tight text-muted-foreground sm:text-xs">
                       Opening/Context
                     </p>
                   </div>
-                  <div className="flex flex-col items-center">
-                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+                  <div className="flex min-w-0 flex-1 flex-col items-center sm:flex-none">
+                    <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary sm:h-16 sm:w-16">
                       <span className="font-bold text-primary">2</span>
                     </div>
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-[11px] font-medium text-foreground sm:text-sm">
                       Card 2
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-center text-[10px] leading-tight text-muted-foreground sm:text-xs">
                       Central/Action
                     </p>
                   </div>
-                  <div className="flex flex-col items-center">
-                    <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+                  <div className="flex min-w-0 flex-1 flex-col items-center sm:flex-none">
+                    <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary sm:h-16 sm:w-16">
                       <span className="font-bold text-primary">3</span>
                     </div>
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-[11px] font-medium text-foreground sm:text-sm">
                       Card 3
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-center text-[10px] leading-tight text-muted-foreground sm:text-xs">
                       Outcome/Result
                     </p>
                   </div>
@@ -365,7 +365,7 @@ export default function ReadingFundamentalsPage() {
               {
                 category: "Career & Work",
                 icon: Briefcase,
-                color: "text-emerald-500",
+                color: "text-primary",
                 questions: [
                   "What is the outcome of my job interview?",
                   "Should I change jobs?",

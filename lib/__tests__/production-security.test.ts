@@ -14,10 +14,17 @@ afterEach(() => {
 });
 
 describe("production headers and CSP", () => {
-  it("removes third-party analytics/session recording and blocks unsafe eval in production", async () => {
+  it("restores self-hosted Umami analytics and session recording without weakening CSP", async () => {
     const layout = read("app/layout.tsx");
-    expect(layout).not.toMatch(/gstat\.up\.railway\.app|recorder\.js|data-website-id/);
-    expect(layout).not.toMatch(/dns-prefetch/);
+    expect(layout).toContain("https://gstat.up.railway.app/script.js");
+    expect(layout).toContain("https://gstat.up.railway.app/recorder.js");
+    expect(layout).toContain('data-website-id="725954cf-c348-4e03-9516-bf3afd9dbaef"');
+    expect(layout.match(/https:\/\/gstat\.up\.railway\.app\/script\.js/g) ?? []).toHaveLength(1);
+    expect(layout.match(/https:\/\/gstat\.up\.railway\.app\/recorder\.js/g) ?? []).toHaveLength(1);
+    expect(layout).toContain('data-exclude-search="true"');
+    expect(layout).toContain('data-exclude-hash="true"');
+    expect(layout).toContain('data-before-send="__umamiBeforeSend"');
+    expect(layout).toContain("UMAMI_PRIVACY_BOOTSTRAP");
 
     vi.stubEnv("NODE_ENV", "production");
     vi.resetModules();
@@ -26,16 +33,48 @@ describe("production headers and CSP", () => {
     const headers = await config.headers();
     const all = headers.flatMap((entry: { headers: { key: string; value: string }[] }) => entry.headers);
     const csp = all.find((header: { key: string }) => header.key === "Content-Security-Policy")?.value ?? "";
+    const directives = Object.fromEntries(
+      csp.split(";").map((part: string) => part.trim().split(/\s+/)).filter((parts: string[]) => parts[0]).map((parts: string[]) => [parts[0], parts.slice(1)]),
+    ) as Record<string, string[]>;
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
     expect(csp).toContain("form-action 'self'");
-    expect(csp).toContain("connect-src 'self'");
+    expect(directives["script-src"]).toContain("https://gstat.up.railway.app");
+    expect(directives["connect-src"]).toContain("https://gstat.up.railway.app");
     expect(csp).not.toContain("unsafe-eval");
-    expect(csp).not.toContain("gstat");
     expect(all.map((header: { key: string }) => header.key)).toEqual(
       expect.arrayContaining(["X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy", "Cross-Origin-Opener-Policy"]),
     );
+  });
+
+  it("keeps analytics regression protection: masking rules, self-hosted privacy notice and exclusion of shared payloads", () => {
+    const bootstrap = read("lib/analytics.ts");
+    expect(bootstrap).toContain("__umamiBeforeSend");
+    expect(bootstrap).toContain("/read/shared");
+    expect(bootstrap).toContain("url.search = \"\"");
+    expect(bootstrap).toContain("url.hash = \"\"");
+    expect(bootstrap).toContain("/api/websites/");
+    for (const file of [
+      "components/reading/ReadingSetup.tsx",
+      "components/NativeReadingDisplay.tsx",
+      "app/read/new/page.tsx",
+      "app/read/shared/[encoded]/SharedReadingClient.tsx",
+      "app/history/page.tsx",
+      "components/ClassicAnalysisPanel.tsx",
+      "components/DailyCardModal.tsx",
+      "components/CopyForAIButton.tsx",
+      "components/ReadingViewer.tsx",
+    ]) {
+      expect(read(file), file).toMatch(/rr-mask|rr-block/);
+    }
+    const privacy = read("app/privacy/page.tsx");
+    expect(privacy).toMatch(/self-hosted Umami/i);
+    expect(privacy).toMatch(/gstat\.up\.railway\.app/);
+    expect(privacy).toMatch(/session recording/i);
+    expect(privacy).toMatch(/mask(?:s)? all form\s+inputs/i);
+    expect(privacy).toMatch(/shared-reading payload/i);
+    expect(privacy).not.toMatch(/No third-party analytics/i);
   });
 
   it("keeps static asset caching separate from private HTML documents", async () => {

@@ -35,7 +35,7 @@ export function InstallPromptBanner() {
         }}
       >
         <div className="mx-auto max-w-md px-4">
-          <div className="relative rounded-2xl border border-primary/20 bg-card shadow-xl shadow-primary/10">
+          <div className="relative rounded-2xl border border-primary/25 bg-card/95 shadow-elevation-4 shadow-primary/10 backdrop-blur-md">
             <button
               onClick={dismiss}
               className="focus-ring absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"

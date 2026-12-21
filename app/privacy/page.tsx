@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "19 December 2026";
+const UPDATED = "21 December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -63,9 +63,22 @@ export default function PrivacyPage() {
                   to prevent abuse and protect the service.
                 </li>
                 <li>
-                  <strong>Analytics:</strong> No third-party analytics or session-recording script
-                  is loaded by default in this build. Product counters use random completion
-                  identifiers and never include your question or cards.
+                  <strong>Self-hosted analytics and session recording:</strong> We operate a
+                  self-hosted Umami Analytics instance at <code>gstat.up.railway.app</code> on our
+                  own infrastructure. It collects pageviews, unique visitors, client-side navigation,
+                  coarse product events (spread id and card count only), PWA installation events and
+                  session recordings used for product improvement and customer support. It is not an
+                  advertising network and we do not sell analytics data.
+                </li>
+                <li>
+                  <strong>Recording and URL protections:</strong> Session recordings mask all form
+                  inputs and sensitive reading regions (questions, interpretations, follow-up text,
+                  saved readings, daily-card readings and card grid details). Query parameters and
+                  URL fragments are stripped before analytics or recorder payloads are sent, and
+                  shared-reading payload URLs are excluded from tracker events and session recording.
+                  Recording is subject to the self-hosted Umami dashboard controls and access is
+                  restricted to operators. You can opt out by sending browser Do Not Track, which the
+                  tracker honours, or by setting <code>umami.disabled</code> in local storage.
                 </li>
               </ul>
             </CardContent>
@@ -84,6 +97,11 @@ export default function PrivacyPage() {
                 processing may take place outside your country, including outside the European
                 Economic Area. Provider terms, data-residency options and appropriate transfer
                 safeguards must be confirmed by the service operator before commercial launch.
+              </p>
+              <p>
+                Umami Analytics and its session recorder run on self-hosted infrastructure under our
+                control. Access to the dashboard and recordings is restricted to authorised operators
+                and used only for product improvement and support.
               </p>
               <p>
                 We do not sell personal data. Infrastructure providers (for example hosting,

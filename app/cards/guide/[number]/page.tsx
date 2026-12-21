@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { BackToTop } from "@/components/BackToTop";
 import { getCards, getCardById } from "@/lib/data";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -57,13 +58,13 @@ export default async function CardGuidePage({ params }: CardGuidePageProps) {
     return (
       <div className="min-h-screen bg-background">
         <div className="container mx-auto max-w-4xl px-4 py-8">
-          <h1 className="text-2xl font-bold">Card Not Found</h1>
-          <p className="mt-4 text-muted-foreground">
+          <BackLink href="/cards" className="mb-2">
+            Back to Cards
+          </BackLink>
+          <h1 className="font-display text-2xl font-medium text-foreground">Card Not Found</h1>
+          <p className="mt-3 text-muted-foreground">
             The card you&apos;re looking for doesn&apos;t exist.
           </p>
-          <Link href="/cards">
-            <Button className="mt-4">Back to Cards</Button>
-          </Link>
         </div>
       </div>
     );
@@ -87,9 +88,12 @@ export default async function CardGuidePage({ params }: CardGuidePageProps) {
         </div>
       </div>
 
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="container mx-auto max-w-4xl px-4 py-6">
+        <BackLink href="/cards" className="mb-3">
+          Back to Cards
+        </BackLink>
         {/* Card Header */}
-        <div className="mb-8">
+        <div className="mb-7">
           <div className="mb-4 flex items-center justify-between">
             <Badge className="px-3 py-1 text-lg">Card #{card.id}</Badge>
             <Badge variant="secondary">Lenormand Card</Badge>
@@ -159,7 +163,7 @@ export default async function CardGuidePage({ params }: CardGuidePageProps) {
         </Card>
 
         {/* Navigation */}
-        <div className="flex items-center justify-between gap-4 border-t border-border pt-8">
+        <div className="flex items-center justify-between gap-4 border-t border-border pt-7">
           {previousCard ? (
             <Link href={`/cards/guide/${previousCard.id}`}>
               <Button variant="outline" className="flex items-center gap-2">
@@ -170,10 +174,6 @@ export default async function CardGuidePage({ params }: CardGuidePageProps) {
           ) : (
             <div />
           )}
-
-          <Link href="/cards">
-            <Button variant="ghost">Back to All Cards</Button>
-          </Link>
 
           {nextCard ? (
             <Link href={`/cards/guide/${nextCard.id}`}>

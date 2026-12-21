@@ -17,7 +17,12 @@ export interface PairFact {
   cardB: number;
   positionA: number;
   positionB: number;
+  /** Literal geometric direction (left/right/above/below or forward on a line). */
   direction: string | null;
+  /** How card order is used: draw-order sequence on a line, spatial neighbourhood on a grid. */
+  order: "sequential" | "spatial";
+  /** Geometry never asserts chronological progression by itself. */
+  temporal: "not-temporal";
   relationType: RelationType;
 }
 
@@ -51,6 +56,11 @@ export interface SpreadFacts {
   columns: number | null;
   hasHouses: boolean;
   cards: PlacedCard[];
+  orderModel: {
+    geometry: "line" | "grid" | "single";
+    semanticOrder: "draw-order" | "spatial-neighbourhood" | "none";
+    temporal: "not-implied";
+  };
   pairs: PairFact[];
   triples: { positions: number[]; cardIds: number[] }[];
   groups: GroupFact[];
@@ -103,6 +113,8 @@ export function buildSpreadFacts(
       positionA: a,
       positionB: b,
       direction,
+      order: geometry.kind === "line" ? "sequential" : "spatial",
+      temporal: "not-temporal",
       relationType,
     });
   };
@@ -238,6 +250,8 @@ export function buildSpreadFacts(
   const manPos = wantMan ? cardIds.indexOf(SIGNIFICATOR_CARDS.animus) + 1 : 0;
   if (womanPos) significators.push({ position: womanPos, cardId: SIGNIFICATOR_CARDS.anima, role: "anima" });
   if (manPos) significators.push({ position: manPos, cardId: SIGNIFICATOR_CARDS.animus, role: "animus" });
+  // When both are present, neither gender defaults to primary: reading order decides.
+  significators.sort((a, b) => a.position - b.position);
   const significator = significators[0] ?? null;
 
   return {
@@ -248,6 +262,11 @@ export function buildSpreadFacts(
     columns,
     hasHouses: "houses" in geometry && Boolean(geometry.houses),
     cards,
+    orderModel: {
+      geometry: geometry.kind,
+      semanticOrder: geometry.kind === "line" ? "draw-order" : geometry.kind === "grid" ? "spatial-neighbourhood" : "none",
+      temporal: "not-implied",
+    },
     pairs,
     triples,
     groups,

@@ -71,11 +71,8 @@ function FollowUpBlock({
       >
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-foreground">
           <span>Ask a follow-up question</span>
-          <span className="text-xs font-normal text-muted-foreground">Same cards · no redraw</span>
+          <span className="text-xs font-normal text-muted-foreground">Same cards</span>
         </summary>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          The same cards are re-read from the new question. No new cards are drawn.
-        </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
@@ -87,7 +84,8 @@ function FollowUpBlock({
             placeholder="Ask about the same cards from another angle"
             aria-label="Follow-up question"
             maxLength={500}
-            className="h-11 w-full rounded-lg border border-input bg-card/55 px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            data-rr-is-password="true"
+            className="rr-mask h-11 w-full rounded-lg border border-input bg-card/55 px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           />
           <Button
             onClick={submit}
@@ -109,11 +107,11 @@ function FollowUpBlock({
           </div>
         )}
         {followUpHistory.length > 0 && (
-          <ul className="mt-4 space-y-3 border-t border-border/50 pt-3">
+          <ul className="rr-mask mt-4 space-y-3 border-t border-border/50 pt-3">
             {followUpHistory.map((turn, index) => (
               <li key={index} className={turn.role === "user" ? "text-sm font-medium text-foreground" : "text-sm text-muted-foreground"}>
-                <span className="mr-1 block text-[10px] uppercase tracking-[0.16em] text-muted-foreground/70">
-                  {turn.role === "user" ? "You asked" : "Follow-up"}
+                <span className="mr-1.5 text-xs text-muted-foreground/70">
+                  {turn.role === "user" ? "You" : "Follow-up"}
                 </span>
                 {turn.content}
               </li>
@@ -121,8 +119,8 @@ function FollowUpBlock({
           </ul>
         )}
         {followUpReading && (
-          <div className="mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Follow-up answer</p>
+          <div className="rr-mask mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
+            <p className="text-xs font-medium text-primary">Follow-up answer</p>
             <div className="reading-copy text-sm leading-relaxed text-foreground">
               <ReadingMarkdown>{followUpReading.answer}</ReadingMarkdown>
             </div>
@@ -197,30 +195,23 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   if (!reading) return null;
 
   return (
-    <div className="space-y-7" data-testid="native-reading">
-      <div className="flex items-center gap-2 border-b border-border/60 pb-3">
-        <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Reading</span>
-      </div>
-
-      <article className="mx-auto max-w-[46rem] space-y-7">
-        <section aria-label="Answer" className="space-y-2.5">
+    <div className="space-y-6" data-testid="native-reading">
+      <article className="reading-surface mx-auto max-w-[48rem] space-y-8">
+        <section aria-label="Answer" className="reading-answer space-y-2.5">
           <h2 className="font-display text-2xl font-medium leading-none text-primary">Answer</h2>
-          <div className="reading-copy text-[1.06rem] leading-[1.78] text-foreground" data-testid="native-answer">
+          <div className="rr-mask reading-copy text-[1.06rem] text-foreground" data-testid="native-answer">
             <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
           </div>
         </section>
 
-        <section aria-label="Your reading" className="space-y-3 border-t border-border/60 pt-6">
-          <h2 className="font-display text-[1.65rem] font-medium leading-tight text-foreground">
-            Your reading
-          </h2>
-          <div className="reading-copy text-[1rem] leading-[1.8] text-foreground/90" data-testid="native-reading-body">
+        <section aria-label="Your reading" className="border-t border-border/40 pt-6">
+          <div className="rr-mask reading-copy text-[1rem] text-foreground/90" data-testid="native-reading-body">
             <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
           </div>
         </section>
       </article>
 
-      <div className="mx-auto max-w-[46rem] space-y-3">
+      <div className="mx-auto max-w-[48rem] space-y-3">
         <ReadingActions
           spreadId={spreadId}
           question={question}
@@ -251,7 +242,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
               Advanced: correct reading focus
             </summary>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Automatic understanding is used by default. If the question was read in the wrong area, adjust it here; the same cards are re-read without drawing again.
+              Adjust the area or question type if the automatic reading missed your intent. The same cards are re-read.
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-xs text-muted-foreground">
@@ -307,10 +298,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
             Reading details
             <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </summary>
-          <div className="mt-3 space-y-2">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Positions, houses, combinations and the methodology used for this spread. The full list of traditional meanings sits under the cards.
-            </p>
+          <div className="rr-mask mt-3 space-y-2">
             <ul className="space-y-1 font-mono text-[11px] leading-relaxed text-muted-foreground">
               {reading.technical.map((line, index) => (
                 <li key={index}>{line}</li>

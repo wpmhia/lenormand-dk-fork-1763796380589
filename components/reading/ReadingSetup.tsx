@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { SpreadSelect, Spread } from "./SpreadSelect";
 import { MethodToggle } from "./MethodToggle";
 import { primaryActionLabel, resolveDrawingMethod } from "@/lib/reading-flow";
@@ -41,34 +41,33 @@ export function ReadingSetup({
   const actionLabel = primaryActionLabel(selectedMethod);
 
   return (
-    <section className="space-y-5" aria-label="Reading setup">
-      <div className="space-y-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="question" className="text-sm font-medium text-foreground">
-            Your Question
-          </label>
-          <span id="question-count" className="text-[11px] tabular-nums text-muted-foreground" aria-live="polite">
-            {charCount}/500
-          </span>
-        </div>
+    <section className="reading-surface space-y-4" aria-label="Reading setup">
+      <div className="relative">
+        <label htmlFor="question" className="sr-only">
+          Your Question
+        </label>
         <Textarea
           id="question"
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           placeholder="What would you like to know?"
-          className="min-h-[104px] resize-none rounded-xl border-border/80 bg-card/60 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
+          className="rr-mask min-h-[104px] resize-none rounded-xl border-border/80 bg-card/60 pb-7 pr-16 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
+          data-rr-is-password="true"
           maxLength={500}
           aria-describedby="question-count"
         />
+        <span
+          id="question-count"
+          className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] tabular-nums text-muted-foreground/75"
+          aria-live="polite"
+        >
+          {charCount}/500
+        </span>
       </div>
 
       {question.length === 0 && (
         <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            <Sparkles className="h-3 w-3 text-primary/70" aria-hidden="true" />
-            Try one
-          </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Example questions">
             {SUGGESTED_QUESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
@@ -88,7 +87,7 @@ export function ReadingSetup({
         <MethodToggle value={method} onChange={onMethodChange} disabled={disabled} />
       </div>
 
-      <div className="space-y-2 border-t border-border/50 pt-4">
+      <div className="border-t border-border/40 pt-3.5">
         <Button
           type="button"
           onClick={onContinue}
@@ -100,11 +99,6 @@ export function ReadingSetup({
           {actionLabel}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
-        <p className="text-center text-[11px] text-muted-foreground">
-          {selectedMethod === "physical"
-            ? "You will enter cards from your own deck on the next step."
-            : "You will draw cards from the virtual deck on the next step."}
-        </p>
       </div>
     </section>
   );

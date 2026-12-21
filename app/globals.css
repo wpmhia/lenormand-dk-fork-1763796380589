@@ -20,47 +20,53 @@
     --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 
-    /* Single dark-brown editorial theme with champagne gold and semantic interaction states. */
-    --background: 24 34% 8%;
-    --foreground: 40 30% 94%;
-    --card: 24 28% 12%;
-    --card-foreground: 40 30% 95%;
-    --primary: 38 52% 69%;
-    --primary-foreground: 24 38% 10%;
-    --secondary: 330 26% 66%;
-    --secondary-foreground: 24 38% 10%;
-    --muted: 25 24% 16%;
-    --muted-foreground: 36 18% 74%;
-    --border: 27 22% 24%;
-    --input: 27 24% 28%;
-    --ring: 38 60% 68%;
-    --popover: 24 28% 12%;
-    --popover-foreground: 40 30% 95%;
-    --accent: 27 24% 19%;
-    --accent-foreground: 40 28% 95%;
+    /* One Victorian salon identity: midnight navy, deep teal, antique gold, amber and ivory. */
+    --midnight: 212 46% 8%;
+    --teal: 188 39% 15%;
+    --gold: 37 46% 58%;
+    --amber: 27 51% 43%;
+    --ivory: 39 47% 87%;
+
+    --background: 212 46% 8%;
+    --foreground: 39 45% 91%;
+    --card: 197 34% 11%;
+    --card-foreground: 39 45% 93%;
+    --primary: 37 46% 58%;
+    --primary-foreground: 212 46% 9%;
+    --secondary: 27 48% 38%;
+    --secondary-foreground: 39 45% 94%;
+    --muted: 200 26% 15%;
+    --muted-foreground: 39 26% 76%;
+    --border: 200 22% 23%;
+    --input: 200 24% 27%;
+    --ring: 37 52% 62%;
+    --popover: 197 34% 11%;
+    --popover-foreground: 39 45% 93%;
+    --accent: 195 28% 18%;
+    --accent-foreground: 39 42% 93%;
     --destructive: 4 66% 66%;
-    --destructive-foreground: 24 38% 10%;
-    --card-border: 33 28% 25%;
+    --destructive-foreground: 212 46% 9%;
+    --card-border: 37 34% 28%;
 
     /* Selection is intentionally lighter than both card and muted surfaces. */
-    --selected: 33 30% 25%;
-    --selected-foreground: 42 34% 96%;
-    --selected-border: 38 62% 66%;
-    --selected-muted: 33 26% 19%;
+    --selected: 197 26% 23%;
+    --selected-foreground: 39 45% 95%;
+    --selected-border: 37 50% 62%;
+    --selected-muted: 197 28% 17%;
 
     --success: 142 42% 60%;
     --success-foreground: 145 40% 10%;
-    --warning: 38 68% 64%;
+    --warning: 37 58% 62%;
     --warning-foreground: 28 40% 10%;
-    --info: 208 42% 68%;
+    --info: 188 42% 62%;
     --info-foreground: 215 35% 10%;
 
     --motion-control: 150ms;
     --motion-surface: 200ms;
     --motion-ceremonial: 600ms;
-    --gt-significator: 35 62% 68%;
-    --gt-context: 32 20% 72%;
-    --gt-center: 35 52% 70%;
+    --gt-significator: 37 54% 66%;
+    --gt-context: 39 22% 74%;
+    --gt-center: 37 48% 64%;
 
     --radius: 0.75rem;
     --radius-xs: 0.25rem;
@@ -77,10 +83,10 @@
     --space-2xl: 3rem;
     --section-space: 2.75rem;
 
-    --shadow-elevation-1: 0 1px 2px 0 rgb(0 0 0 / 0.25);
-    --shadow-elevation-2: 0 6px 18px -6px rgb(0 0 0 / 0.36), 0 2px 4px -2px rgb(0 0 0 / 0.25);
-    --shadow-elevation-3: 0 16px 34px -14px rgb(0 0 0 / 0.5), 0 4px 10px -4px rgb(0 0 0 / 0.3);
-    --shadow-elevation-4: 0 28px 56px -20px rgb(0 0 0 / 0.6), 0 10px 20px -8px rgb(0 0 0 / 0.36);
+    --shadow-elevation-1: 0 1px 2px 0 rgb(2 8 14 / 0.3);
+    --shadow-elevation-2: 0 8px 22px -8px rgb(2 8 14 / 0.5), 0 2px 5px -2px rgb(2 8 14 / 0.35);
+    --shadow-elevation-3: 0 18px 38px -16px rgb(2 8 14 / 0.66), 0 5px 12px -5px rgb(2 8 14 / 0.4);
+    --shadow-elevation-4: 0 32px 64px -24px rgb(2 8 14 / 0.76), 0 12px 24px -10px rgb(2 8 14 / 0.45);
 
     color-scheme: dark;
   }
@@ -101,8 +107,9 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     background-image:
-      radial-gradient(62rem 36rem at 50% -16%, hsl(var(--primary) / 0.11), transparent 62%),
-      radial-gradient(48rem 30rem at 88% 4%, hsl(18 45% 34% / 0.14), transparent 60%);
+      radial-gradient(54rem 34rem at 50% -14%, hsl(var(--gold) / 0.13), transparent 62%),
+      radial-gradient(42rem 30rem at 88% 2%, hsl(var(--teal) / 0.62), transparent 64%),
+      radial-gradient(36rem 28rem at 4% 44%, hsl(var(--amber) / 0.07), transparent 66%);
     background-attachment: fixed;
   }
 
@@ -177,10 +184,10 @@
   }
 
   .hero-title {
-    font-size: clamp(1.875rem, 3.4vw, 3rem);
-    line-height: 1.16;
+    font-size: clamp(2.5rem, 5.2vw, 4.25rem);
+    line-height: 1.04;
     font-weight: 500;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
@@ -268,7 +275,19 @@
 
   .bg-ambience {
     background-image:
-      radial-gradient(48rem 24rem at 50% -8%, hsl(var(--primary) / 0.10), transparent 65%);
+      radial-gradient(46rem 24rem at 50% -8%, hsl(var(--gold) / 0.12), transparent 66%),
+      radial-gradient(34rem 22rem at 92% 12%, hsl(var(--teal) / 0.45), transparent 70%);
+  }
+
+  .atmosphere-hero {
+    background-image:
+      radial-gradient(34rem 26rem at 74% 40%, hsl(var(--gold) / 0.13), transparent 68%),
+      radial-gradient(26rem 22rem at 18% 20%, hsl(var(--teal) / 0.42), transparent 72%);
+  }
+
+  .gold-rule {
+    @apply h-px w-full border-0;
+    background: linear-gradient(90deg, transparent, hsl(var(--gold) / 0.45), transparent);
   }
 
   .ethereal-glow {
@@ -285,17 +304,76 @@
   }
 
   .lenormand-card {
-    aspect-ratio: 2.5 / 3.1;
-    @apply relative cursor-pointer overflow-hidden rounded-lg border border-card-border/70 shadow-elevation-2 transition-all;
+    aspect-ratio: 2 / 3;
+    @apply relative cursor-pointer overflow-hidden rounded-[4px] bg-muted shadow-elevation-2 transition-all;
     transition-duration: var(--motion-surface);
     background: linear-gradient(145deg, hsl(var(--muted)), hsl(var(--card)));
   }
   .lenormand-card:hover {
     @apply shadow-elevation-3;
-    transform: translateY(-1px);
+    transform: translateY(-2px);
   }
   .lenormand-card img {
-    @apply h-full w-full rounded-lg object-cover object-center;
+    @apply h-full w-full object-contain object-center;
+  }
+  .card-back {
+    aspect-ratio: 2 / 3;
+    background-color: hsl(var(--midnight));
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    box-shadow: inset 0 0 0 1px hsl(var(--gold) / 0.18), var(--shadow-elevation-2);
+  }
+
+  .reading-surface {
+    @apply rounded-2xl border border-border/50 bg-card/35 px-5 py-6 shadow-elevation-1 sm:px-8 sm:py-8;
+    background-image: linear-gradient(180deg, hsl(var(--gold) / 0.035), transparent 14rem);
+  }
+
+  .reading-answer {
+    border-left: 2px solid hsl(var(--gold) / 0.45);
+    padding-left: 1rem;
+  }
+
+  .deck-stack {
+    position: relative;
+    isolation: isolate;
+  }
+  .deck-stack::before,
+  .deck-stack::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 4px;
+    border: 1px solid hsl(var(--gold) / 0.22);
+    background: hsl(var(--midnight));
+    box-shadow: var(--shadow-elevation-2);
+    pointer-events: none;
+  }
+  .deck-stack::before {
+    transform: translate(5px, 6px) rotate(1.4deg);
+    z-index: -1;
+  }
+  .deck-stack::after {
+    transform: translate(9px, 11px) rotate(2.6deg);
+    opacity: 0.7;
+    z-index: -2;
+  }
+  .deck-shuffling {
+    animation: deckShuffle 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  @keyframes deckShuffle {
+    0% { transform: translateY(0) rotate(0deg); }
+    35% { transform: translateY(-7px) rotate(-1.5deg); }
+    70% { transform: translateY(-2px) rotate(1deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+  .card-reveal {
+    animation: cardReveal 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  @keyframes cardReveal {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
   .form-control {
@@ -312,7 +390,7 @@
     @apply rounded-xl border border-border/60 bg-muted/35;
   }
   .section-kicker {
-    @apply text-[10px] font-semibold uppercase tracking-[0.2em] text-primary;
+    @apply text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-primary;
   }
   .focus-ring {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-ring/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background;
@@ -457,11 +535,20 @@
   }
   .card-flip-back { transform: rotateY(180deg); }
 
-  .reading-copy h2, .reading-copy h3 { @apply font-display; }
-  .reading-copy p { @apply mb-3 last:mb-0; }
-  .reading-copy ul { @apply mb-3 space-y-2 pl-5; }
-  .reading-copy li { @apply list-disc; }
-  .reading-copy > div > p:first-child { @apply text-[1.02rem] leading-[1.8]; }
+  .reading-copy {
+    line-height: 1.85;
+    letter-spacing: 0.003em;
+  }
+  .reading-copy h2, .reading-copy h3 {
+    @apply mb-2 font-display text-primary;
+    font-size: 1.35rem;
+    line-height: 1.25;
+  }
+  .reading-copy p { @apply mb-4 last:mb-0; }
+  .reading-copy ul { @apply mb-4 space-y-2 pl-5; }
+  .reading-copy li { @apply list-disc marker:text-primary/70; }
+  .reading-copy strong { @apply font-semibold text-foreground; }
+  .reading-copy > div > p:first-child { @apply text-[1.04rem] leading-[1.88]; }
 
   .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0); }
   .pt-safe { padding-top: env(safe-area-inset-top, 0); }

@@ -226,10 +226,15 @@ export function useNativeReading(
           let followUpUnderstanding: QuestionUnderstanding | null = null;
           const originalQuestion = understanding?.normalizedQuestion ?? question;
           if (shouldUnderstandFollowUp) {
+            const recentHistory = followUpHistory.slice(-4).map((turn) => `${turn.role === "user" ? "User" : "Reading"}: ${turn.content.slice(0, 600)}`).join("\n");
+            const conversationContext = [question !== originalQuestion ? `Original question: ${question}` : null, recentHistory || null]
+              .filter(Boolean)
+              .join("\n");
             const requested = await requestQuestionUnderstanding(
               trimmed,
               undefined,
               originalQuestion,
+              conversationContext || undefined,
             );
             if (requested.source !== "ai") {
               throw new Error("Question understanding unavailable");
@@ -264,7 +269,7 @@ export function useNativeReading(
         }
       })();
     },
-    [reading, question, drawnCards, selectedSpreadId, significatorType, focus, effectiveUnderstanding],
+    [reading, question, drawnCards, selectedSpreadId, significatorType, focus, effectiveUnderstanding, followUpHistory],
   );
 
   const retryFollowUp = useCallback(() => {

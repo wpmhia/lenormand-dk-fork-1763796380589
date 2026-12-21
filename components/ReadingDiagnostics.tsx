@@ -70,7 +70,7 @@ export function ReadingDiagnostics({
 
   return (
     <details
-      className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-xs text-muted-foreground"
+      className="rr-mask rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-xs text-muted-foreground"
       data-testid="reading-diagnostics"
     >
       <summary className="focus-ring cursor-pointer rounded-md font-medium text-foreground">

@@ -13,7 +13,7 @@ import type { SignificatorPreference } from "@/lib/significator";
 
 export function ClassicAnalysisView({ analysis }: { analysis: ClassicAnalysis }) {
   return (
-    <div className="space-y-4" data-testid="classic-analysis">
+    <div className="rr-mask space-y-4" data-testid="classic-analysis">
       <p className="text-sm text-muted-foreground">{analysis.summary}</p>
       <ul className="space-y-2">
         {analysis.cards.map((card) => (

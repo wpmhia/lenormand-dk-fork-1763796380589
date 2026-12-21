@@ -1,6 +1,6 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
 import { normalizeDomainSpelling } from "./domain-spelling";
-import type { QuestionUnderstandingHint } from "./question-understanding";
+import { deriveQuestionContractFields, type QuestionUnderstandingHint } from "./question-understanding";
 import { normalizeLanguageCode } from "./language-codes";
 import { semanticTargetFromSignals, type SemanticTarget } from "./semantic-target";
 import { extractNamedEntities, type NamedEntity } from "./entities";
@@ -21,6 +21,10 @@ export interface QuestionAnalysis {
   negation: boolean;
   conditional: boolean;
   assumption: string | null;
+  isProposition: boolean;
+  propositionDesirability: "desirable" | "undesirable" | "neutral";
+  propositionConcepts: string[];
+  actionPhrase: string | null;
   ambiguous: boolean;
   understood: boolean;
   /** Set when the question carries legal or critical financial consequences; health maps to "medical". */
@@ -38,7 +42,7 @@ export interface QuestionAnalysis {
   entities?: NamedEntity[];
   alternatives?: string[];
   focus?: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
-  understandingSource?: "rules" | "understanding-service" | "native-neutral";
+  understandingSource?: "rules" | "understanding-service" | "native-neutral" | "native-predefined";
   uncertain?: boolean;
   requestedAnswerType?: RequestedAnswerType | null;
   temporalOrientation?: TemporalOrientation | null;
@@ -287,6 +291,13 @@ function analysisFromUnderstanding(
         : ["the wording does not yet provide a reliable subject or intent"]
       : [];
   const detectedLanguage = normalizeLanguageCode(hint.language) ?? "und";
+  const contractFields = deriveQuestionContractFields(normalizedQuestion ?? sourceQuestion, {
+    assumption: hint.assumption ?? null,
+    negation: Boolean(hint.negation),
+    intent: hint.intent ?? null,
+    intents: hint.intents ?? [],
+    requestedAnswerType: hint.requestedAnswerType ?? null,
+  });
   const semanticTarget = semanticTargetFromSignals(
     {
       question: normalizedQuestion ?? sourceQuestion,
@@ -321,6 +332,10 @@ function analysisFromUnderstanding(
     semanticTarget,
     detectedLanguage,
     normalizedLanguage: normalizedQuestion ? "eng" : null,
+    isProposition: typeof hint.isProposition === "boolean" ? hint.isProposition : contractFields.isProposition,
+    propositionDesirability: hint.propositionDesirability ?? contractFields.propositionDesirability,
+    propositionConcepts: hint.propositionConcepts?.length ? hint.propositionConcepts : contractFields.propositionConcepts,
+    actionPhrase: typeof hint.actionPhrase === "string" ? hint.actionPhrase : contractFields.actionPhrase,
     entities,
     alternatives,
     focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
@@ -372,6 +387,45 @@ export function resolveQuestionAnalysis(
   const sourceQuestion = options.understanding?.normalizedQuestion?.trim() || question;
   if (options.understanding) {
     return analysisFromUnderstanding(question, sourceQuestion, options, options.understanding);
+  }
+  if (!question.trim()) {
+    return {
+      question,
+      subjects: [],
+      subject: null,
+      intent: null,
+      intents: [],
+      negation: false,
+      conditional: false,
+      assumption: null,
+      ambiguous: false,
+      understood: false,
+      stakes: null,
+      temporalContext: null,
+      timeframe: null,
+      originalQuestion: options.originalQuestion ?? question,
+      normalizedQuestion: null,
+      semanticTarget: "situation",
+      isProposition: false,
+      propositionDesirability: "neutral",
+      propositionConcepts: [],
+      actionPhrase: null,
+      detectedLanguage: "und",
+      normalizedLanguage: null,
+      entities: [],
+      alternatives: [],
+      focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
+      understandingSource: "native-predefined",
+      uncertain: true,
+      requestedAnswerType: "general",
+      temporalOrientation: "unspecified",
+      referencedEvents: [],
+      embeddedAssumptions: [],
+      unresolvedAmbiguities: [],
+      missingInformation: [],
+      implicitSubjects: [],
+      semanticConfidence: 0,
+    };
   }
   let effective = routeQuestion(sourceQuestion);
 
@@ -532,6 +586,13 @@ export function resolveQuestionAnalysis(
     ? Math.min(0.92, 0.55 + (effective.subjects.length ? 0.2 : 0) + (effective.intents.some((i) => i !== "general") ? 0.17 : 0))
     : 0;
   const entities = extractNamedEntities(sourceForLanguage);
+  const contractFields = deriveQuestionContractFields(effective.normalizedQuestion ?? sourceForLanguage, {
+    assumption: effective.assumption,
+    negation: effective.negation,
+    intent: effective.intent,
+    intents: effective.intents,
+    requestedAnswerType: effective.requestedAnswerType,
+  });
   const semanticTarget = semanticTargetFromSignals({
     question: effective.normalizedQuestion ?? sourceForLanguage,
     intent: effective.intent,
@@ -548,6 +609,10 @@ export function resolveQuestionAnalysis(
     originalQuestion: options.originalQuestion ?? question,
     normalizedQuestion: null,
     semanticTarget,
+    isProposition: contractFields.isProposition,
+    propositionDesirability: contractFields.propositionDesirability,
+    propositionConcepts: contractFields.propositionConcepts,
+    actionPhrase: contractFields.actionPhrase,
     detectedLanguage: "und",
     normalizedLanguage: null,
     entities,
@@ -1209,6 +1274,12 @@ export function routeQuestion(question: string): QuestionAnalysis {
 
   const routeIntent = understood ? intents[0] : null;
   const routeEntities = extractNamedEntities(question);
+  const contractFields = deriveQuestionContractFields(question, {
+    assumption,
+    negation,
+    intent: routeIntent,
+    intents,
+  });
   const semanticTarget = semanticTargetFromSignals({
     question,
     intent: routeIntent,
@@ -1235,6 +1306,10 @@ export function routeQuestion(question: string): QuestionAnalysis {
     originalQuestion: question,
     normalizedQuestion: null,
     semanticTarget,
+    isProposition: contractFields.isProposition,
+    propositionDesirability: contractFields.propositionDesirability,
+    propositionConcepts: contractFields.propositionConcepts,
+    actionPhrase: contractFields.actionPhrase,
     detectedLanguage: "und",
     normalizedLanguage: null,
     entities: routeEntities,

@@ -6,15 +6,15 @@ import { ClassicAnalysisDisclosure, ClassicAnalysisWithInterpretation } from "@/
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { BackLink } from "@/components/BackLink";
 import { XCircle } from "lucide-react";
 import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
-import { ReadingMarkdown } from "@/lib/reading-parser";
 import { AIThinkingIndicator } from "@/components/ui/loading";
-import { ReadingActions } from "@/components/reading/ReadingActions";
+import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
 import { copyTextToClipboard } from "@/lib/clipboard";
 
 // Map layoutType (number of cards) to primary spread ID
@@ -177,13 +177,20 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   return (
     <div className="min-h-screen bg-background">
       <div className="container-narrow py-6 md:py-10">
-        <div className="mb-6">
-          <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-primary">Shared spread</p>
+        <div className="mb-5">
+          <BackLink href="/" className="mb-1.5">
+            Back
+          </BackLink>
           <h1 className="font-display text-2xl font-medium text-foreground sm:text-3xl">
-            Shared Lenormand Reading
+            Shared reading
           </h1>
+          {getSpreadIdFromLayoutType(reading.layoutType) && (
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {getSpreadIdFromLayoutType(reading.layoutType) === "single-card" ? "Single Card" : getSpreadIdFromLayoutType(reading.layoutType) === "sentence-3" ? "3-Card Sentence" : getSpreadIdFromLayoutType(reading.layoutType) === "sentence-5" ? "5-Card Sentence" : getSpreadIdFromLayoutType(reading.layoutType) === "comprehensive" ? "Petit Tableau" : "Grand Tableau"}
+            </p>
+          )}
           {reading.question ? (
-            <p className="mt-1.5 text-sm text-muted-foreground">{reading.question}</p>
+            <p className="rr-mask mt-3 max-w-[46rem] font-display text-xl leading-snug text-foreground/95">{reading.question}</p>
           ) : null}
         </div>
 
@@ -222,38 +229,23 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
           )}
 
           {nativeReading && (
-            <Card className="border-border/60 bg-card/50">
-              <CardContent className="space-y-6 p-5">
-                <article className="mx-auto max-w-[44rem] space-y-6">
-                  <section aria-label="Answer" className="space-y-2">
-                    <h2 className="font-display text-2xl font-medium text-primary">Answer</h2>
-                    <div className="reading-copy text-[1.04rem] leading-[1.78] text-foreground">
-                      <ReadingMarkdown>{nativeReading.answer}</ReadingMarkdown>
-                    </div>
-                  </section>
-                  <section aria-label="Your reading" className="space-y-2 border-t border-border/60 pt-5">
-                    <h2 className="font-display text-[1.6rem] font-medium text-foreground">Your reading</h2>
-                    <div className="reading-copy text-foreground/90">
-                      <ReadingMarkdown>{nativeReading.reading}</ReadingMarkdown>
-                    </div>
-                  </section>
-                </article>
-                <ReadingActions
-                  spreadId={(getSpreadIdFromLayoutType(reading.layoutType) ?? "sentence-3") as never}
-                  question={reading.question ?? ""}
-                  drawn={reading.cards}
-                  reading={{ answer: nativeReading.answer, reading: nativeReading.reading }}
-                  technical={nativeReading.technical}
-                  analysis={nativeReading.plan.analysis as never}
-                  plan={nativeReading.plan}
-                  cards={nativeReading.facts.cards.map((card) => ({
-                    id: card.cardId,
-                    name: card.name,
-                    position: card.position,
-                  }))}
-                />
-              </CardContent>
-            </Card>
+            <div className="mt-6">
+              <NativeReadingDisplay
+                reading={nativeReading}
+                isPending={false}
+                error={null}
+                followUpReading={null}
+                followUpPending={false}
+                followUpError={null}
+                followUpHistory={[]}
+                onFollowUp={() => {}}
+                spreadId={(getSpreadIdFromLayoutType(reading.layoutType) ?? "sentence-3") as never}
+                question={reading.question ?? ""}
+                drawnCards={reading.cards}
+                significatorPreference="both"
+                completionId={null}
+              />
+            </div>
           )}
 
           {nativeReading && sharedClassicAnalysis ? (

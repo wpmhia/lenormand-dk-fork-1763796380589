@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Home, ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/BackLink";
+import { Home } from "lucide-react";
 
 export default function NotFound() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md space-y-6 text-center">
+      <div className="w-full max-w-md space-y-5 text-center">
+        <BackLink onClick={() => window.history.back()} className="mb-1">
+          Go Back
+        </BackLink>
         <div className="space-y-2">
           <h1 className="font-display text-4xl font-medium text-foreground">404</h1>
           <h2 className="text-2xl font-semibold text-foreground">
@@ -18,20 +22,12 @@ export default function NotFound() {
           </p>
         </div>
 
-        <div className="flex flex-col justify-center gap-3 sm:flex-row">
+        <div className="flex justify-center">
           <Button asChild className="flex items-center gap-2">
             <Link href="/read">
               <Home className="h-4 w-4" />
               Reading Home
             </Link>
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => window.history.back()}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Go Back
           </Button>
         </div>
       </div>

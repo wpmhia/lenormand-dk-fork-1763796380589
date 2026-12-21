@@ -101,7 +101,7 @@ export default function AboutPage() {
         </Card>
 
         <section className="mb-12">
-          <h2 className="mb-8 flex items-center gap-3 text-3xl font-bold text-foreground">
+          <h2 className="mb-8 flex items-center gap-3 font-display text-3xl font-medium text-foreground">
             <BrainCircuit className="h-8 w-8 text-primary" />
             The engineering approach
           </h2>
@@ -198,7 +198,7 @@ export default function AboutPage() {
         </Card>
 
         <div className="surface border-primary/30 bg-selected/35 p-8 text-center">
-          <h2 className="mb-4 text-2xl font-bold text-foreground">
+          <h2 className="mb-4 font-display text-2xl font-medium text-foreground">
             Explore the project
           </h2>
           <p className="mb-6 text-lg text-muted-foreground">

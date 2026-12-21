@@ -118,7 +118,7 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
   it("offers the follow-up block", () => {
     const html = render({ reading: READING });
     expect(html).toContain("Ask a follow-up question");
-    expect(html).toContain("No new cards are drawn");
+    expect(html).toContain("Same cards");
   });
 
   it("renders the follow-up answer when one exists", () => {

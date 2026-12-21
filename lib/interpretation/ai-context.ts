@@ -79,6 +79,7 @@ export interface AiContext {
     normalizedLanguage: string | null;
     subjects: string[];
     subject: string | null;
+    semanticTarget: string | null;
     intent: string | null;
     intents: string[];
     negation: boolean;
@@ -103,7 +104,17 @@ export interface AiContext {
     semanticConfidence: number;
   };
   subjectRelevance: Record<string, number[]>;
-  interpretation: { direction: string; primaryTheme: string; dominant: string | null; supporting: string[]; contradicting: string[]; unresolved: string[] };
+  interpretation: {
+    direction: string;
+    primaryTheme: string;
+    focalCard: { position: number; cardId: number; name: string; basis: string } | null;
+    proposition: { desirability: string; polarity: string; support: string } | null;
+    evidenceRoles: { obstruction: string | null; mitigation: string | null; renewal: string | null; resolution: string | null };
+    dominant: string | null;
+    supporting: string[];
+    contradicting: string[];
+    unresolved: string[];
+  };
   plan: InterpretationPlan | null;
   source: "native";
   nativeAnswer: string | null;
@@ -214,6 +225,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
       normalizedLanguage: analysis.normalizedLanguage ?? (analysis.normalizedQuestion ? "eng" : null),
       subjects: analysis.subjects.map((s) => SUBJECT_LABELS[s]),
       subject: analysis.subject ? SUBJECT_LABELS[analysis.subject] : null,
+      semanticTarget: analysis.semanticTarget ?? null,
       intent: analysis.intent ? INTENT_LABELS[analysis.intent] : null,
       intents: analysis.intents.map((i) => INTENT_LABELS[i]),
       negation: analysis.negation,
@@ -241,6 +253,14 @@ export function buildAiContext(input: AiContextInput): AiContext {
     interpretation: {
       direction: plan?.direction ?? "not attached",
       primaryTheme: plan?.primaryTheme?.label ?? "",
+      focalCard: plan?.focalCard ?? null,
+      proposition: plan?.proposition ?? null,
+      evidenceRoles: {
+        obstruction: plan?.evidenceRoles?.obstruction?.description ?? null,
+        mitigation: plan?.evidenceRoles?.mitigation?.description ?? null,
+        renewal: plan?.evidenceRoles?.renewal?.description ?? null,
+        resolution: plan?.evidenceRoles?.resolution?.description ?? null,
+      },
       dominant: plan?.dominant ? `${plan.dominant.key} (${plan.dominant.relation})` : null,
       supporting: plan?.supporting.map((item) => `${item.key} (${item.relation})`) ?? [],
       contradicting: plan?.contradicting.map((item) => `${item.key} (${item.relation})`) ?? [],
@@ -388,6 +408,12 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push("## Interpretation plan (actual native plan)");
   lines.push(`- Direction: ${context.interpretation.direction}`);
   lines.push(`- Primary theme: ${context.interpretation.primaryTheme || "none"}`);
+  if (context.interpretation.focalCard) {
+    lines.push(`- Focal card: ${context.interpretation.focalCard.name} at position ${context.interpretation.focalCard.position} (${context.interpretation.focalCard.basis})`);
+  }
+  if (context.interpretation.proposition) {
+    lines.push(`- Proposition: ${context.interpretation.proposition.desirability}, ${context.interpretation.proposition.polarity}, ${context.interpretation.proposition.support}`);
+  }
   lines.push(`- Dominant evidence: ${context.interpretation.dominant ?? "none"}`);
   lines.push(`- Supporting: ${context.interpretation.supporting.join("; ") || "none"}`);
   lines.push(`- Contradicting: ${context.interpretation.contradicting.join("; ") || "none"}`);

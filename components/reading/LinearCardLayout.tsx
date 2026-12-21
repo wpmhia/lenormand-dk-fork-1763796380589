@@ -36,9 +36,6 @@ export function LinearCardLayout({
               ref={setCardRef ? setCardRef(index) : undefined}
               className={`flex flex-col items-center gap-1 ${hideCardsDuringTransition ? "opacity-0" : ""}`}
             >
-              <div className="text-center text-[9px] font-medium uppercase tracking-[0.12em] text-muted-foreground sm:text-[10px]">
-                {positionInfo.label}
-              </div>
               <CardCell
                 card={card!}
                 onCardClick={onCardClick}
@@ -79,11 +76,6 @@ export function LinearCardLayout({
                   delay={index * 0.08}
                   className="flex min-w-0 flex-col items-center gap-1.5"
                 >
-                  {!isSingleCard && (
-                    <div className="max-w-full truncate text-center text-[9px] font-medium uppercase tracking-[0.12em] text-muted-foreground sm:text-[10px]">
-                      {positionInfo.label}
-                    </div>
-                  )}
                   <CardCell
                     card={card!}
                     onCardClick={onCardClick}

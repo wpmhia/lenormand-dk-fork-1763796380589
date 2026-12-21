@@ -1,17 +1,17 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { BackToTop } from "@/components/BackToTop";
 import { cn } from "@/lib/utils";
 import { CARD_CATALOG } from "@/lib/card-catalog";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import {
-  ArrowLeft,
   RotateCcw,
   Eye,
   EyeOff,
@@ -19,7 +19,6 @@ import {
   XCircle,
   Club,
   Trophy,
-  Brain,
   Shuffle,
 } from "lucide-react";
 
@@ -32,7 +31,7 @@ const FLASHCARDS = CARD_CATALOG.map((card) => ({
 }));
 
 function getCardImageUrl(cardId: number): string {
-  return CARD_CATALOG.find((card) => card.id === cardId)?.imageUrl || "/images/cards-placeholder.jpg";
+  return getCardFaceUrl(cardId);
 }
 
 interface FlashcardProgress {
@@ -158,14 +157,17 @@ export default function FlashcardsPage() {
           </div>
         </div>
 
-        <div className="container mx-auto max-w-2xl px-4 py-16">
+        <div className="container mx-auto max-w-2xl px-4 py-10">
+          <BackLink href="/learn" className="mb-3">
+            Back to Learn
+          </BackLink>
           <Card className="border-border bg-card p-8 text-center">
             <div className="mb-6 flex justify-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-full border border-primary/35 bg-primary/15 text-primary">
                 <Trophy className="h-10 w-10" aria-hidden="true" />
               </div>
             </div>
-            <h1 className="mb-4 text-3xl font-bold text-foreground">
+            <h1 className="mb-4 font-display text-3xl font-medium text-foreground">
               Deck Complete!
             </h1>
             <p className="mb-6 text-lg text-muted-foreground">
@@ -188,12 +190,6 @@ export default function FlashcardsPage() {
                 <RotateCcw className="h-4 w-4" />
                 Start Over
               </Button>
-              <Link href="/learn">
-                <Button variant="outline" className="gap-2">
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Learn
-                </Button>
-              </Link>
             </div>
           </Card>
         </div>
@@ -216,28 +212,11 @@ export default function FlashcardsPage() {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="border-b border-border bg-card/80 backdrop-blur">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <Link href="/learn">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Course
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="gap-1">
-                <Brain className="h-3 w-3" />
-                Memorization Mode
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto max-w-2xl px-4 py-8">
-        <header className="mb-6 border-b border-border/60 pb-5">
+      <div className="container mx-auto max-w-2xl px-4 py-6">
+        <header className="mb-5 border-b border-border/60 pb-4">
+          <BackLink href="/learn" className="mb-1.5">
+            Back to Course
+          </BackLink>
           <p className="section-kicker mb-1.5">Memorization mode</p>
           <h1 className="font-display text-3xl font-medium text-foreground">Flashcards</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -301,19 +280,19 @@ export default function FlashcardsPage() {
                 )}
                 style={{ backfaceVisibility: "hidden" }}
               >
-                <div className="relative mb-3 h-32 w-24 overflow-hidden rounded-lg shadow-md sm:h-40 sm:w-32">
+                <div className="relative mb-3 aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32">
                   <CardImage
                     src={getCardImageUrl(currentCard.id)}
-                    alt={currentCard.name}
+                    alt={`${currentCard.name} Lenormand card, number ${currentCard.id}`}
                     fill
-                    className="object-cover"
-                    sizes="96px"
+                    className="object-contain"
+                    sizes="(max-width: 640px) 96px, 128px"
                   />
                 </div>
                 <div className="mb-2 text-sm text-muted-foreground">
                   Card #{currentCard.id}
                 </div>
-                <h2 className="mb-2 text-center text-xl font-bold text-foreground">
+                <h2 className="mb-2 text-center font-display text-xl font-medium text-foreground">
                   {currentCard.name}
                 </h2>
                 <div className="flex flex-wrap justify-center gap-2">
@@ -349,13 +328,13 @@ export default function FlashcardsPage() {
                   transform: "rotateY(180deg)",
                 }}
               >
-                <div className="relative mb-3 h-32 w-24 overflow-hidden rounded-lg shadow-md sm:h-40 sm:w-32">
+                <div className="relative mb-3 aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32">
                   <CardImage
                     src={getCardImageUrl(currentCard.id)}
-                    alt={currentCard.name}
+                    alt={`${currentCard.name} Lenormand card, number ${currentCard.id}`}
                     fill
-                    className="object-cover"
-                    sizes="96px"
+                    className="object-contain"
+                    sizes="(max-width: 640px) 96px, 128px"
                   />
                 </div>
                 <h3 className="mb-3 text-lg font-semibold text-foreground">

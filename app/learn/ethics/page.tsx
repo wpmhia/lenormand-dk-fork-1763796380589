@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { LearningProgressTracker } from "@/components/LearningProgressTracker";
 import { BackToTop } from "@/components/BackToTop";
 import {
-  ArrowLeft,
   ArrowRight,
-  Shield,
   Heart,
   Scale,
   Users,
@@ -33,43 +31,25 @@ export default function EthicsPage() {
         </div>
       </div>
 
-      {/* Navigation */}
-      <div className="border-b border-border bg-card/80 backdrop-blur">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <Link href="/learn">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Course
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2">
-              <Badge className="border-primary/30 bg-primary/10 text-primary">
-                Essential Reading
-              </Badge>
-              <Badge variant="secondary">
-                <Shield className="mr-1 h-3 w-3" />
-                Ethics
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="container mx-auto max-w-4xl px-4 py-6">
         {/* Header */}
-        <div className="mb-12 text-center">
-          <div className="mb-4 flex items-center justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
-              <Scale className="h-8 w-8 text-primary" />
+        <div className="mb-10">
+          <BackLink href="/learn" className="mb-3">
+            Back to Course
+          </BackLink>
+          <div className="text-center">
+            <div className="mb-4 flex items-center justify-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
+                <Scale className="h-8 w-8 text-primary" />
+              </div>
             </div>
+            <h1 className="mb-4 font-display text-3xl font-medium text-foreground sm:text-4xl">
+              Ethics &amp; Guidelines
+            </h1>
+            <p className="text-lg text-muted-foreground">
+              Responsible reading practices and important disclaimers
+            </p>
           </div>
-          <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
-            Ethics & Guidelines
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            Responsible reading practices and important disclaimers
-          </p>
         </div>
 
         {/* Important Disclaimer */}
@@ -101,7 +81,7 @@ export default function EthicsPage() {
 
         {/* Ethical Guidelines */}
         <div className="mb-8 space-y-6">
-          <h2 className="text-2xl font-bold text-foreground">Ethical Guidelines for Readers</h2>
+          <h2 className="font-display text-2xl font-medium text-foreground">Ethical Guidelines for Readers</h2>
 
           <Card>
             <CardHeader>
@@ -274,13 +254,7 @@ export default function EthicsPage() {
         <LearningProgressTracker moduleId="ethics" />
 
         {/* Navigation */}
-        <div className="flex justify-between">
-          <Link href="/learn">
-            <Button variant="outline">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Learn
-            </Button>
-          </Link>
+        <div className="flex justify-end">
           <Link href="/learn/history-basics">
             <Button>
               Start Course

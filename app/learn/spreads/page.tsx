@@ -290,7 +290,7 @@ export default function SpreadsPage() {
               return (
                 <div key={groupIndex} id={categoryId}>
                   <div className="mb-4">
-                    <h2 className="mb-3 text-2xl font-bold text-foreground">
+                    <h2 className="mb-3 font-display text-2xl font-medium text-foreground">
                       {group.category}
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">

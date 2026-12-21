@@ -1,7 +1,7 @@
-import Graph from "graphology";
 import { CARD_PROFILES } from "./knowledge/cards";
 import { classifyPairRelation, classifyTriple, isAdverseCard, RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
 import type { SpreadFacts, PairFact, HouseFact } from "./structured-facts";
+import { HOUSE_THEMES, HOUSE_CONCEPTS, HOUSE_OPPOSING_CONCEPTS, HOUSE_SUPPORTING_CONCEPTS } from "./knowledge/houses";
 import type { QuestionSubject, CardProfile } from "./schema";
 import { SUBJECT_CARD_RELEVANCE } from "./question-router";
 
@@ -46,7 +46,7 @@ export interface CardInHouseRelation {
   house: number;
   houseName: string;
   houseTheme: string;
-  affinity: "favourable" | "adverse" | "neutral" | "person";
+  affinity: "aligned" | "tension" | "neutral" | "person";
   text: string;
   direction: Band;
   focal: number;
@@ -55,7 +55,6 @@ export interface CardInHouseRelation {
 }
 
 export interface RelationGraph {
-  graph: Graph;
   edges: ClassifiedEdge[];
   triples: ClassifiedTriple[];
   houses: CardInHouseRelation[];
@@ -142,25 +141,9 @@ export function isCardRelevantToSubjects(cardId: number, subjects: QuestionSubje
   return false;
 }
 
-const HOUSE_THEMES: Record<number, string> = {
-  1: "news and movement", 2: "small luck and chance", 3: "journeys and distance",
-  4: "home and family", 5: "health and slow growth", 6: "doubt and confusion",
-  7: "complication and desire", 8: "endings and rest", 9: "gifts and pleasantness",
-  10: "sudden decisions and cuts", 11: "conflict and repetition", 12: "conversation and nerves",
-  13: "beginnings and smallness", 14: "work and self-interest", 15: "strength and resources",
-  16: "hope and direction", 17: "change and movement", 18: "friendship and loyalty",
-  19: "institutions and boundaries", 20: "public and social life", 21: "obstacles and delay",
-  22: "choices and alternatives", 23: "erosion and worry", 24: "love and feelings",
-  25: "commitment and agreements", 26: "knowledge and secrets", 27: "documents and messages",
-  28: "the man in the situation", 29: "the woman in the situation", 30: "peace and maturity",
-  31: "success and vitality", 32: "recognition and mood", 33: "solutions and importance",
-  34: "money and flow", 35: "stability and work", 36: "burdens and duty",
-};
-
 const band = (relation: string): Band => RELATION_DIRECTION[relation] ?? "unclear";
 
 export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject[]): RelationGraph {
-  const graph = new Graph({ multi: true, type: "undirected" });
   const relevantCards = new Set<number>();
   for (const s of subjects) for (const id of SUBJECT_CARD_RELEVANCE[s]) relevantCards.add(id);
 
@@ -172,15 +155,6 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   const isRelevant = (cardId: number) => relevantCards.has(cardId) || isCardRelevantToSubjects(cardId, subjects);
   const significatorFocal = (position: number) =>
     primarySignificatorPosition === position ? 2.5 : significatorPositions.has(position) ? 1.5 : 0;
-
-  for (const card of facts.cards) {
-    graph.addNode(`card:${card.position}`, {
-      cardId: card.cardId,
-      position: card.position,
-      focal: centrePositions.has(card.position) ? 2 : significatorFocal(card.position) || (conventionPositions.has(card.position) ? 1 : 0),
-      relevant: isRelevant(card.cardId) ? 1 : 0,
-    });
-  }
 
   const edges: ClassifiedEdge[] = facts.pairs.map((pair) => {
     const relation = classifyPairRelation(pair.cardA, pair.cardB, subjects);
@@ -199,7 +173,6 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
       focal,
       relevance,
     };
-    graph.addEdge(`card:${pair.positionA}`, `card:${pair.positionB}`, { type: "adjacent", relation, direction });
     return { pair, relation, direction, evidence };
   });
 
@@ -227,9 +200,8 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     const text = houseRelationText(house.house, cardProfile?.name ?? "", cardProfile?.concepts ?? [], affinity);
     const focal = significatorFocal(house.position) || (house.position === centrePos ? 1 : 0);
     const relevance = isRelevant(house.cardId) ? 1 : 0;
-    graph.addNode(`house:${house.house}`, { house: house.house });
-    graph.addEdge(`card:${house.position}`, `house:${house.house}`, { type: "house", affinity });
-    const direction: Band = affinity === "favourable" ? "favourable" : affinity === "adverse" ? "unfavourable" : "unclear";
+    // A house describes where a card acts; thematic fit is not a favourable/adverse verdict.
+    const direction: Band = "unclear";
     return {
       cardId: house.cardId,
       cardName: cardProfile?.name ?? "",
@@ -254,7 +226,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     } satisfies CardInHouseRelation;
   });
 
-  return { graph, edges, triples, houses };
+  return { edges, triples, houses };
 }
 
 /**
@@ -271,71 +243,33 @@ function houseAffinity(
   const card = cardProfile;
   if (!card) return "neutral";
 
-  const houseConcept = HOUSE_CONCEPT[house] ?? "";
+  const houseConcept = HOUSE_CONCEPTS[house] ?? "";
   const cardConcept = card.concepts[0] ?? "";
 
   // The card expresses the house's own theme: it belongs here.
-  if (houseConcept && card.concepts.includes(houseConcept)) return "favourable";
+  if (houseConcept && card.concepts.includes(houseConcept)) return "aligned";
 
   // The card works against what the house represents.
-  const againstHouse = HOUSE_OPPOSES[house]?.some((concept) => card.concepts.includes(concept));
-  if (againstHouse) return "adverse";
+  const againstHouse = HOUSE_OPPOSING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept));
+  if (againstHouse) return "tension";
 
-  // The card is adverse in itself and the house does not soften it.
-  if (isAdverseCard(card, subjects)) return "adverse";
+  // The card's own difficulty does not turn a thematic placement into a sentiment verdict.
+  if (isAdverseCard(card, subjects)) return "tension";
 
   // The card supports the house's context.
-  if (card.polarity === "supportive" && HOUSE_SUPPORTS[house]?.some((concept) => card.concepts.includes(concept))) {
-    return "favourable";
+  if (card.polarity === "supportive" && HOUSE_SUPPORTING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept))) {
+    return "aligned";
   }
 
   return "neutral";
 }
 
-/** The concept a house stands for. */
-const HOUSE_CONCEPT: Record<number, string> = {
-  1: "news", 2: "opportunity", 3: "journey", 4: "home", 5: "growth", 6: "uncertainty",
-  7: "complication", 8: "ending", 9: "affection", 10: "decision", 11: "conflict",
-  12: "conversation", 13: "beginning", 14: "work", 15: "strength", 16: "hope",
-  17: "change", 18: "loyalty", 19: "isolation", 20: "gathering", 21: "obstacle",
-  22: "choice", 23: "erosion", 24: "connection-emotional", 25: "commitment",
-  26: "knowledge", 27: "message-written", 28: "person-male", 29: "person-female",
-  30: "peace", 31: "success", 32: "recognition", 33: "certainty", 34: "money-flow",
-  35: "stability", 36: "burden",
-};
-
-/** Concepts that work against what a house represents. */
-const HOUSE_OPPOSES: Record<number, string[]> = {
-  4: ["uncertainty", "obstacle", "conflict"],
-  6: ["certainty", "hope", "success"],
-  8: ["beginning", "opportunity", "reopening"],
-  13: ["ending", "closure"],
-  16: ["uncertainty", "conflict"],
-  18: ["conflict", "complication"],
-  21: ["success", "certainty", "hope", "opportunity"],
-  24: ["conflict", "uncertainty", "erosion"],
-  25: ["conflict", "ending", "obstacle"],
-  30: ["conflict", "escalation"],
-  31: ["uncertainty", "obstacle", "erosion"],
-  33: ["uncertainty", "obstacle"],
-  36: ["success", "opportunity", "hope"],
-};
-
-/** Concepts a house amplifies when a supportive card occupies it. */
-const HOUSE_SUPPORTS: Record<number, string[]> = {
-  1: ["news"], 2: ["opportunity"], 3: ["journey"], 4: ["home"], 5: ["growth"],
-  9: ["affection"], 12: ["conversation"], 14: ["work"], 15: ["strength"], 16: ["hope"],
-  17: ["change"], 18: ["loyalty"], 20: ["gathering"], 24: ["connection-emotional"],
-  25: ["commitment"], 27: ["message-written"], 31: ["success"], 32: ["recognition"],
-  33: ["certainty"], 34: ["money-flow"], 35: ["stability"],
-};
-
 function houseRelationText(house: number, cardName: string, concepts: string[], affinity: CardInHouseRelation["affinity"]): string {
   const theme = HOUSE_THEMES[house] ?? "";
   const affinityText: Record<CardInHouseRelation["affinity"], string> = {
-    favourable: "speaks the same language as this house: what the card brings is exactly what this area of life is about, and the two reinforce each other",
-    adverse: "meets the grain of this house: what the card brings works against what this area of life represents, and the friction belongs to the placement",
-    neutral: "passes through this house without being shaped by it: the card's theme is its own here, neither strengthened nor blocked by the house",
+    aligned: "shares the theme of this house: what the card brings and this area of life speak the same language, without that being a favourable verdict",
+    tension: "meets the grain of this house: what the card brings works against what this area of life represents, and the friction belongs to the placement",
+    neutral: "passes through this house without being shaped by it: the card's theme is its own here",
     person: "stands at the centre of this house's affairs: the person and this life area belong together in this spread",
   };
   const concept = concepts[0] ?? "its theme";

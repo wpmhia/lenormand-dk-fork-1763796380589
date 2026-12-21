@@ -1,14 +1,18 @@
 {
   "name": "Lenormand Intelligence",
   "short_name": "Lenormand",
-  "description": "Clear, practical Lenormand card readings powered by AI. Free spreads from single card to Grand Tableau.",
+  "description": "Clear, practical Lenormand card readings. Free spreads from single card to Grand Tableau, interpreted on your own device.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f0f1a",
-  "theme_color": "#8b5cf6",
+  "background_color": "#0B141E",
+  "theme_color": "#0B141E",
   "scope": "/",
-  "categories": ["lifestyle", "entertainment", "productivity"],
+  "categories": [
+    "lifestyle",
+    "entertainment",
+    "productivity"
+  ],
   "lang": "en",
   "dir": "ltr",
   "icons": [

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { analyzeQuestionParts } from "@/lib/interpretation/question-parts";
-import { analyzeQuestionNuance } from "@/lib/interpretation/question-nuance";
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
 import type { QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
 
@@ -120,7 +119,7 @@ describe("native answer alignment: present family commitment question", () => {
 });
 
 describe("epistemic qualification selection", () => {
-  it("does not treat a past event used as context as a retrospective question", () => {
+  it("distinguishes referenced past context from a retrospective question through the understanding contract", () => {
     const present = resolveQuestionAnalysis("How moet ik me vandaag gedragen na de autorit?", {
       understanding: {
         ...UNDERSTANDING,
@@ -136,8 +135,8 @@ describe("epistemic qualification selection", () => {
         entities: [],
       },
     });
-    const presentNuance = analyzeQuestionNuance("How should I react today after the car ride?", present);
-    expect(presentNuance.reportedPast).toBe(false);
+    expect(present.temporalOrientation).toBe("mixed");
+    expect(present.referencedEvents).toEqual(["the car ride"]);
 
     const future = resolveQuestionAnalysis("Will my relationship improve after the car ride?", {
       understanding: {
@@ -154,10 +153,24 @@ describe("epistemic qualification selection", () => {
         entities: [],
       },
     });
-    expect(analyzeQuestionNuance("Will my relationship improve after the car ride?", future).reportedPast).toBe(false);
+    expect(future.temporalOrientation).toBe("future");
 
-    const pastNuance = analyzeQuestionNuance("What happened after the car ride?", present);
-    expect(pastNuance.reportedPast).toBe(true);
-    expect(analyzeQuestionNuance(NORMALIZED, present).reportedPast).toBe(false);
+    const past = resolveQuestionAnalysis("What happened after the car ride?", {
+      understanding: {
+        ...UNDERSTANDING,
+        normalizedQuestion: "What happened after the car ride?",
+        subject: null,
+        subjects: [],
+        intent: "event-interpretation",
+        intents: ["event-interpretation", "retrospective"],
+        requestedAnswerType: "interpretation",
+        temporalOrientation: "past",
+        temporalContext: "the car ride",
+        referencedEvents: ["the car ride"],
+        entities: [],
+      },
+    });
+    expect(past.temporalOrientation).toBe("past");
+    expect(past.intent).toBe("event-interpretation");
   });
 });

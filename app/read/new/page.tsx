@@ -6,8 +6,9 @@ import dynamic from "next/dynamic";
 import { Deck } from "@/components/Deck";
 import { Card as CardType, ReadingCard } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/BackLink";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, Spade, ArrowLeft } from "lucide-react";
+import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { significatorToPreference } from "@/lib/significator";
@@ -277,41 +278,16 @@ function NewReadingPageContent() {
 
   return (
       <div className="bg-ambience min-h-screen text-foreground">
-        <div className="container-narrow relative z-10 pb-10 pt-5 md:pb-14 md:pt-8">
+        <div className="container-narrow relative z-10 pb-8 pt-4 md:pb-12 md:pt-6">
           <div className="mb-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
-                {step !== "setup" && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleBack}
-                    className="h-9 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    Back
-                  </Button>
-                )}
-                <div>
-                  <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-primary">
-                    {step === "setup" ? "New reading" : step === "drawing" ? "Draw your cards" : "Your reading"}
-                  </p>
-                  <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
-                    {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "New Lenormand Reading"}
-                  </h1>
-                </div>
-              </div>
-              {step === "drawing" && (
-                <span className="text-xs text-muted-foreground">
-                  {selectedSpread.cards} card{selectedSpread.cards !== 1 ? "s" : ""} · {selectedSpread.label}
-                </span>
-              )}
-            </div>
-            {step === "setup" && (
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                Ask your question. Let the cards tell their story.
-              </p>
+            {step !== "setup" && (
+              <BackLink onClick={handleBack} className="mb-1.5">
+                Back
+              </BackLink>
             )}
+            <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
+              {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "Your reading"}
+            </h1>
           </div>
 
           {/* Error Alert */}
@@ -361,15 +337,7 @@ function NewReadingPageContent() {
           {step === "drawing" && (
             <div className="step-enter">
               {method === "virtual" ? (
-                <div className="rounded-xl border border-border/70 bg-card/55 p-5 sm:p-7">
-                  <div className="mb-5 text-center">
-                    <h2 className="font-display text-xl font-medium text-foreground">
-                      Draw Virtual Cards
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Drawing {selectedSpread.cards} cards from the 36-card Lenormand deck
-                    </p>
-                  </div>
+                <div className="reading-surface py-6 sm:py-8">
                   {loadingCards ? (
                     <div className="flex justify-center p-8">
                       <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
@@ -383,15 +351,7 @@ function NewReadingPageContent() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-xl border border-border/70 bg-card/55 p-5 sm:p-7">
-                  <div className="mb-5 text-center">
-                    <h2 className="font-display text-xl font-medium text-foreground">
-                      Enter Your Cards
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Enter {selectedSpread.cards} cards from your physical deck
-                    </p>
-                  </div>
+                <div className="reading-surface p-4 sm:p-6">
                   <PhysicalCardInput
                     allCards={allCards}
                     targetCount={selectedSpread.cards}
@@ -407,8 +367,7 @@ function NewReadingPageContent() {
           {step === "results" && drawnCards.length > 0 && (
             <div className="step-enter space-y-6">
               {question.trim() ? (
-                <p className="rounded-xl border border-border/50 bg-card/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-                  <span className="mr-2 text-[10px] font-medium uppercase tracking-[0.18em] text-primary">Question</span>
+                <p className="rr-mask mx-auto max-w-[48rem] text-center font-display text-xl leading-snug text-foreground/95">
                   {question}
                 </p>
               ) : null}
@@ -453,9 +412,7 @@ function NewReadingPageContent() {
               {/* Traditional meanings and geometry, collapsed by default. */}
               {classicAnalysis && (
                 <ErrorBoundary>
-                  <div className="rounded-xl border border-border/60 bg-card/50 p-4">
-                    <ClassicAnalysisDisclosure analysis={classicAnalysis} />
-                  </div>
+                  <ClassicAnalysisDisclosure analysis={classicAnalysis} />
                 </ErrorBoundary>
               )}
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { BackLink } from "@/components/BackLink";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
 import { LearningProgressTracker } from "@/components/LearningProgressTracker";
 import { BackToTop } from "@/components/BackToTop";
@@ -41,42 +41,21 @@ export function ModulePageClient({
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b border-border/60 bg-card/30">
-        <div className="container-narrow py-3">
+        <div className="container-narrow py-2.5">
           <BreadcrumbNav items={breadcrumbs} />
         </div>
       </div>
 
-      <div className="sticky top-14 z-30 border-b border-border/60 bg-background/90 backdrop-blur md:top-16">
-        <div className="container-narrow flex items-center justify-between gap-3 py-2.5">
-          <Link href={prevModule ? `/learn/${prevModule.id}` : "/learn"}>
-            <Button variant="ghost" size="sm" className="gap-2 rounded-full">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              {prevModule ? "Previous" : "Course"}
-            </Button>
-          </Link>
-          <div className="hidden items-center gap-2 sm:flex">
-            <Badge variant="outline">Module {moduleNumber} of {totalModules}</Badge>
-            <Badge variant="secondary">{difficulty}</Badge>
-          </div>
-          {nextModule ? (
-            <Link href={`/learn/${nextModule.id}`}>
-              <Button variant="ghost" size="sm" className="gap-2 rounded-full">
-                Next
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </Link>
-          ) : (
-            <Link href="/learn">
-              <Button variant="ghost" size="sm" className="rounded-full">Course</Button>
-            </Link>
-          )}
-        </div>
-      </div>
-
-      <div className="container-narrow py-8 md:py-10">
-        <header className="mb-8 border-b border-border/60 pb-7">
+      <div className="container-narrow py-6 md:py-8">
+        <header className="mb-6 border-b border-border/60 pb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl">
+              <BackLink
+                href={prevModule ? `/learn/${prevModule.id}` : "/learn"}
+                className="mb-1.5"
+              >
+                {prevModule ? "Previous module" : "Back to Course"}
+              </BackLink>
               <p className="section-kicker mb-2">Module {moduleNumber}</p>
               <h1 className="font-display text-3xl font-medium leading-tight text-foreground sm:text-4xl">
                 {title}
@@ -102,7 +81,7 @@ export function ModulePageClient({
           <LearningProgressTracker moduleId={moduleId} />
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-border/60 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <Link href={prevModule ? `/learn/${prevModule.id}` : "/learn"}>
             <Button variant="outline" className="w-full gap-2 sm:w-auto">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />

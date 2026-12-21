@@ -51,15 +51,20 @@ function contrast(left: Hsl, right: Hsl): number {
 
 const tokens = parseTokens(css);
 
-describe("unified dark-brown design tokens and contrast", () => {
-  it("defines one dark-brown theme with no theme-switching infrastructure", () => {
+describe("unified Victorian salon design tokens and contrast", () => {
+  it("defines one midnight-navy and antique-gold theme with no theme-switching infrastructure", () => {
     expect(css).toContain("color-scheme: dark");
     expect(css).not.toMatch(/\.dark\s*\{/);
     expect(read("app/layout.tsx")).toContain('className="dark"');
     expect(read("app/layout.tsx")).not.toMatch(/lenormand-theme|prefers-color-scheme|THEME_INIT/);
     expect(() => read("components/ThemeToggle.tsx")).toThrow();
-    expect(css).toContain("--background: 24 34% 8%");
-    expect(css).toContain("--primary: 38 52% 69%");
+    expect(css).toContain("--background: 212 46% 8%");
+    expect(css).toContain("--primary: 37 46% 58%");
+    expect(css).toContain("--midnight: 212 46% 8%");
+    expect(css).toContain("--teal: 188 39% 15%");
+    expect(css).toContain("--gold: 37 46% 58%");
+    expect(css).toContain("--amber: 27 51% 43%");
+    expect(css).toContain("--ivory: 39 47% 87%");
   });
 
   it("keeps all semantic text and status pairs at WCAG AA or better", () => {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
-import Link from "next/link";
 import { Card as CardType } from "@/lib/types";
 import { Card } from "@/components/Card";
 import { Input } from "@/components/ui/input";
@@ -63,7 +62,7 @@ export default function CardsClient({ initialCards }: { initialCards: CardType[]
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6">
           {Array.from({ length: 12 }).map((_, i) => (
             <div key={i} className="space-y-2">
-              <Skeleton className="aspect-[2.5/3.5] w-full rounded-lg" />
+              <Skeleton className="aspect-[2/3] w-full rounded-md" />
               <Skeleton className="mx-auto h-4 w-20" />
             </div>
           ))}
@@ -74,15 +73,14 @@ export default function CardsClient({ initialCards }: { initialCards: CardType[]
 
   return (
     <div className="container-section">
-      <header className="mb-7 border-b border-border/60 pb-6">
-        <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Library</p>
+      <header className="mb-6">
         <h1 className="font-display text-3xl font-medium text-foreground">The deck</h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-          All 36 Lenormand cards with their source-compared core meanings, keywords and context notes.
+        <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          All 36 Lenormand cards with their core meanings, keywords and context notes.
         </p>
       </header>
 
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 lg:max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
@@ -136,17 +134,10 @@ export default function CardsClient({ initialCards }: { initialCards: CardType[]
         Showing {filteredCardsMemo.length} of {initialCards.length} cards
       </p>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 md:grid-cols-5 lg:grid-cols-6">
-        {filteredCardsMemo.map((card) => (
-          <div key={card.id} className="group">
-            <div className="interactive-card focus-within:border-selected-border/60 p-2.5">
-              <Card card={card} size="sm" className="mx-auto !w-full" />
-              <Link href={`/cards/${card.id}`} className="focus-ring mt-2 block rounded-md text-center">
-                <span className="text-[11px] text-muted-foreground transition-colors group-hover:text-primary">
-                  View {card.name} →
-                </span>
-              </Link>
-            </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6">
+        {filteredCardsMemo.map((card, index) => (
+          <div key={card.id} className="group transition-transform duration-200 hover:-translate-y-0.5">
+            <Card card={card} size="sm" className="mx-auto !w-full" priority={index < 6} />
           </div>
         ))}
       </div>

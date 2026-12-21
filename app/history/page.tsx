@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import { CardImage } from "@/components/CardImage";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { BackLink } from "@/components/BackLink";
+import { Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { SavedReading } from "@/lib/types/reading";
 
@@ -45,17 +48,12 @@ function HistoryPageContent() {
 
   return (
     <div className="container-narrow py-8 md:py-12">
-      <header className="mb-7 border-b border-border/60 pb-6">
-        <Link
-          href="/"
-          className="focus-ring mb-4 inline-flex items-center gap-2 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      <header className="mb-5">
+        <BackLink href="/" className="mb-1.5">
           Back
-        </Link>
-        <p className="section-kicker mb-1.5">Saved readings</p>
+        </BackLink>
         <h1 className="font-display text-3xl font-medium text-foreground">Reading history</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-1.5 text-sm text-muted-foreground">
           {readings.length === 0
             ? "Readings saved on this device will appear here."
             : `${readings.length} reading${readings.length !== 1 ? "s" : ""} saved on this device`}
@@ -107,7 +105,7 @@ function ReadingItem({
   formatDate: (timestamp: number) => string;
 }) {
   return (
-    <article className="interactive-card" data-selected={isExpanded ? "true" : "false"}>
+    <article className="rr-mask interactive-card" data-selected={isExpanded ? "true" : "false"}>
       <div className="flex items-start gap-2 p-4">
         <button
           type="button"
@@ -120,7 +118,7 @@ function ReadingItem({
               <h3 className="truncate text-[15px] font-medium text-foreground">
                 {reading.question || "Untitled Reading"}
               </h3>
-              <span className="rounded-full border border-border/60 bg-card/60 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {reading.spreadType}
               </span>
             </div>
@@ -150,8 +148,30 @@ function ReadingItem({
       {isExpanded && (
         <div className="border-t border-border/60 bg-background/35 px-4 py-4">
           <div className="space-y-3">
+            {reading.cards.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-xs font-medium text-primary">Cards</h4>
+                <ul className="grid grid-cols-5 gap-2 sm:grid-cols-9">
+                  {reading.cards.map((card, index) => (
+                    <li key={`${card.id}-${card.position}-${index}`} className="min-w-0">
+                      <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-1">
+                        <CardImage
+                          src={getCardFaceUrl(card.id)}
+                          alt={`${card.name} Lenormand card`}
+                          fill
+                          className="object-contain"
+                          sizes="(max-width: 640px) 18vw, 90px"
+                          loading="lazy"
+                        />
+                      </div>
+                      <p className="mt-1 truncate text-[10px] text-muted-foreground">{card.name}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              <h4 className="mb-1 text-xs font-medium text-primary">
                 {reading.interpretationFull ? "Interpretation" : "Card details"}
               </h4>
               {reading.interpretationFull ? (
@@ -166,7 +186,7 @@ function ReadingItem({
             </div>
             {reading.notes && (
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">Notes</h4>
+                <h4 className="mb-1 text-xs font-medium text-primary">Notes</h4>
                 <p className="text-sm text-muted-foreground">{reading.notes}</p>
               </div>
             )}

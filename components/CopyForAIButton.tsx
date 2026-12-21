@@ -102,7 +102,7 @@ export function CopyForAIButton({
             onFocus={(event) => event.currentTarget.select()}
             rows={4}
             aria-label="Reading context to copy manually"
-            className="w-full rounded-lg border border-border/60 bg-background/70 p-2 text-xs text-foreground"
+            className="rr-mask w-full rounded-lg border border-border/60 bg-background/70 p-2 text-xs text-foreground"
           />
         </div>
       ) : null}

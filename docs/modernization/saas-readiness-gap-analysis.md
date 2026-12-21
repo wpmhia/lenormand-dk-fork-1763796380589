@@ -41,15 +41,17 @@ rewriting was removed (12 production files, 2,192 lines; one 526-line service mo
   mechanism, consumer/VAT/refund terms and artwork/font licences must be confirmed by the owner and
   qualified counsel before launch. This is flagged, not claimed as legal compliance.
 
-**P0-2 Third-party analytics/recorder loaded unconditionally** — FIXED
-- Files: `app/layout.tsx`, `next.config.js`.
-- Current: external `gstat.up.railway.app` script.js/recorder.js loaded on every page; CSP allowed
-  `unsafe-eval` in production and that host.
-- Deficiency: session-recording/analytics risk to sensitive questions; broad script policy.
-- Fix: removed external scripts and prefetch; production CSP removes `unsafe-eval`/external hosts, adds
-  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `worker-src`, `manifest-src`, COOP and
-  related headers. `trackEvent` remains a local no-op if no vendor is enabled.
-- Acceptance/tests: `production-security.test.ts` evaluates production config headers and verifies CSP.
+**P0-2 Self-hosted analytics/recorder must be privacy-preserving** — RESTORED WITH CONTROLS
+- Files: `app/layout.tsx`, `lib/analytics.ts`, `next.config.js` and sensitive reading components.
+- Current: the original self-hosted Umami tracker (`/script.js`) and recorder (`/recorder.js`) are
+  restored on the existing website id (`725954cf-c348-4e03-9516-bf3afd9dbaef`) and CSP allows only
+  that origin in `script-src`/`connect-src`; production still has no `unsafe-eval`.
+- Privacy controls: inline privacy bootstrap strips query/hash from analytics and recorder URLs,
+  suppresses tracker/recorder on shared-reading payload routes, skips DNT browsers, and sensitive
+  questions/inputs/reading regions use `rr-mask`/`rr-block`; historical analytics data/id unchanged.
+- Acceptance/tests: `production-security.test.ts` verifies layout tags, website id, CSP, bootstrap
+  and masking regression guards; production analytics/recorder verification covers pageviews, SPA
+  navigation, custom events, recorder payloads and shared-route exclusion.
 
 **P0-3 Private and shared reading routes indexable** — FIXED
 - Files: `app/history/layout.tsx`, `app/read/shared/[encoded]/layout.tsx`, `app/robots.ts`.

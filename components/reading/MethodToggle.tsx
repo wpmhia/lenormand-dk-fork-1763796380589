@@ -47,9 +47,6 @@ export function MethodToggle({ value, onChange, disabled }: MethodToggleProps) {
           );
         })}
       </div>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Both methods keep the draw private on this device.
-      </p>
     </div>
   );
 }

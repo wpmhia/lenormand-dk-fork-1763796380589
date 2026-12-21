@@ -288,6 +288,8 @@ export interface TripleSemantics {
   resolutionIndexes: number[];
   /** A neutral/supportive renewal or small beginning, if present. */
   renewalAt: number | null;
+  /** True when a later supportive card softens an obstacle without resolving it. */
+  hasMitigation: boolean;
   /** An adverse closure card, if present. */
   closureAt: number | null;
   /** Ordered adjacent pair relations for the two sides of the triple. */
@@ -319,6 +321,7 @@ export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = 
     resolutionAt: null,
     resolutionIndexes: [],
     renewalAt: null,
+    hasMitigation: false,
     closureAt: null,
     adjacentRelations: ["modification", "modification"],
     difficultyConcept: null,
@@ -368,13 +371,17 @@ export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = 
   const hasResolution = resolutionIndexes.length > 0;
   const allSupportive = profiles.every((profile) => profile.polarity === "supportive");
 
+  const pairBlocking = new Set(["escalation", "diminishment", "adverse-standing", "obstruction-standing", "closure-threat", "resolution-blocked"]);
+  const composedMitigation =
+    adjacentRelations[1] === "adverse-mitigated" ||
+    (adverse(profiles[0]!) && profiles[2]!.polarity === "supportive" && !resolutionIndexes.length);
   let relation = "triple-develops";
   let direction: SymbolicDirection = "unclear";
 
   if (hasResolution) {
     const finalResolution = resolutionIndexes[resolutionIndexes.length - 1]!;
     const laterAdverse = blockingAdverseAt.filter((index) => index > finalResolution);
-    if (laterAdverse.length > 0) {
+    if (laterAdverse.length > 0 || adjacentRelations[1] && pairBlocking.has(adjacentRelations[1])) {
       // A resolution occurred, but a later card reintroduces genuine blockage or closure.
       relation = "triple-interrupted-renewal";
       direction = hasEffect(sequence[2]!, "closure") ? "unfavourable" : "mixed";
@@ -402,18 +409,17 @@ export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = 
       relation = "triple-fragile-renewal";
       direction = "mixed";
     } else if (
-      supportiveCount >= 2 &&
-      substantiveSupport >= 2 &&
-      nonAdverseCount >= adverseAt.length &&
-      !finalAdverse
+      composedMitigation ||
+      (supportiveCount >= 2 && substantiveSupport >= 2 && nonAdverseCount >= adverseAt.length && !finalAdverse)
     ) {
-      // Two or more substantive constructive cards meet the pressure and keep it from
-      // becoming the final word; the difficulty is softened, not compounded.
+      // Compose the adjacent pair relations: mitigation is explicit partial relief, not resolution.
+      const substantiveMitigation =
+        supportiveCount >= 2 &&
+        substantiveSupport >= 2 &&
+        nonAdverseCount >= adverseAt.length &&
+        !finalAdverse;
       relation = "triple-adverse-mitigated";
-      direction = "mixed";
-    } else if (adverse(profiles[0]!) && profiles[2]!.polarity === "supportive" && !resolutionIndexes.length) {
-      relation = "triple-adverse-mitigated";
-      direction = "unfavourable";
+      direction = substantiveMitigation ? "mixed" : "unfavourable";
     } else if (renewsBeforeEnd && finalAdverse) {
       relation = "triple-interrupted-renewal";
       direction = "mixed";
@@ -443,6 +449,7 @@ export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = 
     resolutionAt,
     resolutionIndexes,
     renewalAt,
+    hasMitigation: relation === "triple-adverse-mitigated",
     closureAt,
     adjacentRelations,
     difficultyConcept,

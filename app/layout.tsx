@@ -10,13 +10,15 @@ import { ChunkLoadRecovery } from "@/components/ChunkLoadRecovery";
 import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 import { Suspense } from "react";
 import { createSafeJsonLd } from "@/lib/sanitize";
+import { UMAMI_PRIVACY_BOOTSTRAP } from "@/lib/analytics";
+import { CARD_BACK_URL } from "@/lib/card-assets";
 import { Providers } from "./providers";
 
 // Self-hosted display face + system sans: the build never fetches fonts from the network.
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
-  title: "Lenormand Intelligence | The art of reading the cards",
+  title: "Lenormand Intelligence | Every card tells a story",
   description:
     "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
   keywords: [
@@ -49,36 +51,37 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://lenormand.dk",
     siteName: "Lenormand Intelligence",
-    title: "Lenormand Intelligence | The art of reading the cards",
+    title: "Lenormand Intelligence | Every card tells a story",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.",
     images: [
       {
+        url: "https://lenormand.dk/images/hero-image-lenormand-mona-lisa.webp",
+        width: 960,
+        height: 1280,
+        alt: "Woman in a Victorian salon holding a Lenormand card at a table with cards laid out",
+        type: "image/webp",
+      },
+      {
         url: "https://lenormand.dk/favicon-512.png",
         width: 512,
         height: 512,
-        alt: "Lenormand Intelligence - Your cards. Your reading.",
+        alt: "Lenormand Intelligence compass-rose mark",
         type: "image/png",
-      },
-      {
-        url: "https://lenormand.dk/images/hero-image.jpg",
-        width: 1200,
-        height: 800,
-        alt: "Lenormand Intelligence - Your cards. Your reading.",
-        type: "image/jpeg",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lenormand Intelligence | The art of reading the cards",
+    title: "Lenormand Intelligence | Every card tells a story",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards.",
-    images: ["https://lenormand.dk/favicon-512.png"],
+    images: ["https://lenormand.dk/images/hero-image-lenormand-mona-lisa.webp"],
     creator: "@LenormandAI",
   },
   icons: {
     icon: [
+      { rel: "icon", url: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", url: "/favicon.ico" },
       {
         rel: "icon",
@@ -178,7 +181,7 @@ export default function RootLayout({
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
-        <meta name="theme-color" content="#1a100d" />
+        <meta name="theme-color" content="#0B141E" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Lenormand" />
@@ -189,9 +192,28 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }}
         />
         <link rel="manifest" href="/manifest.json" />
+        <link rel="preload" href={CARD_BACK_URL} as="image" type="image/webp" />
         <link rel="apple-touch-icon" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/favicon-512.png" />
+        <script
+          id="umami-privacy-bootstrap"
+          dangerouslySetInnerHTML={{ __html: UMAMI_PRIVACY_BOOTSTRAP }}
+        />
+        <Script
+          defer
+          src="https://gstat.up.railway.app/script.js"
+          data-website-id="725954cf-c348-4e03-9516-bf3afd9dbaef"
+          data-exclude-search="true"
+          data-exclude-hash="true"
+          data-before-send="__umamiBeforeSend"
+          data-do-not-track="true"
+        />
+        <Script
+          defer
+          src="https://gstat.up.railway.app/recorder.js"
+          data-website-id="725954cf-c348-4e03-9516-bf3afd9dbaef"
+        />
         <Script
           id="schema-org"
           type="application/ld+json"

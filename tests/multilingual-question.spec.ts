@@ -55,10 +55,12 @@ test("non-English question is understood through the API and answered natively",
   expect(JSON.stringify(understandingRequest)).not.toContain("spreadId");
   expect(editorialCalls).toBe(0);
   await expect(page.locator("text=AI-edited")).toHaveCount(0);
-  const diagnostics = page.getByTestId("reading-diagnostics");
-  await expect(diagnostics).toBeVisible();
-  await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
-  await expect(diagnostics).toContainText('"normalizedQuestion": "Will we be happy in the Netherlands?"');
+  if (process.env.E2E_PRODUCTION !== "1") {
+    const diagnostics = page.getByTestId("reading-diagnostics");
+    await expect(diagnostics).toBeVisible();
+    await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
+    await expect(diagnostics).toContainText('"normalizedQuestion": "Will we be happy in the Netherlands?"');
+  }
 });
 
 test("unavailable question understanding shows a retryable error and recovers on retry", async ({ page }) => {

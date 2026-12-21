@@ -48,42 +48,42 @@ export const DIRECTIONAL_ZONES: Record<string, DirectionalZone> = {
   left: {
     name: "Left",
     description: "This card is left of the selected focus in its row",
-    color: "text-amber-600",
+    color: "text-primary",
   },
   right: {
     name: "Right",
     description: "This card is right of the selected focus in its row",
-    color: "text-blue-600",
+    color: "text-info",
   },
   above: {
     name: "Above",
     description: "This card is above the selected focus",
-    color: "text-purple-600",
+    color: "text-warning",
   },
   below: {
     name: "Below",
     description: "This card is below the selected focus",
-    color: "text-emerald-600",
+    color: "text-success",
   },
   "top-left": {
     name: "Upper left",
     description: "This card is diagonally upper-left of the selected focus",
-    color: "text-violet-600",
+    color: "text-foreground",
   },
   "bottom-left": {
     name: "Lower left",
     description: "This card is diagonally lower-left of the selected focus",
-    color: "text-teal-600",
+    color: "text-secondary",
   },
   "top-right": {
     name: "Upper right",
     description: "This card is diagonally upper-right of the selected focus",
-    color: "text-indigo-600",
+    color: "text-primary/80",
   },
   "bottom-right": {
     name: "Lower right",
     description: "This card is diagonally lower-right of the selected focus",
-    color: "text-cyan-600",
+    color: "text-info/80",
   },
 };
 

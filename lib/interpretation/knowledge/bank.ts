@@ -8,7 +8,7 @@ import { PATTERN_TEXTS, PATTERN_ANSWERS, GENERIC_PATTERN_TEXTS } from "./pattern
 import { VERDICT_TEXTS, STORY_TEXTS, STAKES_TEXTS } from "./answers";
 import { DAILY_TEXTS } from "./daily";
 import { LINE_SHAPE_TEXTS } from "./answers";
-import type { KnowledgeBank } from "@/lib/nlg/schema";
+export type KnowledgeBank = Record<string, string>;
 
 const CARD_TEXTS: Record<string, string> = {
   "card.1": "The Rider brings news, movement and arrival. Something is on its way into the situation: a message, a person or a development that sets things in motion. What the news contains depends on the cards beside it, but the fact of movement itself is certain.",

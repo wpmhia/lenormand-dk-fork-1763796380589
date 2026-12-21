@@ -314,7 +314,6 @@ describe("structured multilingual semantic understanding", () => {
       "lib/question-understanding-client.ts",
       "lib/interpretation/contextual-narrative.ts",
       "lib/interpretation/contextual.ts",
-      "lib/interpretation/question-nuance.ts",
     ];
     for (const file of productionFiles) {
       const source = readFileSync(resolve(__dirname, "../..", file), "utf8");

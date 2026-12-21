@@ -3,13 +3,14 @@ import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, ty
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
-import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
+import { buildSpreadFacts, pairKey, type PlacedCard, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type RelationEvidence } from "./relation-graph";
-import { classifyPairRelation, classifyTriple, tripleText, RELATION_PRIORITY } from "./engine-relations";
+import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
+import { extractNamedEntities } from "./entities";
+import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { analyzeQuestionParts, isCompoundQuestion, type QuestionPart } from "./question-parts";
 import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile } from "./schema";
-import type { Rule } from "@/lib/nlg/schema";
-import type { Facts } from "@/lib/nlg/rules";
 
 /**
  * Contextual evidence aggregation. Direction is not decided by one winning relation and
@@ -20,227 +21,143 @@ import type { Facts } from "@/lib/nlg/rules";
 
 type Band = SymbolicDirection;
 
-interface EvidenceCluster {
-  id: string;
-  kind: "resolved-adversity" | "standing-adversity" | "support" | "qualified" | "process";
-  direction: Band;
-  weight: number;
-  evidence: RelationEvidence[];
-  /** The unique semantic proposition this cluster states, for deduplication. */
-  proposition: string;
-}
-
-const isAdverseEffect = (profile: CardProfile) =>
-  ["obstruction", "closure", "escalation", "diminishment", "delay", "uncertainty"].some((e) => profile.effects.includes(e as never));
-
-function ratio2(favourable: number, unfavourable: number): number {
-  return favourable >= unfavourable ? favourable / Math.max(unfavourable, 0.001) : unfavourable / Math.max(favourable, 0.001);
-}
-
 function relationWeight(evidence: RelationEvidence): number {
   const rank = RELATION_PRIORITY.indexOf(evidence.relation);
   const decisiveness = rank === -1 ? 1 : Math.max(1, RELATION_PRIORITY.length - rank);
   return decisiveness * (1 + evidence.focal) * (1 + evidence.relevance);
 }
 
+function toEvidenceRef(evidence: RelationEvidence): EvidenceRef {
+  return {
+    cards: evidence.cardIds,
+    positions: evidence.positions,
+    relationType: evidence.positions.length >= 3 ? "sequence" : "adjacent-pair",
+    description: `${evidence.scope}, read as ${evidence.relation}`,
+  };
+}
+
+interface EvidenceCluster {
+  id: string;
+  kind: "resolved-adversity" | "standing-adversity" | "mitigation" | "renewal" | "support" | "qualified" | "process";
+  direction: Band;
+  evidence: RelationEvidence[];
+  /** The unique semantic proposition this cluster states, for deduplication. */
+  proposition: string;
+}
+
+const MITIGATION_RELATIONS = new Set(["adverse-mitigated", "support-under-strain", "contradiction", "resolution-blocked"]);
+const RESOLUTION_RELATIONS = new Set(["adverse-resolved", "clarity-after-doubt"]);
+const RENEWAL_RELATIONS = new Set(["closure-then-renewal", "reopening", "opportunity-firming"]);
+const OBSTRUCTION_RELATIONS = new Set(["escalation", "diminishment", "adverse-standing", "obstruction-standing", "closure-threat"]);
+const SUPPORT_RELATIONS = new Set(["reinforcement", "persons-meet"]);
+const PROCESS_RELATIONS = new Set(["continuation", "modification", "person-context", "transformation"]);
+
+function tripleOutcome(relation: string, direction: Band): Pick<EvidenceCluster, "kind" | "direction"> {
+  if (relation === "triple-resolves") return { kind: "resolved-adversity", direction: "favourable" };
+  if (relation === "triple-compounds" || relation === "triple-closure") return { kind: "standing-adversity", direction: "unfavourable" };
+  if (relation === "triple-adverse-mitigated") return { kind: "mitigation", direction };
+  if (relation === "triple-interrupted-renewal" || relation === "triple-fragile-renewal") {
+    return { kind: "qualified", direction: "mixed" };
+  }
+  if (relation === "triple-confirms" || relation === "triple-reinforces") return { kind: "support", direction: "favourable" };
+  return { kind: "process", direction: "unclear" };
+}
+
+function pairOutcome(relation: string): Pick<EvidenceCluster, "kind" | "direction"> {
+  if (RESOLUTION_RELATIONS.has(relation)) return { kind: "resolved-adversity", direction: "favourable" };
+  if (RENEWAL_RELATIONS.has(relation)) return { kind: "renewal", direction: "favourable" };
+  if (MITIGATION_RELATIONS.has(relation)) return { kind: "mitigation", direction: "mixed" };
+  if (OBSTRUCTION_RELATIONS.has(relation)) return { kind: "standing-adversity", direction: "unfavourable" };
+  if (SUPPORT_RELATIONS.has(relation)) return { kind: "support", direction: "favourable" };
+  void PROCESS_RELATIONS;
+  return { kind: "process", direction: "unclear" };
+}
+
+function evidencePriority(cluster: EvidenceCluster): number[] {
+  const focal = Math.max(...cluster.evidence.map((item) => item.focal), 0);
+  const relevance = Math.max(...cluster.evidence.map((item) => item.relevance), 0);
+  const isSequence = cluster.evidence.some((item) => item.positions.length >= 3) ? 1 : 0;
+  const decisive = cluster.kind !== "process" ? 1 : 0;
+  return [focal, relevance, isSequence, decisive, -Math.min(...cluster.evidence.map((item) => item.positions[0] ?? 99))];
+}
+
 /**
- * Weight of a three-card sequence as evidence. A sequence covers more of the spread than a
- * pair, and it composes the pair it contains, so it outweighs the pairs it absorbs — but
- * only once, which is what keeps overlapping combinations from amplifying one another.
+ * Explainable, spread-specific evidence selection.
+ *
+ * Whole sequences are selected first and absorb their internal pairs; remaining adjacent pairs
+ * become standalone propositions only when no selected sequence covers them. For the Grand
+ * Tableau only lines touching a focal/relevant position enter; houses are contextual placement,
+ * not sentiment votes. Direction is decided from the distinct outcome classes (resolution,
+ * support, obstruction, mitigation) with no arbitrary weights or ratios.
  */
-function sequenceWeight(evidence: RelationEvidence): number {
-  const rank = RELATION_PRIORITY.indexOf(evidence.relation);
-  const decisiveness = rank === -1 ? 4 : Math.max(4, RELATION_PRIORITY.length - rank);
-  return decisiveness * (1 + evidence.focal) * (1 + evidence.relevance) * 1.6;
-}
-
-/** Relations that genuinely resolve adversity, as opposed to merely softening it. */
-const RESCUE_RELATIONS = new Set(["adverse-resolved", "closure-then-renewal", "clarity-after-doubt", "reopening", "reinforcement", "opportunity-firming"]);
-const RESOLVING_TRIPLES = new Set(["triple-resolves"]);
-const QUALIFYING_TRIPLES = new Set([
-  "triple-blocked",
-  "triple-interrupted-renewal",
-  "triple-fragile-renewal",
-  "triple-adverse-mitigated",
-]);
-const COMPOUNDING_TRIPLES = new Set(["triple-compounds", "triple-closure"]);
-const CONFIRMING_TRIPLES = new Set(["triple-confirms", "triple-reinforces"]);
-const PROCESS_TRIPLES = new Set(["triple-develops"]);
-
-function edgesWithin(edges: RelationGraph["edges"], positions: number[], only?: (edge: RelationGraph["edges"][number]) => boolean) {
-  return edges.filter(
-    (edge) => edge.evidence.positions.every((p) => positions.includes(p)) && (!only || only(edge)),
-  );
-}
-
-/** Group the graph's relations into semantic stories and aggregate their pull. */
 export function aggregateEvidence(rel: RelationGraph): { direction: Band; clusters: EvidenceCluster[]; dominant: EvidenceCluster | null } {
   const clusters: EvidenceCluster[] = [];
   const consumed = new Set<string>();
   const edgeKey = (edge: RelationGraph["edges"][number]) => edge.evidence.positions.join("-");
+  const isGrand = rel.houses.length === 36;
+  const inGrandFocus = (evidence: RelationEvidence) => evidence.focal > 0 || evidence.relevance >= 2;
 
-  // 1. Whole sequences first: their classification covers the pair stories inside them.
-  //    Each sequence states one proposition; the pairs inside it are supporting evidence for
-  //    that proposition, never separate propositions of their own.
   for (const triple of rel.triples) {
-    const adverseInside = edgesWithin(rel.edges, triple.positions, (edge) => edge.direction === "unfavourable");
-    const proposition = `sequence:${triple.relation}:${triple.positions.join("-")}:${triple.cardIds.slice().sort((a, b) => a - b).join(".")}`;
-    if (RESOLVING_TRIPLES.has(triple.relation)) {
-      const inside = edgesWithin(rel.edges, triple.positions);
-      for (const edge of inside) consumed.add(edgeKey(edge));
-      clusters.push({
-        id: `resolved-${triple.positions.join("-")}`,
-        kind: "resolved-adversity",
-        direction: "favourable",
-        weight: sequenceWeight(triple.evidence),
-        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
-        proposition,
-      });
-    } else if (COMPOUNDING_TRIPLES.has(triple.relation)) {
-      const inside = edgesWithin(rel.edges, triple.positions);
-      for (const edge of inside) consumed.add(edgeKey(edge));
-      clusters.push({
-        id: `standing-${triple.positions.join("-")}`,
-        kind: "standing-adversity",
-        direction: "unfavourable",
-        weight: sequenceWeight(triple.evidence),
-        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
-        proposition,
-      });
-    } else if (QUALIFYING_TRIPLES.has(triple.relation)) {
-      const inside = edgesWithin(rel.edges, triple.positions);
-      for (const edge of inside) consumed.add(edgeKey(edge));
-      const qualifiedDirection: Band =
-        triple.relation === "triple-adverse-mitigated" && triple.direction === "unfavourable"
-          ? "unfavourable"
-          : "mixed";
-      clusters.push({
-        id: `qualified-${triple.positions.join("-")}`,
-        kind: qualifiedDirection === "unfavourable" ? "standing-adversity" : "qualified",
-        direction: qualifiedDirection,
-        weight: sequenceWeight(triple.evidence),
-        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
-        proposition,
-      });
-    } else if (CONFIRMING_TRIPLES.has(triple.relation)) {
-      const inside = edgesWithin(rel.edges, triple.positions);
-      for (const edge of inside) consumed.add(edgeKey(edge));
-      clusters.push({
-        id: `support-${triple.positions.join("-")}`,
-        kind: "support",
-        direction: "favourable",
-        weight: sequenceWeight(triple.evidence),
-        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
-        proposition,
-      });
-    } else if (PROCESS_TRIPLES.has(triple.relation)) {
-      const inside = edgesWithin(rel.edges, triple.positions);
-      for (const edge of inside) consumed.add(edgeKey(edge));
-      clusters.push({
-        id: `process-${triple.positions.join("-")}`,
-        kind: "process",
-        direction: "unclear",
-        weight: sequenceWeight(triple.evidence),
-        evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
-        proposition,
-      });
-    }
+    if (isGrand && !inGrandFocus(triple.evidence)) continue;
+    const inside = rel.edges.filter((edge) => edge.evidence.positions.every((position) => triple.positions.includes(position)));
+    for (const edge of inside) consumed.add(edgeKey(edge));
+    const outcome = tripleOutcome(triple.relation, triple.direction);
+    clusters.push({
+      id: `sequence-${triple.positions.join("-")}`,
+      ...outcome,
+      evidence: [triple.evidence, ...inside.map((edge) => edge.evidence)],
+      proposition: `sequence:${triple.relation}:${triple.positions.join("-")}:${triple.cardIds.slice().sort((a, b) => a - b).join(".")}`,
+    });
   }
 
-  // 2. Remaining pair edges: adverse edges are rescued only by a genuine resolution-class
-  //    edge sharing a card, never by the mitigation beside them.
   for (const edge of rel.edges) {
     const key = edgeKey(edge);
     if (consumed.has(key)) continue;
-    const weight = relationWeight(edge.evidence);
-    const proposition = `pair:${edge.relation}:${edge.evidence.positions.join("-")}:${[edge.pair.cardA, edge.pair.cardB].sort((a, b) => a - b).join(".")}`;
-    if (edge.direction === "unfavourable") {
-      const rescue = rel.edges.find(
-        (other) => other !== edge && RESCUE_RELATIONS.has(other.relation) && other.evidence.positions.some((p) => edge.evidence.positions.includes(p)),
-      );
-      if (rescue) {
-        consumed.add(key);
-        clusters.push({ id: `resolved-${key}`, kind: "resolved-adversity", direction: "favourable", weight: weight * 1.4, evidence: [edge.evidence, rescue.evidence], proposition });
-      } else {
-        clusters.push({ id: `standing-${key}`, kind: "standing-adversity", direction: "unfavourable", weight: weight, evidence: [edge.evidence], proposition });
-      }
-    } else if (edge.direction === "favourable") {
-      clusters.push({ id: `support-${key}`, kind: "support", direction: "favourable", weight: weight, evidence: [edge.evidence], proposition });
-    } else if (edge.direction === "mixed") {
-      clusters.push({ id: `qualified-${key}`, kind: "qualified", direction: "mixed", weight: weight, evidence: [edge.evidence], proposition });
-    } else if (edge.relation === "continuation" || edge.relation === "persons-meet") {
-      clusters.push({ id: `process-${key}`, kind: "process", direction: "unclear", weight: weight, evidence: [edge.evidence], proposition });
-    }
+    if (isGrand && !inGrandFocus(edge.evidence)) continue;
+    const outcome = pairOutcome(edge.relation);
+    clusters.push({
+      id: `pair-${key}`,
+      ...outcome,
+      evidence: [edge.evidence],
+      proposition: `pair:${edge.relation}:${edge.evidence.positions.join("-")}:${[edge.pair.cardA, edge.pair.cardB].sort((a, b) => a - b).join(".")}`,
+    });
   }
 
-  // 3. House relations (Grand Tableau): card-in-house affinity is semantic evidence too.
-  for (const house of rel.houses) {
-    if (house.affinity === "person" || (house.focal === 0 && house.relevance === 0)) continue;
-    const weight = (1 + house.focal) * (1 + house.relevance);
-    if (house.affinity === "favourable") {
-      clusters.push({ id: `house-${house.house}`, kind: "support", direction: "favourable", weight: weight, evidence: [house.evidence], proposition: `house:${house.house}:${house.affinity}` });
-    } else if (house.affinity === "adverse") {
-      clusters.push({ id: `house-${house.house}`, kind: "standing-adversity", direction: "unfavourable", weight: weight, evidence: [house.evidence], proposition: `house:${house.house}:${house.affinity}` });
-    }
-  }
+  const uniqueClusters = [...new Map(clusters.map((cluster) => [cluster.proposition, cluster])).values()];
+  const positive = uniqueClusters.filter((cluster) => cluster.direction === "favourable").length;
+  const negative = uniqueClusters.filter((cluster) => cluster.direction === "unfavourable").length;
+  const mixed = uniqueClusters.filter((cluster) => cluster.direction === "mixed").length;
+  const mitigatedStrain = uniqueClusters.filter((cluster) => cluster.kind === "mitigation" && cluster.direction === "unfavourable").length;
 
-  // 4. Aggregate: each pool sums the weighted pull of its clusters; mixed clusters count on
-  //    both sides at half strength. A dominant pool must clearly outweigh the other.
-  // Identical propositions (the same relation about the same cards, reached through a
-  // different path) collapse into one cluster: that is reinforcement, not double counting.
-  const byProposition = new Map<string, EvidenceCluster>();
-  for (const cluster of clusters) {
-    const existing = byProposition.get(cluster.proposition);
-    if (!existing) {
-      byProposition.set(cluster.proposition, cluster);
-      continue;
-    }
-    existing.weight = Math.max(existing.weight, cluster.weight);
-    const seen = new Set(existing.evidence.map((e) => `${e.relation}@${e.positions.join("-")}`));
-    for (const evidence of cluster.evidence) {
-      const key = `${evidence.relation}@${evidence.positions.join("-")}`;
-      if (!seen.has(key)) {
-        existing.evidence.push(evidence);
-        seen.add(key);
-      }
-    }
-  }
-  const uniqueClusters = [...byProposition.values()];
-
-  // The pools compete, but a mixed cluster is evidence of a genuine conflict: it is counted
-  // on both sides and it keeps the verdict mixed whenever it carries real weight.
-  let favourable = 0;
-  let unfavourable = 0;
-  let mixedWeight = 0;
-  for (const cluster of uniqueClusters) {
-    if (cluster.direction === "favourable") favourable += cluster.weight;
-    else if (cluster.direction === "unfavourable") unfavourable += cluster.weight;
-    else if (cluster.direction === "mixed") {
-      mixedWeight += cluster.weight;
-      favourable += cluster.weight * 0.5;
-      unfavourable += cluster.weight * 0.5;
-    }
-  }
-  const total = favourable + unfavourable;
   let direction: Band = "unclear";
-  if (total > 0) {
-    const ratio = favourable / unfavourable;
-    if (ratio >= 3) direction = "favourable";
-    else if (ratio <= 0.34) direction = "unfavourable";
-    else direction = "mixed";
+  if (positive + negative + mixed > 0) {
+    if (mixed > 0) {
+      direction =
+        positive > negative + mixed && !(negative > 0 && mixed >= 2)
+          ? "favourable"
+          : negative > positive + mixed
+            ? "unfavourable"
+            : "mixed";
+    } else if (positive > negative) {
+      direction = "favourable";
+    } else if (negative > positive) {
+      direction = "unfavourable";
+    } else {
+      direction = "mixed";
+    }
+    // A real obstruction softened by support is mixed evidence, unless obstruction stands alone.
+    if (mitigatedStrain > 0 && positive > 0) direction = "mixed";
   }
-  // A genuine conflict keeps the reading mixed even when one pure pool is larger, because
-  // the conflict is itself the information the reader needs.
-  const pureFavourable = favourable - mixedWeight * 0.5;
-  const pureUnfavourable = unfavourable - mixedWeight * 0.5;
-  const conflictIsMaterial =
-    mixedWeight > 0 &&
-    pureUnfavourable > 0 &&
-    mixedWeight >= Math.max(pureFavourable, pureUnfavourable) * 0.5;
-  if (conflictIsMaterial && direction !== "unclear") direction = "mixed";
 
   const dominant = uniqueClusters.length
-    ? uniqueClusters.reduce((best, cluster) => (cluster.weight > best.weight ? cluster : best), uniqueClusters[0])
+    ? [...uniqueClusters].sort((a, b) => {
+        const pa = evidencePriority(a);
+        const pb = evidencePriority(b);
+        for (let index = 0; index < pa.length; index += 1) {
+          if (pa[index] !== pb[index]) return pb[index]! - pa[index]!;
+        }
+        return a.id.localeCompare(b.id);
+      })[0]!
     : null;
 
   return { direction, clusters: uniqueClusters, dominant };
@@ -467,95 +384,10 @@ function buildStakes(analysis: QuestionAnalysis): "medical" | "legal" | "financi
   return analysis.stakes;
 }
 
-export function buildRules(): Rule[] {
-  const rules: Rule[] = [];
-  const intents = Object.keys(INTENT_LABELS) as QuestionIntent[];
-  for (const direction of ["favourable", "mixed", "unfavourable", "unclear"] as const) {
-    for (const intent of intents) {
-      rules.push({
-        name: `verdict-${direction}-${intent}`,
-        conditions: {
-          all: [
-            { fact: "understood", operator: "equal", value: true },
-            { fact: "direction", operator: "equal", value: direction },
-            { fact: "intent", operator: "equal", value: intent },
-          ],
-        },
-        event: { type: "select", params: { key: `answer.verdict.${direction}.${intent}`, domain: "answer", priority: 1, facts: ["subjectPhrase"] } },
-      });
-    }
-  }
-  rules.push({
-    name: "story-dominant",
-    conditions: { all: [{ fact: "understood", operator: "equal", value: true }, { fact: "storyKey", operator: "notEqual", value: "" }] },
-    event: { type: "select", params: { key: "{storyKey}", domain: "answer", priority: 1, facts: [] } },
-  });
-  rules.push({
-    name: "daily-card-line",
-    conditions: { all: [{ fact: "dailyKey", operator: "notEqual", value: "" }] },
-    event: { type: "select", params: { key: "{dailyKey}", domain: "answer", priority: 1, facts: [] } },
-  });
-  rules.push({
-    name: "negated",
-    conditions: { all: [{ fact: "understood", operator: "equal", value: true }, { fact: "negation", operator: "equal", value: true }] },
-    event: { type: "select", params: { key: "question.negated", domain: "answer", priority: 2, facts: [] } },
-  });
-  rules.push({
-    name: "conditional",
-    conditions: { all: [{ fact: "understood", operator: "equal", value: true }, { fact: "conditional", operator: "equal", value: true }] },
-    event: { type: "select", params: { key: "question.conditional", domain: "answer", priority: 2, facts: [] } },
-  });
-  rules.push({
-    name: "ambiguous",
-    conditions: { all: [{ fact: "ambiguous", operator: "equal", value: true }] },
-    event: { type: "select", params: { key: "question.ambiguous", domain: "answer", priority: 2, facts: [] } },
-  });
-  for (const flag of ["deception-suspected", "loss-feared", "reconciliation-hoped", "success-assumed"] as const) {
-    rules.push({
-      name: `assumption-${flag}`,
-      conditions: { all: [{ fact: "assumption", operator: "equal", value: flag }] },
-      event: { type: "select", params: { key: `question.assumption.${flag}`, domain: "answer", priority: 1, facts: ["assumption"] } },
-    });
-  }
-  for (const stakes of ["medical", "legal", "financial"] as const) {
-    rules.push({
-      name: `stakes-${stakes}`,
-      conditions: { all: [{ fact: "stakes", operator: "equal", value: stakes }] },
-      event: { type: "select", params: { key: `stakes.${stakes}`, domain: "answer", priority: 1, facts: ["stakes"] } },
-    });
-  }
-  for (const pattern of ["obstruction-then-resolution", "obstruction-unresolved", "steady-path", "supportive-run", "opening-blocked", "start-strong-fade", "start-hard-open", "false-start", "turnaround", "choice-with-help"] as const) {
-    rules.push({
-      name: `pattern-${pattern}`,
-      conditions: { all: [{ fact: "pattern", operator: "equal", value: pattern }] },
-      event: { type: "select", params: { key: `pattern.${pattern}`, domain: "core", priority: 0, facts: ["pattern"] } },
-    });
-  }
-  for (const generic of ["all-supportive", "all-challenging", "supportive-leaning", "challenging-leaning", "even"] as const) {
-    rules.push({
-      name: `generic-pattern-${generic}`,
-      conditions: { all: [{ fact: "genericPattern", operator: "equal", value: `pattern.generic.${generic}` }] },
-      event: { type: "select", params: { key: `pattern.generic.${generic}`, domain: "core", priority: 0, facts: ["genericPattern"] } },
-    });
-  }
-  rules.push({
-    name: "unknown-question",
-    conditions: { all: [{ fact: "understood", operator: "equal", value: false }] },
-    event: { type: "select", params: { key: "question.unknown", domain: "answer", priority: 2, facts: [] } },
-  });
-  rules.push({
-    name: "general-verdict-for-unrecognised-question",
-    conditions: { all: [{ fact: "understood", operator: "equal", value: false }] },
-    event: { type: "select", params: { key: "answer.verdict.{direction}.general", domain: "answer", priority: 0, facts: ["direction"] } },
-  });
-  return rules;
-}
-
 export type EvidenceAggregation = ReturnType<typeof aggregateEvidence>;
 
 export interface PlanResult {
   plan: InterpretationPlan;
-  factsForRules: Facts;
   facts: SpreadFacts;
   rel: RelationGraph;
   aggregation: EvidenceAggregation;
@@ -566,16 +398,553 @@ export interface PlanResult {
 const KNOWS_STORY_KEY = (story: string): boolean => `answer.story.${story}` in STORY_TEXTS;
 const KNOWS_DAILY_KEY = (cardId: number): boolean => cardId >= 1 && cardId <= 36;
 
-export function buildInterpretationPlan(input: EngineInput): PlanResult {
-  const analysis = resolveQuestionAnalysis(
-    input.question,
-    {
-      originalQuestion: input.originalQuestion,
-      originalUnderstanding: input.originalUnderstanding ?? null,
-      focus: input.focus,
-      understanding: input.understanding ?? null,
-    },
+export interface RankedGridLine {
+  score: number;
+  triple: RelationGraph["triples"][number];
+  group: SpreadFacts["groups"][number] | null;
+  label: string;
+}
+
+export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLine[] {
+  const centerPos = facts.centre?.position ?? 5;
+  const primarySigPosition = facts.significator?.position ?? null;
+  const significatorPositions = new Set(facts.significators.map((sig) => sig.position));
+  const axisPositions = new Set(facts.centreAxis.map((card) => card.position));
+  const conventionPositions = new Set(facts.centreConvention.map((card) => card.position));
+  const relationStrength = (relation: string, direction: string): number => {
+    if (direction === "unclear") return 0;
+    if (["triple-resolves", "triple-closure", "triple-interrupted-renewal", "triple-fragile-renewal", "triple-compounds", "triple-blocked"].includes(relation)) return 3;
+    return 2;
+  };
+
+  return rel.triples
+    .filter((triple) => triple.positions.length === 3)
+    .map((triple) => {
+      const group =
+        facts.groups.find(
+          (item) =>
+            item.positions.length === triple.positions.length &&
+            item.positions.every((position, index) => position === triple.positions[index]),
+        ) ?? null;
+      const axisHits = triple.positions.filter((position) => axisPositions.has(position)).length;
+      const conventionHits = triple.positions.filter((position) => conventionPositions.has(position)).length;
+      const sigHits = triple.positions.filter((position) => significatorPositions.has(position)).length;
+      const primarySigHit = primarySigPosition !== null && triple.positions.includes(primarySigPosition);
+      const strength = relationStrength(triple.relation, triple.direction);
+      const semanticTension =
+        triple.hasDifficulty && (triple.hasResolution || triple.cardIds.some((id) => CARD_PROFILES[id]?.polarity === "supportive")) ? 2 : 0;
+      const score =
+        triple.evidence.relevance * 5 +
+        triple.evidence.focal * 3 +
+        strength * 2 +
+        semanticTension +
+        axisHits * 2 +
+        conventionHits +
+        sigHits +
+        (primarySigHit ? 5 : 0) +
+        (triple.positions.includes(centerPos) ? 1 : 0);
+      const label = group?.label ?? `Positions ${triple.positions.join("-")}`;
+      return { score, triple, group, label };
+    })
+    .sort((a, b) => b.score - a.score || a.triple.positions[0]! - b.triple.positions[0]!);
+}
+
+export function rankSignificatorNeighbours(
+  edges: RelationGraph["edges"],
+  significatorPosition: number,
+  significatorPositions: number[] = [significatorPosition],
+) {
+  const strength = (relation: string): number => {
+    const index = RELATION_PRIORITY.indexOf(relation);
+    if (index === -1) return 0;
+    return Math.max(1, RELATION_PRIORITY.length - index);
+  };
+  return [...edges]
+    .filter((edge) => edge.evidence.positions.includes(significatorPosition))
+    .sort((a, b) => {
+      const score = (edge: RelationGraph["edges"][number]) => {
+        const questionRelevance = edge.evidence.relevance * 5;
+        const positionalImportance =
+          edge.evidence.focal * 3 +
+          (edge.evidence.positions.filter((position) => significatorPositions.includes(position)).length * 2);
+        const relationStrength = strength(edge.relation) * 2;
+        const directional = edge.direction === "unclear" ? 0 : 2;
+        return questionRelevance + positionalImportance + relationStrength + directional;
+      };
+      return score(b) - score(a) || a.evidence.positions[0]! - b.evidence.positions[0]!;
+    });
+}
+
+
+
+function extractPlanFrame(analysis: QuestionAnalysis): InterpretationPlan["frame"] {
+  return {
+    action: analysis.actionPhrase ?? null,
+    personName: analysis.entities?.find((entity) => entity.type === "person")?.text ?? null,
+    negativeOutcome: analysis.propositionDesirability === "undesirable",
+  };
+}
+
+function predefinedNativeAnalysis(question: string, spreadId: string): QuestionAnalysis {
+  const daily = spreadId === "daily-card";
+  return {
+    question,
+    subjects: daily ? ["general"] : [],
+    subject: daily ? "general" : null,
+    intent: daily ? "current" : null,
+    intents: daily ? ["current"] : [],
+    negation: false,
+    conditional: false,
+    assumption: null,
+    ambiguous: false,
+    isProposition: false,
+    propositionDesirability: "neutral",
+    propositionConcepts: [],
+    actionPhrase: null,
+    understood: daily,
+    stakes: null,
+    temporalContext: null,
+    timeframe: daily ? "today" : null,
+    originalQuestion: question,
+    normalizedQuestion: null,
+    semanticTarget: "situation",
+    detectedLanguage: "und",
+    normalizedLanguage: null,
+    entities: [],
+    alternatives: [],
+    focus: null,
+    understandingSource: "native-predefined",
+    uncertain: !daily,
+    requestedAnswerType: daily ? "interpretation" : "general",
+    temporalOrientation: "present",
+    referencedEvents: [],
+    embeddedAssumptions: [],
+    unresolvedAmbiguities: [],
+    missingInformation: [],
+    implicitSubjects: [],
+    semanticConfidence: 0,
+  };
+}
+
+// Canonical alternative and compound-clause evaluation. The NLG consumes the resulting plan
+// fields; it never selects cards, scores leans or decides directions.
+const OPTION_STOP_WORDS = new Set([
+  "a", "an", "the", "to", "of", "or", "and", "my", "your", "her", "his", "their", "our",
+  "i", "me", "we", "us", "is", "are", "be", "do", "does", "should", "would", "could", "with",
+  "for", "in", "on", "at", "from", "by", "about", "as", "it", "this", "that", "than",
+]);
+const OPTION_SYNONYMS: Record<string, string[]> = {
+  alone: ["isolation", "distance", "boundaries", "self"],
+  solo: ["isolation", "distance", "boundaries", "self"],
+  someone: ["person", "friendship", "community", "public", "social", "support"],
+  together: ["connection", "friendship", "community", "support", "couple"],
+  company: ["friendship", "community", "public", "social"],
+  children: ["child", "family", "household"],
+  child: ["child", "family", "household"],
+  family: ["family", "home", "household"],
+  money: ["money", "finance", "resources", "flow"],
+  work: ["work", "career", "employment", "job"],
+  job: ["work", "career", "employment", "job"],
+  travel: ["travel", "journey", "departure", "arrival", "trip"],
+  home: ["home", "house", "housing", "security"],
+  house: ["home", "house", "housing", "security"],
+};
+
+function optionTokens(option: string): string[] {
+  return [...new Set(option.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 1 && !OPTION_STOP_WORDS.has(word)))];
+}
+
+function optionEvidence(
+  option: string,
+  sharedTokens: Set<string>,
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  domain: MeaningDomain,
+): { cards: { name: string; noun: string; lean: string }[]; matched: boolean } {
+  const tokens = optionTokens(option).filter((token) => !sharedTokens.has(token));
+  const terms = [...new Set(tokens.flatMap((token) => [token, ...(OPTION_SYNONYMS[token] ?? [])]))];
+  if (!terms.length) return { cards: [], matched: false };
+  const scored = facts.cards
+    .map((card) => {
+      const profile = CARD_PROFILES[card.cardId];
+      const meaning = contextualMeaning(card.cardId, domain);
+      if (!profile) return null;
+      const haystack = `${profile.name} ${profile.concepts.join(" ")} ${profile.subjects.join(" ")} ${meaning.noun} ${meaning.clause}`.toLowerCase();
+      const score = terms.reduce((total, term) => total + (term.length >= 3 && haystack.includes(term) ? 1 : 0), 0);
+      return score > 0 ? { card, score, meaning } : null;
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    .sort((a, b) => b.score - a.score);
+
+  return {
+    matched: scored.length > 0,
+    cards: scored.slice(0, 2).map(({ card, meaning }) => {
+      const edges = rel.edges.filter((edge) => edge.evidence.positions.includes(card.position));
+      const favourable = edges.filter((edge) => edge.direction === "favourable").length;
+      const adverse = edges.filter((edge) => edge.direction === "unfavourable").length;
+      const mixed = edges.filter((edge) => edge.direction === "mixed").length;
+      const lean = favourable > adverse && favourable >= mixed ? "leans constructive" : adverse > favourable ? "leans strained" : mixed > 0 ? "is mixed" : "is neutral";
+      return { name: card.name, noun: meaning.noun, lean };
+    }),
+  };
+}
+
+function compareAlternativeEvidence(
+  options: string[],
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  domain: MeaningDomain,
+): string {
+  const tokenSets = options.map((option) => new Set(optionTokens(option)));
+  const shared = new Set<string>();
+  for (const token of tokenSets[0] ?? []) {
+    if (tokenSets.slice(1).every((set) => set.has(token))) shared.add(token);
+  }
+  const analysed = options.map((option) => ({ option, evidence: optionEvidence(option, shared, facts, rel, domain) }));
+  const clauses = analysed.map(({ option, evidence }) => {
+    if (!evidence.matched) return `No placed card maps directly to ${option}; the spread leaves that option less defined.`;
+    const list = evidence.cards.map((card) => `${card.name} (${card.noun}; ${card.lean})`).join(" and ");
+    return `For ${option}, the nearest placed evidence is ${list}.`;
+  });
+  const matched = analysed.filter((item) => item.evidence.matched);
+  let conclusion: string;
+  if (matched.length === 0) {
+    conclusion = "The spread therefore cannot distinguish between these options; it describes the shared conditions of the decision instead.";
+  } else if (matched.length < analysed.length) {
+    conclusion = "The spread gives a clearer symbolic echo to one option than the other, but this is a lean rather than a fixed assignment.";
+  } else {
+    const leans = analysed.map((item) => `${item.option}: ${item.evidence.cards.map((card) => card.lean).join("/")}`);
+    conclusion = `Both options have symbolic echoes (${leans.join("; ")}), so the cards distinguish them by emphasis and condition rather than by certainty.`;
+  }
+  return `${clauses.join(" ")} ${conclusion}`;
+}
+
+const CLAUSE_STOP_WORDS = new Set([
+  "a", "an", "the", "and", "or", "but", "if", "then", "than", "so", "to", "of", "for", "from",
+  "with", "without", "in", "on", "at", "by", "about", "into", "over", "under", "after", "before",
+  "during", "between", "through", "against", "within", "around", "near", "as", "is", "are", "am",
+  "was", "were", "be", "been", "being", "do", "does", "did", "will", "would", "should", "could",
+  "can", "may", "might", "must", "shall", "has", "have", "had", "i", "me", "my", "mine", "we",
+  "us", "our", "ours", "you", "your", "yours", "he", "him", "his", "she", "her", "hers", "it",
+  "its", "they", "them", "their", "theirs", "this", "that", "these", "those", "what", "which",
+  "who", "whom", "whose", "when", "where", "why", "how", "whether", "now", "today", "tomorrow",
+  "currently", "still", "yet", "already", "fully", "completely", "really", "very", "just", "only",
+  "also", "too", "not", "no", "yes", "any", "some", "all", "more", "most", "ever", "again", "once",
+]);
+
+/** General concept bridges used to align everyday question words with the card vocabulary. */
+const CLAUSE_SYNONYMS: Record<string, string[]> = {
+  commit: ["commitment", "agreement", "loyalty", "stability"],
+  committed: ["commitment", "agreement", "loyalty", "stability"],
+  commitment: ["commitment", "agreement", "loyalty", "stability"],
+  commitments: ["commitment", "agreement", "loyalty", "stability"],
+  child: ["child", "family", "household"],
+  children: ["child", "family", "household"],
+  kid: ["child", "family", "household"],
+  kids: ["child", "family", "household"],
+  doubt: ["doubt", "uncertainty", "anxiety"],
+  doubts: ["doubt", "uncertainty", "anxiety"],
+  doubtful: ["doubt", "uncertainty", "anxiety"],
+  doubtfulness: ["doubt", "uncertainty", "anxiety"],
+  worry: ["anxiety", "uncertainty", "doubt"],
+  worried: ["anxiety", "uncertainty", "doubt"],
+  anxious: ["anxiety", "uncertainty", "doubt"],
+  withdraw: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdraws: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrew: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrawn: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  withdrawal: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
+  distance: ["distance", "withdrawal", "journey"],
+  distant: ["distance", "withdrawal", "journey"],
+  family: ["family", "household", "home", "child"],
+  love: ["love", "connection-emotional", "affection", "commitment"],
+  loved: ["love", "connection-emotional", "affection", "commitment"],
+  relationship: ["love", "connection-emotional", "commitment", "agreement"],
+  communication: ["communication", "conversation", "message-written", "news"],
+  communicate: ["communication", "conversation", "message-written", "news"],
+  conversation: ["conversation", "communication", "message-written"],
+  trust: ["loyalty", "trust", "commitment", "agreement"],
+  money: ["money-flow", "resources", "abundance", "gain"],
+  finance: ["money-flow", "resources", "abundance"],
+  financial: ["money-flow", "resources", "abundance"],
+  work: ["work", "employment", "career"],
+  job: ["work", "employment", "career"],
+  career: ["work", "employment", "career"],
+  home: ["home", "house", "household", "property"],
+  house: ["home", "house", "household", "property"],
+  move: ["relocation", "journey", "change"],
+  moving: ["relocation", "journey", "change"],
+  health: ["health-vitality", "vitality", "growth", "rest"],
+  illness: ["health-vitality", "rest", "growth"],
+  decision: ["choice", "alternatives", "decision", "certainty"],
+  decide: ["choice", "alternatives", "decision", "certainty"],
+  choice: ["choice", "alternatives", "decision"],
+  choose: ["choice", "alternatives", "decision"],
+};
+
+const CLAUSE_OUTCOME_PATTERN = /\b(?:over|ended|finished|done|complete|completed|resolved|settled)\b/i;
+const CLAUSE_OUTCOME_CONCEPTS = ["ending", "closure", "resolution", "reopening", "opportunity"];
+
+const POSITIVE_CARD_EFFECTS: Record<string, number> = {
+  resolution: 1, reopening: 0.6, opportunity: 0.5, reinforcement: 0.5,
+  stabilisation: 0.4, continuation: 0.2,
+};
+const NEGATIVE_CARD_EFFECTS: Record<string, number> = {
+  obstruction: 0.8, closure: 0.8, escalation: 0.6, diminishment: 0.6, delay: 0.5, uncertainty: 0.5,
+};
+
+function clauseWords(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function clauseTokens(text: string, excludedNames: Set<string>): string[] {
+  return clauseWords(text).filter(
+    (word) => word.length > 2 && !CLAUSE_STOP_WORDS.has(word) && !excludedNames.has(word),
   );
+}
+
+function expandClauseToken(token: string): string[] {
+  const direct = CLAUSE_SYNONYMS[token];
+  if (direct) return [token, ...direct];
+  const singular = token.replace(/(?:es|s)$/i, "");
+  const singularMatch = CLAUSE_SYNONYMS[singular];
+  if (singularMatch) return [token, ...singularMatch];
+  return [token];
+}
+
+function clauseWordMatches(term: string, words: string[]): boolean {
+  if (term.length < 3) return false;
+  return words.some((word) => {
+    if (word === term) return true;
+    if (word.length < 4 || term.length < 4) return false;
+    const min = Math.min(word.length, term.length);
+    let prefix = 0;
+    while (prefix < min && word[prefix] === term[prefix]) prefix += 1;
+    return prefix >= Math.min(6, Math.max(4, Math.floor(min * 0.75)));
+  });
+}
+
+function cardClauseWords(cardId: number, domain: MeaningDomain): string[] {
+  const profile = CARD_PROFILES[cardId];
+  const meaning = contextualMeaning(cardId, domain);
+  return clauseWords(
+    [
+      profile?.name ?? "",
+      ...(profile?.concepts ?? []).map((concept) => concept.replace(/-/g, " ")),
+      ...(profile?.subjects ?? []),
+      ...(profile?.effects ?? []).map((effect) => effect.replace(/-/g, " ")),
+      meaning.noun,
+      meaning.clause,
+    ].join(" "),
+  );
+}
+
+function cardLeanScore(cardId: number): number {
+  const profile = CARD_PROFILES[cardId];
+  if (!profile) return 0;
+  let score =
+    profile.polarity === "supportive" ? 1.2 :
+    profile.polarity === "challenging" ? -1.2 :
+    profile.polarity === "mixed" ? -0.4 : 0;
+  for (const effect of profile.effects) {
+    score += POSITIVE_CARD_EFFECTS[effect] ?? 0;
+    score -= NEGATIVE_CARD_EFFECTS[effect] ?? 0;
+  }
+  return score;
+}
+
+export interface ClauseCardHit {
+  card: PlacedCard;
+  noun: string;
+  lean: number;
+  conditionScore: number;
+  outcomeScore: number;
+  score: number;
+}
+
+export interface ClauseEvaluation {
+  part: QuestionPart;
+  direction: SymbolicDirection;
+  outcomeRequested: boolean;
+  hits: ClauseCardHit[];
+  conditionHits: ClauseCardHit[];
+  outcomeHits: ClauseCardHit[];
+}
+
+function evaluateClause(part: QuestionPart, input: { facts: SpreadFacts; rel: RelationGraph; plan: InterpretationPlan }, domain: MeaningDomain): ClauseEvaluation {
+  const entityNames = new Set(
+    (input.plan.analysis.entities ?? [])
+      .flatMap((entity) => clauseWords(entity.text))
+      .filter((word) => word.length > 1),
+  );
+  const tokens = clauseTokens(part.text, entityNames);
+  const outcomeRequested = CLAUSE_OUTCOME_PATTERN.test(part.text);
+  const conditionTokens = tokens.filter((token) => !CLAUSE_OUTCOME_PATTERN.test(token));
+  const conditionTerms = [...new Set(conditionTokens.flatMap(expandClauseToken))];
+  const outcomeTerms = outcomeRequested ? CLAUSE_OUTCOME_CONCEPTS : [];
+
+  const hits: ClauseCardHit[] = [];
+  for (const card of input.facts.cards) {
+    const words = cardClauseWords(card.cardId, domain);
+    const conditionMatches = conditionTerms.filter((term) => clauseWordMatches(term, words));
+    const outcomeMatches = outcomeTerms.filter((term) => clauseWordMatches(term, words));
+    if (!conditionMatches.length && !outcomeMatches.length) continue;
+    const lean = cardLeanScore(card.cardId);
+    const conditionScore = conditionMatches.length;
+    const outcomeScore = outcomeMatches.length;
+    hits.push({
+      card,
+      noun: contextualMeaning(card.cardId, domain).noun,
+      lean,
+      conditionScore,
+      outcomeScore,
+      score: conditionScore * lean + outcomeScore * lean * 0.55 + conditionScore * 0.2 + outcomeScore * 0.15,
+    });
+  }
+
+  const conditionHits = hits.filter((hit) => hit.conditionScore > 0).sort((a, b) => b.score - a.score);
+  const outcomeHits = hits.filter((hit) => hit.outcomeScore > 0).sort((a, b) => b.score - a.score);
+  const conditionLean = conditionHits.reduce((sum, hit) => sum + hit.conditionScore * hit.lean, 0);
+  const outcomeLean = outcomeHits.reduce((sum, hit) => sum + hit.outcomeScore * hit.lean, 0);
+  const totalLean = hits.reduce((sum, hit) => sum + hit.score, 0);
+
+  let direction: SymbolicDirection;
+  if (conditionHits.length > 0) {
+    if (conditionLean >= 0.8) {
+      direction = outcomeRequested && outcomeLean < -0.2 ? "mixed" : "favourable";
+    } else if (conditionLean <= -0.6) {
+      direction = outcomeLean >= 1.0 ? "mixed" : "unfavourable";
+    } else {
+      direction = outcomeLean > 0.8 && conditionLean > -0.2 ? "favourable" : "mixed";
+    }
+  } else if (hits.length > 0) {
+    direction = totalLean >= 0.8 ? "favourable" : totalLean <= -0.6 ? "unfavourable" : "mixed";
+  } else {
+    // A clause without its own evidence is not allowed to inherit the whole spread's verdict.
+    direction = "unclear";
+  }
+
+  return { part, direction, outcomeRequested, hits, conditionHits, outcomeHits };
+}
+
+
+function describeAlternativeOption(option: string): string {
+  return option
+    .replace(/^take\s+/i, "choosing ")
+    .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
+    .replace(/^stay\s+/i, "staying ")
+    .replace(/^with\s+/i, "going with ")
+    .replace(/^collect\s+/i, "collecting ")
+    .replace(/^confront\s+/i, "confronting ")
+    .replace(/^tell\s+/i, "telling ")
+    .replace(/^send\s+/i, "sending ");
+}
+
+function propositionSupportFor(
+  analysis: QuestionAnalysis,
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  direction: Band,
+  desirability: InterpretationPlan["proposition"]["desirability"],
+): InterpretationPlan["proposition"]["support"] {
+  const fromDirection = (): InterpretationPlan["proposition"]["support"] => {
+    if (direction === "mixed") return "mixed";
+    if (direction === "unclear") return "unclear";
+    if (desirability === "undesirable") return direction === "unfavourable" ? "supported" : "contradicted";
+    return direction === "favourable" ? "supported" : "contradicted";
+  };
+  if (!analysis.isProposition) return fromDirection();
+  const concepts = (analysis.propositionConcepts ?? []).filter((concept) => concept.length >= 3);
+  if (!concepts.length) return fromDirection();
+  const matchingCards = facts.cards.filter((card) => {
+    const profile = CARD_PROFILES[card.cardId];
+    if (!profile) return false;
+    const words = `${profile.name} ${profile.concepts.map((concept) => concept.replace(/-/g, " ")).join(" ")} ${profile.subjects.join(" ")}`.toLowerCase();
+    return concepts.some((concept) => words.includes(concept));
+  });
+  if (!matchingCards.length) {
+    if (desirability === "undesirable") {
+      return direction === "favourable" ? "contradicted" : direction === "mixed" ? "mixed" : "unclear";
+    }
+    return "unclear";
+  }
+  const positions = new Set(matchingCards.map((card) => card.position));
+  const tripleDirections = rel.triples
+    .filter((triple) => triple.positions.some((position) => positions.has(position)))
+    .map((triple) => triple.direction)
+    .filter((item) => item !== "unclear");
+  const edgeDirections = rel.edges
+    .filter((edge) => edge.evidence.positions.some((position) => positions.has(position)))
+    .map((edge) => edge.direction)
+    .filter((item) => item !== "unclear");
+  const candidate = tripleDirections.length
+    ? tripleDirections
+    : edgeDirections.length
+      ? edgeDirections
+      : matchingCards.map((card) => {
+          const polarity = CARD_PROFILES[card.cardId]?.polarity;
+          return polarity === "supportive" ? "favourable" : polarity === "challenging" ? "unfavourable" : polarity === "mixed" ? "mixed" : "unclear";
+        });
+  const meaningful = candidate.filter((item) => item !== "unclear");
+  if (!meaningful.length) return "unclear";
+  if (new Set(meaningful).size > 1) return "mixed";
+  const combined = meaningful[0]!;
+  if (combined === "mixed") return "mixed";
+  if (desirability === "undesirable") {
+    return combined === "unfavourable" ? "supported" : "contradicted";
+  }
+  return combined === "favourable" ? "supported" : "contradicted";
+}
+
+function evidenceRolesFor(
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  subjects: QuestionSubject[],
+  aggregation: EvidenceAggregation,
+): InterpretationPlan["evidenceRoles"] {
+  const cardRef = (card: SpreadFacts["cards"][number] | undefined, description: string): EvidenceRef | null =>
+    card
+      ? { cards: [card.cardId], positions: [card.position], relationType: "single-card", description }
+      : null;
+  const adverse = facts.cards.find((card) => {
+    const profile = CARD_PROFILES[card.cardId];
+    return profile ? isAdverseCard(profile, subjects) : false;
+  });
+  const resolving = facts.cards.find((card) => {
+    const profile = CARD_PROFILES[card.cardId];
+    return profile ? isResolvingCard(profile) : false;
+  });
+  const renewal = facts.cards.find((card) => {
+    const profile = CARD_PROFILES[card.cardId];
+    return profile ? isRenewalCard(profile) : false;
+  });
+  const mitigationEdge = rel.edges.find((edge) => MITIGATION_RELATIONS.has(edge.relation));
+  void aggregation;
+  return {
+    obstruction: cardRef(adverse, adverse ? `obstruction carried by ${adverse.name}` : ""),
+    mitigation: mitigationEdge
+      ? toEvidenceRef(mitigationEdge.evidence)
+      : adverse && rel.triples.some((triple) => triple.relation === "triple-adverse-mitigated")
+        ? cardRef(facts.cards.find((card) => card.position > adverse.position && CARD_PROFILES[card.cardId] && !isAdverseCard(CARD_PROFILES[card.cardId]!, subjects)), "partial mitigation")
+        : null,
+    renewal: cardRef(renewal, renewal ? `renewal carried by ${renewal.name}` : ""),
+    resolution: cardRef(resolving, resolving ? `resolution carried by ${resolving.name}` : ""),
+  };
+}
+
+export function buildInterpretationPlan(input: EngineInput): PlanResult {
+  const nativeBoundary = input.spreadId === "daily-card" || !input.question.trim();
+  const analysis = nativeBoundary && !input.understanding
+    ? predefinedNativeAnalysis(input.question, input.spreadId)
+    : resolveQuestionAnalysis(
+        input.question,
+        {
+          originalQuestion: input.originalQuestion,
+          originalUnderstanding: input.originalUnderstanding ?? null,
+          focus: input.focus,
+          understanding: input.understanding ?? null,
+        },
+      );
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const subject = analysis.understood ? (analysis.subject ?? "general") : null;
   const subjects =
@@ -600,11 +969,33 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
   const dominant = planned[0] ?? null;
 
-  const primaryConcept = dominant ? dominant.cardIds[0] : facts.cards[0]?.cardId ?? 1;
-  const primaryTheme = {
-    concept: CARD_PROFILES[primaryConcept]?.concepts[0] ?? "general",
-    label: CARD_PROFILES[primaryConcept]?.name ?? "The cards",
+  // The central card is authoritative for every spread that has one; significators remain
+  // focal person cards but never displace the centre in smaller layouts or by gender default.
+  const focalSource = facts.centre
+    ? { card: facts.centre, basis: "centre" as const }
+    : facts.significator
+      ? { card: facts.cards[facts.significator.position - 1], basis: "significator" as const }
+      : { card: facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0], basis: "opening" as const };
+  const focalCard = {
+    position: focalSource.card?.position ?? 1,
+    cardId: focalSource.card?.cardId ?? input.cardIds[0] ?? 1,
+    name: focalSource.card?.name ?? "The cards",
+    basis: focalSource.basis,
   };
+  const primaryTheme = {
+    concept: CARD_PROFILES[focalCard.cardId]?.concepts[0] ?? "general",
+    label: CARD_PROFILES[focalCard.cardId]?.name ?? "The cards",
+  };
+  const propositionBase = {
+    desirability: analysis.propositionDesirability ?? "neutral",
+    polarity: (analysis.negation ? "negative" : "affirmative") as InterpretationPlan["proposition"]["polarity"],
+    support: "unclear" as InterpretationPlan["proposition"]["support"],
+  };
+  const proposition = {
+    ...propositionBase,
+    support: propositionSupportFor(analysis, facts, rel, aggregation.direction, propositionBase.desirability),
+  };
+  const evidenceRoles = evidenceRolesFor(facts, rel, analysis.understood ? subjects : [], aggregation);
 
   const dominantCluster = aggregation.dominant;
   const storyRelation = dominantCluster
@@ -631,24 +1022,6 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const dailyKey = input.spreadId === "daily-card" && KNOWS_DAILY_KEY(input.cardIds[0]) ? `daily.${input.cardIds[0]}` : "";
 
   const stakes = buildStakes(analysis);
-  const factsForRules: Facts = {
-    subject: subject ?? "",
-    intent: analysis.intent ?? "general",
-    direction: aggregation.direction,
-    pattern: triplePattern ?? "",
-    genericPattern: genericKey ?? "",
-    assumption: analysis.assumption ?? "",
-    conditional: analysis.conditional,
-    negation: analysis.negation,
-    ambiguous: analysis.ambiguous,
-    understood: analysis.understood,
-    stakes: stakes ?? "",
-    storyKey,
-    lineLength: input.cardIds.length,
-    dailyKey,
-    subjectPhrase,
-  };
-
   const unresolved: string[] = [];
   if (analysis.ambiguous) unresolved.push("The question contains references the spread cannot resolve.");
   if (analysis.conditional) unresolved.push("The question is conditional; the cards describe the forces that would meet the path, not its guarantee.");
@@ -697,6 +1070,10 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       semanticConfidence: analysis.semanticConfidence ?? 0,
     },
     primaryTheme,
+    frame: extractPlanFrame(analysis),
+    focalCard,
+    proposition,
+    evidenceRoles,
     dominant,
     combinations: planned.filter((c) => c.priority === 0),
     supporting: planned.filter((c) => c.priority === 1),
@@ -715,9 +1092,27 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         })) ?? [],
     },
     coverage: { selected: planned.length, missingKeys: [] },
+    alternativeComparison: null,
+    compoundClauses: [],
   };
 
-  return { plan, factsForRules, facts, rel, aggregation, units };
+  const domain = meaningDomain(analysis.understood ? (subject ?? "general") : null);
+  if ((analysis.alternatives?.length ?? 0) >= 2) {
+    plan.alternativeComparison = compareAlternativeEvidence(
+      analysis.alternatives!.map(describeAlternativeOption),
+      facts,
+      rel,
+      domain,
+    );
+  }
+  const compoundQuestion = analysis.normalizedQuestion ?? input.question;
+  if (isCompoundQuestion(compoundQuestion)) {
+    plan.compoundClauses = analyzeQuestionParts(compoundQuestion).map((part) =>
+      evaluateClause(part, { facts, rel, plan }, domain),
+    );
+  }
+
+  return { plan, facts, rel, aggregation, units };
 }
 
 function pickDominantRelation(relations: string[]): string | null {

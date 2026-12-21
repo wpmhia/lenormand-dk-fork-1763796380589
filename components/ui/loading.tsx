@@ -112,7 +112,7 @@ export function CardGridSkeleton({ count = 12, className }: CardGridSkeletonProp
     >
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="space-y-2">
-          <div className="aspect-[2.5/3.5] w-full animate-pulse rounded-lg bg-muted" />
+          <div className="aspect-[2/3] w-full animate-pulse rounded-md bg-muted" />
           <div className="mx-auto h-4 w-16 animate-pulse rounded bg-muted" />
         </div>
       ))}

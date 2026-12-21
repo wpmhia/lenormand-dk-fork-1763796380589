@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
+import { BackLink } from "@/components/BackLink";
 import { BackToTop } from "@/components/BackToTop";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getCards } from "@/lib/data";
@@ -42,9 +44,12 @@ export default async function CardMeaningPage({ params }: PageProps) {
         </div>
       </div>
 
-      <div className="container-narrow py-8 md:py-10">
-        <header className="mb-7 flex flex-col gap-4 border-b border-border/60 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="container-narrow py-6 md:py-8">
+        <header className="mb-6 flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
+            <BackLink href="/learn/card-meanings" className="mb-1.5">
+              Back to Card Meanings
+            </BackLink>
             <p className="section-kicker mb-1.5">Card {card.id.toString().padStart(2, "0")} of 36</p>
             <h1 className="font-display text-4xl font-medium text-foreground">{card.name}</h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">{card.uprightMeaning}</p>
@@ -52,9 +57,6 @@ export default async function CardMeaningPage({ params }: PageProps) {
           <div className="flex items-center gap-2">
             <Link href={`/learn/card-meanings/${previousCardId}`}>
               <Button variant="outline" size="sm" aria-label="Previous card"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></Button>
-            </Link>
-            <Link href="/learn/card-meanings">
-              <Button variant="outline" size="sm">All cards</Button>
             </Link>
             <Link href={`/learn/card-meanings/${nextCardId}`}>
               <Button variant="outline" size="sm" aria-label="Next card"><ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
@@ -64,14 +66,15 @@ export default async function CardMeaningPage({ params }: PageProps) {
 
         <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
           <div>
-            <div className="surface overflow-hidden p-3">
-              <div className="relative aspect-[2.5/3.5] overflow-hidden rounded-lg border border-card-border/60">
+            <div className="mx-auto w-full max-w-[220px]">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-3 shadow-primary/10">
                 <CardImage
-                  src={card.imageUrl || "/images/cards-placeholder.jpg"}
-                  alt={card.name}
+                  src={getCardFaceUrl(card.id)}
+                  alt={`${card.name} Lenormand card, number ${card.id}`}
                   fill
-                  className="object-cover"
-                  sizes="(max-width: 1024px) 40vw, 200px"
+                  className="object-contain"
+                  sizes="(max-width: 1024px) 45vw, 220px"
+                  priority
                 />
               </div>
             </div>
@@ -109,7 +112,7 @@ export default async function CardMeaningPage({ params }: PageProps) {
             {card.meaning.secondaryMeanings && card.meaning.secondaryMeanings.length > 0 && (
               <Card className="border-border/60 bg-card/50 shadow-none">
                 <CardContent className="p-5">
-                  <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-primary">Context-dependent interpretations</h2>
+                  <h2 className="mb-3 text-sm font-medium text-primary">Context-dependent interpretations</h2>
                   <ul className="list-inside list-disc space-y-2 text-sm leading-relaxed text-muted-foreground">
                     {card.meaning.secondaryMeanings.map((secondary, index) => <li key={index}>{secondary}</li>)}
                   </ul>
@@ -120,7 +123,7 @@ export default async function CardMeaningPage({ params }: PageProps) {
             {getCardTimingKnowledge(card.id) && (
               <Card className="border-border/60 bg-card/50 shadow-none">
                 <CardContent className="p-5">
-                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-primary">School-specific timing reference</h2>
+                  <h2 className="mb-2 text-sm font-medium text-primary">School-specific timing reference</h2>
                   <p className="text-sm leading-relaxed text-muted-foreground">{getCardTimingKnowledge(card.id)?.learningLabel}</p>
                   <p className="mt-2 text-xs text-muted-foreground">{TIMING_METHOD_NOTE}</p>
                 </CardContent>
@@ -129,15 +132,12 @@ export default async function CardMeaningPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 border-t border-border/60 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-7 flex flex-col gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <Link href={`/learn/card-meanings/${previousCardId}`}>
             <Button variant="outline" className="w-full gap-2 sm:w-auto">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Previous card
             </Button>
-          </Link>
-          <Link href="/learn/card-meanings">
-            <Button variant="outline">Back to all cards</Button>
           </Link>
           <Link href={`/learn/card-meanings/${nextCardId}`}>
             <Button className="w-full gap-2 sm:w-auto">

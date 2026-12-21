@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, memo } from "react";
 import { Card as CardType } from "@/lib/types";
+import { CardBack } from "@/components/CardBack";
 import { Button } from "@/components/ui/button";
 import { Play } from "lucide-react";
 
@@ -55,7 +56,9 @@ function DeckComponent({
         <button
           onClick={drawCards}
           disabled={!canDraw}
-          className={`relative h-[168px] w-[116px] rounded-xl p-0 transition-[transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+          className={`deck-stack relative aspect-[2/3] w-[116px] rounded-lg p-0 transition-[transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+            isDrawing ? "deck-shuffling" : ""
+          } ${
             !canDraw
               ? "cursor-not-allowed opacity-60"
               : "cursor-pointer hover:-translate-y-1 hover:shadow-elevation-4 active:translate-y-0"
@@ -67,17 +70,9 @@ function DeckComponent({
           }
           aria-disabled={!canDraw}
         >
-          <div
-            className="lenormand-card h-full w-full overflow-hidden !rounded-xl shadow-elevation-3"
-            style={{
-              backgroundImage: "url(/images/card-back.png)",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              backgroundColor: "hsl(var(--card))",
-            }}
-          />
+          <CardBack className="h-full w-full shadow-elevation-3" decorative />
           {isDrawing && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-background/40">
+            <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/40">
               <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
           )}

@@ -269,6 +269,10 @@ function resultFromValue(
     alternatives: value.alternatives ?? [],
     entities: value.entities ?? [],
     assumption: value.assumption ?? null,
+    isProposition: value.isProposition ?? false,
+    propositionDesirability: value.propositionDesirability ?? "neutral",
+    propositionConcepts: value.propositionConcepts ?? [],
+    actionPhrase: value.actionPhrase ?? null,
     cached: Boolean(options.cached),
     fallback: false,
     reason: options.reason,
@@ -282,7 +286,7 @@ function resultFromValue(
  * timed out, or invalid.
  */
 export async function normalizeQuestionWithDeepSeek(
-  input: { question: string; originalQuestion?: string },
+  input: { question: string; originalQuestion?: string; conversationContext?: string },
   deps: QuestionUnderstandingDependencies = {},
 ): Promise<QuestionUnderstanding> {
   const config = deps.config ?? readQuestionUnderstandingConfig();
@@ -290,6 +294,7 @@ export async function normalizeQuestionWithDeepSeek(
   const now = deps.now ?? Date.now;
   const question = input.question.trim();
   const originalQuestion = input.originalQuestion?.trim() || undefined;
+  const conversationContext = input.conversationContext?.trim().slice(0, 3000) || undefined;
 
   const fallback = (
     reason: string,
@@ -353,6 +358,13 @@ export async function normalizeQuestionWithDeepSeek(
       originalQuestion,
     );
   }
+  if (conversationContext) {
+    userLines.push(
+      "",
+      "FOLLOW-UP CONVERSATION CONTEXT (resolve pronouns and temporal references against this history; do not answer it):",
+      conversationContext,
+    );
+  }
   const user = userLines.join("\n");
   const estimatedInputTokens = estimateTokens(system) + estimateTokens(user);
   const cacheKey = hashKey([
@@ -362,6 +374,7 @@ export async function normalizeQuestionWithDeepSeek(
     config.baseUrl,
     question,
     originalQuestion ?? null,
+    conversationContext ?? null,
   ]);
   const cached = understandingCache.get(cacheKey);
   if (cached && config.cacheTtlMs > 0 && cached.createdAt + config.cacheTtlMs >= now()) {

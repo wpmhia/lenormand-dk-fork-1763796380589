@@ -45,26 +45,23 @@ describe("final narrative and methodology audit", () => {
     }
   });
 
-  it("prioritises Ring–Mice–Woman around the selected significator and relevant communication evidence", async () => {
+  it("uses reading order for both significators and keeps the central card authoritative", async () => {
     const reading = await buildNativeReading({ spreadId: "grand-tableau", question: QUESTION, cardIds: FIXTURE });
     const facts = buildSpreadFacts("grand-tableau", FIXTURE);
     const rel = buildRelationGraph(facts, ["love", "communication"]);
-    const woman = facts.significators.find((sig) => sig.role === "anima")!;
+    expect(facts.significators.map((sig) => sig.position)).toEqual(
+      [...facts.significators.map((sig) => sig.position)].sort((a, b) => a - b),
+    );
+    const primary = facts.significators[0]!;
     const neighbours = rankSignificatorNeighbours(
       rel.edges,
-      woman.position,
+      primary.position,
       facts.significators.map((sig) => sig.position),
     );
-    const topTwo = neighbours.slice(0, 2).map((edge) => edge.evidence.positions.slice().sort((a, b) => a - b).join("-"));
-    expect(topTwo).toContain("35-36");
-
-    expect(reading.plan.dominant?.positions.join("-")).toBe("34-35-36");
-    expect(reading.plan.dominant?.cardIds).toEqual([25, 23, 29]);
-    expect(reading.answer).toMatch(/Ring/);
-    expect(reading.answer).toMatch(/Mice/);
-    expect(reading.answer).toMatch(/Woman/);
-    expect(reading.answer).toMatch(/worn down|strain|pressure/i);
-    expect(reading.answer).toMatch(/Letter|Man|message|communication/i);
+    expect(neighbours.length).toBeGreaterThan(0);
+    expect(reading.plan.focalCard.basis).toBe("centre");
+    expect(reading.plan.focalCard.position).toBe(facts.centre?.position);
+    expect(reading.plan.dominant?.positions).toContain(primary.position);
   });
 
   it("answers every part of the compound question with conditional guidance and honest limits", async () => {

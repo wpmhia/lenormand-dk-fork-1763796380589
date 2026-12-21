@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { CardImage } from "@/components/CardImage";
+import { CardBack } from "@/components/CardBack";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import Link from "next/link";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -136,33 +138,23 @@ export function DailyCardModal({
         <p className="text-sm font-medium text-muted-foreground">
           {getTodayDateString()}
         </p>
-        <h3 className="mt-1 text-xl font-bold text-foreground">
-          Your Daily Card
+        <h3 className="mt-1 font-display text-2xl font-medium text-foreground">
+          Your daily card
         </h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Take a moment to focus on your day ahead, then draw your card.
-        </p>
       </div>
 
       <button
         onClick={handleDraw}
-        className="focus-ring relative mx-auto block rounded-xl transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
+        className="focus-ring deck-stack relative mx-auto block rounded-lg transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
         aria-label="Draw your daily card"
       >
-        <div
-          className="lenormand-card overflow-hidden rounded-xl shadow-2xl shadow-primary/20"
-          style={{
-            width: "140px",
-            height: "200px",
-            backgroundImage: "url(/images/card-back.png)",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            backgroundColor: "#1a1a1a",
-          }}
+        <CardBack
+          className="w-[140px] rounded-lg shadow-2xl shadow-primary/20"
+          decorative
         />
       </button>
 
-      <p className="text-sm text-muted-foreground">Click the deck to draw</p>
+      <p className="text-xs text-muted-foreground">Tap the deck to draw</p>
     </div>
   );
 
@@ -170,20 +162,10 @@ export function DailyCardModal({
     <div className="flex items-center justify-center p-16">
       <div className="space-y-4 text-center">
         <div className="relative">
-          <div
-            className="lenormand-card mx-auto animate-pulse overflow-hidden rounded-xl"
-            style={{
-              width: "140px",
-              height: "200px",
-              backgroundImage: "url(/images/card-back.png)",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              backgroundColor: "#1a1a1a",
-            }}
-          />
+          <CardBack className="mx-auto w-[140px] animate-pulse rounded-lg" decorative />
         </div>
         <p className="animate-pulse text-sm text-muted-foreground">
-          Drawing your card...
+          Drawing…
         </p>
       </div>
     </div>
@@ -200,32 +182,34 @@ export function DailyCardModal({
           </p>
         </div>
 
-        <div className="relative mx-auto w-32 sm:w-40">
-          <div className="relative aspect-[2.5/3.5] overflow-hidden rounded-xl shadow-lg shadow-primary/20">
+        <div className="card-reveal relative mx-auto w-32 sm:w-40">
+          <div className="relative aspect-[2/3] overflow-hidden rounded-md shadow-elevation-3 shadow-primary/10">
             <CardImage
-              src={card.imageUrl || "/images/cards-placeholder.jpg"}
-              alt={card.name}
+              src={getCardFaceUrl(card.id)}
+              alt={`${card.name} Lenormand card, number ${card.id}`}
               fill
-              className="object-cover"
+              className="object-contain"
+              sizes="(max-width: 640px) 128px, 160px"
+              priority
             />
           </div>
         </div>
 
         <div className="text-center">
-          <h3 className="text-xl font-bold text-foreground">{card.name}</h3>
+          <h3 className="font-display text-2xl font-medium text-foreground">{card.name}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {card.keywords.slice(0, 2).join(" • ")}
+            {card.keywords.slice(0, 2).join(" · ")}
           </p>
         </div>
 
-        <div className="surface-muted px-4 py-3 text-sm leading-relaxed text-foreground/90">
+        <p className="rr-mask text-sm leading-relaxed text-foreground/90">
           {card.meaning?.general}
-        </div>
+        </p>
 
         {dailyReading && dailyReading.cardId === card.id && (
-          <div className="space-y-2" data-testid="daily-reading">
-            <h4 className="text-sm font-semibold text-foreground">Today&apos;s reading</h4>
-            <div className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-sm leading-relaxed text-foreground/90">
+          <div className="rr-mask space-y-1.5 border-t border-border/40 pt-3" data-testid="daily-reading">
+            <h4 className="text-xs font-medium text-primary">Today</h4>
+            <div className="text-sm leading-relaxed text-foreground/90">
               {dailyReading.reading || dailyReading.answer}
             </div>
           </div>

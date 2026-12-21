@@ -21,9 +21,11 @@ export async function requestQuestionUnderstanding(
   question: string,
   signal?: AbortSignal,
   originalQuestion?: string,
+  conversationContext?: string,
 ): Promise<QuestionUnderstanding> {
-  const payload: { question: string; originalQuestion?: string } = { question };
+  const payload: { question: string; originalQuestion?: string; conversationContext?: string } = { question };
   if (originalQuestion && originalQuestion !== question) payload.originalQuestion = originalQuestion;
+  if (conversationContext?.trim()) payload.conversationContext = conversationContext.trim().slice(0, 3000);
   let response: Response;
   try {
     response = await fetch("/api/readings/question-understanding", {
