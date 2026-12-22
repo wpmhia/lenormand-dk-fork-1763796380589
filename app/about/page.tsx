@@ -26,6 +26,13 @@ const portrait = {
   height: 960,
 } as const;
 
+const disneyland = {
+  src: "/images/about/elise-disneyland.jpg",
+  alt: "Élise Laurent laughing in front of the castle at Disneyland Paris.",
+  width: 1024,
+  height: 1024,
+} as const;
+
 export default function AboutPage() {
   return (
     <main className="relative overflow-hidden">
@@ -165,6 +172,24 @@ export default function AboutPage() {
           </div>
         </section>
 
+        <section
+          className="mx-auto mt-16 max-w-[26rem] md:mt-24"
+          aria-label="Élise Laurent at Disneyland Paris"
+        >
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={disneyland.src}
+              alt={disneyland.alt}
+              width={disneyland.width}
+              height={disneyland.height}
+              loading="lazy"
+              decoding="async"
+              className="block h-auto w-full rounded-[2px] shadow-[0_30px_70px_-36px_rgba(0,0,0,0.85)]"
+            />
+          </figure>
+        </section>
+
         <section className="mt-16 md:mt-28" aria-labelledby="moment-for-yourself">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-[0.68rem] font-medium uppercase tracking-[0.3em] text-primary/80">
@@ -251,9 +276,9 @@ export default function AboutPage() {
           <div className="mt-3 space-y-3 text-xs leading-6 text-muted-foreground sm:text-sm">
             <p>
               Élise Laurent is the fictional creative persona of Lenormand.dk. The
-              portrait on this page is an AI-generated image created for the site; it
-              does not depict a real person. The persona is not a historical figure or
-              a real-world author.
+              images of Élise Laurent on this page are AI-generated images created
+              for the site; they do not depict a real person. The persona is not a
+              historical figure or a real-world author.
             </p>
             <p>
               Lenormand.dk is independently published. For how readings are built

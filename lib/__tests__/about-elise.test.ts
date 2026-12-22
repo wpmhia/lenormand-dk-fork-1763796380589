@@ -12,6 +12,8 @@ const sha = (path: string) =>
 const photos = {
   "public/images/about/elise-laurent.webp":
     "ade1561137fcfe2458f07afcf3080e026b1e500a88be82056526e2ebb905c816",
+  "public/images/about/elise-disneyland.jpg":
+    "364cca128ab80af1b41b19269b2a1895944421fcfae35d769ba8401a5bc312dd",
   "public/images/about/elise-victorian-navy.webp":
     "258177110f732fe3d59605322fffcab3130f5a7856fed1a02b95178febe1bab6",
   "public/images/about/elise-victorian-burgundy.webp":
@@ -19,14 +21,14 @@ const photos = {
 };
 
 describe("Élise Laurent editorial About page", () => {
-  it("installs the three supplied optimized photographs unchanged", async () => {
+  it("installs the supplied About photography unchanged", async () => {
     for (const [path, hash] of Object.entries(photos)) {
       expect(existsSync(resolve(root, path)), path).toBe(true);
       expect(sha(path), path).toBe(hash);
       const meta = await sharp(resolve(root, path)).metadata();
-      expect(meta.width).toBe(960);
-      expect(meta.height).toBe(960);
-      expect(meta.format).toBe("webp");
+      expect(meta.width).toBe(path.endsWith(".jpg") ? 1024 : 960);
+      expect(meta.height).toBe(path.endsWith(".jpg") ? 1024 : 960);
+      expect(meta.format).toBe(path.endsWith(".jpg") ? "jpeg" : "webp");
     }
   });
 
@@ -56,6 +58,7 @@ describe("Élise Laurent editorial About page", () => {
     }
 
     expect(about).toContain("/images/about/elise-laurent.webp");
+    expect(about).toContain("/images/about/elise-disneyland.jpg");
     expect(about).not.toContain("elise-victorian-navy");
     expect(about).not.toContain("elise-victorian-burgundy");
   });
@@ -77,9 +80,9 @@ describe("Élise Laurent editorial About page", () => {
     }
     expect(about).not.toMatch(/\b(pearl|necklace|jewellery|jewelry|hair|eyes)\b/i);
     expect(about).toContain("Credits &amp; transparency");
-    expect(about).toContain("AI-generated image");
+    expect(about).toContain("AI-generated images");
     expect(about).toContain("fictional creative persona");
-    expect(about).toContain("does not depict a real person");
+    expect(about).toContain("do not depict a real person");
   });
 
   it("keeps detailed reading architecture on How Readings Work and preserves legal/privacy links", () => {
