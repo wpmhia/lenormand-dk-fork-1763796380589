@@ -16,10 +16,10 @@ const sha = (relativePath: string) =>
 describe("premium reading preparation state", () => {
   it("uses the supplied intimate reader portrait without altering the original asset", () => {
     expect(sha("assets/reader/lenormand-reader-preparing.png")).toBe(
-      "45d05cac327dac9a38be7933398b9a997cefe0b51327a2757008eaa063e8e2ad",
+      "6b91436d0285c4ac6124dda4b4f80004b3bfae6a1eec37c10812abce6cea23b2",
     );
     expect(sha("assets/reader/lenormand-reader-reveal-mobile.png")).toBe(
-      "bfd121a962800e38b970a3a8278fbf4a76bde2a4a0e2de9a3a1aea8bdf45cbf6",
+      "22e9cd564b3653bdf18f313dbb7175853714fbee51d6771cbcc39d3a7d0141dc",
     );
     expect(existsSync(resolve(root, "assets/reader/lenormand-reader-preparing.webp"))).toBe(true);
     expect(existsSync(resolve(root, "assets/reader/lenormand-reader-reveal-mobile.webp"))).toBe(true);

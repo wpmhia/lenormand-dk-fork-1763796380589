@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import drawDesktopOriginal from "@/assets/reader/lenormand-reader-draw-desktop.png";
 import drawMobileOriginal from "@/assets/reader/lenormand-reader-draw-mobile.png";
 
-const DRAW_IMAGE_REVISION = "7254e5253ced";
+const DRAW_IMAGE_REVISION = "888e3855b05f";
 const versioned = (file: string) => `/images/${file}?v=${DRAW_IMAGE_REVISION}`;
 
 const desktopAvifSrcSet = [

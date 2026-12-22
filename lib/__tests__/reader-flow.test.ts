@@ -19,22 +19,22 @@ const sha = (path: string) => createHash("sha256").update(readFileSync(resolve(r
 describe("supplied reader image pack", () => {
   it("contains the exact supplied attentive, drawing, avatar, and hero assets", () => {
     expect(sha("assets/reader/lenormand-reader-ask.png")).toBe(
-      "123d8192f3f12b375f0f6b44c18c013960376a0314b0e98716c27fa0eb719e32",
+      "f56bbd504cadc16b58fce3520abe68ac55bdd1c298ddcff706cb22696cdf57a9",
     );
     expect(sha("assets/reader/lenormand-reader-draw-desktop.png")).toBe(
-      "3e6d1f3f0f26cae6fa2e1bb761d271061f4ab6aa9e09b5ed3d21a3450307db66",
+      "b1694251a0fda3f0dbd8464d41b12e771489cd750f269af7c508f5bb68e27560",
     );
     expect(sha("assets/reader/lenormand-reader-draw-mobile.png")).toBe(
-      "86e4a8468952e473f0cb76e8b159062c84954e63ab9a01433674de98b64a3ad7",
+      "c97368ad8ca30e61a93e60ba8a54da95dac7f5f547e32d48ecc60a2e72d1aaf0",
     );
     expect(sha("assets/reader/lenormand-reader-reveal-mobile.png")).toBe(
-      "bfd121a962800e38b970a3a8278fbf4a76bde2a4a0e2de9a3a1aea8bdf45cbf6",
+      "22e9cd564b3653bdf18f313dbb7175853714fbee51d6771cbcc39d3a7d0141dc",
     );
     expect(sha("assets/avatar/lenormand-reader.png")).toBe(
-      "579708e1e7a21a9172656b16bf263b49b39f2388209f69c41dddb2d664a0b2f2",
+      "dd9fb714e9064010f654fd55ee6637f07d73f379fa90180c05b7e86221576d40",
     );
     expect(sha("assets/reader/lenormand-reader-reveal.png")).toBe(
-      "579708e1e7a21a9172656b16bf263b49b39f2388209f69c41dddb2d664a0b2f2",
+      "dd9fb714e9064010f654fd55ee6637f07d73f379fa90180c05b7e86221576d40",
     );
     expect(existsSync(resolve(root, "assets/avatar/lenormand-reader-avatar.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-avatar.webp"))).toBe(true);

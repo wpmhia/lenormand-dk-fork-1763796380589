@@ -12,10 +12,10 @@ const sha = (path: string) =>
 describe("mobile-first responsive artwork", () => {
   it("installs the compact 3:2 hero and the 16:9 mobile reveal composition from the supplied files", async () => {
     expect(sha("assets/hero/lenormand-hero-mobile-compact.png")).toBe(
-      "06c2699c8ffb1a557f278be132d0102f7b89e2c31970b6dafd22623991599ca4",
+      "6310396174e8293e9a051cbfc32ddd38326cd56b1ae3db47d2fef6f64191856d",
     );
     expect(sha("assets/reader/lenormand-reader-reveal-mobile.png")).toBe(
-      "bfd121a962800e38b970a3a8278fbf4a76bde2a4a0e2de9a3a1aea8bdf45cbf6",
+      "22e9cd564b3653bdf18f313dbb7175853714fbee51d6771cbcc39d3a7d0141dc",
     );
 
     const compact = await sharp(resolve(root, "public/images/lenormand-hero-mobile-compact.webp")).metadata();

@@ -26,7 +26,7 @@ import {
   Coffee,
 } from "lucide-react";
 
-const HERO_REVISION = "f8fc3b804255";
+const HERO_REVISION = "038b59e1cbd6";
 const heroVersion = (file: string) => `/images/${file}?v=${HERO_REVISION}`;
 const heroImage = heroVersion("lenormand-hero-desktop.webp");
 const heroDesktopAvifSrcSet = [
@@ -41,7 +41,7 @@ const heroDesktopWebpSrcSet = [
   [1280, "lenormand-hero-desktop-1280.webp"],
   [1672, "lenormand-hero-desktop.webp"],
 ].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
-const HERO_COMPACT_REVISION = "06c2699c8ffb";
+const HERO_COMPACT_REVISION = "6310396174e8";
 const compactHeroVersion = (file: string) => `/images/${file}?v=${HERO_COMPACT_REVISION}`;
 const heroMobileCompactWebpSrcSet = [
   [480, "lenormand-hero-mobile-compact-480.webp"],
