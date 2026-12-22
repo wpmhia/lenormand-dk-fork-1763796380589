@@ -37,11 +37,11 @@ export function Header() {
         <Link
           href="/"
           className="group flex min-w-0 items-center gap-2.5 transition-opacity hover:opacity-90"
-          aria-label="Lenormand Intelligence home"
+          aria-label="Lenormand home"
         >
           <BrandMark />
           <span className="font-display text-xl leading-none tracking-wide text-foreground sm:text-[1.35rem]">
-            Lenormand <span className="hidden text-muted-foreground sm:inline">Intelligence</span>
+            Lenormand
           </span>
         </Link>
 

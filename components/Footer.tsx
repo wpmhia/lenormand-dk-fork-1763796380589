@@ -10,7 +10,7 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2 font-display text-xl tracking-wide text-foreground transition-opacity hover:opacity-80">
               <BrandMark className="h-5 w-5" />
-              Lenormand Intelligence
+              Lenormand
             </Link>
             <p className="mt-2 max-w-[20rem] text-xs leading-5 text-muted-foreground">
               Traditional Lenormand, interpreted on your own device. Your cards, your question, your reading.
@@ -50,7 +50,7 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col gap-2 border-t border-border/40 pt-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>Made by <a href="https://humanstack.dk" className="underline underline-offset-2 hover:text-foreground">Humanstack</a></p>
-          <p>© {new Date().getFullYear()} Lenormand Intelligence</p>
+          <p>© {new Date().getFullYear()} Lenormand</p>
         </div>
       </div>
     </footer>

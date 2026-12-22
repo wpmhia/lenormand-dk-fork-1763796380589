@@ -3,12 +3,12 @@ import { Scale, Eye, AlertTriangle, CreditCard } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Lenormand Intelligence",
+  title: "Terms of Service | Lenormand",
   description:
-    "Terms for using Lenormand Intelligence, including acceptable use, symbolic-reading limits and future paid plans.",
+    "Terms for using Lenormand, including acceptable use, symbolic-reading limits and future paid plans.",
   openGraph: {
-    title: "Terms of Service | Lenormand Intelligence",
-    description: "Terms for using the Lenormand Intelligence service.",
+    title: "Terms of Service | Lenormand",
+    description: "Terms for using the Lenormand service.",
     type: "website",
   },
   alternates: { canonical: "/terms" },
@@ -39,7 +39,7 @@ export default function TermsPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <p>
-                By using Lenormand Intelligence at lenormand.dk, you agree to these terms. The
+                By using Lenormand at lenormand.dk, you agree to these terms. The
                 service provides traditional Lenormand card readings, card meanings and learning
                 content. Readings are generated on your device by a deterministic native engine;
                 a lightweight question-understanding call may convert a non-empty question into
@@ -128,7 +128,7 @@ export default function TermsPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <p>
-                To the extent permitted by applicable law, Lenormand Intelligence is provided
+                To the extent permitted by applicable law, Lenormand is provided
                 &quot;as is&quot; and without warranties of any kind. We are not liable for
                 decisions, losses or damages arising from reliance on a symbolic reading or from
                 service interruption. Nothing in these terms excludes liability that cannot be

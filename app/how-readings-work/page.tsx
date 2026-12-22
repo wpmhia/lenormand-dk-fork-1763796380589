@@ -15,7 +15,7 @@ export default function HowReadingsWorkPage() {
           How Readings Work
         </h1>
         <p className="mb-12 text-lg text-muted-foreground">
-          Lenormand Intelligence is a structured reading engine, not a generic
+          Lenormand is a structured reading engine, not a generic
           AI chatbot. Here is how it works.
         </p>
 

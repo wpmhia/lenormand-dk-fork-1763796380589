@@ -1,9 +1,44 @@
-import Image from "next/image";
-import readerDraw from "@/assets/reader/lenormand-reader-draw.webp";
 import { cn } from "@/lib/utils";
 
+const DRAW_IMAGE_REVISION = "7254e5253ced";
+const versioned = (file: string) => `/images/${file}?v=${DRAW_IMAGE_REVISION}`;
+
+const desktopAvifSrcSet = [
+  [561, "lenormand-reader-draw-desktop-561.avif"],
+  [842, "lenormand-reader-draw-desktop-842.avif"],
+  [1122, "lenormand-reader-draw-desktop.avif"],
+]
+  .map(([width, file]) => `${versioned(file as string)} ${width}w`)
+  .join(", ");
+
+const desktopWebpSrcSet = [
+  [561, "lenormand-reader-draw-desktop-561.webp"],
+  [842, "lenormand-reader-draw-desktop-842.webp"],
+  [1122, "lenormand-reader-draw-desktop.webp"],
+]
+  .map(([width, file]) => `${versioned(file as string)} ${width}w`)
+  .join(", ");
+
+const mobileAvifSrcSet = [
+  [640, "lenormand-reader-draw-mobile-640.avif"],
+  [960, "lenormand-reader-draw-mobile-960.avif"],
+  [1280, "lenormand-reader-draw-mobile-1280.avif"],
+  [1672, "lenormand-reader-draw-mobile.avif"],
+]
+  .map(([width, file]) => `${versioned(file as string)} ${width}w`)
+  .join(", ");
+
+const mobileWebpSrcSet = [
+  [640, "lenormand-reader-draw-mobile-640.webp"],
+  [960, "lenormand-reader-draw-mobile-960.webp"],
+  [1280, "lenormand-reader-draw-mobile-1280.webp"],
+  [1672, "lenormand-reader-draw-mobile.webp"],
+]
+  .map(([width, file]) => `${versioned(file as string)} ${width}w`)
+  .join(", ");
+
 export const READER_DRAW_ALT =
-  "Fictional Victorian Lenormand reader drawing from a single deck";
+  "Fictional Victorian Lenormand reader in a navy velvet dress with gold embroidery and a single-strand pearl necklace, inviting you to draw from a single deck";
 
 interface ReaderDrawIllustrationProps {
   className?: string;
@@ -11,18 +46,49 @@ interface ReaderDrawIllustrationProps {
 
 export function ReaderDrawIllustration({ className }: ReaderDrawIllustrationProps) {
   return (
-    <Image
-      src={readerDraw}
-      alt={READER_DRAW_ALT}
-      width={160}
-      height={160}
-      sizes="(min-width: 1536px) 128px, 112px"
-      unoptimized
+    <figure
       className={cn(
-        "aspect-square rounded-2xl border border-primary/20 object-cover opacity-80 shadow-elevation-1",
+        "relative overflow-hidden rounded-2xl border border-primary/25 bg-card shadow-elevation-3",
         className,
       )}
-      data-testid="reader-draw-illustration"
-    />
+      data-testid="reader-draw-artwork"
+    >
+      <picture>
+        <source
+          media="(min-width: 1024px)"
+          type="image/avif"
+          srcSet={desktopAvifSrcSet}
+          sizes="(min-width: 1024px) 42vw, 100vw"
+        />
+        <source
+          media="(min-width: 1024px)"
+          type="image/webp"
+          srcSet={desktopWebpSrcSet}
+          sizes="(min-width: 1024px) 42vw, 100vw"
+        />
+        <source type="image/avif" srcSet={mobileAvifSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
+        <source type="image/webp" srcSet={mobileWebpSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={versioned("lenormand-reader-draw-mobile.webp")}
+          alt={READER_DRAW_ALT}
+          width={1672}
+          height={941}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="block aspect-[1672/941] h-auto w-full object-cover object-center lg:aspect-[1122/1402]"
+          data-testid="reader-draw-illustration"
+        />
+      </picture>
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/50 via-background/5 to-transparent"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-primary/15"
+        aria-hidden="true"
+      />
+    </figure>
   );
 }

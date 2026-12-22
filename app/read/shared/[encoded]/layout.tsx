@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Shared Lenormand Reading | Lenormand Intelligence",
+  title: "Shared Lenormand Reading | Lenormand",
   robots: { index: false, follow: false },
 };
 

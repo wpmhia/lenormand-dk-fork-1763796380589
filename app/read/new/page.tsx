@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Deck } from "@/components/Deck";
 import { Card as CardType, ReadingCard } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { BackLink } from "@/components/BackLink";
@@ -28,8 +27,9 @@ import {
   ReadingSetup,
   ReadingSetupHeading,
 } from "@/components/reading";
-import { ReaderDrawIllustration } from "@/components/ReaderDrawIllustration";
 import { ReaderRevealPortrait } from "@/components/ReaderRevealPortrait";
+import { DealingOverlay, type DealOriginRect } from "@/components/DealingOverlay";
+import { DrawStage } from "@/components/reading/DrawStage";
 import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
 import { ReadingDiagnostics } from "@/components/ReadingDiagnostics";
 
@@ -79,6 +79,9 @@ function NewReadingPageContent() {
   // Card state
   const [drawnCards, setDrawnCards] = useState<ReadingCard[]>([]);
   const [drawnCardTypes, setDrawnCardTypes] = useState<CardType[]>([]);
+  const [isDealing, setIsDealing] = useState(false);
+  const [dealOrigin, setDealOrigin] = useState<DealOriginRect | null>(null);
+  const cardRefs = useRef<Array<HTMLElement | null>>([]);
 
   // Dialog state
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
@@ -164,6 +167,8 @@ function NewReadingPageContent() {
       setMethod("virtual");
       setDrawnCards([]);
       setDrawnCardTypes([]);
+      setIsDealing(false);
+      setDealOrigin(null);
       setQuestion("");
       setSelectedSpread(TRADITIONAL_SPREADS[1]);
       setError("");
@@ -228,6 +233,8 @@ function NewReadingPageContent() {
   // Handle back navigation. The selected drawing method survives going back to setup;
   // only an explicit new reading or redraw clears the drawn cards.
   const handleBack = useCallback(() => {
+    setIsDealing(false);
+    setDealOrigin(null);
     if (step === "drawing") {
       setStep(previousStep(step));
       setError("");
@@ -237,16 +244,41 @@ function NewReadingPageContent() {
     }
   }, [step, resetNativeReading]);
 
-  // Handle virtual deck draw - simplified, no complex animations
+  // The deck selects the authoritative card order before presentation. The dealing
+  // overlay only animates those already-selected cards into their rendered spread positions.
   const handleVirtualDraw = useCallback((cards: CardType[]) => {
+    if (isDealing) return;
     const readingCards = cards.map((card, index) => ({
       id: card.id,
       position: index,
     }));
+    const deckElement = document.querySelector<HTMLElement>('[data-testid="virtual-deck-button"]');
+    const rect = deckElement?.getBoundingClientRect();
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setDealOrigin(
+      rect
+        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+        : null,
+    );
     setDrawnCardTypes(cards);
     setDrawnCards(readingCards);
     setReadingSaved(false);
+    setIsDealing(!reducedMotion && !!rect && cards.length > 0);
     setStep("results");
+  }, [isDealing]);
+
+  const setCardRef = useCallback(
+    (index: number) => (element: HTMLElement | null) => {
+      cardRefs.current[index] = element;
+    },
+    [],
+  );
+
+  const handleDealingComplete = useCallback(() => {
+    setIsDealing(false);
+    setDealOrigin(null);
   }, []);
 
   // Handle physical card submit
@@ -258,6 +290,8 @@ function NewReadingPageContent() {
 
       setDrawnCardTypes(cardTypes);
       setDrawnCards(cards);
+      setIsDealing(false);
+      setDealOrigin(null);
       setReadingSaved(false);
       setStep("results");
     },
@@ -354,25 +388,18 @@ function NewReadingPageContent() {
           {step === "drawing" && (
             <div className="step-enter">
               {method === "virtual" ? (
-                <div className="reading-surface py-6 sm:py-8">
-                  {loadingCards ? (
-                    <div className="flex justify-center p-8">
-                      <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-                    </div>
-                  ) : (
-                    <div className="grid items-center gap-4 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-                      <div aria-hidden="true" className="hidden xl:block" />
-                      <Deck
-                        cards={allCards}
-                        drawCount={selectedSpread.cards}
-                        onDraw={handleVirtualDraw}
-                      />
-                      <div className="flex justify-center xl:justify-end">
-                        <ReaderDrawIllustration className="w-24 sm:w-28 2xl:w-32" />
-                      </div>
-                    </div>
-                  )}
-                </div>
+                loadingCards ? (
+                  <div className="reading-surface flex min-h-[280px] items-center justify-center">
+                    <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" aria-label="Loading cards" />
+                  </div>
+                ) : (
+                  <DrawStage
+                    cards={allCards}
+                    spreadLabel={selectedSpread.label}
+                    drawCount={selectedSpread.cards}
+                    onDraw={handleVirtualDraw}
+                  />
+                )
               ) : (
                 <div className="reading-surface p-4 sm:p-6">
                   <PhysicalCardInput
@@ -408,6 +435,8 @@ function NewReadingPageContent() {
                     nativeReading?.plan.analysis ??
                     questionUnderstanding
                   }
+                  setCardRef={setCardRef}
+                  hideCardsDuringTransition={isDealing}
                 />
               ) : (
                 <div className="p-4 text-center text-muted-foreground">
@@ -415,29 +444,42 @@ function NewReadingPageContent() {
                 </div>
               )}
 
-              <ErrorBoundary>
-                <NativeReadingDisplay
-                  reading={nativeReading}
-                  isPending={nativePending}
-                  error={nativeError}
-                  onRetry={retryNativeReading}
-                  degradedMode={nativeDegradedMode}
-                  onContinueTraditional={canContinueTraditional ? continueWithTraditionalReading : undefined}
-                  followUpReading={followUpReading}
-                  followUpPending={followUpPending}
-                  followUpError={followUpError}
-                  onRetryFollowUp={retryFollowUp}
-                  followUpHistory={followUpHistory}
-                  onFollowUp={submitFollowUp}
-                  spreadId={selectedSpread.id as never}
-                  question={question}
-                  drawnCards={drawnCards}
-                  significatorPreference={significatorToPreference(significatorType)}
-                  completionId={completionId}
-                  focus={focus}
-                  onFocusChange={setFocus}
+              {isDealing && (
+                <DealingOverlay
+                  originRect={dealOrigin}
+                  cardRefs={cardRefs}
+                  cardCount={drawnCards.length}
+                  onComplete={handleDealingComplete}
                 />
-              </ErrorBoundary>
+              )}
+
+              {!isDealing && (
+                <div className="fade-in-animation">
+                  <ErrorBoundary>
+                    <NativeReadingDisplay
+                      reading={nativeReading}
+                      isPending={nativePending}
+                      error={nativeError}
+                      onRetry={retryNativeReading}
+                      degradedMode={nativeDegradedMode}
+                      onContinueTraditional={canContinueTraditional ? continueWithTraditionalReading : undefined}
+                      followUpReading={followUpReading}
+                      followUpPending={followUpPending}
+                      followUpError={followUpError}
+                      onRetryFollowUp={retryFollowUp}
+                      followUpHistory={followUpHistory}
+                      onFollowUp={submitFollowUp}
+                      spreadId={selectedSpread.id as never}
+                      question={question}
+                      drawnCards={drawnCards}
+                      significatorPreference={significatorToPreference(significatorType)}
+                      completionId={completionId}
+                      focus={focus}
+                      onFocusChange={setFocus}
+                    />
+                  </ErrorBoundary>
+                </div>
+              )}
 
               {/* Traditional meanings and geometry, collapsed by default. */}
               {classicAnalysis && (

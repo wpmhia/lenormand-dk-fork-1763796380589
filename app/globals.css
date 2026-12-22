@@ -583,26 +583,49 @@
   .deck-stack {
     position: relative;
     isolation: isolate;
+    filter: drop-shadow(0 10px 16px rgb(2 8 14 / 0.35));
   }
-  .deck-stack::before,
-  .deck-stack::after {
-    content: "";
+  .deck-stack__layer {
     position: absolute;
     inset: 0;
-    border-radius: 4px;
-    border: 1px solid hsl(var(--gold) / 0.22);
-    background: hsl(var(--midnight));
+    border-radius: 5px;
+    border: 1px solid hsl(var(--gold) / 0.28);
+    background:
+      linear-gradient(145deg, hsl(var(--gold) / 0.16), transparent 36%),
+      hsl(var(--midnight));
     box-shadow: var(--shadow-elevation-2);
     pointer-events: none;
   }
-  .deck-stack::before {
-    transform: translate(5px, 6px) rotate(1.4deg);
+  .deck-stack__layer--back {
+    transform: translate(8px, 10px) rotate(2.4deg);
+    opacity: 0.68;
+    z-index: -2;
+  }
+  .deck-stack__layer--middle {
+    transform: translate(4px, 5px) rotate(1.2deg);
     z-index: -1;
   }
-  .deck-stack::after {
-    transform: translate(9px, 11px) rotate(2.6deg);
-    opacity: 0.7;
-    z-index: -2;
+  .deck-stack__top {
+    position: relative;
+    z-index: 0;
+    box-shadow:
+      0 0 0 1px hsl(var(--gold) / 0.32),
+      inset 0 1px 0 hsl(42 62% 82% / 0.22),
+      var(--shadow-elevation-3);
+    transition: box-shadow 200ms ease;
+  }
+  .deck-stack:hover .deck-stack__top,
+  .deck-stack:focus-visible .deck-stack__top {
+    box-shadow:
+      0 0 0 1px hsl(var(--gold) / 0.52),
+      inset 0 1px 0 hsl(42 62% 82% / 0.3),
+      var(--shadow-elevation-4);
+  }
+  .deck-stack:hover .deck-stack__layer--middle {
+    transform: translate(5px, 6px) rotate(1.6deg);
+  }
+  .deck-stack:hover .deck-stack__layer--back {
+    transform: translate(10px, 12px) rotate(3deg);
   }
   .deck-shuffling {
     animation: deckShuffle 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);

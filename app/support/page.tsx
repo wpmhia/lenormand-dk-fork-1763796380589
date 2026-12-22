@@ -28,7 +28,7 @@ export default function SupportPage() {
               <Coffee className="h-6 w-6 text-primary" />
             </div>
             <h1 className="font-display text-2xl font-medium text-foreground">
-              Support Lenormand Intelligence
+              Support Lenormand
             </h1>
             <CardDescription>
               Help keep this project free for everyone
@@ -36,7 +36,7 @@ export default function SupportPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-center text-sm text-muted-foreground">
-              Lenormand Intelligence is completely free - no subscriptions, no
+              Lenormand is completely free - no subscriptions, no
               limits, no catches. If you find value in it, consider buying me a
               coffee to help cover costs.
             </p>
@@ -62,7 +62,7 @@ export default function SupportPage() {
             </a>
 
             <p className="text-center text-xs text-muted-foreground">
-              You can also support by sharing Lenormand Intelligence with
+              You can also support by sharing Lenormand with
               friends!
             </p>
           </CardContent>

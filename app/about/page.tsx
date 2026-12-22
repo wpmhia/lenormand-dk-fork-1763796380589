@@ -13,13 +13,13 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "About Lenormand Intelligence",
+  title: "About Lenormand",
   description:
-    "Lenormand Intelligence turns traditional Lenormand cards into complete, instant readings. Built by Willem Gielen, cardiologist and physician-builder.",
+    "Lenormand turns traditional Lenormand cards into complete, instant readings. Built by Willem Gielen, cardiologist and physician-builder.",
   openGraph: {
-    title: "About Lenormand Intelligence",
+    title: "About Lenormand",
     description:
-      "Your cards. Your reading. Learn how Lenormand Intelligence interprets structured Lenormand spreads on your device.",
+      "Your cards. Your reading. Learn how Lenormand interprets structured Lenormand spreads on your device.",
     type: "website",
   },
   alternates: {
@@ -35,7 +35,7 @@ export default function AboutPage() {
           <div className="mb-3 flex items-center justify-center gap-3">
             <Club className="h-10 w-10 text-primary" />
             <h1 className="font-display text-4xl font-medium text-foreground sm:text-5xl">
-              Lenormand Intelligence
+              Lenormand
             </h1>
           </div>
           <p className="mb-5 text-xl font-medium text-primary">
@@ -72,7 +72,7 @@ export default function AboutPage() {
                 conclusion clearly.
               </p>
               <p>
-                Lenormand Intelligence is not a medical tool and it does not turn
+                Lenormand is not a medical tool and it does not turn
                 card readings into medical, financial, or legal advice. Lenormand
                 is a separate symbolic practice. What makes it interesting to me
                 is the engineering problem: can a system represent a question,
@@ -90,7 +90,7 @@ export default function AboutPage() {
             <div className="overflow-hidden rounded-lg border border-border shadow-lg">
               <Image
                 src="/images/about-willem.jpg"
-                alt="Willem Gielen exploring the symbolic world behind Lenormand Intelligence"
+                alt="Willem Gielen exploring the symbolic world behind Lenormand"
                 width={960}
                 height={1280}
                 className="h-auto w-full object-cover"
@@ -181,7 +181,7 @@ export default function AboutPage() {
           </CardHeader>
           <CardContent className="space-y-5 text-foreground">
             <p>
-              Lenormand Intelligence is intentionally an evolving project. I use
+              Lenormand is intentionally an evolving project. I use
               it to test how domain models, deterministic software, structured
               output, and language models can work together without hiding the
               limits of any one of them.

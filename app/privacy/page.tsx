@@ -3,11 +3,11 @@ import { Shield, Lock, Eye, Database, Globe2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Privacy Notice | Lenormand Intelligence",
+  title: "Privacy Notice | Lenormand",
   description:
-    "How Lenormand Intelligence processes questions, cards, reading history and privacy-related data.",
+    "How Lenormand processes questions, cards, reading history and privacy-related data.",
   openGraph: {
-    title: "Privacy Notice | Lenormand Intelligence",
+    title: "Privacy Notice | Lenormand",
     description: "How your questions, cards and reading history are handled.",
     type: "website",
   },

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Lenormand Readings | Lenormand Intelligence",
+  title: "Lenormand Readings | Lenormand",
   description:
     "Draw traditional Lenormand cards and receive your reading instantly, interpreted on your device. Or copy the complete context to ChatGPT, Claude, Gemini, or any assistant.",
   openGraph: {

@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback, memo } from "react";
 import { Card as CardType } from "@/lib/types";
 import { CardBack } from "@/components/CardBack";
 import { Button } from "@/components/ui/button";
-import { Play } from "lucide-react";
 
 interface DeckProps {
   cards: CardType[];
@@ -20,12 +19,15 @@ function DeckComponent({
   isProcessing = false,
 }: DeckProps) {
   const [isDrawing, setIsDrawing] = useState(false);
-  const drawTimeoutRef = useRef<number | null>(null);
+  const drawLockRef = useRef(false);
 
-  const canDraw = cards.length >= drawCount && !isDrawing && !isProcessing;
+  const canDraw =
+    cards.length >= drawCount && !isDrawing && !isProcessing && !drawLockRef.current;
+  const countLabel = `${drawCount} ${drawCount === 1 ? "card" : "cards"}`;
 
   const drawCards = useCallback(() => {
-    if (!canDraw) return;
+    if (!canDraw || drawLockRef.current) return;
+    drawLockRef.current = true;
     setIsDrawing(true);
 
     const shuffled = [...cards];
@@ -36,17 +38,12 @@ function DeckComponent({
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     const drawnCards = shuffled.slice(0, drawCount);
-
-    if (drawTimeoutRef.current) clearTimeout(drawTimeoutRef.current);
-    drawTimeoutRef.current = window.setTimeout(() => {
-      setIsDrawing(false);
-      onDraw?.(drawnCards);
-    }, 450);
+    onDraw?.(drawnCards);
   }, [canDraw, cards, drawCount, onDraw]);
 
   useEffect(() => {
     return () => {
-      if (drawTimeoutRef.current) clearTimeout(drawTimeoutRef.current);
+      drawLockRef.current = false;
     };
   }, []);
 
@@ -54,9 +51,11 @@ function DeckComponent({
     <div className="space-y-5">
       <div className="flex justify-center">
         <button
+          type="button"
+          data-testid="virtual-deck-button"
           onClick={drawCards}
           disabled={!canDraw}
-          className={`deck-stack relative aspect-[2/3] w-[116px] rounded-lg p-0 transition-[transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+          className={`deck-stack relative aspect-[2/3] w-[124px] rounded-lg p-0 transition-[transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-[136px] lg:w-[144px] ${
             isDrawing ? "deck-shuffling" : ""
           } ${
             !canDraw
@@ -65,14 +64,16 @@ function DeckComponent({
           }`}
           aria-label={
             isDrawing
-              ? "Drawing cards..."
-              : `Click to draw ${drawCount} cards from deck of ${cards.length}`
+              ? `Drawing ${countLabel}...`
+              : `Click to draw ${countLabel} from deck of ${cards.length}`
           }
           aria-disabled={!canDraw}
         >
-          <CardBack className="h-full w-full shadow-elevation-3" decorative />
+          <span className="deck-stack__layer deck-stack__layer--back" aria-hidden="true" />
+          <span className="deck-stack__layer deck-stack__layer--middle" aria-hidden="true" />
+          <CardBack className="deck-stack__top h-full w-full rounded-lg shadow-elevation-3" decorative />
           {isDrawing && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/40">
+            <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/35">
               <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
           )}
@@ -81,21 +82,22 @@ function DeckComponent({
 
       <div className="flex flex-col items-center gap-2">
         <Button
+          type="button"
+          data-testid="draw-action"
           onClick={drawCards}
           disabled={!canDraw}
           loading={isDrawing || isProcessing}
-          loadingText={isProcessing ? "Processing..." : `Drawing ${drawCount}...`}
+          loadingText={isProcessing ? "Dealing cards…" : `Drawing ${drawCount}…`}
           size="lg"
           className="min-h-[48px] rounded-full px-6"
         >
-          <Play className="mr-2 h-4 w-4" aria-hidden="true" />
-          Draw {drawCount} Cards
+          Draw {countLabel}
         </Button>
         <p className="text-center text-xs text-muted-foreground">
           {canDraw
-            ? `Click the deck or the button to reveal ${drawCount} cards`
+            ? "Tap the deck or use the button."
             : isProcessing
-              ? "Processing your reading..."
+              ? "Dealing cards…"
               : "Deck empty"}
         </p>
       </div>

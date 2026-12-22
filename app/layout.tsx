@@ -18,7 +18,7 @@ import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
-  title: "Lenormand Intelligence | Every card tells a story",
+  title: "Lenormand | Every card tells a story",
   description:
     "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
   keywords: [
@@ -38,9 +38,9 @@ export const metadata: Metadata = {
     "cartomancy",
     "clear card answers",
   ],
-  authors: [{ name: "Lenormand Intelligence" }],
-  creator: "Lenormand Intelligence",
-  publisher: "Lenormand Intelligence",
+  authors: [{ name: "Lenormand" }],
+  creator: "Lenormand",
+  publisher: "Lenormand",
   formatDetection: {
     email: false,
     address: false,
@@ -50,8 +50,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://lenormand.dk",
-    siteName: "Lenormand Intelligence",
-    title: "Lenormand Intelligence | Every card tells a story",
+    siteName: "Lenormand",
+    title: "Lenormand | Every card tells a story",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.",
     images: [
@@ -66,14 +66,14 @@ export const metadata: Metadata = {
         url: "https://lenormand.dk/favicon-512.png",
         width: 512,
         height: 512,
-        alt: "Lenormand Intelligence compass-rose mark",
+        alt: "Lenormand compass-rose mark",
         type: "image/png",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lenormand Intelligence | Every card tells a story",
+    title: "Lenormand | Every card tells a story",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards.",
     images: ["https://lenormand.dk/images/lenormand-hero-desktop.webp?v=f8fc3b804255"],
@@ -127,7 +127,7 @@ export const metadata: Metadata = {
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  name: "Lenormand Intelligence",
+  name: "Lenormand",
   description:
     "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
   url: "https://lenormand.dk",
@@ -186,7 +186,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Lenormand" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="application-name" content="Lenormand Intelligence" />
+        <meta name="application-name" content="Lenormand" />
         <script
           id="chunk-recovery-bootstrap"
           dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }}

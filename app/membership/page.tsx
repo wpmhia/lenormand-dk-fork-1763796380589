@@ -4,8 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coffee, Heart, Users, Code } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Support - Lenormand Intelligence",
-  description: "Support Lenormand Intelligence with a coffee. No subscriptions, completely free.",
+  title: "Support - Lenormand",
+  description: "Support Lenormand with a coffee. No subscriptions, completely free.",
 };
 
 const whySupport = [
@@ -22,7 +22,7 @@ const whySupport = [
   {
     icon: <Users className="h-6 w-6" />,
     title: "Stay Free",
-    description: "Your donations keep Lenormand Intelligence free for everyone, forever.",
+    description: "Your donations keep Lenormand free for everyone, forever.",
   },
 ];
 
@@ -39,7 +39,7 @@ export default function SupportPage() {
             Support the Project
           </h1>
           <p className="mb-4 text-lg text-muted-foreground md:text-xl">
-            Lenormand Intelligence is completely free. No subscriptions. No limits. Just gratitude.
+            Lenormand is completely free. No subscriptions. No limits. Just gratitude.
           </p>
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
             <a
@@ -122,7 +122,7 @@ export default function SupportPage() {
                     <Heart className="h-8 w-8 text-primary" />
                   </div>
                   <p className="mb-4 text-sm text-muted-foreground">
-                    If Lenormand Intelligence has helped you, consider supporting its continued development.
+                    If Lenormand has helped you, consider supporting its continued development.
                   </p>
                   <a
                     href="https://ko-fi.com/lenormand"
@@ -149,7 +149,7 @@ export default function SupportPage() {
             <div>
               <h3 className="mb-2 font-semibold">Is this really free?</h3>
               <p className="text-sm text-muted-foreground">
-                Yes! Lenormand Intelligence is completely free for everyone. All features, all spreads, unlimited readings - no catch.
+                Yes! Lenormand is completely free for everyone. All features, all spreads, unlimited readings - no catch.
               </p>
             </div>
             <div>
@@ -167,7 +167,7 @@ export default function SupportPage() {
             <div>
               <h3 className="mb-2 font-semibold">Can I support in other ways?</h3>
               <p className="text-sm text-muted-foreground">
-                Absolutely! Share Lenormand Intelligence with friends, leave feedback, or contribute ideas. Word of mouth is incredibly valuable.
+                Absolutely! Share Lenormand with friends, leave feedback, or contribute ideas. Word of mouth is incredibly valuable.
               </p>
             </div>
           </div>

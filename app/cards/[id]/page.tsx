@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!card) {
     return {
-      title: "Card Not Found | Lenormand Intelligence",
+      title: "Card Not Found | Lenormand",
       description: "The requested Lenormand card could not be found.",
     };
   }

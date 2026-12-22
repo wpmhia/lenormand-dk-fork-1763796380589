@@ -24,7 +24,7 @@ export const metadata: Metadata = {
       "Master Lenormand divination from beginner to advanced. Learn 36-card deck meanings, reading methods, and professional techniques.",
     type: "website",
     url: "https://lenormand.dk/learn",
-    siteName: "Lenormand Intelligence",
+    siteName: "Lenormand",
   },
   twitter: {
     card: "summary",
@@ -47,7 +47,7 @@ export default function LearnLayout({
       "Master Lenormand divination with our comprehensive course. Learn card meanings, reading techniques, spreads, and advanced methods.",
     provider: {
       "@type": "Organization",
-      name: "Lenormand Intelligence",
+      name: "Lenormand",
       url: "https://lenormand.dk",
     },
     educationalLevel: "Beginner to Advanced",
