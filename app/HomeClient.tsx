@@ -20,7 +20,7 @@ import {
   Coffee,
 } from "lucide-react";
 
-const HERO_REVISION = "6f6cb351019f";
+const HERO_REVISION = "361426020899";
 const heroVersion = (file: string) => `/images/${file}?v=${HERO_REVISION}`;
 const heroImage = heroVersion("lenormand-hero-desktop.webp");
 const heroDesktopAvifSrcSet = [
