@@ -16,7 +16,7 @@ const sha = (relativePath: string) =>
 describe("premium reading preparation state", () => {
   it("uses the supplied intimate reader portrait without altering the original asset", () => {
     expect(sha("assets/reader/lenormand-reader-preparing.png")).toBe(
-      "3e6d1f3f0f26cae6fa2e1bb761d271061f4ab6aa9e09b5ed3d21a3450307db66",
+      "ddaf21ceca6b9e566b920bde3f6a86f11ddab8ee98c8dc2698f3af99cdc120e8",
     );
     expect(existsSync(resolve(root, "assets/reader/lenormand-reader-preparing.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-preparing.webp"))).toBe(true);
@@ -30,20 +30,21 @@ describe("premium reading preparation state", () => {
     expect(html).toContain(READING_PREPARING_MESSAGE);
     expect(html).toContain(READING_PREPARING_ALT);
     expect(html).toContain("single-strand pearl necklace");
+    expect(html).toContain("card spread");
     expect(html).toContain('data-testid="reading-preparing"');
     expect(html).toContain('data-testid="reading-preparing-portrait"');
     expect(html).toContain('data-testid="reading-preparing-indicator"');
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain('aria-busy="true"');
-    expect(html).toContain("aspect-[4/5]");
+    expect(html).toContain("aspect-[3/4]");
     expect(html).toContain("object-cover");
     expect(html).toContain("text-primary");
   });
 
   it("preloads the fixed-ratio portrait and respects reduced motion without fake delays", () => {
     const component = read("components/ReadingPreparation.tsx");
-    expect(component).toContain("width={640}");
+    expect(component).toContain("width={600}");
     expect(component).toContain("height={800}");
     expect(component).toContain("priority");
     expect(component).toContain("motion-reduce:animate-none");

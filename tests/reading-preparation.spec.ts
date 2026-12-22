@@ -86,8 +86,8 @@ test("premium preparation portrait is shown only while the authoritative reading
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
-  expect(layout.portraitRatio).toBeGreaterThan(1.2);
-  expect(layout.portraitRatio).toBeLessThan(1.3);
+  expect(layout.portraitRatio).toBeGreaterThan(1.28);
+  expect(layout.portraitRatio).toBeLessThan(1.38);
   expect(layout.overflow).toBeLessThanOrEqual(1);
 
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });

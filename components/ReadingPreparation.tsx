@@ -3,7 +3,7 @@ import preparingPortrait from "@/assets/reader/lenormand-reader-preparing.webp";
 
 export const READING_PREPARING_MESSAGE = "Preparing your reading…";
 export const READING_PREPARING_ALT =
-  "Fictional Victorian Lenormand reader with a single-strand pearl necklace preparing a reading";
+  "Fictional Victorian Lenormand reader leaning on one hand beside a card spread, wearing a single-strand pearl necklace";
 
 export function ReadingPreparation() {
   return (
@@ -14,13 +14,13 @@ export function ReadingPreparation() {
       aria-busy="true"
       data-testid="reading-preparing"
     >
-      <div className="relative aspect-[4/5] w-[min(60vw,13rem)] overflow-hidden rounded-[1.1rem] border border-primary/35 bg-card shadow-elevation-2 ring-1 ring-primary/10 sm:w-56">
+      <div className="relative aspect-[3/4] w-[min(64vw,13.5rem)] overflow-hidden rounded-[1.1rem] border border-primary/35 bg-card shadow-elevation-2 ring-1 ring-primary/10 sm:w-60">
         <Image
           src={preparingPortrait}
           alt={READING_PREPARING_ALT}
-          width={640}
+          width={600}
           height={800}
-          sizes="(max-width: 639px) 224px, 240px"
+          sizes="(max-width: 639px) 216px, 240px"
           priority
           unoptimized
           className="h-full w-full object-cover object-center"
