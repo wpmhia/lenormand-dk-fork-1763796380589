@@ -711,6 +711,39 @@ describe("temporal relation preservation in guidance", () => {
 });
 
 describe("production reliability and tolerant semantic contract", () => {
+  it("accepts null propositionDesirability when no proposition is asked", () => {
+    const nonProposition = parseQuestionUnderstandingContent(
+      JSON.stringify(validProviderContract({
+        normalizedQuestion: "What happens next?",
+        subject: null,
+        subjects: [],
+        intent: "prediction",
+        intents: ["prediction"],
+        requestedAnswerType: "prediction",
+        temporalOrientation: "future",
+        temporalAspect: "unspecified",
+        modality: "prediction",
+        isProposition: false,
+        propositionDesirability: null,
+        propositionConcepts: [],
+        actionPhrase: null,
+        actionStance: "none",
+        temporalContext: null,
+        timeframe: "next",
+      })),
+    );
+    expect(nonProposition.ok).toBe(true);
+    if (nonProposition.ok) expect(nonProposition.value.propositionDesirability).toBe("neutral");
+
+    const missingPropositionDesirability = parseQuestionUnderstandingContent(
+      JSON.stringify(validProviderContract({ isProposition: true, propositionDesirability: null })),
+    );
+    expect(missingPropositionDesirability.ok).toBe(false);
+    if (!missingPropositionDesirability.ok) {
+      expect(missingPropositionDesirability.issues).toContain("invalid-propositionDesirability");
+    }
+  });
+
   it("rejects incomplete provider contracts instead of repairing missing semantics locally", async () => {
     resetQuestionUnderstandingCache();
     const config = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });

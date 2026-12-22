@@ -527,7 +527,7 @@ export function validateQuestionUnderstandingRecord(record: Record<string, unkno
     ["modality", (value) => value === null || isValidModality(value)],
     ["negationScope", (value) => value === null || isValidNegationScope(value)],
     ["actionStance", (value) => value === null || isValidActionStance(value)],
-    ["propositionDesirability", (value) => value === "desirable" || value === "undesirable" || value === "neutral"],
+    ["propositionDesirability", (value) => value === null || value === "desirable" || value === "undesirable" || value === "neutral"],
   ];
   for (const [key, validator] of enumFields) {
     if (hasOwn(record, key) && !validator(record[key])) issues.push(`invalid-${key}`);
@@ -602,7 +602,14 @@ export function validateQuestionUnderstandingRecord(record: Record<string, unkno
   }
   if (actionStance && actionStance !== "none" && !actionPhrase) issues.push("action-stance-without-action");
   if (actionStance === "none" && actionPhrase) issues.push("action-without-directive-stance");
-  if (record.isProposition === false && record.propositionDesirability !== "neutral") {
+  if (record.isProposition === true && record.propositionDesirability === null) {
+    issues.push("invalid-propositionDesirability");
+  }
+  if (
+    record.isProposition === false &&
+    record.propositionDesirability !== null &&
+    record.propositionDesirability !== "neutral"
+  ) {
     issues.push("proposition-desirability-without-proposition");
   }
   if (record.isProposition === true && hasOwn(record, "propositionKind") && propositionKind === null) {
