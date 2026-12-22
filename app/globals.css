@@ -780,6 +780,14 @@
   }
   .card-flip-back { transform: rotateY(180deg); }
 
+  .reading-crossfade-in {
+    animation: readingCrossfadeIn 280ms ease-out both;
+  }
+  @keyframes readingCrossfadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
   .reading-copy {
     line-height: 1.85;
     letter-spacing: 0.003em;

@@ -1,0 +1,128 @@
+import { expect, test } from "@playwright/test";
+
+const QUESTION = "What should I focus on next?";
+const STRUCTURED = {
+  source: "ai",
+  originalQuestion: QUESTION,
+  normalizedQuestion: QUESTION,
+  language: "English",
+  isEnglish: true,
+  semanticTarget: "situation",
+  propositionText: null,
+  propositionKind: "other",
+  subject: "development",
+  subjects: ["development"],
+  intent: "advice",
+  intents: ["advice"],
+  requestedAnswerType: "guidance",
+  temporalOrientation: "future",
+  temporalContext: null,
+  timeframe: "next",
+  temporalAspect: "unspecified",
+  referencedEvents: [],
+  reportedFacts: [],
+  implicitSubjects: [],
+  embeddedAssumptions: [],
+  unresolvedAmbiguities: [],
+  missingInformation: [],
+  semanticConfidence: 0.9,
+  uncertain: false,
+  negation: false,
+  negationScope: "none",
+  conditional: false,
+  modality: "recommendation",
+  stakes: null,
+  alternatives: [],
+  entities: [],
+  geographicConstraints: [],
+  assumption: null,
+  isProposition: false,
+  propositionDesirability: "neutral",
+  propositionConcepts: [],
+  actionPhrase: null,
+  actionStance: "none",
+  semanticRoles: null,
+  cached: false,
+  fallback: false,
+};
+
+test("premium preparation portrait is shown only while the authoritative reading loads and then crossfades out", async ({ page }) => {
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(STRUCTURED),
+    });
+  });
+
+  await page.goto("/read/new");
+  await page.getByLabel("Your Question").fill(QUESTION);
+  await page.getByRole("radio", { name: "My own cards" }).click();
+  await page.getByRole("button", { name: "Enter My Cards", exact: true }).click();
+  await page.getByLabel("Enter your cards").fill("36, 32, 26, 6, 21");
+  await page.getByRole("button", { name: "Start Reading", exact: true }).click();
+
+  const preparation = page.getByTestId("reading-preparing");
+  await expect(preparation).toBeVisible();
+  await expect(preparation).toContainText("Preparing your reading…");
+  await expect(preparation).toHaveAttribute("role", "status");
+  await expect(preparation).toHaveAttribute("aria-busy", "true");
+
+  const portrait = preparation.getByTestId("reading-preparing-portrait");
+  await expect(portrait).toBeVisible();
+  await expect(portrait).toHaveAttribute("alt", /single-strand pearl necklace/i);
+  await expect(portrait).toHaveAttribute("src", /lenormand-reader-preparing[^/]*\.webp/);
+  await expect
+    .poll(async () => portrait.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  await expect(preparation.getByTestId("reading-preparing-indicator")).toBeVisible();
+  expect(await preparation.evaluate((node) => node.textContent)).not.toMatch(/%|simmer|shuffl|meditat/i);
+
+  const layout = await preparation.evaluate((node) => {
+    const portraitBox = node.querySelector('[data-testid="reading-preparing-portrait"]')!.getBoundingClientRect();
+    return {
+      portraitRatio: portraitBox.height / portraitBox.width,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(layout.portraitRatio).toBeGreaterThan(1.2);
+  expect(layout.portraitRatio).toBeLessThan(1.3);
+  expect(layout.overflow).toBeLessThanOrEqual(1);
+
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
+  await expect(preparation).toHaveCount(0);
+  const completed = page.getByTestId("native-reading");
+  await expect(completed).toBeVisible();
+  await expect(completed).toHaveClass(/reading-crossfade-in/);
+  await expect(page.getByRole("region", { name: "Drawn cards", exact: true })).toBeVisible();
+});
+
+test("preparation respects reduced-motion preferences", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(STRUCTURED),
+    });
+  });
+
+  await page.goto("/read/new");
+  await page.getByLabel("Your Question").fill(QUESTION);
+  await page.getByRole("radio", { name: "My own cards" }).click();
+  await page.getByRole("button", { name: "Enter My Cards", exact: true }).click();
+  await page.getByLabel("Enter your cards").fill("36, 32, 26, 6, 21");
+  await page.getByRole("button", { name: "Start Reading", exact: true }).click();
+
+  const indicator = page.getByTestId("reading-preparing-indicator");
+  await expect(indicator).toBeVisible();
+  const motion = await indicator.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { duration: style.animationDuration, iterations: style.animationIterationCount };
+  });
+  expect(motion.iterations).toBe("1");
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("reading-preparing")).toHaveCount(0);
+});

@@ -75,9 +75,12 @@ function render(props: Record<string, unknown>) {
 }
 
 describe("NativeReadingDisplay: answer first, reading below, states honest", () => {
-  it("shows the pending state while the engine runs", () => {
+  it("shows the premium portrait preparation state while the engine runs", () => {
     const html = render({ isPending: true, reading: null });
-    expect(html).toContain("Reading your cards");
+    expect(html).toContain('data-testid="reading-preparing"');
+    expect(html).toContain("Preparing your reading…");
+    expect(html).toContain("lenormand-reader-preparing");
+    expect(html).not.toContain("Reading your cards");
   });
 
   it("shows the error state with retry and traditional-reading options", () => {

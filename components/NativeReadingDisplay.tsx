@@ -3,12 +3,13 @@
 import { useEffect, useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Loader2, ChevronDown } from "lucide-react";
+import { AlertCircle, ChevronDown, Loader2 } from "lucide-react";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { trackEvent } from "@/lib/analytics";
 import { reportCompletion } from "@/lib/spread-completion";
 import { ReadingActions } from "@/components/reading/ReadingActions";
 import { AnswerSection } from "@/components/AnswerSection";
+import { ReadingPreparation } from "@/components/ReadingPreparation";
 import type { Card as CardType, ReadingCard } from "@/lib/types";
 import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { SignificatorPreference } from "@/lib/significator";
@@ -170,17 +171,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   }, [reading, completionId, completionReported, spreadId, drawnCards.length]);
 
   if (isPending) {
-    return (
-      <div
-        className="flex flex-col items-center gap-3 rounded-xl border border-border/60 bg-card/40 px-4 py-9 text-center"
-        role="status"
-        aria-live="polite"
-        data-testid="native-reading-pending"
-      >
-        <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
-        <p className="text-sm font-medium text-foreground">Reading your cards…</p>
-      </div>
-    );
+    return <ReadingPreparation />;
   }
 
   if (error) {
@@ -216,7 +207,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   if (!reading) return null;
 
   return (
-    <div className="space-y-6" data-testid="native-reading">
+    <div className="reading-crossfade-in space-y-6" data-testid="native-reading">
       {degradedMode && (
         <Alert className="mx-auto max-w-[48rem] border-primary/30 bg-card/70" data-testid="degraded-reading-notice">
           <AlertDescription className="flex flex-col gap-3 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between">

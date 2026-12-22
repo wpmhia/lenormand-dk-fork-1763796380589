@@ -18,8 +18,8 @@ import {
   createNeutralQuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
-import { AIThinkingIndicator } from "@/components/ui/loading";
 import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
+import { ReadingPreparation } from "@/components/ReadingPreparation";
 import { copyTextToClipboard } from "@/lib/clipboard";
 
 // Map layoutType (number of cards) to primary spread ID
@@ -278,12 +278,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
             </Card>
           )}
 
-          {nativePending && (
-            <AIThinkingIndicator
-              message="Reading the cards..."
-              subtext="The spread is being interpreted on your device"
-            />
-          )}
+          {nativePending && <ReadingPreparation />}
 
           {nativeReading && (
             <div className="mt-6">
