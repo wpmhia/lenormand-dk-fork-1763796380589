@@ -16,7 +16,7 @@ const sha = (relativePath: string) =>
 describe("premium reading preparation state", () => {
   it("uses the supplied intimate reader portrait without altering the original asset", () => {
     expect(sha("assets/reader/lenormand-reader-preparing.png")).toBe(
-      "ddaf21ceca6b9e566b920bde3f6a86f11ddab8ee98c8dc2698f3af99cdc120e8",
+      "45d05cac327dac9a38be7933398b9a997cefe0b51327a2757008eaa063e8e2ad",
     );
     expect(existsSync(resolve(root, "assets/reader/lenormand-reader-preparing.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-preparing.webp"))).toBe(true);
@@ -30,7 +30,7 @@ describe("premium reading preparation state", () => {
     expect(html).toContain(READING_PREPARING_MESSAGE);
     expect(html).toContain(READING_PREPARING_ALT);
     expect(html).toContain("single-strand pearl necklace");
-    expect(html).toContain("card spread");
+    expect(html).toContain("gentle, elegant smile");
     expect(html).toContain('data-testid="reading-preparing"');
     expect(html).toContain('data-testid="reading-preparing-portrait"');
     expect(html).toContain('data-testid="reading-preparing-indicator"');

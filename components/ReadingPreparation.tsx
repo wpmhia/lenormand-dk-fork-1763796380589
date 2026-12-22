@@ -3,7 +3,7 @@ import preparingPortrait from "@/assets/reader/lenormand-reader-preparing.webp";
 
 export const READING_PREPARING_MESSAGE = "Preparing your reading…";
 export const READING_PREPARING_ALT =
-  "Fictional Victorian Lenormand reader leaning on one hand beside a card spread, wearing a single-strand pearl necklace";
+  "Fictional Victorian Lenormand reader with a gentle, elegant smile and a single-strand pearl necklace";
 
 export function ReadingPreparation() {
   return (
