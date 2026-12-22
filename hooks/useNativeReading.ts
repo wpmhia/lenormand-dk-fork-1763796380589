@@ -224,33 +224,45 @@ export function useNativeReading(
           { signal: narrativeController.signal },
         );
         if (cancelled || runId !== runIdRef.current) return;
-        let displayedResult = nativeResult;
-        if (shouldUnderstand && !degradedMode) {
-          const finalized = await finalizeReadingWithNarrative(
-            nativeResult,
-            {
-              spreadId: selectedSpreadId,
-              question,
-              cardIds,
-              significatorPreference,
-              analysis: nativeResult.plan.analysis,
-              plan: nativeResult.plan,
-            },
-            requestResultsNarrativeAttempt,
-            {
-              signal: narrativeController.signal,
-              isActive: () => !cancelled && runId === runIdRef.current,
-            },
-          );
-          if (cancelled || runId !== runIdRef.current) return;
-          displayedResult = finalized.reading;
-        } else if (degradedMode) {
-          displayedResult = applyTraditionalReadingFallback(nativeResult);
-        }
-        setReading(displayedResult);
+        const nativeDisplay = degradedMode
+          ? applyTraditionalReadingFallback(nativeResult)
+          : nativeResult;
+        // Show the complete native reading immediately; answer formulation never gates it.
+        setReading(nativeDisplay);
         setErrorStage(null);
         setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
+        if (shouldUnderstand && !degradedMode) {
+          try {
+            const finalized = await finalizeReadingWithNarrative(
+              nativeResult,
+              {
+                spreadId: selectedSpreadId,
+                question,
+                cardIds,
+                significatorPreference,
+                analysis: nativeResult.plan.analysis,
+                plan: nativeResult.plan,
+              },
+              requestResultsNarrativeAttempt,
+              {
+                signal: narrativeController.signal,
+                isActive: () => !cancelled && runId === runIdRef.current,
+              },
+            );
+            if (cancelled || runId !== runIdRef.current) return;
+            setReading(finalized.reading);
+          } catch (answerError) {
+            if (cancelled || runId !== runIdRef.current || isAbortError(answerError)) return;
+            setReading({
+              ...nativeResult,
+              narrativeSource: "native",
+              answerSource: "native",
+              explanationSource: "native-deterministic",
+              narrativeFallbackReason: "answer-formulation-failed",
+            });
+          }
+        }
       } catch (nativeError) {
         if (cancelled || runId !== runIdRef.current || isAbortError(nativeError)) return;
         console.error(

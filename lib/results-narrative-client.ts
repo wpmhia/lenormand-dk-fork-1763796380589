@@ -156,7 +156,7 @@ async function requestNarrativeOnce(
       return { narrative: null, fallbackReason: "provider-fallback" };
     }
     const validated = validateResultsNarrative(
-      { answer: record.answer, reading: record.reading },
+      { answer: record.answer },
       validationContext(input),
     );
     if (!validated.ok) return { narrative: null, fallbackReason: "validation-failed" };

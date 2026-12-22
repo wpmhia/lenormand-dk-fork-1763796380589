@@ -24,6 +24,8 @@ interface CopyForAIButtonProps {
   analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
   narrativeSource?: "native" | "ai";
+  answerSource?: "native" | "ai";
+  explanationSource?: "native-deterministic";
   narrativeFallbackReason?: string | null;
   compact?: boolean;
 }
@@ -45,6 +47,8 @@ export function CopyForAIButton({
   analysis = null,
   plan = null,
   narrativeSource,
+  answerSource,
+  explanationSource,
   narrativeFallbackReason,
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
@@ -63,6 +67,8 @@ export function CopyForAIButton({
       analysis,
       plan,
       narrativeSource,
+      answerSource,
+      explanationSource,
       narrativeFallbackReason,
     });
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });

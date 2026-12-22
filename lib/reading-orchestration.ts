@@ -71,8 +71,13 @@ export async function finalizeReadingWithNarrative(
     reading: {
       ...native,
       narrativeSource: "native" as const,
+      answerSource: "native" as const,
+      explanationSource: "native-deterministic" as const,
       narrativeFallbackReason: fallbackReason,
-      technical: [...native.technical, `Narrative renderer fallback: ${fallbackReason}.`],
+      technical: [
+        ...native.technical,
+        `Native Answer retained (DeepSeek answer formulation fallback: ${fallbackReason}); extended explanation remains native deterministic.`,
+      ],
     },
     fallbackReason,
   };
@@ -85,6 +90,8 @@ export function applyTraditionalReadingFallback(
   return {
     ...native,
     narrativeSource: "native",
+    answerSource: "native",
+    explanationSource: "native-deterministic",
     narrativeFallbackReason: reason,
     technical: [
       ...native.technical,

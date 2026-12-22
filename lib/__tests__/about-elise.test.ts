@@ -93,7 +93,7 @@ describe("Élise Laurent editorial About page", () => {
     for (const phrase of [
       "AI question understanding",
       "Deterministic Lenormand interpretation",
-      "AI-assisted narrative rendering",
+      "AI-assisted short Answer formulation",
       "DeepSeek",
       "Copy for AI",
       "Daily Card",

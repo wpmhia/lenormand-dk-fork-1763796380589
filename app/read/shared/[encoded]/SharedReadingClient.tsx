@@ -160,27 +160,38 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         { signal: controller.signal },
       );
       if (!isActive()) return;
-      let displayed = result;
-      if (questionText && !traditional) {
-        const finalized = await finalizeReadingWithNarrative(
-          result,
-          {
-            spreadId,
-            question: readingQuestion,
-            cardIds,
-            analysis: result.plan.analysis,
-            plan: result.plan,
-          },
-          requestResultsNarrativeAttempt,
-          { signal: controller.signal, isActive },
-        );
-        if (!isActive()) return;
-        displayed = finalized.reading;
-      } else if (traditional) {
-        displayed = applyTraditionalReadingFallback(result);
-      }
-      if (!isActive()) return;
+      const displayed = traditional ? applyTraditionalReadingFallback(result) : result;
+      // Render the native Answer and extended explanation immediately; AI answer formulation
+      // only upgrades the short Answer afterwards when it succeeds.
       setNativeReading(displayed);
+      setNativePending(false);
+      if (questionText && !traditional) {
+        try {
+          const finalized = await finalizeReadingWithNarrative(
+            result,
+            {
+              spreadId,
+              question: readingQuestion,
+              cardIds,
+              analysis: result.plan.analysis,
+              plan: result.plan,
+            },
+            requestResultsNarrativeAttempt,
+            { signal: controller.signal, isActive },
+          );
+          if (!isActive()) return;
+          setNativeReading(finalized.reading);
+        } catch (answerError) {
+          if (!isActive() || isAbortError(answerError)) return;
+          setNativeReading({
+            ...result,
+            narrativeSource: "native",
+            answerSource: "native",
+            explanationSource: "native-deterministic",
+            narrativeFallbackReason: "answer-formulation-failed",
+          });
+        }
+      }
     } catch (error) {
       if (!isActive() || isAbortError(error)) return;
       setNativeError(

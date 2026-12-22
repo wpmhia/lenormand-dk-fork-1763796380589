@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { InterpretationPlan } from "./interpretation/schema";
-import { buildAiContext, type AiContextInput } from "./interpretation/ai-context";
+import { CARD_PROFILES } from "./interpretation/knowledge/cards";
 import {
   parseResultsNarrativeContent,
   RESULTS_NARRATIVE_PROMPT_VERSION,
@@ -13,6 +13,11 @@ import { estimateProviderTokens, callDeepSeekChat } from "./deepseek-provider";
 import { readQuestionUnderstandingConfig, type QuestionUnderstandingConfig } from "./question-understanding-service";
 
 export { RESULTS_NARRATIVE_PROMPT_VERSION, RESULTS_NARRATIVE_SYSTEM_PROMPT };
+
+/** Short Answer only: 2–3 sentences plus the JSON wrapper fit comfortably in this budget. */
+export const DEFAULT_RESULTS_ANSWER_MAX_OUTPUT_TOKENS = 280;
+export const MAX_RESULTS_ANSWER_OUTPUT_TOKENS = 400;
+export const MIN_RESULTS_ANSWER_OUTPUT_TOKENS = 180;
 
 export interface ResultsNarrativeInput {
   spreadId: SpreadId;
@@ -37,7 +42,6 @@ export interface ResultsNarrativeMeta {
 export interface ResultsNarrativeGeneration {
   source: "ai" | "native-fallback";
   answer: string | null;
-  reading: string | null;
   fallback: boolean;
   reason?: string;
   issues?: string[];
@@ -53,20 +57,13 @@ export interface ResultsNarrativeDependencies {
   signal?: AbortSignal;
 }
 
-const semanticRolesBriefSchema = z.object({
+const rolesBriefSchema = z.object({
   actor: z.string().nullable(),
   recipient: z.string().nullable(),
   action: z.string().nullable(),
   purpose: z.string().nullable(),
   temporalContext: z.string().nullable(),
   outcome: z.string().nullable().optional(),
-});
-
-const focalCardBriefSchema = z.object({
-  position: z.number().int().min(1),
-  cardId: z.number().int().min(1).max(36),
-  name: z.string(),
-  basis: z.enum(["significator", "centre", "opening"]),
 });
 
 const propositionBriefSchema = z.object({
@@ -81,134 +78,108 @@ const propositionBriefSchema = z.object({
   directive: z.boolean().optional(),
 });
 
-const actionOutcomeBriefSchema = z.object({
-  proposedAction: z.string().nullable(),
-  desiredOutcome: z.string().nullable(),
-  actionSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]),
-  outcomeSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]),
-  negated: z.boolean(),
-  directive: z.boolean(),
-});
-
 export const resultsNarrativeBriefSchema = z.object({
   question: z.object({
     original: z.string().min(1).max(4000),
     normalized: z.string().nullable(),
     requestedAnswerType: z.string().nullable(),
     subject: z.string().nullable(),
-    subjects: z.array(z.string()),
     intent: z.string().nullable(),
-    intents: z.array(z.string()),
     semanticTarget: z.string().nullable(),
     propositionText: z.string().nullable(),
     propositionKind: z.string().nullable(),
-    isProposition: z.boolean(),
     propositionDesirability: z.string().nullable(),
     propositionConcepts: z.array(z.string()),
-    actionPhrase: z.string().nullable(),
-    actionStance: z.string().nullable(),
-    negation: z.boolean(),
-    negationScope: z.string().nullable(),
-    conditional: z.boolean(),
+    isProposition: z.boolean(),
     modality: z.string().nullable(),
-    uncertain: z.boolean(),
-    assumption: z.string().nullable(),
     temporalOrientation: z.string().nullable(),
     temporalContext: z.string().nullable(),
     timeframe: z.string().nullable(),
-    temporalAspect: z.string().nullable(),
+    negation: z.boolean(),
+    conditional: z.boolean(),
     alternatives: z.array(z.string()),
-    semanticRoles: semanticRolesBriefSchema.nullable(),
-    geographicConstraints: z.array(z.string()),
-    reportedFacts: z.array(z.string()),
-    embeddedAssumptions: z.array(z.string()),
-    unresolvedAmbiguities: z.array(z.string()),
-    missingInformation: z.array(z.string()),
+    uncertain: z.boolean(),
+    assumption: z.string().nullable(),
+    semanticRoles: rolesBriefSchema.nullable(),
   }),
   spread: z.object({
     id: z.string().min(1),
     cardCount: z.number().int().min(1).max(36),
   }),
-  cards: z.array(
-    z.object({
-      position: z.number().int().min(1).max(36),
-      name: z.string().min(1),
-      contextualMeaning: z.string().min(1),
-      traditionalMeaning: z.string().min(1),
-      effectivePolarity: z.string().min(1),
-    }),
-  ).min(1).max(36),
-  selectedCombinations: z.array(
-    z.object({
-      positions: z.string().regex(/^\d+(?:-\d+)+$/),
-      cards: z.string().min(1),
-      relation: z.string().min(1),
-      directionBand: z.string().min(1),
-      meaning: z.string().min(1),
-    }),
-  ).max(24),
-  selectedTriples: z.array(
-    z.object({
-      positions: z.string().regex(/^\d+(?:-\d+){2,}$/),
-      cards: z.string().min(1),
-      relation: z.string().min(1),
-      direction: z.string().min(1),
-      provenance: z.string().min(1),
-    }),
-  ).max(12),
+  cards: z
+    .array(
+      z.object({
+        position: z.number().int().min(1).max(36),
+        name: z.string().min(1),
+      }),
+    )
+    .min(1)
+    .max(36),
   interpretation: z.object({
     direction: z.enum(["favourable", "mixed", "unfavourable", "unclear"]),
     primaryTheme: z.string().nullable(),
-    focalCard: focalCardBriefSchema.nullable(),
+    focalCard: z
+      .object({
+        position: z.number().int().min(1),
+        name: z.string(),
+        basis: z.enum(["significator", "centre", "opening"]),
+      })
+      .nullable(),
     proposition: propositionBriefSchema.nullable(),
-    evidenceRoles: z.object({
-      obstruction: z.string().nullable(),
-      resolution: z.string().nullable(),
-      mitigation: z.string().nullable(),
-      renewal: z.string().nullable(),
-    }),
-    dominant: z.string().nullable(),
-    supporting: z.array(z.string()),
-    contradicting: z.array(z.string()),
-    unresolved: z.array(z.string()),
-    synthesis: z.object({
-      focus: z.string().nullable(),
-      summary: z.string().nullable(),
-      kind: z.string().nullable(),
-      relation: z.string().nullable(),
-      direction: z.string(),
-    }).nullable(),
+    synthesis: z
+      .object({
+        kind: z.string(),
+        relation: z.string().nullable(),
+        focus: z.string(),
+        summary: z.string(),
+        direction: z.string(),
+      })
+      .nullable(),
     conclusion: z.string().nullable(),
-    answerMode: z.string().nullable(),
-    modality: z.string().nullable(),
-    possibility: z.boolean(),
-    recommendation: z.boolean(),
-    presentState: z.boolean(),
-    actionOutcome: actionOutcomeBriefSchema.nullable(),
-    guidance: z.object({
-      approach: z.string(),
-      basis: z.string().nullable(),
-      caution: z.string().nullable(),
-      actionSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).nullable(),
-      outcomeSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).nullable(),
-      negated: z.boolean(),
-      directive: z.boolean(),
-    }).nullable(),
+    answerShape: z
+      .object({
+        mode: z.string(),
+        modality: z.string().nullable(),
+        possibility: z.boolean(),
+        recommendation: z.boolean(),
+        presentState: z.boolean(),
+        compound: z.boolean(),
+        compoundYesNo: z.boolean(),
+        temporalDescription: z.boolean(),
+        timingChoice: z.boolean(),
+        contactDecision: z.boolean(),
+        relationshipAdvice: z.boolean(),
+      })
+      .nullable(),
+    actionOutcome: z
+      .object({
+        proposedAction: z.string().nullable(),
+        desiredOutcome: z.string().nullable(),
+        actionSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]),
+        outcomeSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]),
+        negated: z.boolean(),
+        directive: z.boolean(),
+      })
+      .nullable(),
+    guidance: z
+      .object({
+        approach: z.string(),
+        basis: z.string().nullable(),
+        caution: z.string().nullable(),
+      })
+      .nullable(),
+    unresolved: z.array(z.string()),
   }),
 }).superRefine((brief, ctx) => {
   if (brief.cards.length !== brief.spread.cardCount) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["cards"],
-      message: "card count must match spread cardCount",
-    });
+    ctx.addIssue({ code: "custom", path: ["cards"], message: "card count must match spread cardCount" });
   }
-  const seenPositions = new Set<number>();
+  const positions = new Set<number>();
   for (const card of brief.cards) {
-    if (seenPositions.has(card.position)) {
+    if (positions.has(card.position)) {
       ctx.addIssue({ code: "custom", path: ["cards"], message: "duplicate card position" });
     }
-    seenPositions.add(card.position);
+    positions.add(card.position);
     if (card.position > brief.spread.cardCount) {
       ctx.addIssue({ code: "custom", path: ["cards"], message: "card position out of bounds" });
     }
@@ -217,173 +188,102 @@ export const resultsNarrativeBriefSchema = z.object({
 
 export type ResultsNarrativeBrief = z.infer<typeof resultsNarrativeBriefSchema>;
 
+/**
+ * Compact authoritative brief. The native plan already contains the interpretation; the
+ * provider receives only what it needs to phrase the short Answer, keeping token costs low.
+ */
 export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): ResultsNarrativeBrief {
   const plan = input.plan;
-  const contextInput: AiContextInput = {
-    spreadId: input.spreadId,
-    question: input.question,
-    cardIds: input.cardIds,
-    significatorPreference: input.significatorPreference ?? "both",
-    analysis: input.plan.analysis ?? input.analysis ?? null,
-    plan,
-  };
-  const context = buildAiContext(contextInput);
-
-  const pairKey = (positions: number[]) => [...positions].sort((a, b) => a - b).join("-");
-  const comboByPair = new Map<string, (typeof context.combinationMeanings)[number]>();
-  for (const combination of context.combinationMeanings) {
-    const positions = combination.positions.split("-").map(Number);
-    if (positions.length === 2 && positions.every(Number.isInteger)) {
-      comboByPair.set(pairKey(positions), combination);
-    }
-  }
-  const tripleByPositions = new Map<string, (typeof context.triples)[number]>();
-  for (const triple of context.triples) {
-    tripleByPositions.set(triple.positions, triple);
-  }
-
-  const selectedCombos = new Map<string, (typeof context.combinationMeanings)[number]>();
-  const selectedTriples = new Map<string, (typeof context.triples)[number]>();
-  const addPositions = (positions: readonly number[] | undefined) => {
-    if (!positions || positions.length < 2) return;
-    if (positions.length === 2) {
-      const pair = comboByPair.get(pairKey([...positions]));
-      if (pair) selectedCombos.set(pair.positions, pair);
-      return;
-    }
-    const key = positions.join("-");
-    const triple = tripleByPositions.get(key);
-    if (triple) selectedTriples.set(triple.positions, triple);
-    for (let index = 0; index < positions.length - 1; index += 1) {
-      const pair = comboByPair.get(pairKey([positions[index]!, positions[index + 1]!]));
-      if (pair) selectedCombos.set(pair.positions, pair);
-    }
-  };
-
-  if (plan.dominant?.positions) addPositions(plan.dominant.positions);
-  for (const list of [plan.combinations, plan.supporting, plan.contradicting, plan.secondary]) {
-    for (const item of list) addPositions(item.positions);
-  }
-  for (const evidence of plan.synthesis?.evidence ?? []) addPositions(evidence.positions);
-  for (const card of [
-    plan.synthesis?.obstruction,
-    plan.synthesis?.resolution,
-    plan.synthesis?.mitigation,
-    plan.synthesis?.opportunity,
-    plan.synthesis?.closure,
-  ]) {
-    if (card?.position !== undefined) addPositions([card.position]);
-  }
-  for (const role of Object.values(plan.evidenceRoles ?? {})) {
-    if (role?.positions) addPositions(role.positions);
-  }
-
-  const selectedCombinationMeanings = [...selectedCombos.values()].slice(0, 24).map((combination) => ({
-    positions: combination.positions,
-    cards: combination.cards,
-    relation: combination.relation,
-    directionBand: combination.directionBand,
-    meaning: combination.meaning,
-  }));
-  const selectedTripleMeanings = [...selectedTriples.values()].slice(0, 12).map((triple) => ({
-    positions: triple.positions,
-    cards: triple.cards,
-    relation: triple.relation,
-    direction: triple.direction,
-    provenance: triple.provenance,
-  }));
-
-  const question = context.questionAnalysis;
+  const analysis = plan.analysis;
   return {
     question: {
-      original: question.originalQuestion,
-      normalized: question.normalizedQuestion,
-      requestedAnswerType: question.requestedAnswerType,
-      subject: question.subject,
-      subjects: question.subjects,
-      intent: question.intent,
-      intents: question.intents,
-      semanticTarget: question.semanticTarget,
-      propositionText: question.propositionText,
-      propositionKind: question.propositionKind,
-      isProposition: question.isProposition,
-      propositionDesirability: question.propositionDesirability,
-      propositionConcepts: question.propositionConcepts,
-      actionPhrase: question.actionPhrase,
-      actionStance: question.actionStance,
-      negation: question.negation,
-      negationScope: question.negationScope,
-      conditional: question.conditional,
-      modality: question.modality,
-      uncertain: question.uncertain,
-      assumption: question.assumption,
-      temporalOrientation: question.temporalOrientation,
-      temporalContext: question.temporalContext,
-      timeframe: question.timeframe,
-      temporalAspect: question.temporalAspect,
-      alternatives: question.alternatives,
-      semanticRoles: question.semanticRoles ?? null,
-      geographicConstraints: question.geographicConstraints,
-      reportedFacts: question.reportedFacts,
-      embeddedAssumptions: question.embeddedAssumptions,
-      unresolvedAmbiguities: question.unresolvedAmbiguities,
-      missingInformation: question.missingInformation,
+      original: analysis.originalQuestion ?? input.question,
+      normalized: analysis.normalizedQuestion ?? null,
+      requestedAnswerType: analysis.requestedAnswerType ?? null,
+      subject: analysis.subject,
+      intent: analysis.intent,
+      semanticTarget: analysis.semanticTarget ?? null,
+      propositionText: analysis.propositionText ?? null,
+      propositionKind: analysis.propositionKind ?? null,
+      propositionDesirability: analysis.propositionDesirability ?? null,
+      propositionConcepts: analysis.propositionConcepts ?? [],
+      isProposition: Boolean(analysis.isProposition),
+      modality: analysis.modality ?? null,
+      temporalOrientation: analysis.temporalOrientation ?? null,
+      temporalContext: analysis.temporalContext ?? null,
+      timeframe: analysis.timeframe ?? null,
+      negation: Boolean(analysis.negation),
+      conditional: Boolean(analysis.conditional),
+      alternatives: analysis.alternatives ?? [],
+      uncertain: Boolean(analysis.uncertain || analysis.ambiguous),
+      assumption: analysis.assumption,
+      semanticRoles: analysis.semanticRoles ?? null,
     },
     spread: {
       id: input.spreadId,
-      cardCount: context.spread.cardCount,
+      cardCount: input.cardIds.length,
     },
-    cards: context.cardMeanings.map((card) => ({
-      position: card.position,
-      name: card.name,
-      contextualMeaning: card.contextualMeaning,
-      traditionalMeaning: card.traditionalMeaning,
-      effectivePolarity: card.effectivePolarity,
+    cards: input.cardIds.map((cardId, index) => ({
+      position: index + 1,
+      name: CARD_PROFILES[cardId]?.name ?? `Card ${cardId}`,
     })),
-    selectedCombinations: selectedCombinationMeanings,
-    selectedTriples: selectedTripleMeanings,
     interpretation: {
       direction: plan.direction,
-      primaryTheme: plan.primaryTheme?.label ?? null,
-      focalCard: plan.focalCard ?? null,
-      proposition: plan.proposition ?? null,
-      evidenceRoles: {
-        obstruction: plan.evidenceRoles?.obstruction?.description ?? null,
-        resolution: plan.evidenceRoles?.resolution?.description ?? null,
-        mitigation: plan.evidenceRoles?.mitigation?.description ?? null,
-        renewal: plan.evidenceRoles?.renewal?.description ?? null,
-      },
-      dominant: plan.dominant ? `${plan.dominant.key} (${plan.dominant.relation})` : null,
-      supporting: plan.supporting.map((item) => `${item.key} (${item.relation})`),
-      contradicting: plan.contradicting.map((item) => `${item.key} (${item.relation})`),
-      unresolved: plan.unresolved,
+      primaryTheme: plan.primaryTheme.label || null,
+      focalCard: plan.focalCard
+        ? {
+            position: plan.focalCard.position,
+            name: plan.focalCard.name,
+            basis: plan.focalCard.basis,
+          }
+        : null,
+      proposition: plan.proposition
+        ? {
+            desirability: plan.proposition.desirability,
+            polarity: plan.proposition.polarity,
+            support: plan.proposition.support,
+            action: plan.proposition.action ?? null,
+            desiredOutcome: plan.proposition.desiredOutcome ?? null,
+            actionSupport: plan.proposition.actionSupport,
+            outcomeSupport: plan.proposition.outcomeSupport,
+            negated: plan.proposition.negated,
+            directive: plan.proposition.directive,
+          }
+        : null,
       synthesis: plan.synthesis
         ? {
-            focus: plan.synthesis.focus,
-            summary: plan.synthesis.summary,
             kind: plan.synthesis.kind,
             relation: plan.synthesis.relation,
+            focus: plan.synthesis.focus,
+            summary: plan.synthesis.summary,
             direction: plan.synthesis.direction,
           }
         : null,
-      conclusion: plan.conclusion?.summary ?? plan.conclusion?.key ?? null,
-      answerMode: plan.answerShape?.mode ?? null,
-      modality: plan.answerShape?.modality ?? plan.analysis.modality ?? null,
-      possibility: plan.answerShape?.possibility ?? plan.analysis.modality === "possibility",
-      recommendation: plan.answerShape?.recommendation ?? plan.analysis.modality === "recommendation",
-      presentState: plan.answerShape?.presentState ?? false,
+      conclusion: plan.conclusion.summary ?? plan.conclusion.key ?? null,
+      answerShape: plan.answerShape
+        ? {
+            mode: plan.answerShape.mode,
+            modality: plan.answerShape.modality,
+            possibility: plan.answerShape.possibility,
+            recommendation: plan.answerShape.recommendation,
+            presentState: plan.answerShape.presentState,
+            compound: plan.answerShape.compound,
+            compoundYesNo: plan.answerShape.compoundYesNo,
+            temporalDescription: plan.answerShape.temporalDescription,
+            timingChoice: plan.answerShape.timingChoice,
+            contactDecision: plan.answerShape.contactDecision,
+            relationshipAdvice: plan.answerShape.relationshipAdvice,
+          }
+        : null,
       actionOutcome: plan.actionOutcome ?? null,
       guidance: plan.guidance
         ? {
             approach: plan.guidance.approach,
             basis: plan.guidance.basis,
             caution: plan.guidance.caution,
-            actionSupport: plan.guidance.actionSupport ?? null,
-            outcomeSupport: plan.guidance.outcomeSupport ?? null,
-            negated: Boolean(plan.guidance.negated),
-            directive: Boolean(plan.guidance.directive),
           }
         : null,
+      unresolved: plan.unresolved,
     },
   };
 }
@@ -402,7 +302,6 @@ export async function generateResultsNarrative(
   ): ResultsNarrativeGeneration => ({
     source: "native-fallback",
     answer: null,
-    reading: null,
     fallback: true,
     reason,
     issues,
@@ -436,15 +335,19 @@ export async function generateResultsNarrative(
 
   const system = RESULTS_NARRATIVE_SYSTEM_PROMPT;
   const user = [
-    "INTERPRETATION BRIEF (authoritative; express this faithfully without changing its meaning):",
+    "AUTHORITATIVE BRIEF (native Lenormand conclusion; phrase only the short Answer):",
     JSON.stringify(brief),
     "",
-    `Return only the JSON object {"answer":"...","reading":"..."} in natural English.`,
+    'Return only the JSON object {"answer":"..."} in two or three sentences of natural English.',
   ].join("\n");
-  const estimatedInputTokens =
-    estimateProviderTokens(system) + estimateProviderTokens(user);
   const timeoutMs = deps.timeoutMs ?? (deps.config ? config.timeoutMs : Math.min(18_000, Math.max(config.timeoutMs, 15_000)));
-  const maxOutputTokens = deps.maxOutputTokens ?? Math.min(1200, Math.max(config.maxOutputTokens, 900));
+  const maxOutputTokens = Math.min(
+    MAX_RESULTS_ANSWER_OUTPUT_TOKENS,
+    Math.max(
+      MIN_RESULTS_ANSWER_OUTPUT_TOKENS,
+      deps.maxOutputTokens ?? DEFAULT_RESULTS_ANSWER_MAX_OUTPUT_TOKENS,
+    ),
+  );
   const providerResult = await callDeepSeekChat({
     config: {
       apiKey: config.apiKey,
@@ -456,7 +359,7 @@ export async function generateResultsNarrative(
     userPrompt: user,
     maxOutputTokens,
     timeoutMs,
-    temperature: 0.4,
+    temperature: 0.35,
     fetchImpl: deps.fetchImpl,
     now,
     signal: deps.signal,
@@ -531,7 +434,6 @@ export async function generateResultsNarrative(
   return {
     source: "ai",
     answer: parsed.value.answer,
-    reading: parsed.value.reading,
     fallback: false,
     meta: {
       model: config.model,

@@ -1,11 +1,11 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import type { InterpretationPlan } from "./schema";
 
-export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v6";
+export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-answer.v7";
 
+/** DeepSeek returns only the short Answer; the native engine owns the extended explanation. */
 export interface ResultsNarrative {
   answer: string;
-  reading: string;
 }
 
 export interface NarrativeValidationContext {
@@ -18,13 +18,8 @@ export interface NarrativeValidationContext {
   actionSupport?: string | null;
   actionNegated?: boolean;
   directive?: boolean;
-  /** Preserved for compatibility with callers; narrative validation stays deliberately minimal. */
   analysis?: InterpretationPlan["analysis"] | null;
   proposition?: InterpretationPlan["proposition"] | null;
-}
-
-export interface NarrativeIssue {
-  code: string;
 }
 
 const UNSUPPORTED_CERTAINTY =
@@ -51,12 +46,12 @@ function hasUnsupportedFactualClaim(text: string): boolean {
 }
 
 export const RESULTS_NARRATIVE_SYSTEM_PROMPT = [
-  "You are a professional Lenormand reader writing the final Answer and Reading sections from an authoritative card reading supplied as an Interpretation Brief.",
-  "Act as a trusted narrative writer: the native Lenormand engine has already determined the question, cards, combinations, direction, conclusion, semantic roles and uncertainty. Express that interpretation faithfully in natural English rather than reinterpreting the cards or inventing evidence.",
-  "Write in a warm, elegant, discreet and emotionally engaging voice, with subtle intimacy where appropriate. Avoid repetitive paragraphs, mechanical card definitions, formulaic checklists and internal technical terminology. Answer the question directly and concisely (preferably two or three sentences where appropriate); in Your Reading, develop the evidence in coherent prose proportioned to the spread.",
-  "Respect the plan's modality and nuance: a possibility question asks whether something can happen (never turn an unsettled or unclear possibility into a flat negative verdict); a prediction asks for likely direction; a present-state proposition asks about current conditions; a recommendation offers advice without pretending certainty.",
-  "Use personal names exactly as supplied in the brief, including unfamiliar or culturally specific names, and never discuss entity classification or whether a name can be identified. Never guarantee outcomes, invent cards, events or facts, or state another person's undisclosed intentions, infidelity, deception, location or medical condition as fact. Symbolic readings are not verified real-world facts.",
-  'Return strict JSON only with exactly two string keys: {"answer":"...","reading":"..."}. Reading should be plain prose paragraphs; do not return anything before or after the JSON object.',
+  "You articulate only the short Answer at the top of a traditional Lenormand reading.",
+  "The native Lenormand deterministic engine has already understood the question and completely interpreted the cards, positions, combinations, direction, conclusion, action guidance, uncertainty and extended explanation. Never reinterpret the cards, re-evaluate evidence, invent relationships or change the conclusion.",
+  "Write two or three sentences in warm, elegant, personal and natural English with a warm, elegant, discreet and emotionally engaging voice with the calm warmth of Élise Laurent. Answer the user's question directly and faithfully preserve the supplied conclusion, nuance and uncertainty. Avoid repetitive paragraphs, mechanical card definitions and formulaic checklists.",
+  "Preserve modality precisely: a possibility question asks whether something can happen (never turn an unsettled or unclear possibility into a flat negative verdict); a prediction asks for likely direction; a present-state proposition asks about current conditions; a recommendation offers advice without pretending certainty.",
+  "Use personal names exactly as supplied, including unfamiliar or culturally specific names, and never discuss entity classification. Never invent evidence, cards, events, facts or certainty; never state another person's undisclosed intentions, infidelity, deception, location or medical condition as fact.",
+  'Return strict JSON only with exactly one string key: {"answer":"..."}. Do not write an extended reading or explanation, and return nothing before or after the JSON object.',
 ].join(" ");
 
 function escapeRegExp(value: string): string {
@@ -64,10 +59,8 @@ function escapeRegExp(value: string): string {
 }
 
 /**
- * Deliberately minimal validation: structure, genuine invented card evidence, unsupported
- * factual claims/guarantees and clear contradictions of the authoritative support/direction.
- * Stylistic and keyword-sensitive checks stay out of this layer so the narrative writer can
- * remain natural and flexible.
+ * Validate essential response structure and material contradictions only. Stylistic
+ * preferences and arbitrary keyword lists are deliberately not enforced.
  */
 export function validateResultsNarrative(
   value: unknown,
@@ -78,20 +71,14 @@ export function validateResultsNarrative(
   }
   const record = value as Record<string, unknown>;
   const answer = typeof record.answer === "string" ? record.answer.trim() : "";
-  const reading = typeof record.reading === "string" ? record.reading.trim() : "";
   const issues: string[] = [];
 
   if (!answer) issues.push("answer-missing");
-  if (!reading) issues.push("reading-missing");
   if (answer.length > 0 && answer.length < 8) issues.push("answer-too-short");
-  if (reading.length > 0 && reading.length < 30) issues.push("reading-too-short");
-  if (answer.length > 1400) issues.push("answer-too-long");
-  if (reading.length > 12000) issues.push("reading-too-long");
-  if (answer && reading && answer === reading) issues.push("answer-reading-identical");
+  if (answer.length > 1200) issues.push("answer-too-long");
 
-  const combined = `${answer}\n${reading}`;
-  if (hasUnsupportedCertainty(combined)) issues.push("unsupported-certainty");
-  if (hasUnsupportedFactualClaim(combined)) issues.push("unsupported-factual-claim");
+  if (hasUnsupportedCertainty(answer)) issues.push("unsupported-certainty");
+  if (hasUnsupportedFactualClaim(answer)) issues.push("unsupported-factual-claim");
 
   if (context.drawnCardIds && context.drawnCardIds.length > 0) {
     const drawn = new Set(context.drawnCardIds);
@@ -102,7 +89,7 @@ export function validateResultsNarrative(
       if (drawn.has(Number(id))) continue;
       const name = profile?.name;
       if (!name || drawnNames.has(name)) continue;
-      if (new RegExp(`\\b${escapeRegExp(name)}\\b`).test(combined)) {
+      if (new RegExp(`\\b${escapeRegExp(name)}\\b`).test(answer)) {
         issues.push("invented-card-reference");
         break;
       }
@@ -127,13 +114,13 @@ export function validateResultsNarrative(
   }
   if (
     (context.direction === "unfavourable" || context.synthesisKind === "closure" || context.synthesisKind === "obstruction") &&
-    /(?<!not\s)\b(?:clearly|completely|entirely)\s+(?:favourable|positive|easy|open)\b/i.test(combined)
+    /(?<!not\s)\b(?:clearly|completely|entirely)\s+(?:favourable|positive|easy|open)\b/i.test(answer)
   ) {
     issues.push("contradicts-plan-direction");
   }
   if (
     (context.direction === "favourable" || context.synthesisKind === "support" || context.synthesisKind === "resolution") &&
-    /(?<!not\s)\b(?:clearly|completely|entirely)\s+(?:unfavourable|negative|blocked|hopeless)\b/i.test(combined)
+    /(?<!not\s)\b(?:clearly|completely|entirely)\s+(?:unfavourable|negative|blocked|hopeless)\b/i.test(answer)
   ) {
     issues.push("contradicts-plan-direction");
   }
@@ -147,7 +134,7 @@ export function validateResultsNarrative(
   }
 
   if (issues.length) return { ok: false, issues: [...new Set(issues)] };
-  return { ok: true, value: { answer, reading } };
+  return { ok: true, value: { answer } };
 }
 
 export function parseResultsNarrativeContent(

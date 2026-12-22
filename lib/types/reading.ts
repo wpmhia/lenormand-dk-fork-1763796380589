@@ -19,6 +19,8 @@ export interface SavedReading {
   analysis?: PlanQuestionAnalysis;
   plan?: InterpretationPlan;
   readingSource?: "native" | "ai";
+  answerSource?: "native" | "ai";
+  explanationSource?: "native-deterministic";
   narrativeFallbackReason?: string;
   notes?: string;
 }

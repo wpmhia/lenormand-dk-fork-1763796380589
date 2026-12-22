@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       { signal: request.signal },
     );
 
-    if (result.source !== "ai" || !result.answer || !result.reading) {
+    if (result.source !== "ai" || !result.answer) {
       console.error("[results-narrative] generation failed", {
         stage: "narrative",
         failureKind: "narrative",
@@ -124,7 +124,6 @@ export async function POST(request: Request) {
       JSON.stringify({
         source: "ai",
         answer: result.answer,
-        reading: result.reading,
         meta: result.meta,
       }),
       {

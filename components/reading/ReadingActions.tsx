@@ -27,6 +27,8 @@ export interface ReadingActionsProps {
     answer: string;
     reading: string;
     narrativeSource?: "native" | "ai";
+    answerSource?: "native" | "ai";
+    explanationSource?: "native-deterministic";
     narrativeFallbackReason?: string | null;
   };
   technical?: string[];
@@ -139,6 +141,8 @@ export function ReadingActions({
         analysis={analysis}
         plan={plan}
         narrativeSource={reading.narrativeSource}
+        answerSource={reading.answerSource}
+        explanationSource={reading.explanationSource}
         narrativeFallbackReason={reading.narrativeFallbackReason}
         compact
       />

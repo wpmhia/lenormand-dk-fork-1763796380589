@@ -39,8 +39,6 @@ const UNDERSTANDING = {
 
 const VALID_NARRATIVE = {
   answer: "Keep the next message short and clear, and give Alex room to answer without pressure.",
-  reading:
-    "Letter at the centre points to a written message, while Clouds and Mountain describe uncertainty and delay around the exchange. Keep the conversation direct and patient; let the picture clear before you commit to a firm plan.",
 };
 
 function providerResponse(content: string, finishReason = "stop") {
@@ -69,13 +67,12 @@ describe("results narrative contract and validation", () => {
     if (parsed.ok) expect(parsed.value).toEqual(VALID_NARRATIVE);
 
     expect(parseResultsNarrativeContent("not json").ok).toBe(false);
-    expect(parseResultsNarrativeContent(JSON.stringify({ answer: "Only an answer." })).ok).toBe(false);
-    expect(parseResultsNarrativeContent(JSON.stringify({ answer: "", reading: "" })).ok).toBe(false);
+    expect(parseResultsNarrativeContent(JSON.stringify({ reading: "Only a reading." })).ok).toBe(false);
+    expect(parseResultsNarrativeContent(JSON.stringify({ answer: "" })).ok).toBe(false);
 
     const invented = parseResultsNarrativeContent(
       JSON.stringify({
-        answer: "The Tower stands behind this message.",
-        reading: "The Tower and Letter point to a clear boundary in the conversation.",
+        answer: "The Tower stands behind this message and Letter clarifies it.",
       }),
       { drawnCardIds: CARDS },
     );
@@ -85,26 +82,24 @@ describe("results narrative contract and validation", () => {
     // Narrative validation no longer rejects prose for fragile terminology/style checks.
     const styled = validateResultsNarrative({
       answer: "The dominant evidence points to a clear answer.",
-      reading: "The supporting evidence and synthesis kind show the direction clearly.",
     });
     expect(styled.ok).toBe(true);
 
     const certainty = validateResultsNarrative({
-      answer: "This is guaranteed to work out.",
-      reading: "The spread confirms that everything will definitely resolve in your favour.",
+      answer: "This is guaranteed to work out and will definitely resolve in your favour.",
     });
     expect(certainty.ok).toBe(false);
     if (!certainty.ok) expect(certainty.issues).toContain("unsupported-certainty");
 
     const contradiction = validateResultsNarrative(
-      { answer: "Yes — the cards show a clearly positive outcome.", reading: "The relationship is completely open and easy now." },
+      { answer: "Yes — the cards show a clearly positive outcome and everything is open and easy now." },
       { direction: "unfavourable", support: "contradicted", drawnCardIds: CARDS },
     );
     expect(contradiction.ok).toBe(false);
     if (!contradiction.ok) expect(contradiction.issues).toEqual(expect.arrayContaining(["contradicts-plan-support", "contradicts-plan-direction"]));
 
     const deceptive = validateResultsNarrative(
-      { answer: "Your partner is cheating on you.", reading: "The cards show that he is being unfaithful and keeping secrets from you." },
+      { answer: "Your partner is cheating on you and being unfaithful." },
       { assumption: "deception-suspected", drawnCardIds: CARDS },
     );
     expect(deceptive.ok).toBe(false);
@@ -121,20 +116,21 @@ describe("results narrative brief and DeepSeek Flash service", () => {
       cardIds: CARDS,
       analysis: native.plan.analysis,
       plan: native.plan,
-    }) as any;
+    });
     expect(brief.question.normalized).toBe(QUESTION);
     expect(brief.question.requestedAnswerType).toBe("communication-guidance");
-    expect(brief.question.semanticRoles.actor).toBe("the querent");
-    expect(brief.question.semanticRoles.recipient).toBe("Alex");
-    expect(brief.cards.map((card: any) => card.name)).toEqual(["Letter", "Clouds", "Mountain"]);
-    expect(brief.cards.every((card: any) => typeof card.contextualMeaning === "string" && card.contextualMeaning.length > 5)).toBe(true);
-    expect(brief.selectedCombinations.length).toBeGreaterThan(0);
-    expect(brief.selectedCombinations.every((item: any) => typeof item.meaning === "string" && item.cards.includes("→"))).toBe(true);
-    expect(brief.interpretation.synthesis.summary).toBe(native.plan.synthesis?.summary);
+    expect(brief.question.semanticRoles?.actor).toBe("the querent");
+    expect(brief.question.semanticRoles?.recipient).toBe("Alex");
+    expect(brief.cards.map((card) => card.name)).toEqual(["Letter", "Clouds", "Mountain"]);
+    expect(brief.cards.every((card) => Object.keys(card).sort().join(",") === "name,position")).toBe(true);
+    expect(JSON.stringify(brief)).not.toContain("traditionalMeaning");
+    expect(JSON.stringify(brief)).not.toContain("selectedCombinations");
+    expect(brief.interpretation.synthesis?.summary).toBe(native.plan.synthesis?.summary);
     expect(brief.interpretation.direction).toBe(native.plan.direction);
+    expect(brief.interpretation.proposition?.support).toBe(native.plan.proposition.support);
   });
 
-  it("makes one DeepSeek Flash narrative call and returns validated Answer and Reading", async () => {
+  it("makes one DeepSeek Flash answer call and returns only the validated short Answer", async () => {
     const native = await nativeReading();
     let calls = 0;
     let requestBody: any = null;
@@ -159,15 +155,19 @@ describe("results narrative brief and DeepSeek Flash service", () => {
     expect(result.source).toBe("ai");
     expect(result.fallback).toBe(false);
     expect(result.answer).toBe(VALID_NARRATIVE.answer);
-    expect(result.reading).toBe(VALID_NARRATIVE.reading);
+    expect("reading" in result).toBe(false);
     expect(requestBody.model).toBe("deepseek-flash");
+    expect(requestBody.max_tokens).toBeLessThanOrEqual(400);
     expect(requestBody.messages).toHaveLength(2);
-    expect(requestBody.messages[0].content).toMatch(/narrative writer/i);
-    expect(requestBody.messages[1].content).toContain("INTERPRETATION BRIEF");
+    expect(requestBody.messages[0].content).toMatch(/short answer/i);
+    expect(requestBody.messages[0].content).toMatch(/never reinterpret|never.*reinterpret/i);
+    expect(requestBody.messages[1].content).toContain("AUTHORITATIVE BRIEF");
     expect(requestBody.messages[1].content).toContain(QUESTION);
     expect(requestBody.messages[1].content).toContain("Letter");
     expect(requestBody.messages[1].content).toContain(native.plan.synthesis?.summary ?? "");
     expect(requestBody.messages[1].content).not.toContain("native-answer");
+    expect(requestBody.messages[1].content).not.toContain("traditionalMeaning");
+    expect(requestBody.messages[1].content).not.toContain("selectedCombinations");
   });
 
   it("falls back cleanly on provider failure, truncation or invalid narrative output", async () => {
@@ -208,8 +208,7 @@ describe("results narrative brief and DeepSeek Flash service", () => {
     const contradictory = await generateResultsNarrative(input, {
       config,
       fetchImpl: async () => providerResponse(JSON.stringify({
-        answer: "This is guaranteed to resolve everything.",
-        reading: "The cards promise a guaranteed result without any uncertainty.",
+        answer: "This is guaranteed to resolve everything. It will definitely work out.",
       })),
     });
     expect(contradictory.source).toBe("native-fallback");
@@ -240,7 +239,7 @@ describe("client fallback, plan preservation and Copy for AI consistency", () =>
     };
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
     await expect(requestResultsNarrative(input)).resolves.toBeNull();
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ answer: "", reading: "" }), { status: 200 })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ answer: "" }), { status: 200 })));
     await expect(requestResultsNarrative(input)).resolves.toBeNull();
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(VALID_NARRATIVE), { status: 200 })));
     const valid = await requestResultsNarrative(input);
@@ -248,31 +247,98 @@ describe("client fallback, plan preservation and Copy for AI consistency", () =>
     vi.unstubAllGlobals();
   });
 
-  it("applies narrative text without changing the authoritative plan and keeps Copy for AI aligned", async () => {
+  it("replaces only the short Answer and leaves the native explanation, plan and facts untouched", async () => {
     const native = await nativeReading();
     const applied = applyResultsNarrative(native, VALID_NARRATIVE);
     expect(applied.answer).toBe(VALID_NARRATIVE.answer);
-    expect(applied.reading).toBe(VALID_NARRATIVE.reading);
+    expect(applied.reading).toBe(native.reading);
+    expect(applied.sections).toBe(native.sections);
     expect(applied.narrativeSource).toBe("ai");
+    expect(applied.answerSource).toBe("ai");
+    expect(applied.explanationSource).toBe("native-deterministic");
     expect(applied.plan).toBe(native.plan);
     expect(applied.facts).toBe(native.facts);
-    expect(applied.technical).toContain("Narrative rendered by DeepSeek Flash.");
+    expect(applied.technical).toContain(
+      "Short Answer formulated by DeepSeek Flash; extended explanation generated by the native deterministic engine.",
+    );
     expect(applied.wordCount).toBeGreaterThan(20);
 
     const context = buildAiContext({
       spreadId: "sentence-3",
       question: QUESTION,
       cardIds: CARDS,
-      analysis: native.plan.analysis as never,
+      analysis: native.plan.analysis,
       plan: native.plan,
       nativeReading: { answer: applied.answer, reading: applied.reading },
       narrativeSource: applied.narrativeSource,
+      answerSource: applied.answerSource,
+      explanationSource: applied.explanationSource,
     });
     const markdown = aiContextToMarkdown(context);
-    expect(markdown).toContain("authoritative native interpretation plan with DeepSeek Flash narrative");
+    expect(markdown).toContain("Question understanding:");
+    expect(markdown).toContain("Card interpretation and interpretation plan: native deterministic Lenormand engine.");
+    expect(markdown).toContain("Short Answer source: DeepSeek Flash answer formulation from the authoritative native plan.");
+    expect(markdown).toContain("Extended explanation source: native deterministic Lenormand engine (never generated by DeepSeek).");
+    expect(markdown).not.toContain("with DeepSeek Flash narrative");
     expect(markdown).toContain(applied.answer);
     expect(markdown).toContain(applied.reading);
-    expect(markdown).toContain("## Combination meanings used by the engine");
     expect(context.plan).toBe(native.plan);
+  });
+
+  it("keeps the extended explanation identical whether Answer formulation succeeds or fails", async () => {
+    const native = await nativeReading();
+    const withAnswer = applyResultsNarrative(native, {
+      answer: "DeepSeek formulated this short Answer faithfully from the native conclusion.",
+    });
+    const failedAnswer = {
+      ...native,
+      answerSource: "native" as const,
+      explanationSource: "native-deterministic" as const,
+      narrativeSource: "native" as const,
+      narrativeFallbackReason: "provider-failure",
+    };
+    expect(withAnswer.reading).toBe(native.reading);
+    expect(failedAnswer.reading).toBe(native.reading);
+    expect(withAnswer.reading).toBe(failedAnswer.reading);
+    expect(withAnswer.sections).toBe(native.sections);
+    expect(withAnswer.plan).toBe(native.plan);
+    expect(withAnswer.facts).toBe(native.facts);
+    expect(withAnswer.explanationSource).toBe("native-deterministic");
+    expect(withAnswer.answer).toBe(
+      "DeepSeek formulated this short Answer faithfully from the native conclusion.",
+    );
+    expect(withAnswer.reading).not.toContain("DeepSeek formulated");
+  });
+
+  it("ignores any provider attempt to supply an alternative reading or alter the plan", async () => {
+    const native = await nativeReading();
+    const result = await generateResultsNarrative(
+      {
+        spreadId: "sentence-3",
+        question: QUESTION,
+        cardIds: CARDS,
+        analysis: native.plan.analysis,
+        plan: native.plan,
+      },
+      {
+        config: readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" }),
+        fetchImpl: async () =>
+          providerResponse(
+            JSON.stringify({
+              answer: "A short Answer that keeps the native conclusion, nuance and uncertainty intact.",
+              reading: "AI-rewritten extended explanation that must never be displayed.",
+              plan: { direction: "unfavourable", conclusion: "changed by model" },
+            }),
+          ),
+      },
+    );
+    expect(result.source).toBe("ai");
+    expect(result.answer).toContain("keeps the native conclusion");
+    expect("reading" in result).toBe(false);
+    const applied = applyResultsNarrative(native, { answer: result.answer! });
+    expect(applied.reading).toBe(native.reading);
+    expect(applied.reading).not.toContain("AI-rewritten extended explanation");
+    expect(applied.plan).toBe(native.plan);
+    expect(applied.plan.direction).toBe(native.plan.direction);
   });
 });

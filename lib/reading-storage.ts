@@ -47,6 +47,10 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
       typeof raw.interpretationFull === "string" ? raw.interpretationFull : undefined,
     readingSource:
       raw.readingSource === "native" || raw.readingSource === "ai" ? raw.readingSource : undefined,
+    answerSource:
+      raw.answerSource === "native" || raw.answerSource === "ai" ? raw.answerSource : undefined,
+    explanationSource:
+      raw.explanationSource === "native-deterministic" ? raw.explanationSource : undefined,
     narrativeFallbackReason:
       typeof raw.narrativeFallbackReason === "string" && raw.narrativeFallbackReason.trim()
         ? raw.narrativeFallbackReason
@@ -121,6 +125,8 @@ export async function attachAIInterpretation(
     analysis?: unknown;
     plan?: unknown;
     readingSource?: "native" | "ai";
+    answerSource?: "native" | "ai";
+    explanationSource?: "native-deterministic";
     narrativeFallbackReason?: string | null;
   },
 ): Promise<boolean> {
@@ -143,6 +149,10 @@ export async function attachAIInterpretation(
     if (parsedPlan.success) target.plan = parsedPlan.data;
   }
   if (interpretation.readingSource) target.readingSource = interpretation.readingSource;
+  if (interpretation.answerSource) target.answerSource = interpretation.answerSource;
+  if (interpretation.explanationSource) {
+    target.explanationSource = interpretation.explanationSource;
+  }
   if (
     interpretation.readingSource === "ai" ||
     interpretation.narrativeFallbackReason === null ||

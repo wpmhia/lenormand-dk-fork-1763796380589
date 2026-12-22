@@ -65,7 +65,21 @@ export function ReadingDiagnostics({
         }
       : null,
     providerInvocations,
-    finalRenderedSource: "native",
+    finalRenderedSource:
+      reading?.answerSource === "ai" || reading?.narrativeSource === "ai"
+        ? "native-explanation+deepseek-answer"
+        : "native",
+    answerSource:
+      reading?.answerSource ?? (reading?.narrativeSource === "ai" ? "ai" : "native"),
+    explanationSource: "native-deterministic",
+    questionUnderstandingSource:
+      understanding?.source === "ai"
+        ? "deepseek"
+        : understanding
+          ? "native-neutral"
+          : reading
+            ? "native"
+            : "pending",
   };
 
   return (

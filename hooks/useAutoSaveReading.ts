@@ -100,7 +100,9 @@ export function useAutoSaveReading(
           full: interpretationText,
           analysis: reading.plan.analysis,
           plan: reading.plan,
-          readingSource: reading.narrativeSource === "ai" ? "ai" : "native",
+          readingSource: reading.answerSource ?? (reading.narrativeSource === "ai" ? "ai" : "native"),
+          answerSource: reading.answerSource ?? (reading.narrativeSource === "ai" ? "ai" : "native"),
+          explanationSource: "native-deterministic",
           narrativeFallbackReason: reading.narrativeFallbackReason ?? null,
         });
         if (!attached) attachedRef.current = null;
