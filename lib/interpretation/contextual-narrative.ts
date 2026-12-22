@@ -862,15 +862,15 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     }
     if (direction === "favourable" && synthesis?.mixedEvidence) {
       sentences.push(
-        `The interpretation plan remains favourable overall: the mixed note nuances that emphasis without overturning it, so the focus stays on ${frame.action ?? subjectPhrase} moving forward.`,
+        `Overall the spread remains favourable: the mixed note nuances that emphasis without overturning it, so the focus stays on ${frame.action ?? subjectPhrase} moving forward.`,
       );
     } else if (direction === "unfavourable") {
       sentences.push(
-        `The interpretation plan leans difficult around ${frame.action ?? subjectPhrase}, so the forecast describes pressure to respect rather than a settled outcome.`,
+        `Overall the spread leans difficult around ${frame.action ?? subjectPhrase}, so the forecast describes pressure to respect rather than a settled outcome.`,
       );
     } else if (direction === "mixed") {
       sentences.push(
-        `The interpretation plan itself is mixed around ${frame.action ?? subjectPhrase}, so the outcome depends on how the difficult side is handled.`,
+        `Overall the spread is mixed around ${frame.action ?? subjectPhrase}, so the outcome depends on how the difficult side is handled.`,
       );
     }
     sentences.push("This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.");
@@ -878,7 +878,32 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     sentences.push(...renderGuidanceAnswer(input, domain));
   } else if (mode === "yes-no") {
     const framing = shape ? renderPlannedQualification(input, domain, shape) : null;
-    if (framing) {
+    const possibility = Boolean(shape?.possibility || analysis.modality === "possibility");
+    const support = plan.proposition.support;
+    if (possibility) {
+      const base = summary ?? beat;
+      if (analysis.negation) {
+        sentences.push(
+          `The wording turns on something not happening; the cards read the underlying possibility around ${subjectPhrase} rather than forcing a flat verdict: ${base}.`,
+        );
+      } else if (support === "supported") {
+        sentences.push(
+          `Yes — it is possible. ${base} The cards show a real opening, though possibility is not the same as a guaranteed outcome.`,
+        );
+      } else if (support === "contradicted") {
+        sentences.push(
+          `It looks unlikely as things stand, though not impossible in principle: ${base}. The cards show resistance around ${subjectPhrase} rather than a fixed impossibility.`,
+        );
+      } else if (support === "mixed") {
+        sentences.push(
+          `It is possible, but conditional: ${base}. The cards show an opening alongside real resistance, so the outcome depends on how that is handled.`,
+        );
+      } else {
+        sentences.push(
+          `The cards leave this open rather than closed: ${base}. They do not turn an unsettled possibility into a definite no.`,
+        );
+      }
+    } else if (framing) {
       sentences.push(...framing);
     } else {
       const support = plan.proposition.support;

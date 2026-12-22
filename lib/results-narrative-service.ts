@@ -116,7 +116,13 @@ export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): Record
       closure?: { position?: number } | null;
     };
     evidenceRoles?: Record<string, { positions?: number[] } | null | undefined>;
-    answerShape?: { mode?: string } | null;
+    answerShape?: {
+      mode?: string;
+      modality?: string | null;
+      possibility?: boolean;
+      recommendation?: boolean;
+      presentState?: boolean;
+    } | null;
   };
 
   if (plan.dominant?.positions) addPositions(plan.dominant.positions);
@@ -232,6 +238,10 @@ export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): Record
         : null,
       conclusion: plan.conclusion?.summary ?? plan.conclusion?.key ?? null,
       answerMode: planAny.answerShape?.mode ?? null,
+      modality: planAny.answerShape?.modality ?? plan.analysis.modality ?? null,
+      possibility: planAny.answerShape?.possibility ?? plan.analysis.modality === "possibility",
+      recommendation: planAny.answerShape?.recommendation ?? plan.analysis.modality === "recommendation",
+      presentState: planAny.answerShape?.presentState ?? false,
       actionOutcome: plan.actionOutcome ?? null,
       guidance: plan.guidance
         ? {

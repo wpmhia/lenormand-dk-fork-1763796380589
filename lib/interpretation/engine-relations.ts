@@ -427,6 +427,14 @@ export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = 
     } else if (renewsBeforeEnd && finalAdverse) {
       relation = "triple-interrupted-renewal";
       direction = "mixed";
+    } else if (
+      renewalAt !== null &&
+      renewalAt > 0 &&
+      adverseAt.some((index) => index < renewalAt) &&
+      adverseAt.some((index) => index > renewalAt || index === adverseAt[adverseAt.length - 1])
+    ) {
+      relation = "triple-fragile-renewal";
+      direction = "mixed";
     } else {
       relation = "triple-compounds";
       direction = "unfavourable";

@@ -248,6 +248,10 @@ export interface PlanAnswerShape {
     | "temporal-description"
     | "compound";
   requestedAnswerType: string;
+  modality: "factual" | "prediction" | "possibility" | "decision" | "recommendation" | "conditional" | "hypothetical" | "other" | null;
+  possibility: boolean;
+  recommendation: boolean;
+  presentState: boolean;
   compound: boolean;
   compoundYesNo: boolean;
   temporalDescription: boolean;

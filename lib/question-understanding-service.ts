@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import {
   MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS,
   QUESTION_UNDERSTANDING_PROMPT_VERSION,
+  QUESTION_UNDERSTANDING_REPAIR_PROMPT,
   QUESTION_UNDERSTANDING_SYSTEM_PROMPT,
   createNeutralQuestionUnderstanding,
   parseQuestionUnderstandingContent,
@@ -16,7 +17,7 @@ import {
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
 
-export { QUESTION_UNDERSTANDING_PROMPT_VERSION, QUESTION_UNDERSTANDING_SYSTEM_PROMPT };
+export { QUESTION_UNDERSTANDING_PROMPT_VERSION, QUESTION_UNDERSTANDING_REPAIR_PROMPT, QUESTION_UNDERSTANDING_SYSTEM_PROMPT };
 export const parseQuestionNormalization = parseQuestionUnderstandingContent;
 
 export const QUESTION_MODEL_DEFAULT = "deepseek-flash";
@@ -357,6 +358,120 @@ function resultFromValue(
     reason: options.reason,
     meta,
   };
+}
+
+function needsPropositionContractRepair(value: ParsedQuestionUnderstanding): boolean {
+  return (
+    value.isProposition === true &&
+    ((value.propositionConcepts ?? []).length === 0 || value.propositionDesirability === "neutral")
+  );
+}
+
+async function repairPropositionContract(
+  question: string,
+  value: ParsedQuestionUnderstanding,
+  config: QuestionUnderstandingConfig,
+  fetchImpl: typeof fetch,
+  now: () => number,
+): Promise<{ value: ParsedQuestionUnderstanding; inputTokens: number; outputTokens: number; latencyMs: number } | null> {
+  const started = now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), Math.min(config.timeoutMs, 7000));
+  try {
+    const user = [
+      "ORIGINAL QUESTION:",
+      question,
+      "CURRENT VALIDATED FIELDS:",
+      JSON.stringify({
+        normalizedQuestion: value.normalizedQuestion,
+        propositionText: value.propositionText,
+        propositionKind: value.propositionKind,
+        semanticTarget: value.semanticTarget,
+        subject: value.subject,
+        intent: value.intent,
+        temporalOrientation: value.temporalOrientation,
+        semanticRoles: value.semanticRoles ?? null,
+        propositionConcepts: value.propositionConcepts ?? [],
+        propositionDesirability: value.propositionDesirability,
+      }),
+      "",
+      'Return only the repair JSON {"propositionConcepts":[...],"propositionDesirability":"desirable|undesirable|neutral"}.',
+    ].join("\n");
+    const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          { role: "system", content: QUESTION_UNDERSTANDING_REPAIR_PROMPT },
+          { role: "user", content: user },
+        ],
+        temperature: 0,
+        max_tokens: Math.min(420, config.maxOutputTokens),
+        thinking: { type: config.thinking },
+        response_format: { type: "json_object" },
+        stream: false,
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as ProviderPayload;
+    const content = payload.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || !content.trim()) return null;
+    const latencyMs = Math.max(0, now() - started);
+    const inputTokens =
+      typeof payload.usage?.prompt_tokens === "number" ? payload.usage.prompt_tokens : 0;
+    const outputTokens =
+      typeof payload.usage?.completion_tokens === "number" ? payload.usage.completion_tokens : 0;
+
+    const full = parseQuestionUnderstandingContent(content);
+    if (
+      full.ok &&
+      full.value.isProposition === true &&
+      (full.value.propositionConcepts ?? []).length > 0
+    ) {
+      return { value: full.value, inputTokens, outputTokens, latencyMs };
+    }
+
+    let delta: unknown;
+    try {
+      delta = JSON.parse(content);
+    } catch {
+      return null;
+    }
+    if (!delta || typeof delta !== "object" || Array.isArray(delta)) return null;
+    const record = delta as Record<string, unknown>;
+    const concepts = Array.isArray(record.propositionConcepts)
+      ? record.propositionConcepts
+          .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+          .map((item) => item.trim().toLowerCase())
+          .slice(0, 6)
+      : null;
+    const desirability =
+      record.propositionDesirability === "desirable" ||
+      record.propositionDesirability === "undesirable" ||
+      record.propositionDesirability === "neutral"
+        ? record.propositionDesirability
+        : null;
+    if (!concepts || concepts.length === 0 || !desirability) return null;
+    return {
+      value: {
+        ...value,
+        propositionConcepts: concepts,
+        propositionDesirability: desirability,
+      },
+      inputTokens,
+      outputTokens,
+      latencyMs,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /**
@@ -701,13 +816,27 @@ export async function normalizeQuestionWithDeepSeek(
     );
   }
 
+  let resolvedValue = parsed.value;
+  let totalLatencyMs = latencyMs;
+  let totalInputTokens = inputTokens;
+  let totalOutputTokens = outputTokens;
+  if (needsPropositionContractRepair(resolvedValue) && typeof fetchImpl === "function") {
+    const repaired = await repairPropositionContract(question, resolvedValue, config, fetchImpl, now);
+    if (repaired) {
+      resolvedValue = repaired.value;
+      totalLatencyMs += repaired.latencyMs;
+      totalInputTokens += repaired.inputTokens;
+      totalOutputTokens += repaired.outputTokens;
+    }
+  }
+
   if (config.cacheMaxEntries > 0) {
     understandingCache.set(cacheKey, {
-      value: parsed.value,
+      value: resolvedValue,
       createdAt: now(),
       model: config.model,
-      inputTokens,
-      outputTokens,
+      inputTokens: totalInputTokens,
+      outputTokens: totalOutputTokens,
     });
     while (understandingCache.size > config.cacheMaxEntries) {
       const oldest = understandingCache.keys().next().value as string | undefined;
@@ -715,23 +844,24 @@ export async function normalizeQuestionWithDeepSeek(
       understandingCache.delete(oldest);
     }
   }
+  const totalCost = estimateCostUsd(totalInputTokens, totalOutputTokens, config.pricing);
   record({
     reason: "normalized",
     success: true,
-    inputTokens,
-    outputTokens,
-    latencyMs,
-    cost,
+    inputTokens: totalInputTokens,
+    outputTokens: totalOutputTokens,
+    latencyMs: totalLatencyMs,
+    cost: totalCost,
     providerStatus,
     failureCategory: null,
     finishReason,
   });
-  return resultFromValue(question, parsed.value, {
+  return resultFromValue(question, resolvedValue, {
     model: config.model,
-    inputTokens,
-    outputTokens,
-    latencyMs,
-    estimatedCostUsd: cost,
+    inputTokens: totalInputTokens,
+    outputTokens: totalOutputTokens,
+    latencyMs: totalLatencyMs,
+    estimatedCostUsd: totalCost,
     providerCalled: true,
     providerStatus,
     failureCategory: null,

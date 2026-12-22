@@ -1688,9 +1688,16 @@ function buildPlanSynthesis(
             : `For ${focus}, the line closes without a reopening card.`;
       break;
     case "obstruction": {
-      const pressureCards = (primary?.cardIds ?? []).map((id, index) =>
-        synthesisRef(id, primary?.positions[index] ?? facts.cards[index]?.position ?? index + 1, domain, dominantRelation),
-      ).filter((card) => !obstruction || card.cardId !== obstruction.cardId || card.position === obstruction.position);
+      const pressureCards = (primary?.cardIds ?? [])
+        .map((id, index) =>
+          synthesisRef(id, primary?.positions[index] ?? facts.cards[index]?.position ?? index + 1, domain, dominantRelation),
+        )
+        .filter((card) => {
+          const profile = CARD_PROFILES[card.cardId];
+          if (!profile || !isAdverseCard(profile)) return false;
+          if (obstruction && card.cardId === obstruction.cardId && card.position === obstruction.position) return false;
+          return true;
+        });
       if (obstruction && dominantRelation && /compound|escalation/.test(dominantRelation)) {
         const other = pressureCards.find((card) => card.cardId !== obstruction.cardId) ?? null;
         summary = other
@@ -1827,6 +1834,22 @@ function buildAnswerShape(
     (requestedAnswerType === "general" &&
       ((primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics") ||
         (futureBehaviorQuestion && !primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics")));
+  const modality: PlanAnswerShape["modality"] =
+    analysis.modality ??
+    (analysis.conditional
+      ? "conditional"
+      : advisory || requestedAnswerType === "decision"
+        ? "recommendation"
+        : wantsPrediction || temporalOrientation === "future"
+          ? "prediction"
+          : temporalOrientation === "present"
+            ? "factual"
+            : "other");
+  const possibility = modality === "possibility";
+  const recommendation = modality === "recommendation";
+  const presentState =
+    modality === "factual" &&
+    (temporalOrientation === "present" || analysis.intents.includes("current") || intent === "current");
   let mode: PlanAnswerShape["mode"];
   if (!analysis.understood) mode = "unrecognised";
   else if (temporalDescription) mode = "temporal-description";
@@ -1861,6 +1884,10 @@ function buildAnswerShape(
   return {
     mode,
     requestedAnswerType,
+    modality,
+    possibility,
+    recommendation,
+    presentState,
     compound,
     compoundYesNo: compound && questionParts.length > 0 && questionParts.every((part) => part.yesNo),
     temporalDescription,

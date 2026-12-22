@@ -217,10 +217,18 @@ export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "- Booleans are true or false only: isEnglish, uncertain, negation, conditional, isProposition. semanticConfidence is a number from 0 to 1.",
   "- These fields are JSON arrays of strings: subjects, intents, referencedEvents, reportedFacts, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, alternatives, propositionConcepts, geographicConstraints. entities is an array of {text,type} objects. semanticRoles is null or an object with string-or-null fields actor, recipient, action, purpose, outcome, temporalContext.",
   "- propositionDesirability is exactly desirable, undesirable or neutral (or null when not applicable). When isProposition is true it must be one of desirable, undesirable or neutral, never null.",
+  "- For every isProposition=true contract, propositionConcepts must be a non-empty array of 1-6 short lowercase English concept words naming the literal predicate, and propositionDesirability must be chosen from the literal predicate rather than defaulted. Never leave propositionConcepts empty or desirability vague when the proposition is clearly desirable or undesirable.",
   "- If unresolvedAmbiguities or missingInformation is non-empty, uncertain must be true. If uncertain is true, at least one of those arrays must explain why.",
   "- actionPhrase must be null exactly when actionStance is none; when actionStance is directive or descriptive, actionPhrase must be a non-empty string.",
   "- temporalOrientation is one of past, present, future, mixed, unspecified. temporalAspect is one of continuity, transition, event, habitual, unspecified. propositionKind is one of state, action, event, relationship, property, other. modality is one of factual, prediction, possibility, decision, recommendation, conditional, hypothetical, other. negationScope is one of main, subordinate, background, none. actionStance is one of directive, descriptive, none. stakes is one of medical, legal, financial or null. assumption is one of deception-suspected, loss-feared, reconciliation-hoped, success-assumed or null.",
   "- Output discipline: return one compact valid JSON object with no markdown, code fences, comments or pretty-printing. Include every key; use null for absent scalars and [] for absent lists, include only genuinely present items in arrays, and keep strings and arrays concise so the complete JSON finishes well within the output budget. Never emit truncated JSON. Before responding, verify every scalar is a single string or null and every cross-field rule above holds.",
+].join(" ");
+
+export const QUESTION_UNDERSTANDING_REPAIR_PROMPT = [
+  "You are repairing a validated English semantic contract for a Lenormand question-understanding service.",
+  "The contract is already understood and isProposition is true, but its literal-predicate concepts and/or proposition desirability are missing or left as a vague default.",
+  "Use only the original question, the normalizedQuestion, propositionText, propositionKind, semanticTarget and existing semantic roles. Do not re-interpret the question, answer it, mention cards or spreads, change other fields, or invent facts.",
+  "Return one compact JSON object with exactly two keys: propositionConcepts (a non-empty array of 1-6 short lowercase English concept words naming the literal predicate, not the life-area subject) and propositionDesirability (exactly desirable, undesirable or neutral, judged from the literal proposition asked, never from the spread or whether the user wants it).",
 ].join(" ");
 
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = MAX_NORMALIZATION_OUTPUT_TOKENS;
