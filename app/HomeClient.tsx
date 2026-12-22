@@ -280,7 +280,7 @@ export function HomeClient({
         <h2 className="mb-6 font-display text-2xl font-medium text-foreground sm:text-3xl">
           Choose a spread
         </h2>
-        <div className="grid items-stretch gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-5">
+        <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:gap-5 [&>*]:lg:col-span-2 [&>*:nth-child(4)]:lg:col-start-2 [&>*:nth-child(5)]:lg:col-start-4">
           <ReadingTypeCard
             icon={<Shield className="h-4 w-4 text-primary" />}
             title="Single Card"
