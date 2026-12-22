@@ -1,6 +1,7 @@
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 import type { SemanticTarget } from "@/lib/interpretation/semantic-target";
+import type { SemanticRoles } from "@/lib/interpretation/schema";
 
 export interface ReferenceCase {
   id: string;
@@ -19,6 +20,7 @@ export interface ReferenceCase {
   negation?: boolean;
   entities?: { text: string; type: "person" | "place" | "organization" | "other" }[];
   alternatives?: string[];
+  semanticRoles?: SemanticRoles;
   expectedSupport?: "supported" | "contradicted" | "mixed" | "unclear";
   expectedAnswerPattern?: RegExp;
 }
@@ -54,6 +56,14 @@ export const REFERENCE_CORPUS: ReferenceCase[] = [
     intents: ["emotional", "current"],
     semanticTarget: "person",
     temporalOrientation: "present",
+    semanticRoles: {
+      actor: "Casey",
+      recipient: "the querent",
+      action: "feel",
+      purpose: null,
+      temporalContext: null,
+      outcome: null,
+    },
   },
   {
     id: "relationship-negative-petit",

@@ -11,6 +11,7 @@ import {
   resetQuestionUnderstandingCache,
   resetQuestionUnderstandingMetrics,
 } from "@/lib/question-understanding-service";
+import { validProviderContract } from "./helpers/provider-contract";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 
 const PETIT_MANDATORY = [29, 31, 11, 10, 13, 8, 12, 32, 28];
@@ -275,16 +276,20 @@ describe("mandatory multilingual regression: fear of recurrence", () => {
   it("normalizes the Dutch mandatory question to English categories without communication and keeps English output", async () => {
     resetQuestionUnderstandingCache();
     resetQuestionUnderstandingMetrics();
-    const normalization = JSON.stringify({
+    const normalization = JSON.stringify(validProviderContract({
       language: "Dutch",
       isEnglish: false,
       normalizedQuestion: ENGLISH_MANDATORY,
+      semanticTarget: "situation",
+      propositionText: ENGLISH_MANDATORY,
+      propositionKind: "state",
       subject: "love",
       subjects: ["love", "attraction"],
       intent: "decision",
       intents: ["decision", "future"],
-      uncertain: false,
-    });
+      requestedAnswerType: "decision",
+      temporalOrientation: "future",
+    }));
     const understanding = await normalizeQuestionWithDeepSeek(
       { question: DUTCH_MANDATORY },
       { config: enabledConfig, fetchImpl: async () => completion(normalization) },

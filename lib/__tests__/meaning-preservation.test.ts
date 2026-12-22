@@ -12,6 +12,7 @@ import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import { contextualMeaning, meaningDomain } from "@/lib/interpretation/knowledge/context";
 import { isAdverseCard } from "@/lib/interpretation/engine-relations";
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
+import { validProviderContract } from "./helpers/provider-contract";
 
 const CARDS = [33, 16, 34, 19, 18];
 const QUESTION = "Wat windt Mahican op?";
@@ -37,14 +38,14 @@ const CORRECT: QuestionUnderstandingHint = {
 
 describe("simple semantic contract and fixed traditional base", () => {
   it("keeps the DeepSeek contract general and small without downstream correction fields", () => {
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v17");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v18");
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve the speaker's intended meaning/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/sourceGloss/);
     const schemaSource = readFileSync(resolve(process.cwd(), "lib/interpretation/question-understanding.ts"), "utf8");
     expect(schemaSource).not.toMatch(/meaningTokens|tokensShareMeaning|normalization-meaning-shift/);
     // Non-English questions are accepted without a second deterministic gloss layer: DeepSeek
     // is the single authority for question understanding.
-    const parsed = parseQuestionUnderstandingContent(JSON.stringify({
+    const parsed = parseQuestionUnderstandingContent(JSON.stringify(validProviderContract({
       language: "nld",
       isEnglish: false,
       normalizedQuestion: "What turns Mahican on?",
@@ -53,10 +54,15 @@ describe("simple semantic contract and fixed traditional base", () => {
       intent: "explanation",
       intents: ["explanation"],
       semanticTarget: "state",
+      propositionText: "what turns Mahican on",
+      propositionKind: "state",
+      requestedAnswerType: "general",
+      temporalOrientation: "present",
+      isProposition: false,
+      propositionDesirability: "neutral",
       propositionConcepts: ["attraction", "arousal"],
       semanticConfidence: 0.85,
-      uncertain: false,
-    }));
+    })));
     expect(parsed.ok).toBe(true);
   });
 

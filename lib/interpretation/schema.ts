@@ -340,6 +340,15 @@ export interface InterpretationPlan {
     originalQuestion?: string;
     normalizedQuestion?: string | null;
     semanticTarget?: string | null;
+    propositionText?: string | null;
+    propositionKind?: "state" | "action" | "event" | "relationship" | "property" | "other" | null;
+    temporalAspect?: "continuity" | "transition" | "event" | "habitual" | "unspecified" | null;
+    modality?: "factual" | "prediction" | "possibility" | "decision" | "recommendation" | "conditional" | "hypothetical" | "other" | null;
+    negationScope?: "main" | "subordinate" | "background" | "none" | null;
+    actionStance?: "directive" | "descriptive" | "none" | null;
+    actionPhrase?: string | null;
+    geographicConstraints?: string[];
+    reportedFacts?: string[];
     detectedLanguage?: string;
     normalizedLanguage?: string | null;
     entities?: { text: string; type: string }[];
@@ -427,6 +436,15 @@ export const interpretationPlanSchema = z.object({
     originalQuestion: z.string().optional(),
     normalizedQuestion: z.string().nullable().optional(),
     semanticTarget: z.enum(SEMANTIC_TARGETS).nullable().optional(),
+    propositionText: z.string().nullable().optional(),
+    propositionKind: z.enum(["state", "action", "event", "relationship", "property", "other"]).nullable().optional(),
+    temporalAspect: z.enum(["continuity", "transition", "event", "habitual", "unspecified"]).nullable().optional(),
+    modality: z.enum(["factual", "prediction", "possibility", "decision", "recommendation", "conditional", "hypothetical", "other"]).nullable().optional(),
+    negationScope: z.enum(["main", "subordinate", "background", "none"]).nullable().optional(),
+    actionStance: z.enum(["directive", "descriptive", "none"]).nullable().optional(),
+    actionPhrase: z.string().nullable().optional(),
+    geographicConstraints: z.array(z.string()).optional(),
+    reportedFacts: z.array(z.string()).optional(),
     detectedLanguage: z.string().optional(),
     normalizedLanguage: z.string().nullable().optional(),
     entities: z.array(z.object({ text: z.string(), type: z.string() })).optional(),

@@ -13,6 +13,7 @@ import {
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
 import { QuestionUnderstandingUnavailableError, requestQuestionUnderstanding, resetQuestionUnderstandingClientCache } from "@/lib/question-understanding-client";
 import { normalizeLanguageCode } from "@/lib/interpretation/language-codes";
+import { validProviderContract } from "./helpers/provider-contract";
 
 const NON_ENGLISH = [
   { language: "nld", question: "Worden we gelukkig in Nederland?" },
@@ -38,16 +39,20 @@ function completion(content: string, usage = { prompt_tokens: 220, completion_to
   );
 }
 
-const VALID_NORMALIZATION = JSON.stringify({
+const VALID_NORMALIZATION = JSON.stringify(validProviderContract({
   language: "nl",
   isEnglish: false,
   normalizedQuestion: NORMALIZED,
+  semanticTarget: "state",
+  propositionText: NORMALIZED,
+  propositionKind: "state",
   subject: "development",
   subjects: ["development", "love"],
   intent: "yes-no",
   intents: ["yes-no", "future"],
-  uncertain: false,
-});
+  requestedAnswerType: "yes-no",
+  temporalOrientation: "future",
+}));
 
 beforeEach(() => {
   resetQuestionUnderstandingCache();
@@ -198,7 +203,7 @@ describe("DeepSeek multilingual question understanding", () => {
     expect(disabled.subject).toBeNull();
     expect(disabled.normalizedQuestion).toBe(NON_ENGLISH[0]!.question);
 
-    const invalidCategories = JSON.stringify({
+    const invalidCategories = JSON.stringify(validProviderContract({
       language: "nl",
       isEnglish: false,
       normalizedQuestion: NORMALIZED,
@@ -207,16 +212,15 @@ describe("DeepSeek multilingual question understanding", () => {
       intent: "yes-no",
       intents: ["yes-no"],
       uncertain: false,
-    });
+    }));
     const rejected = await normalizeQuestionWithDeepSeek(
       { question: NON_ENGLISH[0]!.question },
       { config: ENABLED_CONFIG, fetchImpl: async () => completion(invalidCategories) },
     );
-    expect(rejected.source).toBe("ai");
-    expect(rejected.fallback).toBe(false);
-    expect(rejected.subject).toBeNull();
-    expect(rejected.subjects).toEqual([]);
-    expect(rejected.intent).toBe("yes-no");
+    expect(rejected.source).toBe("native-neutral");
+    expect(rejected.fallback).toBe(true);
+    expect(rejected.reason).toBe("validation-failed");
+    expect(rejected.issues).toContain("invalid-subject");
 
     resetQuestionUnderstandingCache();
     const broken = await normalizeQuestionWithDeepSeek(
@@ -258,18 +262,17 @@ describe("browser understanding client preserves the original question", () => {
       const body = JSON.parse(String(init?.body)) as { question: string };
       expect(body.question).toBe(question);
       return new Response(JSON.stringify({
+        ...validProviderContract({
+          language: "nl",
+          isEnglish: false,
+          normalizedQuestion: NORMALIZED,
+          subject: "development",
+          subjects: ["development"],
+          intent: "yes-no",
+          intents: ["yes-no"],
+        }),
         source: "ai",
         originalQuestion: question,
-        normalizedQuestion: NORMALIZED,
-        language: "nl",
-        isEnglish: false,
-        subject: "development",
-        subjects: ["development"],
-        intent: "yes-no",
-        intents: ["yes-no"],
-        temporalContext: null,
-        timeframe: null,
-        uncertain: false,
         cached: false,
         fallback: false,
       }), { status: 200, headers: { "Content-Type": "application/json" } });

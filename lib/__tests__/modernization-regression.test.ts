@@ -7,6 +7,7 @@ import {
   resetQuestionUnderstandingCache,
   resetQuestionUnderstandingMetrics,
 } from "@/lib/question-understanding-service";
+import { validProviderContract } from "./helpers/provider-contract";
 
 /**
  * The release-critical question: relationship context, communication, emotional closeness, future
@@ -28,32 +29,33 @@ const ENABLED = readQuestionUnderstandingConfig({
   DEEPSEEK_MODEL: "deepseek-flash",
 });
 
-const UNDERSTANDING_CONTENT = JSON.stringify({
+const UNDERSTANDING_CONTENT = JSON.stringify(validProviderContract({
   language: "en",
   isEnglish: true,
   normalizedQuestion: QUESTION,
+  semanticTarget: "situation",
+  propositionText: QUESTION,
+  propositionKind: "event",
   subject: "love",
   subjects: ["love", "communication"],
   intent: "prediction",
   intents: ["prediction", "future"],
   requestedAnswerType: "prediction",
   temporalOrientation: "future",
+  temporalAspect: "transition",
   temporalContext: "her visit to Denmark",
   timeframe: "over the coming weeks",
   referencedEvents: ["her visit to Denmark"],
   implicitSubjects: ["communication"],
-  embeddedAssumptions: [],
-  unresolvedAmbiguities: [],
-  missingInformation: [],
   semanticConfidence: 0.93,
-  uncertain: false,
-  negation: false,
-  conditional: false,
-  stakes: null,
-  alternatives: [],
+  modality: "prediction",
+  isProposition: false,
+  propositionDesirability: "neutral",
+  propositionConcepts: [],
+  actionPhrase: null,
+  actionStance: "none",
   entities: [{ text: "Nova", type: "person" }, { text: "Denmark", type: "place" }],
-  assumption: null,
-});
+}));
 
 beforeEach(() => {
   resetQuestionUnderstandingCache();

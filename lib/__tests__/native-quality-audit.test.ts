@@ -5,6 +5,7 @@ import {
   normalizeQuestionWithDeepSeek,
   resetQuestionUnderstandingCache,
 } from "@/lib/question-understanding-service";
+import { validProviderContract } from "./helpers/provider-contract";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
 import { routeQuestion, resolveQuestionAnalysis, extractAlternatives } from "@/lib/interpretation/question-router";
 import { extractNamedEntities } from "@/lib/interpretation/entities";
@@ -461,7 +462,7 @@ describe("review follow-up fixes", () => {
     resetQuestionUnderstandingCache();
     const enabled = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "key" });
     const created = new Response(JSON.stringify({
-      choices: [{ message: { content: JSON.stringify({ language: "nl", isEnglish: false, normalizedQuestion: "Will we be happy?", subject: null, subjects: [], intent: null, intents: [], uncertain: false }) } }],
+      choices: [{ message: { content: JSON.stringify(validProviderContract({ language: "nl", isEnglish: false, normalizedQuestion: "Will we be happy?", subject: null, subjects: [], intent: null, intents: [], requestedAnswerType: "general", temporalOrientation: "unspecified", isProposition: false, propositionDesirability: "neutral", propositionConcepts: [], actionPhrase: null, actionStance: "none", uncertain: false })) } }],
       usage: { prompt_tokens: 200, completion_tokens: 50 },
     }), { status: 200, headers: { "Content-Type": "application/json" } });
     const normalized = await normalizeQuestionWithDeepSeek({ question: "Zullen we gelukkig zijn?" }, { config: enabled, fetchImpl: async () => created });

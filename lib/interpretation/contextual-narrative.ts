@@ -8,12 +8,7 @@ import {
   interpretTripleContext,
   joinNatural,
 } from "./contextual";
-import { extractNamedEntities } from "./entities";
-import {
-  semanticTargetFromSignals,
-  semanticTargetReference,
-  type SemanticTarget,
-} from "./semantic-target";
+import type { SemanticTarget } from "./semantic-target";
 import type { InterpretationPlan, Section, SymbolicDirection, PlanAnswerShape } from "./schema";
 import { rankSignificatorNeighbours, type ClauseEvaluation } from "./engine";
 export { rankSignificatorNeighbours };
@@ -94,40 +89,29 @@ const NAME_STOP_WORDS = new Set([
   "Netherlands", "Denmark",
 ]);
 
-function semanticTargetFor(plan: InterpretationPlan, question: string): SemanticTarget {
-  const analysis = plan.analysis;
-  return semanticTargetFromSignals(
-    {
-      question: analysis.normalizedQuestion ?? question,
-      intent: analysis.intent,
-      intents: analysis.intents,
-      subject: analysis.subject,
-      subjects: analysis.subjects,
-      entities: analysis.entities ?? extractNamedEntities(analysis.normalizedQuestion ?? question),
-      temporalContext: analysis.temporalContext,
-      referencedEvents: analysis.referencedEvents,
-      requestedAnswerType: analysis.requestedAnswerType,
-    },
-    analysis.semanticTarget,
-  );
+function semanticTargetFor(plan: InterpretationPlan): SemanticTarget {
+  return (plan.analysis.semanticTarget as SemanticTarget | null) ?? "situation";
 }
 
-function semanticTargetReferenceFor(plan: InterpretationPlan, question: string): string | null {
+function semanticTargetReferenceFor(plan: InterpretationPlan): string | null {
   const analysis = plan.analysis;
-  return semanticTargetReference(
-    {
-      question: analysis.normalizedQuestion ?? question,
-      intent: analysis.intent,
-      intents: analysis.intents,
-      subject: analysis.subject,
-      subjects: analysis.subjects,
-      entities: analysis.entities ?? extractNamedEntities(analysis.normalizedQuestion ?? question),
-      temporalContext: analysis.temporalContext,
-      referencedEvents: analysis.referencedEvents,
-      requestedAnswerType: analysis.requestedAnswerType,
-    },
-    analysis.semanticTarget,
-  );
+  const target = semanticTargetFor(plan);
+  if (target === "person") {
+    const recipient = analysis.semanticRoles?.recipient?.trim();
+    if (recipient) {
+      const lower = recipient.toLowerCase();
+      if (lower === "me" || lower === "i" || lower === "the querent" || lower === "querent") return "you";
+      if (lower === "us" || lower === "we") return "you both";
+      return recipient;
+    }
+    const person = analysis.entities?.find((entity) => entity.type === "person")?.text ?? null;
+    return person ?? null;
+  }
+  if (target === "event") {
+    return analysis.temporalContext ?? analysis.referencedEvents?.[0] ?? analysis.propositionText ?? null;
+  }
+  if (target === "relationship") return "the relationship";
+  return null;
 }
 
 function subjectPhraseFor(
@@ -146,24 +130,24 @@ function subjectPhraseFor(
   ) {
     return "communication and emotional closeness";
   }
-  const target = semanticTargetFor(plan, question);
+  const target = semanticTargetFor(plan);
   const normalized = plan.analysis.normalizedQuestion ?? question;
   const person =
     plan.analysis.entities?.find((entity) => entity.type === "person")?.text ??
-    extractNamedEntities(normalized).find((entity) => entity.type === "person")?.text ??
+    plan.analysis.semanticRoles?.recipient ??
     null;
   if (target === "state") {
     return person ? `${person}'s emotional state` : "the emotional state in question";
   }
   const base = subject && subject !== "general" ? SUBJECT_PHRASES[subject] : null;
   if (target === "person") {
-    const reference = semanticTargetReferenceFor(plan, question);
+    const reference = semanticTargetReferenceFor(plan);
     const toward = reference && reference !== "you" ? reference : "you";
     const focus = person ? `${person}'s feelings toward ${toward}` : `how the other person feels toward ${toward}`;
     return base ? `${base} and ${focus}` : focus;
   }
   if (target === "event") {
-    const reference = semanticTargetReferenceFor(plan, question);
+    const reference = semanticTargetReferenceFor(plan);
     return reference ? `feelings about ${reference}` : "the response to the event";
   }
   if (target === "action") {
@@ -1152,7 +1136,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         `At present, ${subjectPhrase} ${directionPhrase(direction)}${action}: ${summary ?? beat}.`,
       );
     } else if (intent === "emotional") {
-      const target = semanticTargetFor(plan, question);
+      const target = semanticTargetFor(plan);
       const tone =
         target === "state"
           ? direction === "favourable"
@@ -1175,7 +1159,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         null;
       const explicitRole =
         facts.significator ? explicitSignificatorRole(plan, facts.significator.role) : null;
-      const targetReference = semanticTargetReferenceFor(plan, question);
+      const targetReference = semanticTargetReferenceFor(plan);
       if (target === "state") {
         const subjectLabel = focalName
           ? `${focalName}'s overall emotional state`

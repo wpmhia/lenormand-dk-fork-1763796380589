@@ -27,6 +27,8 @@ function validationContext(input: ResultsNarrativeRequest): NarrativeValidationC
     actionSupport: input.plan.actionOutcome?.actionSupport ?? null,
     actionNegated: Boolean(input.plan.actionOutcome?.negated),
     directive: Boolean(input.plan.actionOutcome?.directive),
+    analysis: input.plan.analysis ?? null,
+    proposition: input.plan.proposition ?? null,
   };
 }
 

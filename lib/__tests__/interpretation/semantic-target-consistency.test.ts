@@ -5,15 +5,20 @@ import {
   type QuestionUnderstandingHint,
 } from "@/lib/interpretation/question-understanding";
 import type { QuestionIntent } from "@/lib/interpretation/schema";
+import { validProviderContract } from "../helpers/provider-contract";
 
 const CARDS = [22, 5, 36, 7, 2];
 
 function hint(
   normalizedQuestion: string,
+  semanticTarget: "state" | "person" | "event" | "relationship" | "action" | "situation",
   overrides: Partial<QuestionUnderstandingHint> = {},
 ): QuestionUnderstandingHint {
   return {
     normalizedQuestion,
+    semanticTarget,
+    propositionText: null,
+    propositionKind: null,
     subject: "love",
     subjects: ["love"],
     intent: "emotional",
@@ -32,7 +37,7 @@ describe("semantic target stays distinct from life-domain context", () => {
       spreadId: "sentence-5",
       question: "Hoe voelt Mahican zich nou?",
       cardIds: CARDS,
-      understanding: hint("How does Mahican feel right now?"),
+      understanding: hint("How does Mahican feel right now?", "state"),
     });
     expect(reading.plan.analysis.semanticTarget).toBe("state");
     expect(reading.answer).toMatch(/Mahican/i);
@@ -47,7 +52,16 @@ describe("semantic target stays distinct from life-domain context", () => {
       spreadId: "sentence-5",
       question: "How does Mahican feel about me?",
       cardIds: CARDS,
-      understanding: hint("How does Mahican feel about me?"),
+      understanding: hint("How does Mahican feel about me?", "person", {
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: "the querent",
+          action: "feel",
+          purpose: null,
+          temporalContext: null,
+          outcome: null,
+        },
+      }),
     });
     expect(reading.plan.analysis.semanticTarget).toBe("person");
     expect(reading.answer).toMatch(/toward you/i);
@@ -59,7 +73,7 @@ describe("semantic target stays distinct from life-domain context", () => {
       spreadId: "sentence-5",
       question: "How does Mahican feel about the car ride?",
       cardIds: CARDS,
-      understanding: hint("How does Mahican feel about the car ride?", {
+      understanding: hint("How does Mahican feel about the car ride?", "event", {
         referencedEvents: ["the car ride"],
         temporalOrientation: "present",
       }),
@@ -74,7 +88,7 @@ describe("semantic target stays distinct from life-domain context", () => {
       spreadId: "sentence-5",
       question: "Is Mahican satisfied with the relationship?",
       cardIds: CARDS,
-      understanding: hint("Is Mahican satisfied with the relationship?"),
+      understanding: hint("Is Mahican satisfied with the relationship?", "relationship"),
     });
     expect(reading.plan.analysis.semanticTarget).toBe("relationship");
     expect(reading.answer).toMatch(/satisfaction/i);
@@ -88,7 +102,7 @@ describe("semantic target stays distinct from life-domain context", () => {
       spreadId: "sentence-5",
       question: "What does Mahican intend to do?",
       cardIds: CARDS,
-      understanding: hint("What does Mahican intend to do?", {
+      understanding: hint("What does Mahican intend to do?", "action", {
         intent: "intentions",
         intents,
         requestedAnswerType: "interpretation",
@@ -100,8 +114,8 @@ describe("semantic target stays distinct from life-domain context", () => {
     expect(reading.answer).not.toMatch(/toward you|stance toward you/i);
   });
 
-  it("infers the target when an older provider payload omits the optional field and validates an explicit one", () => {
-    const inferred = parseQuestionUnderstandingContent(
+  it("does not infer a missing semantic target and rejects an invalid explicit target", () => {
+    const missing = parseQuestionUnderstandingContent(
       JSON.stringify({
         normalizedQuestion: "How does Mahican feel right now?",
         subject: "love",
@@ -112,28 +126,19 @@ describe("semantic target stays distinct from life-domain context", () => {
         uncertain: false,
       }),
     );
-    expect(inferred.ok).toBe(true);
-    if (inferred.ok) expect(inferred.value.semanticTarget).toBe("state");
-
-    const explicit = parseQuestionUnderstandingContent(
-      JSON.stringify({
-        normalizedQuestion: "How does Mahican feel about me?",
-        semanticTarget: "person",
-        subject: "love",
-        intent: "emotional",
-      }),
-    );
-    expect(explicit.ok).toBe(true);
-    if (explicit.ok) expect(explicit.value.semanticTarget).toBe("person");
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.issues).toEqual(expect.arrayContaining(["missing-semanticTarget"]));
 
     const invalid = parseQuestionUnderstandingContent(
-      JSON.stringify({ normalizedQuestion: "How does Mahican feel?", semanticTarget: "toward-querent" }),
+      JSON.stringify({
+        ...validProviderContract({
+          normalizedQuestion: "How does Mahican feel?",
+          semanticTarget: "toward-querent",
+        }),
+      }),
     );
-    expect(invalid.ok).toBe(true);
-    if (invalid.ok) {
-      expect(invalid.value.semanticTarget).not.toBe("toward-querent");
-      expect(["situation", "state", "person"]).toContain(invalid.value.semanticTarget);
-    }
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) expect(invalid.issues).toContain("invalid-semanticTarget");
   });
 });
 
@@ -143,7 +148,7 @@ describe("partial mitigation is consistent between answer and reading", () => {
       spreadId: "sentence-5",
       question: "Hoe voelt Mahican zich nou?",
       cardIds: CARDS,
-      understanding: hint("How does Mahican feel right now?"),
+      understanding: hint("How does Mahican feel right now?", "state"),
     });
     const text = `${reading.answer}\n${reading.reading}`;
     expect(reading.answer).not.toMatch(/nothing in the sequence offers a resolution or a counterweight/i);

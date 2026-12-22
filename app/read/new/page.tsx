@@ -26,7 +26,9 @@ import { useToast } from "@/hooks/use-toast";
 
 import {
   ReadingSetup,
+  ReadingSetupHeading,
 } from "@/components/reading";
+import { ReaderDrawIllustration } from "@/components/ReaderDrawIllustration";
 import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
 import { ReadingDiagnostics } from "@/components/ReadingDiagnostics";
 
@@ -285,9 +287,13 @@ function NewReadingPageContent() {
                 Back
               </BackLink>
             )}
-            <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
-              {step === "setup" ? "Ask the cards" : step === "drawing" ? "Draw the cards" : "Your reading"}
-            </h1>
+            {step === "setup" ? (
+              <ReadingSetupHeading />
+            ) : (
+              <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
+                {step === "drawing" ? "Draw the cards" : "Your reading"}
+              </h1>
+            )}
           </div>
 
           {/* Error Alert */}
@@ -343,11 +349,17 @@ function NewReadingPageContent() {
                       <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
                     </div>
                   ) : (
-                    <Deck
-                      cards={allCards}
-                      drawCount={selectedSpread.cards}
-                      onDraw={handleVirtualDraw}
-                    />
+                    <div className="grid items-center gap-4 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+                      <div aria-hidden="true" className="hidden xl:block" />
+                      <Deck
+                        cards={allCards}
+                        drawCount={selectedSpread.cards}
+                        onDraw={handleVirtualDraw}
+                      />
+                      <div className="hidden justify-end xl:flex">
+                        <ReaderDrawIllustration className="w-28 2xl:w-32" />
+                      </div>
+                    </div>
                   )}
                 </div>
               ) : (

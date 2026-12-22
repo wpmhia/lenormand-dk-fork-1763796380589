@@ -16,6 +16,7 @@ import {
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
+import { validProviderContract } from "../helpers/provider-contract";
 
 const SEDUCE_CARDS = [20, 14, 3, 22, 27, 10, 9, 33, 8];
 const SEDUCE_QUESTION = "How can I seduce Alex tonight?";
@@ -31,6 +32,11 @@ const BANNED_PHRASES = [
 
 const SEDUCE_UNDERSTANDING: QuestionUnderstandingHint = {
   normalizedQuestion: SEDUCE_QUESTION,
+  semanticTarget: "action",
+  propositionText: "how the querent can seduce Alex tonight",
+  propositionKind: "action",
+  actionPhrase: "seduce",
+  actionStance: "descriptive",
   subject: "attraction",
   subjects: ["attraction"],
   intent: "behavioral-guidance",
@@ -54,15 +60,24 @@ const SEDUCE_UNDERSTANDING: QuestionUnderstandingHint = {
 };
 
 function understanding(base: Partial<QuestionUnderstandingHint> & { question: string }): QuestionUnderstandingHint {
+  const roles = base.semanticRoles ?? null;
+  const guidance = base.requestedAnswerType === "guidance" || base.requestedAnswerType === "communication-guidance";
+  const directiveQuestion = /^(?:should\b|do you think\b|is it (?:wise|better)\b|would it be\b)/i.test(base.question);
   return {
     normalizedQuestion: base.question,
+    semanticTarget: base.semanticTarget ?? "situation",
+    propositionText: base.propositionText ?? base.question,
+    propositionKind: base.propositionKind ?? (guidance ? "action" : "state"),
     subject: base.subject ?? "general",
     subjects: base.subjects ?? [base.subject ?? "general"],
     intent: base.intent ?? "general",
     intents: base.intents ?? [base.intent ?? "general"],
     requestedAnswerType: base.requestedAnswerType ?? "general",
     temporalOrientation: base.temporalOrientation ?? "present",
-    semanticRoles: base.semanticRoles ?? null,
+    semanticRoles: roles,
+    actionPhrase: base.actionPhrase !== undefined ? base.actionPhrase : guidance ? roles?.action ?? null : null,
+    actionStance: base.actionStance !== undefined ? base.actionStance : guidance && roles?.action ? (directiveQuestion ? "directive" : "descriptive") : "none",
+    negationScope: base.negation ? "main" : "none",
     uncertain: false,
     negation: false,
     conditional: false,
@@ -81,11 +96,11 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/outcome/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/querent/i);
 
-    const content = {
-      language: "en",
-      isEnglish: true,
+    const content = validProviderContract({
       normalizedQuestion: SEDUCE_QUESTION,
       semanticTarget: "action",
+      propositionText: "how the querent can seduce Alex tonight",
+      propositionKind: "action",
       subject: "attraction",
       subjects: ["attraction"],
       intent: "behavioral-guidance",
@@ -94,20 +109,14 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
       temporalOrientation: "future",
       timeframe: "tonight",
       semanticRoles: SEDUCE_UNDERSTANDING.semanticRoles,
-      referencedEvents: [],
-      implicitSubjects: [],
-      embeddedAssumptions: [],
-      unresolvedAmbiguities: [],
-      missingInformation: [],
       semanticConfidence: 0.94,
-      uncertain: false,
-      negation: false,
-      conditional: false,
-      stakes: null,
-      alternatives: [],
       entities: [{ text: "Alex", type: "person" }],
-      assumption: null,
-    };
+      isProposition: false,
+      propositionDesirability: "neutral",
+      propositionConcepts: [],
+      actionPhrase: "seduce",
+      actionStance: "descriptive",
+    });
     const parsed = parseQuestionUnderstandingContent(JSON.stringify(content));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -117,17 +126,17 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
       ...content,
       semanticRoles: "not-an-object",
     }));
-    expect(malformed.ok).toBe(true);
-    if (malformed.ok) expect(malformed.value.semanticRoles).toBeNull();
+    expect(malformed.ok).toBe(false);
+    if (!malformed.ok) expect(malformed.issues).toContain("invalid-semanticRoles");
 
-    const missingOptional = parseQuestionUnderstandingContent(JSON.stringify({
+    const missingRequired = parseQuestionUnderstandingContent(JSON.stringify({
       normalizedQuestion: "How can I seduce Alex tonight?",
     }));
-    expect(missingOptional.ok).toBe(true);
-    if (missingOptional.ok) {
-      expect(missingOptional.value.semanticRoles).toBeNull();
-      expect(missingOptional.value.subject).toBeNull();
-      expect(missingOptional.value.intents).toEqual([]);
+    expect(missingRequired.ok).toBe(false);
+    if (!missingRequired.ok) {
+      expect(missingRequired.issues).toEqual(expect.arrayContaining([
+        "missing-semanticTarget", "missing-isProposition", "missing-actionPhrase",
+      ]));
     }
   });
 
@@ -145,10 +154,11 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
             JSON.stringify({
               choices: [{
                 message: {
-                  content: JSON.stringify({
-                    language: "en",
-                    isEnglish: true,
+                  content: JSON.stringify(validProviderContract({
                     normalizedQuestion: SEDUCE_QUESTION,
+                    semanticTarget: "action",
+                    propositionText: "how the querent can seduce Alex tonight",
+                    propositionKind: "action",
                     subject: "attraction",
                     subjects: ["attraction"],
                     intent: "behavioral-guidance",
@@ -158,19 +168,13 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
                     timeframe: "tonight",
                     semanticRoles: SEDUCE_UNDERSTANDING.semanticRoles,
                     semanticConfidence: 0.94,
-                    uncertain: false,
-                    negation: false,
-                    conditional: false,
-                    referencedEvents: [],
-                    implicitSubjects: [],
-                    embeddedAssumptions: [],
-                    unresolvedAmbiguities: [],
-                    missingInformation: [],
-                    stakes: null,
-                    alternatives: [],
                     entities: [{ text: "Alex", type: "person" }],
-                    assumption: null,
-                  }),
+                    isProposition: false,
+                    propositionDesirability: "neutral",
+                    propositionConcepts: [],
+                    actionPhrase: "seduce",
+                    actionStance: "descriptive",
+                  })),
                 },
               }],
               usage: { prompt_tokens: 300, completion_tokens: 110 },
@@ -707,7 +711,7 @@ describe("temporal relation preservation in guidance", () => {
 });
 
 describe("production reliability and tolerant semantic contract", () => {
-  it("accepts a correctly understood question with missing or incomplete optional semantic fields", async () => {
+  it("rejects incomplete provider contracts instead of repairing missing semantics locally", async () => {
     resetQuestionUnderstandingCache();
     const config = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });
     const minimal = await normalizeQuestionWithDeepSeek(
@@ -731,13 +735,12 @@ describe("production reliability and tolerant semantic contract", () => {
         }), { status: 200, headers: { "Content-Type": "application/json" } }),
       },
     );
-    expect(minimal.source).toBe("ai");
-    expect(minimal.fallback).toBe(false);
-    expect(minimal.normalizedQuestion).toBe("Will it work out?");
-    expect(minimal.subject).toBeNull();
-    expect(minimal.subjects).toEqual([]);
-    expect(minimal.requestedAnswerType).toBeNull();
-    expect(minimal.semanticRoles).toBeNull();
+    expect(minimal.source).toBe("native-neutral");
+    expect(minimal.fallback).toBe(true);
+    expect(minimal.reason).toBe("validation-failed");
+    expect(minimal.issues).toEqual(expect.arrayContaining([
+      "missing-semanticTarget", "missing-isProposition", "invalid-requestedAnswerType", "invalid-subject",
+    ]));
 
     resetQuestionUnderstandingCache();
     const missingRoles = await normalizeQuestionWithDeepSeek(
@@ -750,11 +753,12 @@ describe("production reliability and tolerant semantic contract", () => {
         }), { status: 200, headers: { "Content-Type": "application/json" } }),
       },
     );
-    expect(missingRoles.source).toBe("ai");
-    expect(missingRoles.semanticRoles).toBeNull();
+    expect(missingRoles.source).toBe("native-neutral");
+    expect(missingRoles.reason).toBe("validation-failed");
+    expect(missingRoles.issues).toContain("missing-semanticRoles");
   });
 
-  it("accepts the live provider intent-array variation that caused the production 503", async () => {
+  it("rejects malformed provider intent variation rather than silently coercing an invalid contract", async () => {
     resetQuestionUnderstandingCache();
     const config = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });
     const result = await normalizeQuestionWithDeepSeek(
@@ -764,9 +768,7 @@ describe("production reliability and tolerant semantic contract", () => {
         fetchImpl: async () => new Response(JSON.stringify({
           choices: [{
             message: {
-              content: JSON.stringify({
-                language: "English",
-                isEnglish: true,
+              content: JSON.stringify(validProviderContract({
                 normalizedQuestion: "Give me a reading.",
                 semanticTarget: "situation",
                 subject: null,
@@ -778,24 +780,17 @@ describe("production reliability and tolerant semantic contract", () => {
                 isProposition: false,
                 propositionDesirability: "neutral",
                 propositionConcepts: [],
-                actionPhrase: "a reading",
+                actionPhrase: null,
+                actionStance: "none",
                 temporalOrientation: "unspecified",
                 temporalContext: null,
                 timeframe: null,
-                referencedEvents: [],
-                implicitSubjects: [],
-                embeddedAssumptions: [],
-                unresolvedAmbiguities: ["No topic is specified"],
-                missingInformation: ["The topic the reading should address"],
+                unresolvedAmbiguities: [],
+                missingInformation: [],
                 semanticConfidence: 0.55,
-                uncertain: true,
-                negation: false,
-                conditional: false,
-                stakes: null,
-                alternatives: [],
+                uncertain: false,
                 entities: [],
-                assumption: null,
-              }),
+              })),
             },
             finish_reason: "stop",
           }],
@@ -803,12 +798,10 @@ describe("production reliability and tolerant semantic contract", () => {
         }), { status: 200, headers: { "Content-Type": "application/json" } }),
       },
     );
-    expect(result.source).toBe("ai");
-    expect(result.fallback).toBe(false);
-    expect(result.normalizedQuestion).toBe("Give me a reading.");
-    expect(result.intent).toBe("prediction");
-    expect(result.intents).toContain("prediction");
-    expect(result.semanticRoles?.recipient).toBe("the querent");
+    expect(result.source).toBe("native-neutral");
+    expect(result.fallback).toBe(true);
+    expect(result.reason).toBe("validation-failed");
+    expect(result.issues).toContain("invalid-intent");
   });
 
   it("keeps provider failures and native interpretation failures on distinct retry paths", () => {

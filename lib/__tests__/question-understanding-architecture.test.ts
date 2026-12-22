@@ -16,6 +16,7 @@ import {
 } from "@/lib/question-understanding-service";
 import { QuestionUnderstandingUnavailableError, requestQuestionUnderstanding, resetQuestionUnderstandingClientCache } from "@/lib/question-understanding-client";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
+import { validProviderContract } from "./helpers/provider-contract";
 
 const root = resolve(__dirname, "../..");
 const CARD_NAMES = [
@@ -70,75 +71,78 @@ describe("single shared question-understanding contract", () => {
     }
   });
 
-  it("validates structured fields through the one shared parser", () => {
-    const valid = parseQuestionUnderstandingContent(JSON.stringify({
+  it("validates structured fields and rejects explicit invalid or contradictory contract values", () => {
+    const valid = parseQuestionUnderstandingContent(JSON.stringify(validProviderContract({
       language: "nl",
       isEnglish: false,
       normalizedQuestion: "Should I wait before deciding?",
       semanticTarget: "action",
+      propositionText: "the querent should wait before deciding",
+      propositionKind: "action",
       subject: "decisions",
       subjects: ["decisions"],
       intent: "decision",
       intents: ["decision", "conditions"],
       requestedAnswerType: "decision",
       temporalOrientation: "future",
-      temporalContext: null,
       timeframe: "next month",
-      referencedEvents: [],
-      implicitSubjects: [],
-      embeddedAssumptions: [],
-      unresolvedAmbiguities: [],
-      missingInformation: [],
-      semanticConfidence: 0.9,
-      uncertain: false,
-      negation: false,
       conditional: true,
-      stakes: null,
-      alternatives: [],
+      modality: "conditional",
+      actionPhrase: "wait before deciding",
+      actionStance: "directive",
       entities: [{ text: "Nova", type: "person" }],
-      assumption: null,
-    }));
+    })));
     expect(valid.ok).toBe(true);
     if (valid.ok) {
       expect(valid.value.conditional).toBe(true);
       expect(valid.value.semanticTarget).toBe("action");
       expect(valid.value.timeframe).toBe("next month");
       expect(valid.value.entities).toEqual([{ text: "Nova", type: "person" }]);
+      expect(valid.value.actionPhrase).toBe("wait before deciding");
     }
 
-    const invalid = parseQuestionUnderstandingContent(JSON.stringify({
-      normalizedQuestion: "Question?",
+    const invalid = parseQuestionUnderstandingContent(JSON.stringify(validProviderContract({
       negation: "yes",
       conditional: "maybe",
       stakes: "emotional",
       alternatives: "a or b",
       entities: {},
-    }));
-    expect(invalid.ok).toBe(true);
-    if (invalid.ok) {
-      expect(invalid.value.negation).toBe(false);
-      expect(invalid.value.conditional).toBe(false);
-      expect(invalid.value.stakes).toBeNull();
-      expect(invalid.value.alternatives).toEqual([]);
-      expect(invalid.value.entities).toEqual([]);
+    })));
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.issues).toEqual(expect.arrayContaining([
+        "invalid-negation", "invalid-conditional", "invalid-stakes", "invalid-alternatives", "invalid-entities",
+      ]));
+    }
+
+    const contradiction = parseQuestionUnderstandingContent(JSON.stringify(validProviderContract({
+      negation: false,
+      negationScope: "main",
+      conditional: false,
+      modality: "conditional",
+    })));
+    expect(contradiction.ok).toBe(false);
+    if (!contradiction.ok) {
+      expect(contradiction.issues).toEqual(expect.arrayContaining([
+        "negation-scope-contradiction", "modality-conditional-contradiction",
+      ]));
     }
   });
 
   it("uses the same validation path for browser responses", () => {
     const raw = {
+      ...validProviderContract({
+        normalizedQuestion: "Should I wait?",
+        subject: "decisions",
+        subjects: ["decisions"],
+        intent: "decision",
+        intents: ["decision", "conditions"],
+        conditional: true,
+        modality: "conditional",
+        alternatives: ["wait", "act now"],
+        entities: [{ text: "Nova", type: "person" }],
+      }),
       source: "ai",
-      normalizedQuestion: "Should I wait?",
-      subject: "decisions",
-      subjects: ["decisions"],
-      intent: "decision",
-      intents: ["decision", "conditions"],
-      conditional: true,
-      stakes: null,
-      alternatives: ["wait", "act now"],
-      entities: [{ text: "Nova", type: "person" }],
-      negation: false,
-      assumption: null,
-      uncertain: false,
       cached: false,
       fallback: false,
     };
@@ -163,10 +167,11 @@ describe("one lightweight question-understanding call", () => {
           calls += 1;
           body = JSON.parse(String(init?.body)) as Record<string, unknown>;
           expect(String(input)).toBe("https://api.deepseek.com/chat/completions");
-          return providerResponse({
-            language: "en",
-            isEnglish: true,
+          return providerResponse(validProviderContract({
             normalizedQuestion: "Should I wait before deciding?",
+            semanticTarget: "action",
+            propositionText: "the querent should wait before deciding",
+            propositionKind: "action",
             subject: "decisions",
             subjects: ["decisions"],
             intent: "decision",
@@ -175,20 +180,12 @@ describe("one lightweight question-understanding call", () => {
             temporalOrientation: "future",
             temporalContext: null,
             timeframe: null,
-            referencedEvents: [],
-            implicitSubjects: [],
-            embeddedAssumptions: [],
-            unresolvedAmbiguities: [],
-            missingInformation: [],
-            semanticConfidence: 0.9,
-            uncertain: false,
-            negation: false,
             conditional: true,
-            stakes: null,
-            alternatives: [],
-            entities: [],
-            assumption: null,
-          });
+            modality: "conditional",
+            actionPhrase: "wait before deciding",
+            actionStance: "directive",
+            propositionConcepts: ["waiting", "decision"],
+          }));
         },
       },
     );
@@ -230,14 +227,21 @@ describe("one lightweight question-understanding call", () => {
         fetchImpl: async (_url, init) => {
           const parsed = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
           userContent = parsed.messages[1]!.content;
-          return providerResponse({
+          return providerResponse(validProviderContract({
             normalizedQuestion: "What stands in the way of my relationship improving?",
+            semanticTarget: "situation",
             subject: "love",
             subjects: ["love"],
             intent: "obstacles",
             intents: ["obstacles"],
-            uncertain: false,
-          });
+            requestedAnswerType: "guidance",
+            temporalOrientation: "present",
+            isProposition: false,
+            propositionDesirability: "neutral",
+            propositionConcepts: [],
+            actionPhrase: null,
+            actionStance: "none",
+          }));
         },
       },
     );
@@ -286,13 +290,16 @@ describe("browser client", () => {
       expect(body).not.toHaveProperty("cardIds");
       return new Response(
         JSON.stringify({
+          ...validProviderContract({
+            normalizedQuestion: "What stands in the way of my relationship improving?",
+            subject: "love",
+            subjects: ["love"],
+            intent: "obstacles",
+            intents: ["obstacles"],
+            requestedAnswerType: "guidance",
+            temporalOrientation: "present",
+          }),
           source: "ai",
-          normalizedQuestion: "What stands in the way of my relationship improving?",
-          subject: "love",
-          subjects: ["love"],
-          intent: "obstacles",
-          intents: ["obstacles"],
-          uncertain: false,
           cached: false,
           fallback: false,
         }),
@@ -323,44 +330,27 @@ describe("browser client", () => {
     expect(schemaSource).toContain("QUESTION_UNDERSTANDING_PROMPT_VERSION");
     expect(serviceSource).toContain("QUESTION_UNDERSTANDING_SYSTEM_PROMPT");
     expect(serviceSource).toContain("parseQuestionUnderstandingContent");
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v17");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v18");
     expect(schemaSource).not.toMatch(/\bfidelityConcern\b|\brecurrence\b|\btrustRestoration\b/);
     expect(serviceSource).not.toMatch(/enhanceReadingWithEditorial|buildEditorialBrief|validateEditorialResponse/);
   });
 });
 
 describe("question-understanding reliability", () => {
-  const validJson = JSON.stringify({
-    language: "en",
-    isEnglish: true,
+  const validJson = JSON.stringify(validProviderContract({
     normalizedQuestion: "Will my communication improve?",
-    semanticTarget: "situation",
+    semanticTarget: "state",
+    propositionText: "my communication will improve",
+    propositionKind: "state",
     subject: "communication",
     subjects: ["communication"],
     intent: "yes-no",
     intents: ["yes-no", "future"],
     requestedAnswerType: "yes-no",
     temporalOrientation: "future",
-    temporalContext: null,
     timeframe: "soon",
-    referencedEvents: [],
-    implicitSubjects: [],
-    embeddedAssumptions: [],
-    unresolvedAmbiguities: [],
-    missingInformation: [],
-    semanticConfidence: 0.9,
-    uncertain: false,
-    negation: false,
-    conditional: false,
-    stakes: null,
-    alternatives: [],
-    entities: [],
-    assumption: null,
-    isProposition: true,
-    propositionDesirability: "desirable",
-    propositionConcepts: ["communication"],
-    actionPhrase: null,
-  });
+    propositionConcepts: ["communication", "improvement"],
+  }));
 
   it("uses a measured output budget and keeps provider timeout below the route limit", () => {
     const defaults = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });
@@ -479,13 +469,15 @@ describe("question-understanding reliability", () => {
   it("caches valid client understanding by question so card or spread changes reuse it without another request", async () => {
     const fetchMock = vi.fn(async () =>
       new Response(JSON.stringify({
+        ...validProviderContract({
+          normalizedQuestion: "Will my communication improve?",
+          subject: "communication",
+          subjects: ["communication"],
+          intent: "yes-no",
+          intents: ["yes-no"],
+          propositionConcepts: ["communication", "improvement"],
+        }),
         source: "ai",
-        normalizedQuestion: "Will my communication improve?",
-        subject: "communication",
-        subjects: ["communication"],
-        intent: "yes-no",
-        intents: ["yes-no"],
-        uncertain: false,
         cached: false,
         fallback: false,
       }), { status: 200, headers: { "Content-Type": "application/json" } }),

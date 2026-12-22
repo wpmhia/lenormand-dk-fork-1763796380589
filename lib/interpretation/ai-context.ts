@@ -115,6 +115,18 @@ export interface AiContext {
     uncertain: boolean;
     requestedAnswerType: string | null;
     temporalOrientation: string | null;
+    temporalAspect: string | null;
+    propositionText: string | null;
+    propositionKind: string | null;
+    modality: string | null;
+    negationScope: string | null;
+    actionStance: string | null;
+    actionPhrase: string | null;
+    isProposition: boolean;
+    propositionDesirability: string | null;
+    propositionConcepts: string[];
+    geographicConstraints: string[];
+    reportedFacts: string[];
     referencedEvents: string[];
     implicitSubjects: string[];
     embeddedAssumptions: string[];
@@ -314,12 +326,24 @@ export function buildAiContext(input: AiContextInput): AiContext {
       intent: analysis.intent ? INTENT_LABELS[analysis.intent] : null,
       intents: analysis.intents.map((i) => INTENT_LABELS[i]),
       negation: analysis.negation,
+      negationScope: analysis.negationScope ?? null,
       conditional: analysis.conditional,
+      modality: analysis.modality ?? null,
       assumption: analysis.assumption,
       ambiguous: analysis.ambiguous,
       understood: analysis.understood,
       temporalContext: analysis.temporalContext ?? null,
       timeframe: analysis.timeframe ?? null,
+      temporalAspect: analysis.temporalAspect ?? null,
+      propositionText: analysis.propositionText ?? null,
+      propositionKind: analysis.propositionKind ?? null,
+      actionStance: analysis.actionStance ?? null,
+      actionPhrase: analysis.actionPhrase ?? null,
+      isProposition: analysis.isProposition,
+      propositionDesirability: analysis.propositionDesirability ?? null,
+      propositionConcepts: analysis.propositionConcepts ?? [],
+      geographicConstraints: analysis.geographicConstraints ?? [],
+      reportedFacts: analysis.reportedFacts ?? [],
       entities: analysis.entities ?? [],
       alternatives: analysis.alternatives ?? [],
       focus: analysis.focus ?? null,
@@ -486,7 +510,8 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Primary subject: ${context.questionAnalysis.subject ?? "none"}`);
   lines.push(`- Primary intent: ${context.questionAnalysis.intent ?? "none"}`);
   lines.push(`- All intents: ${context.questionAnalysis.intents.join(", ")}`);
-  lines.push(`- Negation present: ${context.questionAnalysis.negation ? "yes" : "no"}`);
+  lines.push(`- Negation present: ${context.questionAnalysis.negation ? "yes" : "no"} (scope: ${context.questionAnalysis.negationScope ?? "unspecified"})`);
+  lines.push(`- Modality: ${context.questionAnalysis.modality ?? "unspecified"}`);
   lines.push(`- Conditional question: ${context.questionAnalysis.conditional ? "yes" : "no"}`);
   lines.push(`- Embedded assumption: ${context.questionAnalysis.assumption ?? "none"}`);
   lines.push(`- Ambiguous references: ${context.questionAnalysis.ambiguous ? "yes" : "no"}`);
@@ -499,6 +524,13 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Uncertain: ${context.questionAnalysis.uncertain ? "yes" : "no"}`);
   lines.push(`- Requested answer type: ${context.questionAnalysis.requestedAnswerType ?? "general"}`);
   lines.push(`- Temporal orientation: ${context.questionAnalysis.temporalOrientation ?? "unspecified"}`);
+  lines.push(`- Temporal aspect: ${context.questionAnalysis.temporalAspect ?? "unspecified"}`);
+  lines.push(`- Proposition text: ${context.questionAnalysis.propositionText ?? "none"}`);
+  lines.push(`- Proposition kind: ${context.questionAnalysis.propositionKind ?? "none"}`);
+  lines.push(`- Proposition desirability: ${context.questionAnalysis.propositionDesirability ?? "none"}; proposition concepts: ${context.questionAnalysis.propositionConcepts.join(", ") || "none"}`);
+  lines.push(`- Proposed action: ${context.questionAnalysis.actionPhrase ?? "none"} (stance: ${context.questionAnalysis.actionStance ?? "none"})`);
+  lines.push(`- Reported facts: ${context.questionAnalysis.reportedFacts.join("; ") || "none"}`);
+  lines.push(`- Geographic constraints: ${context.questionAnalysis.geographicConstraints.join("; ") || "none"}`);
   lines.push(`- Implicit subjects: ${context.questionAnalysis.implicitSubjects.join(", ") || "none"}`);
   lines.push(`- Referenced events: ${context.questionAnalysis.referencedEvents.join("; ") || "none"}`);
   lines.push(`- Embedded assumptions: ${context.questionAnalysis.embeddedAssumptions.join("; ") || "none"}`);

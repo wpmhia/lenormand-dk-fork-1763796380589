@@ -1,6 +1,7 @@
 import { CARD_PROFILES } from "./knowledge/cards";
+import type { InterpretationPlan } from "./schema";
 
-export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v2";
+export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v3";
 
 export interface ResultsNarrative {
   answer: string;
@@ -17,6 +18,9 @@ export interface NarrativeValidationContext {
   actionSupport?: string | null;
   actionNegated?: boolean;
   directive?: boolean;
+  /** Full authoritative semantic contract preserved from question understanding through the plan. */
+  analysis?: InterpretationPlan["analysis"] | null;
+  proposition?: InterpretationPlan["proposition"] | null;
 }
 
 export interface NarrativeIssue {
@@ -27,7 +31,7 @@ const INTERNAL_TERMS =
   /\b(?:interpretation plan|dominant evidence|supporting evidence|contradicting evidence|evidenceRoles|semanticRoles|requested answer type|semanticTarget|answerShape|synthesis kind|relation graph|triple-[a-z-]+|adjacent-pair|proposition support|native reading|fallback|DeepSeek|AI model)\b/i;
 
 const CERTAINTY_MARKERS =
-  /\b(?:guaranteed|guarantees?|will definitely|100%\s*(?:certain|sure)|proves?)\b/i;
+  /\b(?:guaranteed|guarantees?|will definitely|certainly will|will certainly|is certain to|are certain to|bound to|cannot fail|100%\s*(?:certain|sure)|proves?)\b/i;
 const NEGATED_CERTAINTY =
   /\b(?:not|no|never|nothing|cannot|can't|doesn't|don't|won't|without|uncertain|unclear|may|might|could|possible|possibly|whether|if)\b/i;
 
@@ -49,10 +53,13 @@ function hasUnsupportedInfidelityClaim(text: string): boolean {
     (sentence) => UNSUPPORTED_INFIDELITY.test(sentence) && !UNCERTAIN_FACT_MARKERS.test(sentence),
   );
 }
+const MISSTATED_QUESTION_NEGATION =
+  /\b(?:question (?:is|seems|looks) (?:framed |phrased )?(?:negatively|as a negative)|framed around something not happening|because the question asks what will not happen|the wording turns on something not happening)\b/i;
 
 export const RESULTS_NARRATIVE_SYSTEM_PROMPT = [
   "You are a professional Lenormand reader writing the final Answer and Reading sections for an existing, authoritative card reading.",
   "Act exclusively as a narrative writer. The supplied Interpretation Brief is the single source of truth: the native engine has already understood the question, selected the evidence, determined the cards, combinations, direction, conclusion and uncertainty. Do not reinterpret the cards, reclassify the question, change semantic roles, recalculate relationships, select or rank evidence, or change the conclusion, direction or uncertainty.",
+  "Preserve the supplied authoritative semantic contract exactly: the literal proposition and proposition kind, actor, recipient, proposed action, purpose and questioned outcome remain separate, negation and its scope are not moved, conditional/hypothetical possibility is not stated as fact, temporal orientation/aspect/timeframe and geographic constraints are kept, reported background facts are not turned into established conclusions, and an unfavourable outcome never implies that a proposed action is endorsed or that an outcome is guaranteed.",
   "Write fluent, natural, professional English for a real person. Answer the actual question directly in the Answer section, respecting the requested answer type. In Your Reading, synthesise the supplied evidence into a coherent reading of the situation, proportioned to the spread: one paragraph for one card, two for three cards, two or three for five cards, three to five for Petit Tableau, and four to seven for Grand Tableau.",
   "Do not produce a list of disconnected card keywords or dictionary definitions. Do not repeat the same point in different words. Do not expose internal engine terminology, field names, schema names, relationship codes, model names or the fact that a plan was provided.",
   "Preserve the engine's nuance and uncertainty: symbolic readings are not verified real-world facts. Never assert another person's undisclosed intentions, infidelity, deception, location, medical condition or future actions as fact; never guarantee outcomes. Use only cards and combinations present in the brief; never invent a card, event or outcome. Avoid unnecessary disclaimers and filler.",
@@ -158,6 +165,36 @@ export function validateResultsNarrative(
       /^yes\b/i.test(answer)
     ) {
       issues.push("contradicts-action-assessment");
+    }
+  }
+  const analysis = context.analysis ?? null;
+  const conditionalModality =
+    Boolean(analysis?.conditional) ||
+    analysis?.modality === "conditional" ||
+    analysis?.modality === "hypothetical" ||
+    analysis?.modality === "possibility";
+  if (conditionalModality && hasUnsupportedCertainty(combined)) {
+    issues.push("contradicts-conditional-modality");
+  }
+  if (analysis?.negation === false && analysis.negationScope === "background" && MISSTATED_QUESTION_NEGATION.test(combined)) {
+    issues.push("misstates-question-negation");
+  }
+  if (analysis?.uncertain && /\b(?:will certainly|certainly will|is certain to|are certain to|bound to|cannot fail)\b/i.test(combined)) {
+    issues.push("overstates-uncertainty");
+  }
+  if (analysis?.semanticRoles?.recipient && analysis.semanticRoles.actor) {
+    const recipient = analysis.semanticRoles.recipient.trim();
+    const actor = analysis.semanticRoles.actor.trim();
+    if (
+      recipient.length > 1 &&
+      actor.length > 1 &&
+      recipient.toLowerCase() !== "the querent" &&
+      actor.toLowerCase() !== "the querent" &&
+      recipient.toLowerCase() !== actor.toLowerCase() &&
+      new RegExp(`\\b${escapeRegExp(recipient)}\\b[^.]{0,60}\\b${escapeRegExp(actor)}\\b`, "i").test(combined) &&
+      /\b(?:is|are)\s+(?:the\s+)?actor\b/i.test(combined)
+    ) {
+      issues.push("role-contradiction");
     }
   }
   if (issues.length) return { ok: false, issues: [...new Set(issues)] };

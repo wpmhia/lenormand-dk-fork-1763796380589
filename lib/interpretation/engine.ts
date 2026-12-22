@@ -515,6 +515,14 @@ function predefinedNativeAnalysis(question: string, spreadId: string): QuestionA
     originalQuestion: question,
     normalizedQuestion: null,
     semanticTarget: "situation",
+    propositionText: null,
+    propositionKind: null,
+    temporalAspect: null,
+    modality: null,
+    negationScope: null,
+    actionStance: null,
+    geographicConstraints: [],
+    reportedFacts: [],
     detectedLanguage: "und",
     normalizedLanguage: null,
     entities: [],
@@ -935,35 +943,17 @@ function assessActionOutcome(
   analysis: QuestionAnalysis,
   facts: SpreadFacts,
   domain: MeaningDomain,
-  subjectPhrase: string,
+  _subjectPhrase: string,
 ): ActionOutcomeAssessment {
   const roles = analysis.semanticRoles ?? null;
-  const rawProposedAction = (roles?.action ?? analysis.actionPhrase ?? "").trim() || null;
-  const genericActionPhrase =
-    Boolean(rawProposedAction) &&
-    /\b(?:or a|or an|taking action|the move|the decision|the sale|a meeting|improvement)\b/i.test(rawProposedAction!);
-  const proposedAction = genericActionPhrase ? null : rawProposedAction;
-  let actionCore = proposedAction ?? "";
-  let objectFromAction: string | null = null;
-  if (proposedAction) {
-    const separator = proposedAction.match(/^(.+?)\b(?:for|toward|towards|into)\b\s+(.+)$/i);
-    if (separator) {
-      actionCore = separator[1]!.trim();
-      objectFromAction = separator[2]!.trim();
-    }
-  }
-  const embeddedObject =
-    proposedAction?.match(/^(?:let|allow)\s+(.+?)\s+(?:develop|grow|unfold|emerge|happen|be)\b/i)?.[1]?.trim() ?? null;
-  const actionWords = new Set(clauseWords(actionCore));
+  // Only the authoritative explicit actionPhrase is a proposed action. roles.action can be a
+  // predicate frame inside a state, event or prediction question and must not become advice.
+  const proposedAction =
+    typeof analysis.actionPhrase === "string" && analysis.actionPhrase.trim()
+      ? analysis.actionPhrase.trim()
+      : null;
   const desiredOutcome =
-    (roles?.outcome ?? "").trim() ||
-    objectFromAction ||
-    embeddedObject ||
-    (analysis.propositionConcepts ?? [])
-      .map((concept) => concept.trim())
-      .find((concept) => concept.length > 2 && !actionWords.has(concept.toLowerCase())) ||
-    subjectPhrase ||
-    null;
+    typeof roles?.outcome === "string" && roles.outcome.trim() ? roles.outcome.trim() : null;
   const entityWords = new Set(
     [
       ...(analysis.entities ?? []).flatMap((entity) => clauseWords(entity.text)),
@@ -971,24 +961,19 @@ function assessActionOutcome(
       ...clauseWords(roles?.recipient ?? ""),
     ].filter((word) => word.length > 1),
   );
-  const actionTokens = clauseTokens(actionCore, entityWords);
-  const outcomeTokens = clauseTokens(
-    desiredOutcome ?? "",
-    new Set([...entityWords, ...clauseWords(actionCore)]),
-  );
-  const actionSupport = supportFromTerms(actionTokens, facts, domain, analysis.subjects ?? []);
-  const outcomeSupport = supportFromTerms(
-    outcomeTokens.length ? outcomeTokens : clauseTokens(desiredOutcome ?? subjectPhrase, entityWords),
-    facts,
-    domain,
-    analysis.subjects ?? [],
-  );
+  const outcomeWords = new Set(clauseWords(desiredOutcome ?? ""));
+  const actionTokens = proposedAction
+    ? clauseTokens(proposedAction, new Set([...entityWords, ...outcomeWords]))
+    : [];
+  const outcomeTokens = desiredOutcome ? clauseTokens(desiredOutcome, entityWords) : [];
+  const actionSupport = proposedAction
+    ? supportFromTerms(actionTokens, facts, domain, analysis.subjects ?? [])
+    : "unclear";
+  const outcomeSupport = desiredOutcome
+    ? supportFromTerms(outcomeTokens, facts, domain, analysis.subjects ?? [])
+    : "unclear";
   const directive =
-    Boolean(proposedAction) &&
-    (analysis.intent === "behavioral-guidance" || analysis.intent === "communication-guidance") &&
-    /^(?:should|do you think|is it wise|would it be|is it better)\b/i.test(
-      (analysis.normalizedQuestion ?? analysis.question ?? "").trim(),
-    );
+    Boolean(proposedAction) && analysis.actionStance === "directive";
   return {
     proposedAction,
     desiredOutcome,
@@ -1013,20 +998,17 @@ function propositionSupportFor(
     return direction === "favourable" ? "supported" : "contradicted";
   };
   if (!analysis.isProposition) return fromDirection();
+  // Proposition support requires proposition-specific concepts. When none are supplied, the
+  // overall symbol direction is not silently promoted into a literal yes/no verdict.
   const concepts = (analysis.propositionConcepts ?? []).filter((concept) => concept.length >= 3);
-  if (!concepts.length) return fromDirection();
+  if (!concepts.length) return "unclear";
   const matchingCards = facts.cards.filter((card) => {
     const profile = CARD_PROFILES[card.cardId];
     if (!profile) return false;
     const words = `${profile.name} ${profile.concepts.map((concept) => concept.replace(/-/g, " ")).join(" ")} ${profile.subjects.join(" ")}`.toLowerCase();
     return concepts.some((concept) => words.includes(concept));
   });
-  if (!matchingCards.length) {
-    if (desirability === "undesirable") {
-      return direction === "favourable" ? "contradicted" : direction === "mixed" ? "mixed" : "unclear";
-    }
-    return "unclear";
-  }
+  if (!matchingCards.length) return "unclear";
   const positions = new Set(matchingCards.map((card) => card.position));
   const tripleDirections = rel.triples
     .filter((triple) => triple.positions.some((position) => positions.has(position)))
@@ -2413,6 +2395,15 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       originalQuestion: analysis.originalQuestion,
       normalizedQuestion: analysis.normalizedQuestion ?? null,
       semanticTarget: analysis.semanticTarget ?? null,
+      propositionText: analysis.propositionText ?? null,
+      propositionKind: analysis.propositionKind ?? null,
+      temporalAspect: analysis.temporalAspect ?? null,
+      modality: analysis.modality ?? null,
+      negationScope: analysis.negationScope ?? null,
+      actionStance: analysis.actionStance ?? null,
+      actionPhrase: analysis.actionPhrase ?? null,
+      geographicConstraints: analysis.geographicConstraints ?? [],
+      reportedFacts: analysis.reportedFacts ?? [],
       detectedLanguage: analysis.detectedLanguage,
       normalizedLanguage: analysis.normalizedLanguage ?? null,
       entities: analysis.entities,

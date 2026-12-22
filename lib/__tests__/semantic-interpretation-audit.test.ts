@@ -17,6 +17,7 @@ import {
   readQuestionUnderstandingConfig,
   resetQuestionUnderstandingCache,
 } from "@/lib/question-understanding-service";
+import { validProviderContract } from "./helpers/provider-contract";
 
 const CARDS = [14, 18, 27, 13, 6];
 const DUTCH_QUESTION = "Hoe moet ik me vandaag reageren na de autorit?";
@@ -200,10 +201,15 @@ describe("structured multilingual semantic understanding", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/imperfect grammar/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/implicit subjects/i);
 
-    const parsed = parseQuestionNormalization(JSON.stringify({
+    const parsed = parseQuestionNormalization(JSON.stringify(validProviderContract({
       language: "nl",
       isEnglish: false,
       normalizedQuestion: NORMALIZED,
+      semanticTarget: "action",
+      propositionText: "how the querent should react today after the car ride",
+      propositionKind: "action",
+      actionPhrase: "react",
+      actionStance: "descriptive",
       subject: "communication",
       subjects: ["communication"],
       intent: "behavioral-guidance",
@@ -214,12 +220,13 @@ describe("structured multilingual semantic understanding", () => {
       timeframe: "today",
       referencedEvents: ["the car ride"],
       implicitSubjects: ["communication"],
-      embeddedAssumptions: [],
-      unresolvedAmbiguities: [],
-      missingInformation: [],
       semanticConfidence: 0.9,
-      uncertain: false,
-    }));
+      negationScope: "none",
+      modality: "recommendation",
+      isProposition: false,
+      propositionDesirability: "neutral",
+      propositionConcepts: [],
+    })));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.value.requestedAnswerType).toBe("guidance");
@@ -231,24 +238,30 @@ describe("structured multilingual semantic understanding", () => {
     expect(parsed.value.semanticConfidence).toBe(0.9);
   });
 
-  it("tolerates malformed optional structured values and returns sanitised values from the provider", async () => {
-    const bad = parseQuestionNormalization(JSON.stringify({
+  it("rejects malformed contract values instead of silently repairing the meaning", async () => {
+    const bad = parseQuestionNormalization(JSON.stringify(validProviderContract({
       language: "nl",
       normalizedQuestion: NORMALIZED,
       requestedAnswerType: "not-a-type",
       semanticConfidence: 3,
-    }));
-    expect(bad.ok).toBe(true);
-    if (bad.ok) {
-      expect(bad.value.requestedAnswerType).toBeNull();
-      expect(bad.value.semanticConfidence).toBe(1);
+    })));
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.issues).toEqual(expect.arrayContaining([
+        "invalid-requestedAnswerType", "invalid-semanticConfidence",
+      ]));
     }
 
     resetQuestionUnderstandingCache();
-    const content = JSON.stringify({
+    const content = JSON.stringify(validProviderContract({
       language: "nl",
       isEnglish: false,
       normalizedQuestion: NORMALIZED,
+      semanticTarget: "action",
+      propositionText: "how the querent should react today after the car ride",
+      propositionKind: "action",
+      actionPhrase: "react",
+      actionStance: "descriptive",
       subject: "communication",
       subjects: ["communication"],
       intent: "behavioral-guidance",
@@ -259,12 +272,12 @@ describe("structured multilingual semantic understanding", () => {
       timeframe: "today",
       referencedEvents: ["the car ride"],
       implicitSubjects: ["communication"],
-      embeddedAssumptions: [],
-      unresolvedAmbiguities: [],
-      missingInformation: [],
       semanticConfidence: 0.91,
-      uncertain: false,
-    });
+      modality: "recommendation",
+      isProposition: false,
+      propositionDesirability: "neutral",
+      propositionConcepts: [],
+    }));
     const result = await normalizeQuestionWithDeepSeek(
       { question: DUTCH_QUESTION },
       {

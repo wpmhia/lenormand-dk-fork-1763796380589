@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
+import { validProviderContract } from "./helpers/provider-contract";
 import {
   normalizeQuestionWithDeepSeek,
   readQuestionUnderstandingConfig,
@@ -32,7 +33,27 @@ function productionLikeResponse(content: unknown) {
 }
 
 async function understandFixture(question: string, canonical: Record<string, unknown>, originalQuestion?: string) {
-  const response = { ...canonical, language: canonical.languageKey, isEnglish: canonical.lang === "en" };
+  const response = validProviderContract({
+    ...canonical,
+    language: canonical.languageKey,
+    isEnglish: canonical.lang === "en",
+    semanticTarget: "situation",
+    propositionText: String(canonical.normalizedQuestion ?? question),
+    propositionKind: "state",
+    temporalAspect: "unspecified",
+    temporalContext: canonical.temporalContext ?? null,
+    timeframe: canonical.timeframe ?? null,
+    temporalOrientation: canonical.temporalOrientation ?? "unspecified",
+    negationScope: canonical.negation ? "main" : "none",
+    modality: canonical.conditional ? "conditional" : canonical.intent === "decision" ? "decision" : "other",
+    isProposition: false,
+    propositionDesirability: "neutral",
+    propositionConcepts: [],
+    actionPhrase: null,
+    actionStance: "none",
+    missingInformation: Array.isArray(canonical.missingInformation) ? canonical.missingInformation : [],
+    unresolvedAmbiguities: Array.isArray(canonical.unresolvedAmbiguities) ? canonical.unresolvedAmbiguities : [],
+  });
   return normalizeQuestionWithDeepSeek(
     { question, originalQuestion },
     {

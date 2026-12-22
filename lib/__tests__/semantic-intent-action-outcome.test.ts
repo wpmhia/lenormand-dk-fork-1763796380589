@@ -20,8 +20,12 @@ const base = {
   temporalOrientation: "present" as const,
   uncertain: false,
   negation: false,
+  negationScope: "none" as const,
   conditional: false,
   assumption: null,
+  isProposition: false,
+  propositionConcepts: [] as string[],
+  actionStance: null,
 };
 
 describe("semantic intent and action–outcome separation", () => {
@@ -35,6 +39,13 @@ describe("semantic intent and action–outcome separation", () => {
         normalizedQuestion: "Should I push for intimacy?",
         intent: "behavioral-guidance",
         intents: ["behavioral-guidance"],
+        semanticTarget: "action",
+        propositionKind: "action",
+        propositionText: "the querent should push for intimacy",
+        isProposition: true,
+        propositionConcepts: ["intimacy"],
+        actionPhrase: "push for intimacy",
+        actionStance: "directive",
         semanticRoles: { actor: "the querent", recipient: null, action: "push for intimacy", purpose: null, temporalContext: null, outcome: "intimacy" },
       },
     });
@@ -75,7 +86,15 @@ describe("semantic intent and action–outcome separation", () => {
           intent: "behavioral-guidance",
           intents: ["behavioral-guidance"],
           negation: true,
-          semanticRoles: { actor: "the querent", recipient: null, action: "push for intimacy", purpose: null, temporalContext: null, outcome: null },
+          negationScope: "main",
+          semanticTarget: "action",
+          propositionKind: "action",
+          propositionText: "the querent should not push for intimacy",
+          isProposition: true,
+          propositionConcepts: ["intimacy"],
+          actionPhrase: "push for intimacy",
+          actionStance: "directive",
+          semanticRoles: { actor: "the querent", recipient: null, action: "push for intimacy", purpose: null, temporalContext: null, outcome: "intimacy" },
         },
       });
       expect(reading.plan.analysis.negation, normalizedQuestion).toBe(true);
@@ -107,7 +126,14 @@ describe("semantic intent and action–outcome separation", () => {
         normalizedQuestion: "Should I let intimacy develop naturally?",
         intent: "behavioral-guidance",
         intents: ["behavioral-guidance"],
-        semanticRoles: { actor: "the querent", recipient: null, action: "let intimacy develop naturally", purpose: null, temporalContext: null, outcome: null },
+        semanticTarget: "action",
+        propositionKind: "action",
+        propositionText: "the querent should let intimacy develop naturally",
+        isProposition: true,
+        propositionConcepts: ["intimacy"],
+        actionPhrase: "let intimacy develop naturally",
+        actionStance: "directive",
+        semanticRoles: { actor: "the querent", recipient: null, action: "let intimacy develop naturally", purpose: null, temporalContext: null, outcome: "intimacy" },
       },
     });
     expect(reading.plan.actionOutcome).toMatchObject({
@@ -134,7 +160,13 @@ describe("semantic intent and action–outcome separation", () => {
         normalizedQuestion: "How should I approach intimacy?",
         intent: "advice",
         intents: ["advice", "behavioral-guidance"],
-        semanticRoles: { actor: "the querent", recipient: null, action: "approach intimacy", purpose: null, temporalContext: null, outcome: null },
+        semanticTarget: "action",
+        propositionKind: "action",
+        propositionText: "how the querent should approach intimacy",
+        isProposition: false,
+        actionPhrase: "approach intimacy",
+        actionStance: "descriptive",
+        semanticRoles: { actor: "the querent", recipient: null, action: "approach intimacy", purpose: null, temporalContext: null, outcome: "intimacy" },
       },
     });
     expect(reading.plan.actionOutcome?.directive).toBe(false);
@@ -158,8 +190,16 @@ describe("semantic intent and action–outcome separation", () => {
         intent: "behavioral-guidance",
         intents: ["behavioral-guidance"],
         negation: true,
+        negationScope: "main",
+        semanticTarget: "action",
+        propositionKind: "action",
+        propositionText: "the querent should not push for intimacy",
+        isProposition: true,
         propositionDesirability: "neutral",
-        semanticRoles: { actor: "the querent", recipient: null, action: "push for intimacy", purpose: null, temporalContext: null, outcome: null },
+        propositionConcepts: ["intimacy"],
+        actionPhrase: "push for intimacy",
+        actionStance: "directive",
+        semanticRoles: { actor: "the querent", recipient: null, action: "push for intimacy", purpose: null, temporalContext: null, outcome: "intimacy" },
       },
     });
     expect(reading.plan.direction).toBe("favourable");
@@ -212,10 +252,11 @@ describe("question-understanding preservation and follow-up context", () => {
     expect(signal.intent).toBe("yes-no");
   });
 
-  it("falls back to named-entity extraction when the provider supplies an empty entity list", () => {
+  it("preserves an explicit empty entity list without extracting names from question text", () => {
     const analysis = resolveQuestionAnalysis("How should I reply to Alex's message?", {
       understanding: {
         normalizedQuestion: "How should I reply to Alex's message?",
+        semanticTarget: "action",
         subject: "communication",
         subjects: ["communication"],
         intent: "communication-guidance",
@@ -232,15 +273,16 @@ describe("question-understanding preservation and follow-up context", () => {
         uncertain: false,
       },
     });
-    expect((analysis.entities ?? []).some((entity) => entity.text === "Alex" && entity.type === "person")).toBe(true);
+    expect(analysis.entities).toEqual([]);
     expect(analysis.semanticRoles?.recipient).toBe("Alex");
     expect(analysis.semanticRoles?.actor).toBe("the querent");
   });
 
-  it("inherits previous-question context for follow-up roles, entities, subject, intent and answer type", () => {
+  it("does not mechanically inherit previous roles, entities, subject, intent or action when the follow-up omits or nulls them", () => {
     const original = "How can I communicate with Alex?";
     const originalUnderstanding = {
       normalizedQuestion: original,
+      semanticTarget: "action" as const,
       subject: "communication" as const,
       subjects: ["communication" as const],
       intent: "communication-guidance" as const,
@@ -261,33 +303,72 @@ describe("question-understanding preservation and follow-up context", () => {
       originalQuestion: original,
       originalUnderstanding,
       understanding: {
-        normalizedQuestion: "How should I approach Alex tomorrow?",
-        subject: "communication",
-        subjects: ["communication"],
-        intent: "communication-guidance",
-        intents: ["communication-guidance"],
-        requestedAnswerType: "communication-guidance",
+        normalizedQuestion: "What about tomorrow?",
+        semanticTarget: "situation",
+        subject: null,
+        subjects: [],
+        intent: null,
+        intents: [],
+        requestedAnswerType: null,
+        actionPhrase: null,
+        actionStance: "none",
         entities: [],
         semanticRoles: {
           actor: null,
           recipient: null,
-          action: "approach",
+          action: null,
           purpose: null,
           temporalContext: "tomorrow",
           outcome: null,
         },
+        timeframe: "tomorrow",
         uncertain: false,
       },
     });
-    expect(followUp.subject).toBe("communication");
-    expect(followUp.intent).toBe("communication-guidance");
-    expect(followUp.requestedAnswerType).toBe("communication-guidance");
-    expect((followUp.entities ?? []).some((entity) => entity.text === "Alex")).toBe(true);
-    expect(followUp.semanticRoles?.actor).toBe("the querent");
-    expect(followUp.semanticRoles?.recipient).toBe("Alex");
-    expect(followUp.semanticRoles?.action).toBe("approach");
-    expect(followUp.timeframe).toContain("tomorrow");
+    expect(followUp.subject).toBeNull();
+    expect(followUp.subjects).toEqual([]);
+    expect(followUp.intent).toBeNull();
+    expect(followUp.requestedAnswerType).toBeNull();
+    expect(followUp.entities).toEqual([]);
+    expect(followUp.semanticRoles?.actor).toBeNull();
+    expect(followUp.semanticRoles?.recipient).toBeNull();
+    expect(followUp.semanticRoles?.action).toBeNull();
+    expect(followUp.actionPhrase).toBeNull();
+    expect(followUp.timeframe).toBe("tomorrow");
     expect(followUp.understandingSource).toBe("understanding-service");
+
+    const resolved = resolveQuestionAnalysis("What will she do tomorrow morning?", {
+      originalQuestion: original,
+      originalUnderstanding,
+      understanding: {
+        normalizedQuestion: "What will Alex do tomorrow morning?",
+        semanticTarget: "action",
+        subject: "communication",
+        subjects: ["communication"],
+        intent: "prediction",
+        intents: ["prediction", "future"],
+        requestedAnswerType: "prediction",
+        entities: [{ text: "Alex", type: "person" }],
+        semanticRoles: {
+          actor: "Alex",
+          recipient: null,
+          action: "do",
+          purpose: null,
+          temporalContext: null,
+          outcome: null,
+        },
+        timeframe: "tomorrow morning",
+        uncertain: false,
+        actionPhrase: null,
+        actionStance: "none",
+      },
+    });
+    expect(resolved.subject).toBe("communication");
+    expect(resolved.intent).toBe("prediction");
+    expect(resolved.entities?.some((entity) => entity.text === "Alex")).toBe(true);
+    expect(resolved.semanticRoles?.actor).toBe("Alex");
+    expect(resolved.semanticRoles?.action).toBe("do");
+    expect(resolved.timeframe).toContain("tomorrow");
   });
 });
 
