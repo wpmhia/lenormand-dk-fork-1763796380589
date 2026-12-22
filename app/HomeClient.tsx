@@ -284,42 +284,46 @@ export function HomeClient({
         <h2 className="mb-6 font-display text-2xl font-medium text-foreground sm:text-3xl">
           Choose a spread
         </h2>
-        <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:gap-5 [&>*]:lg:col-span-2 [&>*:nth-child(4)]:lg:col-start-2 [&>*:nth-child(5)]:lg:col-start-4">
-          <ReadingTypeCard
-            icon={<Shield className="h-4 w-4 text-primary" />}
-            title="Single Card"
-            description="One clear theme for the day or question"
-            cardCount={1}
-            spreadId="single-card"
-          />
-          <ReadingTypeCard
-            icon={<Heart className="h-4 w-4 text-primary" />}
-            title="3-Card Sentence"
-            description="A short narrative in three cards"
-            cardCount={3}
-            spreadId="sentence-3"
-          />
-          <ReadingTypeCard
-            icon={<Target className="h-4 w-4 text-primary" />}
-            title="5-Card Sentence"
-            description="A detailed line with surrounding context"
-            cardCount={5}
-            spreadId="sentence-5"
-          />
-          <ReadingTypeCard
-            icon={<Layers className="h-4 w-4 text-primary" />}
-            title="Petit Tableau"
-            description="A nine-card grid read in lines"
-            cardCount={9}
-            spreadId="comprehensive"
-          />
-          <ReadingTypeCard
-            icon={<Sparkles className="h-4 w-4 text-primary" />}
-            title="Grand Tableau"
-            description="All 36 cards with houses and significators"
-            cardCount={36}
-            spreadId="grand-tableau"
-          />
+        <div className="spread-previews space-y-4">
+          <div className="spread-row spread-row--lines grid items-stretch gap-4 sm:grid-cols-3 lg:gap-5">
+            <ReadingTypeCard
+              icon={<Shield className="h-4 w-4 text-primary" />}
+              title="Single Card"
+              description="One clear theme for the day or question"
+              cardCount={1}
+              spreadId="single-card"
+            />
+            <ReadingTypeCard
+              icon={<Heart className="h-4 w-4 text-primary" />}
+              title="3-Card Sentence"
+              description="A short narrative in three cards"
+              cardCount={3}
+              spreadId="sentence-3"
+            />
+            <ReadingTypeCard
+              icon={<Target className="h-4 w-4 text-primary" />}
+              title="5-Card Sentence"
+              description="A detailed line with surrounding context"
+              cardCount={5}
+              spreadId="sentence-5"
+            />
+          </div>
+          <div className="spread-row spread-row--tail grid items-stretch gap-4 md:grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] lg:gap-5">
+            <ReadingTypeCard
+              icon={<Layers className="h-4 w-4 text-primary" />}
+              title="Petit Tableau"
+              description="A nine-card grid read in lines"
+              cardCount={9}
+              spreadId="comprehensive"
+            />
+            <ReadingTypeCard
+              icon={<Sparkles className="h-4 w-4 text-primary" />}
+              title="Grand Tableau"
+              description="All 36 cards with houses and significators"
+              cardCount={36}
+              spreadId="grand-tableau"
+            />
+          </div>
         </div>
       </div>
 

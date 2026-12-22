@@ -942,6 +942,36 @@
     to { opacity: 1; }
   }
 
+  .spread-previews,
+  .spread-preview-card {
+    --spread-card-width: clamp(24px, 4vw, 40px);
+    --spread-card-height: calc(var(--spread-card-width) * 1.5);
+    --spread-card-gap: calc(var(--spread-card-width) * 0.1);
+    --spread-stage-padding: 1rem;
+  }
+  @media (min-width: 1024px) {
+    .spread-previews,
+    .spread-preview-card {
+      --spread-stage-padding: 1.5rem;
+    }
+  }
+  .spread-preview-stage {
+    box-sizing: border-box;
+    height: calc(var(--spread-card-height) + var(--spread-stage-padding));
+    padding: calc(var(--spread-stage-padding) / 2);
+  }
+  .spread-preview-stage[data-preview-rows="3"] {
+    height: calc(3 * var(--spread-card-height) + 2 * var(--spread-card-gap) + var(--spread-stage-padding));
+  }
+  .spread-preview-stage[data-preview-rows="4"] {
+    height: calc(4 * var(--spread-card-height) + 3 * var(--spread-card-gap) + var(--spread-stage-padding));
+  }
+  @media (min-width: 768px) {
+    .spread-row--tail .spread-preview-stage {
+      height: calc(4 * var(--spread-card-height) + 3 * var(--spread-card-gap) + var(--spread-stage-padding));
+    }
+  }
+
   .daily-card-dialog {
     background-image:
       radial-gradient(32rem 22rem at 50% -18%, hsl(var(--gold) / 0.15), transparent 66%),
