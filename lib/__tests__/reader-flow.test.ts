@@ -18,13 +18,13 @@ const sha = (path: string) => createHash("sha256").update(readFileSync(resolve(r
 describe("supplied reader image pack", () => {
   it("contains the exact supplied attentive, drawing, avatar, and hero assets", () => {
     expect(sha("assets/reader/lenormand-reader-ask.png")).toBe(
-      "1b6ec239bb1cb270de47921c64e67fffaab12382e16bb27fee847a322028ca69",
+      "123d8192f3f12b375f0f6b44c18c013960376a0314b0e98716c27fa0eb719e32",
     );
     expect(sha("assets/reader/lenormand-reader-draw.png")).toBe(
-      "84ef577c7f6cfe2a30ab408405ac33309868f76ed56ddd17aaf8c6aaacae6785",
+      "5360f03b0bd713f9bdc451729cd307c1dab7136f306eb7720975b202230c8cfa",
     );
     expect(sha("assets/avatar/lenormand-reader.png")).toBe(
-      "ab209d2b4805c34cd64207298f07533997b737446c5fb785149561bb2ab16e9a",
+      "579708e1e7a21a9172656b16bf263b49b39f2388209f69c41dddb2d664a0b2f2",
     );
     expect(existsSync(resolve(root, "assets/avatar/lenormand-reader-avatar.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-avatar.webp"))).toBe(true);

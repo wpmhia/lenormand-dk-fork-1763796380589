@@ -21,7 +21,7 @@ describe("official fictional Lenormand reader avatar", () => {
     expect(existsSync(source)).toBe(true);
     expect(existsSync(publicAsset)).toBe(true);
     expect(createHash("sha256").update(readFileSync(source)).digest("hex")).toBe(
-      "ab209d2b4805c34cd64207298f07533997b737446c5fb785149561bb2ab16e9a",
+      "579708e1e7a21a9172656b16bf263b49b39f2388209f69c41dddb2d664a0b2f2",
     );
     expect(READER_AVATAR_URL).toContain("lenormand-reader-avatar.webp");
     expect(READER_AVATAR_URL).not.toMatch(/^https?:/);

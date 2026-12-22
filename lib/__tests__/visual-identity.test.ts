@@ -29,12 +29,12 @@ describe("Victorian mystic visual identity", () => {
       createHash("sha256")
         .update(readFileSync(resolve(root, "assets/hero/lenormand-hero-desktop.png")))
         .digest("hex"),
-    ).toBe("eff0da7d375a0170a3b2b8b66539e2a19ce9f4f553e597e9c96186e886efdaea");
+    ).toBe("c7e0f092039924e0f8be57f7a8684644e9d21bf638fb50b40c8a91bac0956592");
     expect(
       createHash("sha256")
         .update(readFileSync(resolve(root, "assets/hero/lenormand-hero-mobile.png")))
         .digest("hex"),
-    ).toBe("ddaf21ceca6b9e566b920bde3f6a86f11ddab8ee98c8dc2698f3af99cdc120e8");
+    ).toBe("2e0b9e6beb85a9d8f2bdf9c4c9a6ef83c004e36a821726b1dc3ff69cae37ba8e");
 
     const home = read("app/HomeClient.tsx");
     const layout = read("app/layout.tsx");
