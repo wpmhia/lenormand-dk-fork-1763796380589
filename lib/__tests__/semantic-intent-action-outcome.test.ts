@@ -557,8 +557,10 @@ describe("narrative generation reliability and fallback reasons", () => {
     expect(hook).toMatch(/if \(shouldUnderstand && !degradedMode\)[\s\S]*requestResultsNarrativeAttempt/);
     expect(shared).toContain("requestResultsNarrativeAttempt");
     expect(shared).toMatch(/if \(questionText && !traditional\)[\s\S]*requestResultsNarrativeAttempt/);
-    expect(hook).toContain("narrativeFallbackReason");
-    expect(shared).toContain("narrativeFallbackReason");
+    expect(hook).toContain("finalizeReadingWithNarrative");
+    expect(shared).toContain("finalizeReadingWithNarrative");
+    const orchestration = readFileSync(resolve(__dirname, "../../lib/reading-orchestration.ts"), "utf8");
+    expect(orchestration).toContain("narrativeFallbackReason");
   });
 
   it("surfaces safe fallback reasons from the endpoint and client validation", async () => {

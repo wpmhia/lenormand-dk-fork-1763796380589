@@ -90,6 +90,8 @@ export interface QuestionEntity {
  * server and in the browser client.
  */
 export interface QuestionUnderstandingHint {
+  /** Original question text when callers pass a hint alongside the normalised question. */
+  originalQuestion?: string;
   /** The question normalised into faithful English for native interpretation and the reading itself. */
   normalizedQuestion: string;
   language?: string | null;
@@ -139,6 +141,9 @@ export interface QuestionUnderstandingHint {
   /** Whether a proposed action is being judged directly (directive) or explored openly (descriptive). */
   actionStance?: ActionStance | null;
   semanticRoles?: import("./schema").SemanticRoles | null;
+  /** Internal fallback markers on neutral hints; never provider-authored. */
+  source?: "ai" | "native-neutral";
+  fallback?: boolean;
   /** Optional flat role aliases accepted for older callers; normalized into semanticRoles. */
   actor?: string | null;
   recipient?: string | null;
@@ -187,7 +192,7 @@ const INTENT_KEYS = QUESTION_INTENTS.filter((intent) => intent !== "general").jo
 const ENTITY_TYPES: readonly QuestionEntityType[] = ["person", "place", "organization", "other"];
 
 /**
- * The only primary provider call. It converts a question in any language into one validated
+ * The question-understanding provider call. It converts a question in any language into one validated
  * semantic contract. It never receives cards, spreads or readings, and never writes prose.
  */
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
@@ -289,7 +294,15 @@ export function cleanQuestionEntities(value: unknown, maxItems = 12): QuestionEn
   return out;
 }
 
-function rolesFromRecord(record: Record<string, unknown>): unknown {
+function rolesFromRecord(record: {
+  semanticRoles?: unknown;
+  actor?: unknown;
+  recipient?: unknown;
+  action?: unknown;
+  purpose?: unknown;
+  outcome?: unknown;
+  temporalContext?: unknown;
+}): unknown {
   if (record.semanticRoles && typeof record.semanticRoles === "object" && !Array.isArray(record.semanticRoles)) {
     return record.semanticRoles;
   }
@@ -412,7 +425,7 @@ export function sanitizeUnderstandingHint(hint: QuestionUnderstandingHint): Ques
     typeof hint.actionPhrase === "string" && hint.actionPhrase.trim()
       ? hint.actionPhrase.trim().slice(0, 120)
       : null;
-  const semanticRoles = cleanSemanticRoles(rolesFromRecord(hint as unknown as Record<string, unknown>));
+  const semanticRoles = cleanSemanticRoles(rolesFromRecord(hint));
 
   return {
     normalizedQuestion,
@@ -792,7 +805,7 @@ export function parseQuestionUnderstandingContent(
   if (!raw) return { ok: false, issues: ["empty-response"] };
   raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
   try {
-    const parsed = JSON.parse(raw) as unknown;
+    const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return { ok: false, issues: ["response-not-object"] };
     }

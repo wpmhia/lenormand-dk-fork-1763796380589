@@ -85,7 +85,10 @@ export function ReadingCounter({ initialCount = null }: ReadingCounterProps) {
     const fetchCount = async () => {
       try {
         const response = await fetch("/api/readings/count");
-        if (!response.ok) return;
+        if (!response.ok) {
+          await response.body?.cancel().catch(() => undefined);
+          return;
+        }
         const data = await response.json();
         if (data?.available !== false && validCount(data?.count)) {
           setCount(data.count);

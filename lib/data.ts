@@ -1,5 +1,7 @@
 import { Card, Reading, ReadingCard } from "./types";
 import { CANONICAL_PAIRS, CARD_CATALOG, type CanonicalPair } from "@/lib/card-catalog";
+import { gridRelations } from "@/lib/grid-relations";
+import { GRAND_TABLEAU_COLUMNS, GRAND_TABLEAU_ROWS } from "@/lib/grand-tableau-geometry";
 
 const cards = CARD_CATALOG;
 
@@ -84,22 +86,21 @@ export function getLinearAdjacentCards(cards: ReadingCard[], currentIndex: numbe
 }
 
 export function getGrandTableauAdjacentCards(cards: ReadingCard[], currentIndex: number): ReadingCard[] {
-  if (!Number.isInteger(currentIndex) || currentIndex < 0 || currentIndex >= 36) return [];
-  const row = Math.floor(currentIndex / 9);
-  const col = currentIndex % 9;
-  const cardByPosition = new Map(cards.map((card) => [card.position, card]));
-  const adjacent: ReadingCard[] = [];
-
-  for (let rowOffset = -1; rowOffset <= 1; rowOffset++) {
-    for (let columnOffset = -1; columnOffset <= 1; columnOffset++) {
-      if (rowOffset === 0 && columnOffset === 0) continue;
-      const neighbourRow = row + rowOffset;
-      const neighbourColumn = col + columnOffset;
-      if (neighbourRow < 0 || neighbourRow >= 4 || neighbourColumn < 0 || neighbourColumn >= 9) continue;
-      const neighbour = cardByPosition.get(neighbourRow * 9 + neighbourColumn);
-      if (neighbour) adjacent.push(neighbour);
-    }
+  if (!Number.isInteger(currentIndex) || currentIndex < 0 || currentIndex >= GRAND_TABLEAU_ROWS * GRAND_TABLEAU_COLUMNS) {
+    return [];
   }
-
-  return adjacent;
+  const cardByPosition = new Map(cards.map((card) => [card.position, card]));
+  const relations = gridRelations(
+    Array.from({ length: GRAND_TABLEAU_ROWS * GRAND_TABLEAU_COLUMNS }, (_, index) => `position-${index + 1}`),
+    GRAND_TABLEAU_ROWS,
+    GRAND_TABLEAU_COLUMNS,
+  );
+  const neighbourPositions = Object.values(relations[currentIndex]?.neighbours ?? {})
+    .filter((neighbour): neighbour is { position: number; name: string } => Boolean(neighbour))
+    .map((neighbour) => neighbour.position - 1)
+    .sort((a, b) => a - b);
+  return neighbourPositions.flatMap((position) => {
+    const card = cardByPosition.get(position);
+    return card ? [card] : [];
+  });
 }

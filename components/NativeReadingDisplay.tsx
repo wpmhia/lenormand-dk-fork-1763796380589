@@ -248,7 +248,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
             narrativeFallbackReason: reading.narrativeFallbackReason,
           }}
           technical={reading.technical}
-          analysis={reading.plan.analysis as never}
+          analysis={reading.plan.analysis}
           plan={reading.plan}
           cards={reading.facts.cards.map((card) => ({
             id: card.cardId,

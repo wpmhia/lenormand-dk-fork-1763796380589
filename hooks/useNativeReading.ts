@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import type { NativeReading } from "@/lib/interpretation/narrative";
 import {
-  applyResultsNarrative,
-  buildNativeReading,
-  buildFollowUpReading,
-  type NativeReading,
-} from "@/lib/interpretation/narrative";
+  applyTraditionalReadingFallback,
+  executeReadingStage,
+  finalizeReadingWithNarrative,
+  isAbortError,
+} from "@/lib/reading-orchestration";
 import type { Card as CardType, ReadingCard } from "@/lib/types";
 import type { SignificatorType } from "@/lib/spreads";
+import type { SpreadId } from "@/lib/spread-definitions";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
@@ -65,7 +67,7 @@ export function useNativeReading(
   question: string,
   drawnCards: ReadingCard[],
   allCards: CardType[],
-  selectedSpreadId: string,
+  selectedSpreadId: SpreadId,
   enabled: boolean = true,
   significatorType: SignificatorType = "none",
   focus: { subject?: QuestionSubject; intent?: QuestionIntent } | null = null,
@@ -87,6 +89,17 @@ export function useNativeReading(
   const [degradedMode, setDegradedMode] = useState(false);
   const runIdRef = useRef(0);
   const followUpRunIdRef = useRef(0);
+  const followUpControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      runIdRef.current += 1;
+      followUpRunIdRef.current += 1;
+      followUpControllerRef.current?.abort();
+      followUpControllerRef.current = null;
+    },
+    [],
+  );
 
   const hasCards = drawnCards.length > 0;
   const shouldUnderstand =
@@ -199,55 +212,47 @@ export function useNativeReading(
         const understandingForReading = degradedMode
           ? createNeutralQuestionUnderstanding(question, "traditional-reading")
           : effectiveUnderstanding;
-        const nativeResult = await buildNativeReading({
-          spreadId: selectedSpreadId as never,
-          question,
-          cardIds,
-          significatorPreference,
-          focus,
-          understanding: understandingForReading,
-        });
-        if (cancelled || runId !== runIdRef.current) return;
-        let displayedResult = nativeResult;
-        if (shouldUnderstand && !degradedMode) {
-          const attempt = await requestResultsNarrativeAttempt({
-            spreadId: selectedSpreadId as never,
+        const nativeResult = await executeReadingStage(
+          {
+            spreadId: selectedSpreadId,
             question,
             cardIds,
             significatorPreference,
-            analysis: nativeResult.plan.analysis,
-            plan: nativeResult.plan,
-            signal: narrativeController.signal,
-          });
+            focus,
+            understanding: understandingForReading,
+          },
+          { signal: narrativeController.signal },
+        );
+        if (cancelled || runId !== runIdRef.current) return;
+        let displayedResult = nativeResult;
+        if (shouldUnderstand && !degradedMode) {
+          const finalized = await finalizeReadingWithNarrative(
+            nativeResult,
+            {
+              spreadId: selectedSpreadId,
+              question,
+              cardIds,
+              significatorPreference,
+              analysis: nativeResult.plan.analysis,
+              plan: nativeResult.plan,
+            },
+            requestResultsNarrativeAttempt,
+            {
+              signal: narrativeController.signal,
+              isActive: () => !cancelled && runId === runIdRef.current,
+            },
+          );
           if (cancelled || runId !== runIdRef.current) return;
-          displayedResult = attempt.narrative
-            ? applyResultsNarrative(nativeResult, attempt.narrative)
-            : {
-                ...nativeResult,
-                narrativeSource: "native" as const,
-                narrativeFallbackReason: attempt.fallbackReason ?? "narrative-unavailable",
-                technical: [
-                  ...nativeResult.technical,
-                  `Narrative renderer fallback: ${attempt.fallbackReason ?? "narrative-unavailable"}.`,
-                ],
-              };
+          displayedResult = finalized.reading;
         } else if (degradedMode) {
-          displayedResult = {
-            ...nativeResult,
-            narrativeSource: "native" as const,
-            narrativeFallbackReason: "question-understanding-unavailable",
-            technical: [
-              ...nativeResult.technical,
-              "Degraded mode: traditional question-independent reading; question understanding unavailable.",
-            ],
-          };
+          displayedResult = applyTraditionalReadingFallback(nativeResult);
         }
         setReading(displayedResult);
         setErrorStage(null);
         setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
       } catch (nativeError) {
-        if (cancelled || runId !== runIdRef.current) return;
+        if (cancelled || runId !== runIdRef.current || isAbortError(nativeError)) return;
         console.error(
           "[native-reading] stage failed",
           JSON.stringify({
@@ -306,6 +311,8 @@ export function useNativeReading(
   const reset = useCallback(() => {
     runIdRef.current += 1;
     followUpRunIdRef.current += 1;
+    followUpControllerRef.current?.abort();
+    followUpControllerRef.current = null;
     setReading(null);
     setUnderstandingState(IDLE_UNDERSTANDING);
     setDegradedMode(false);
@@ -328,6 +335,9 @@ export function useNativeReading(
       setFollowUpPending(true);
       setFollowUpError(null);
       setFollowUpRetryQuestion(null);
+      followUpControllerRef.current?.abort();
+      const controller = new AbortController();
+      followUpControllerRef.current = controller;
       const runId = ++followUpRunIdRef.current;
       const understanding = effectiveUnderstanding;
       const reuseUnderstanding =
@@ -350,7 +360,7 @@ export function useNativeReading(
               .join("\n");
             const requested = await requestQuestionUnderstanding(
               trimmed,
-              undefined,
+              controller.signal,
               originalQuestion,
               conversationContext || undefined,
             );
@@ -392,40 +402,42 @@ export function useNativeReading(
         try {
           const cardIds = drawnCards.map((card) => card.id);
           const significatorPreference = significatorToPreference(significatorType);
-          const nativeResult = await buildFollowUpReading({
-            spreadId: selectedSpreadId as never,
-            question: trimmed,
-            originalQuestion: understanding?.normalizedQuestion ?? question,
-            originalUnderstanding: understanding,
-            cardIds,
-            significatorPreference,
-            focus,
-            understanding: followUpUnderstanding,
-          });
+          const nativeResult = await executeReadingStage(
+            {
+              spreadId: selectedSpreadId,
+              question: trimmed,
+              originalQuestion: understanding?.normalizedQuestion ?? question,
+              originalUnderstanding: understanding,
+              cardIds,
+              significatorPreference,
+              focus,
+              understanding: followUpUnderstanding,
+            },
+            { followUp: true, signal: controller.signal },
+          );
           if (runId !== followUpRunIdRef.current) return;
           let result = nativeResult;
           if (shouldUnderstandFollowUp) {
-            const attempt = await requestResultsNarrativeAttempt({
-              spreadId: selectedSpreadId as never,
-              question: trimmed,
-              cardIds,
-              significatorPreference,
-              analysis: nativeResult.plan.analysis,
-              plan: nativeResult.plan,
-            });
+            const finalized = await finalizeReadingWithNarrative(
+              nativeResult,
+              {
+                spreadId: selectedSpreadId,
+                question: trimmed,
+                cardIds,
+                significatorPreference,
+                analysis: nativeResult.plan.analysis,
+                plan: nativeResult.plan,
+              },
+              requestResultsNarrativeAttempt,
+              {
+                signal: controller.signal,
+                isActive: () => runId === followUpRunIdRef.current,
+              },
+            );
             if (runId !== followUpRunIdRef.current) return;
-            result = attempt.narrative
-              ? applyResultsNarrative(nativeResult, attempt.narrative)
-              : {
-                  ...nativeResult,
-                  narrativeSource: "native" as const,
-                  narrativeFallbackReason: attempt.fallbackReason ?? "narrative-unavailable",
-                  technical: [
-                    ...nativeResult.technical,
-                    `Narrative renderer fallback: ${attempt.fallbackReason ?? "narrative-unavailable"}.`,
-                  ],
-                };
+            result = finalized.reading;
           }
+          if (followUpControllerRef.current === controller) followUpControllerRef.current = null;
           followUpFailureStageRef.current = null;
           setFollowUpReading(result);
           setFollowUpHistory((history) => [
@@ -436,7 +448,7 @@ export function useNativeReading(
           setFollowUpPending(false);
           trackEvent("native_followup_generated", { spreadId: selectedSpreadId });
         } catch (followUpNativeError) {
-          if (runId !== followUpRunIdRef.current) return;
+          if (runId !== followUpRunIdRef.current || isAbortError(followUpNativeError)) return;
           console.error(
             "[native-reading] follow-up stage failed",
             JSON.stringify({
@@ -462,6 +474,8 @@ export function useNativeReading(
 
   const resetFollowUp = useCallback(() => {
     followUpRunIdRef.current += 1;
+    followUpControllerRef.current?.abort();
+    followUpControllerRef.current = null;
     setFollowUpReading(null);
     setFollowUpPending(false);
     setFollowUpError(null);

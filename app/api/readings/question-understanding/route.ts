@@ -48,11 +48,14 @@ export async function POST(request: Request) {
       });
     }
 
-    const result = await normalizeQuestionWithDeepSeek({
-      question: parsed.data.question,
-      originalQuestion: parsed.data.originalQuestion,
-      conversationContext: parsed.data.conversationContext,
-    });
+    const result = await normalizeQuestionWithDeepSeek(
+      {
+        question: parsed.data.question,
+        originalQuestion: parsed.data.originalQuestion,
+        conversationContext: parsed.data.conversationContext,
+      },
+      { signal: request.signal },
+    );
     if (result.source !== "ai" || result.fallback) {
       const failureKind = questionFailureKind(result.meta?.failureCategory);
       console.error("[question-understanding] request failed", {
@@ -77,6 +80,13 @@ export async function POST(request: Request) {
           error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
           failureKind,
           reason: result.reason ?? "unknown",
+          failureCategory: result.meta?.failureCategory ?? null,
+          providerCalled: Boolean(result.meta?.providerCalled),
+          providerStatus: result.meta?.providerStatus ?? null,
+          finishReason: result.meta?.finishReason ?? null,
+          validationFailed: Boolean(result.meta?.validationFailed),
+          model: result.meta?.model ?? null,
+          issues: result.issues ?? result.meta?.issues ?? [],
         }),
         {
           status: 200,

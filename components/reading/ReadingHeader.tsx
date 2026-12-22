@@ -74,7 +74,7 @@ export function ReadingHeader({
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {spreadId && (
-          <span>{getDefinition(spreadId as never)?.label ?? ""}</span>
+          <span>{getDefinition(spreadId)?.label ?? ""}</span>
         )}
 
         {reading.layoutType === 36 && (

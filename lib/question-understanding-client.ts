@@ -20,9 +20,19 @@ export class QuestionUnderstandingUnavailableError extends Error {
 const MAX_CLIENT_CACHE_ENTRIES = 100;
 const clientCache = new Map<string, QuestionUnderstanding>();
 
+interface InFlightUnderstanding {
+  promise: Promise<QuestionUnderstanding>;
+  controller: AbortController;
+  subscribers: Set<symbol>;
+}
+
+const inFlight = new Map<string, InFlightUnderstanding>();
+
 /** Test-only cache reset; production reuses valid results across card/spread changes. */
 export function resetQuestionUnderstandingClientCache(): void {
   clientCache.clear();
+  for (const entry of inFlight.values()) entry.controller.abort();
+  inFlight.clear();
 }
 
 function buildCacheKey(
@@ -38,23 +48,78 @@ function buildCacheKey(
   ]);
 }
 
-/**
- * Ask the single question-understanding endpoint to convert a user question into the shared
- * English context. Failures are surfaced to the caller so the UI can show a retryable error;
- * cards and readings are never part of this request and no local interpretation fallback exists.
- * Successful results are cached by question (plus follow-up context) so changing only drawn
- * cards, spread, significator or manual focus reuses the same understanding without another call.
- */
-export async function requestQuestionUnderstanding(
-  question: string,
-  signal?: AbortSignal,
-  originalQuestion?: string,
-  conversationContext?: string,
-): Promise<QuestionUnderstanding> {
-  const cacheKey = buildCacheKey(question, originalQuestion, conversationContext);
-  const cached = clientCache.get(cacheKey);
-  if (cached) return { ...cached, cached: true };
+function cacheResult(cacheKey: string, value: QuestionUnderstanding): void {
+  clientCache.set(cacheKey, value);
+  while (clientCache.size > MAX_CLIENT_CACHE_ENTRIES) {
+    const oldest = clientCache.keys().next().value as string | undefined;
+    if (oldest === undefined) break;
+    clientCache.delete(oldest);
+  }
+}
 
+function abortError(): DOMException {
+  return new DOMException("Aborted", "AbortError");
+}
+
+/**
+ * Join an in-flight request without letting one caller's abort cancel another caller.
+ * The underlying fetch is aborted only when every subscriber has gone away.
+ */
+function subscribeToInFlight(
+  cacheKey: string,
+  entry: InFlightUnderstanding,
+  signal?: AbortSignal,
+): Promise<QuestionUnderstanding> {
+  const token = Symbol("question-understanding-subscriber");
+  entry.subscribers.add(token);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const release = () => {
+      entry.subscribers.delete(token);
+      if (inFlight.get(cacheKey) === entry) inFlight.delete(cacheKey);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      signal?.removeEventListener("abort", onAbort);
+      entry.subscribers.delete(token);
+      if (entry.subscribers.size === 0) {
+        if (inFlight.get(cacheKey) === entry) inFlight.delete(cacheKey);
+        entry.controller.abort();
+      }
+      reject(abortError());
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    entry.promise.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener("abort", onAbort);
+        release();
+        resolve(value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener("abort", onAbort);
+        release();
+        reject(error);
+      },
+    );
+  });
+}
+
+async function fetchQuestionUnderstanding(
+  question: string,
+  cacheKey: string,
+  originalQuestion: string | undefined,
+  conversationContext: string | undefined,
+  signal: AbortSignal,
+): Promise<QuestionUnderstanding> {
   const payload: { question: string; originalQuestion?: string; conversationContext?: string } = { question };
   if (originalQuestion && originalQuestion !== question) payload.originalQuestion = originalQuestion;
   if (conversationContext?.trim()) payload.conversationContext = conversationContext.trim().slice(0, 3000);
@@ -106,11 +171,44 @@ export async function requestQuestionUnderstanding(
   const parsed = parseQuestionUnderstandingResponse(question, data);
   if (!parsed) throw new QuestionUnderstandingUnavailableError("invalid-response", response.status);
 
-  clientCache.set(cacheKey, parsed);
-  while (clientCache.size > MAX_CLIENT_CACHE_ENTRIES) {
-    const oldest = clientCache.keys().next().value as string | undefined;
-    if (oldest === undefined) break;
-    clientCache.delete(oldest);
-  }
+  cacheResult(cacheKey, parsed);
   return parsed;
+}
+
+/**
+ * Ask the single question-understanding endpoint to convert a user question into the shared
+ * English context. Identical simultaneous requests are deduplicated, successful results are
+ * reused across card/spread/significator changes, and cancellation is propagated safely.
+ */
+export async function requestQuestionUnderstanding(
+  question: string,
+  signal?: AbortSignal,
+  originalQuestion?: string,
+  conversationContext?: string,
+): Promise<QuestionUnderstanding> {
+  if (signal?.aborted) throw abortError();
+  const cacheKey = buildCacheKey(question, originalQuestion, conversationContext);
+  const cached = clientCache.get(cacheKey);
+  if (cached) return { ...cached, cached: true };
+
+  let entry = inFlight.get(cacheKey);
+  if (!entry) {
+    const controller = new AbortController();
+    let created: InFlightUnderstanding | null = null;
+    const promise = fetchQuestionUnderstanding(
+      question,
+      cacheKey,
+      originalQuestion,
+      conversationContext,
+      controller.signal,
+    ).finally(() => {
+      if (created && inFlight.get(cacheKey) === created) inFlight.delete(cacheKey);
+    });
+    // Avoid an unhandled rejection when every subscriber aborts before the fetch settles.
+    void promise.catch(() => undefined);
+    created = { controller, subscribers: new Set<symbol>(), promise };
+    inFlight.set(cacheKey, created);
+    entry = created;
+  }
+  return subscribeToInFlight(cacheKey, entry, signal);
 }

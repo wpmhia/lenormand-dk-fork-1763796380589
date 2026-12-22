@@ -19,6 +19,7 @@ import { deriveQuestionContractFields } from "./legacy-question-contract";
 import { normalizeLanguageCode } from "./language-codes";
 import { isValidSemanticTarget, semanticTargetFromSignals, type SemanticTarget } from "./semantic-target";
 import { extractNamedEntities, type NamedEntity } from "./entities";
+export { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
 import { isCausalYesNoQuestion, isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
 
 export type {
@@ -182,8 +183,7 @@ function analysisFromUnderstanding(
   );
   const hintSubject = isSubject(hint.subject ?? null) && hint.subject !== "general" ? hint.subject : null;
   const hintIntent = isIntent(hint.intent ?? null) && hint.intent !== "general" ? hint.intent : null;
-  const neutralHint = hint as unknown as { source?: unknown; fallback?: unknown };
-  const explicitFallback = neutralHint.source === "native-neutral" || neutralHint.fallback === true;
+  const explicitFallback = hint.source === "native-neutral" || hint.fallback === true;
   const neutral = explicitFallback || (Boolean(hint.uncertain) && !normalizedQuestion);
 
   const originalHint = options.originalUnderstanding ?? null;
@@ -1301,24 +1301,4 @@ export function routeQuestion(question: string): QuestionAnalysis {
   };
 }
 
-/** Cards whose traditional themes connect a question subject to the spread. */
-export const SUBJECT_CARD_RELEVANCE: Record<QuestionSubject, number[]> = {
-  love: [24, 28, 29, 12],
-  marriage: [25, 24, 28, 29],
-  attraction: [24, 9, 32, 28, 29],
-  communication: [27, 12, 11, 26],
-  family: [4, 13, 15, 30],
-  friendship: [18, 20, 12],
-  career: [35, 14, 15, 16, 19],
-  business: [34, 3, 15, 14, 22],
-  money: [34, 2, 23, 15, 14],
-  housing: [4, 17, 22],
-  education: [26, 16, 13, 5],
-  travel: [3, 22, 1, 27],
-  development: [5, 16, 13, 31, 32],
-  health: [5, 8, 23, 6, 36, 31],
-  decisions: [22, 2, 33, 8, 10, 17],
-  general: [],
-};
 
-export const SIGNIFICATOR_CARDS = { anima: 29, animus: 28 };

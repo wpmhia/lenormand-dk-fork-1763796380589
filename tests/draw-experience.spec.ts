@@ -46,8 +46,9 @@ test("dealing moves the selected cards from the deck, blocks duplicate clicks an
 
   const deck = page.getByTestId("virtual-deck-button");
   await deck.evaluate((button) => {
-    button.click();
-    button.click();
+    const element = button as HTMLElement;
+    element.click();
+    element.click();
   });
 
   const overlay = page.getByTestId("dealing-overlay");

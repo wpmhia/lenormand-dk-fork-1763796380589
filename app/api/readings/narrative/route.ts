@@ -2,20 +2,15 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
-import { z } from "zod";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { getClientIP, rateLimit, readBodyWithLimit, BodyTooLargeError } from "@/lib/rate-limit";
 import { interpretationPlanSchema } from "@/lib/interpretation/schema";
+import {
+  narrativeRequestEnvelopeSchema,
+  validateNarrativePlanConsistency,
+  validateNarrativeRequestShape,
+} from "@/lib/interpretation/narrative-request";
 import { generateResultsNarrative } from "@/lib/results-narrative-service";
-import type { SpreadId } from "@/lib/spread-definitions";
-
-const requestSchema = z.object({
-  spreadId: z.string().min(1),
-  question: z.string().min(1).max(4000),
-  cardIds: z.array(z.number().int().min(1).max(36)).min(1).max(36),
-  significatorPreference: z.enum(["woman", "man", "both"]).optional(),
-  plan: z.unknown(),
-});
 
 export async function OPTIONS() {
   return handleCorsPreflight();
@@ -43,8 +38,15 @@ export async function POST(request: Request) {
         },
       );
     }
-    const parsedRequest = requestSchema.safeParse(body);
+    const parsedRequest = narrativeRequestEnvelopeSchema.safeParse(body);
     if (!parsedRequest.success) {
+      return new Response(JSON.stringify({ error: "Invalid narrative request." }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    const shapeIssues = validateNarrativeRequestShape(parsedRequest.data);
+    if (shapeIssues.length) {
       return new Response(JSON.stringify({ error: "Invalid narrative request." }), {
         status: 400,
         headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -57,15 +59,29 @@ export async function POST(request: Request) {
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
+    const consistencyIssues = validateNarrativePlanConsistency(parsedPlan.data, parsedRequest.data);
+    if (consistencyIssues.length) {
+      console.error("[results-narrative] rejected inconsistent plan", {
+        stage: "request-validation",
+        issues: consistencyIssues.slice(0, 12),
+      });
+      return new Response(JSON.stringify({ error: "Invalid interpretation plan." }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
-    const result = await generateResultsNarrative({
-      spreadId: parsedRequest.data.spreadId as SpreadId,
-      question: parsedRequest.data.question,
-      cardIds: parsedRequest.data.cardIds,
-      significatorPreference: parsedRequest.data.significatorPreference,
-      analysis: parsedPlan.data.analysis as never,
-      plan: parsedPlan.data as never,
-    });
+    const result = await generateResultsNarrative(
+      {
+        spreadId: parsedRequest.data.spreadId,
+        question: parsedRequest.data.question,
+        cardIds: parsedRequest.data.cardIds,
+        significatorPreference: parsedRequest.data.significatorPreference,
+        analysis: parsedPlan.data.analysis,
+        plan: parsedPlan.data,
+      },
+      { signal: request.signal },
+    );
 
     if (result.source !== "ai" || !result.answer || !result.reading) {
       console.error("[results-narrative] generation failed", {
@@ -84,7 +100,15 @@ export async function POST(request: Request) {
         JSON.stringify({
           error: "Narrative generation unavailable.",
           retryable: true,
+          source: result.source,
+          fallback: true,
           reason: result.reason ?? "narrative-unavailable",
+          failureCategory: result.meta?.failureCategory ?? null,
+          providerCalled: Boolean(result.meta?.providerCalled),
+          providerStatus: result.meta?.providerStatus ?? null,
+          finishReason: result.meta?.finishReason ?? null,
+          model: result.meta?.model ?? null,
+          issues: result.issues ?? [],
         }),
         {
         status: 503,

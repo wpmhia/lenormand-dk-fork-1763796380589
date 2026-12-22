@@ -1,4 +1,8 @@
 import { SavedReading } from "@/lib/types/reading";
+import {
+  interpretationPlanSchema,
+  planAnalysisSchema,
+} from "@/lib/interpretation/schema";
 
 const STORAGE_KEY = "lenormand_readings";
 const MAX_READINGS = 30;
@@ -28,13 +32,15 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
       })
     : [];
 
-  return {
+  const clean: SavedReading = {
     ...raw,
     id: raw.id,
     timestamp: raw.timestamp,
     question: typeof raw.question === "string" ? raw.question : "",
     spreadType: typeof raw.spreadType === "string" ? raw.spreadType : "",
     cards,
+    hasAIInterpretation:
+      typeof raw.hasAIInterpretation === "boolean" ? raw.hasAIInterpretation : undefined,
     interpretationPreview:
       typeof raw.interpretationPreview === "string" ? raw.interpretationPreview : undefined,
     interpretationFull:
@@ -42,9 +48,22 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
     readingSource:
       raw.readingSource === "native" || raw.readingSource === "ai" ? raw.readingSource : undefined,
     narrativeFallbackReason:
-      typeof raw.narrativeFallbackReason === "string" ? raw.narrativeFallbackReason : undefined,
+      typeof raw.narrativeFallbackReason === "string" && raw.narrativeFallbackReason.trim()
+        ? raw.narrativeFallbackReason
+        : undefined,
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
+    analysis: undefined,
+    plan: undefined,
   };
+  if (raw.analysis !== undefined) {
+    const parsedAnalysis = planAnalysisSchema.safeParse(raw.analysis);
+    if (parsedAnalysis.success) clean.analysis = parsedAnalysis.data;
+  }
+  if (raw.plan !== undefined) {
+    const parsedPlan = interpretationPlanSchema.safeParse(raw.plan);
+    if (parsedPlan.success) clean.plan = parsedPlan.data;
+  }
+  return clean;
 }
 
 function getReadingsSafe(): SavedReading[] {
@@ -73,10 +92,16 @@ function getReadingsSafe(): SavedReading[] {
 export async function addReading(reading: SavedReading): Promise<void> {
   if (typeof window === "undefined") return;
   const readings = getReadingsSafe();
-  readings.push(reading);
+  const existingIndex = readings.findIndex((item) => item.id === reading.id);
+  if (existingIndex !== -1) readings[existingIndex] = reading;
+  else readings.push(reading);
   readings.sort((a, b) => b.timestamp - a.timestamp);
   if (readings.length > MAX_READINGS) readings.splice(MAX_READINGS);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
+  } catch {
+    // Storage may be unavailable or full; keep the reading flow usable.
+  }
 }
 
 export async function getReadings(): Promise<SavedReading[]> {
@@ -100,17 +125,42 @@ export async function attachAIInterpretation(
   },
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
+  const preview = typeof interpretation.preview === "string" ? interpretation.preview.trim() : "";
+  const full = typeof interpretation.full === "string" ? interpretation.full.trim() : "";
+  if (!preview || !full) return false;
   const readings = getReadingsSafe();
   const target = readings.find((r) => r.id === id);
   if (!target) return false;
-  target.interpretationPreview = interpretation.preview;
-  target.interpretationFull = interpretation.full;
+  target.interpretationPreview = preview;
+  target.interpretationFull = full;
   target.hasAIInterpretation = true;
-  if (interpretation.analysis !== undefined) target.analysis = interpretation.analysis;
-  if (interpretation.plan !== undefined) target.plan = interpretation.plan;
+  if (interpretation.analysis !== undefined) {
+    const parsedAnalysis = planAnalysisSchema.safeParse(interpretation.analysis);
+    if (parsedAnalysis.success) target.analysis = parsedAnalysis.data;
+  }
+  if (interpretation.plan !== undefined) {
+    const parsedPlan = interpretationPlanSchema.safeParse(interpretation.plan);
+    if (parsedPlan.success) target.plan = parsedPlan.data;
+  }
   if (interpretation.readingSource) target.readingSource = interpretation.readingSource;
-  if (interpretation.narrativeFallbackReason) target.narrativeFallbackReason = interpretation.narrativeFallbackReason;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
+  if (
+    interpretation.readingSource === "ai" ||
+    interpretation.narrativeFallbackReason === null ||
+    (typeof interpretation.narrativeFallbackReason === "string" &&
+      interpretation.narrativeFallbackReason.trim().length === 0)
+  ) {
+    delete target.narrativeFallbackReason;
+  } else if (
+    typeof interpretation.narrativeFallbackReason === "string" &&
+    interpretation.narrativeFallbackReason.trim()
+  ) {
+    target.narrativeFallbackReason = interpretation.narrativeFallbackReason.trim();
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
+  } catch {
+    return false;
+  }
   return true;
 }
 
@@ -118,11 +168,18 @@ export async function deleteReading(id: string): Promise<void> {
   if (typeof window === "undefined") return;
   const readings = getReadingsSafe();
   const filtered = readings.filter((r) => r.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+  } catch {
+    // Ignore storage failures while clearing/deleting history.
+  }
 }
 
 export async function clearAllReadings(): Promise<void> {
   if (typeof window === "undefined") return;
-  
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage failures while clearing history.
+  }
 }

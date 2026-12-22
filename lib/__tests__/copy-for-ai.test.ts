@@ -42,11 +42,19 @@ describe("Copy for AI: complete, self-contained, from the shared facts", () => {
 
   it("states the question analysis the native engine computed", () => {
     const question = "Will my relationship improve?";
-    const text = buildCopyForAiContext("sentence-5", question, drawn(5));
     const analysis = routeQuestion(question);
+    const text = buildCopyForAiContext("sentence-5", question, drawn(5), "both", { analysis });
     expect(analysis.subject).toBe("love");
     expect(text).toContain("love and relationships");
     expect(text).toContain("a yes or no question");
+  });
+
+  it("does not infer question meaning locally when no authoritative analysis is attached", () => {
+    const question = "Will my relationship improve?";
+    const text = buildCopyForAiContext("sentence-5", question, drawn(5));
+    expect(text).toContain("Question analysis unavailable");
+    expect(text).not.toContain("love and relationships");
+    expect(text).not.toContain("a yes or no question");
   });
 
   it("carries interpretation instructions and provenance labels, and invents no historical claims", () => {

@@ -9,3 +9,12 @@ declare module "*.webp" {
   };
   export default image;
 }
+
+declare module "*.png" {
+  const image: {
+    src: string;
+    height: number;
+    width: number;
+  };
+  export default image;
+}

@@ -7,6 +7,10 @@
  */
 import { createHash } from "node:crypto";
 import {
+  callDeepSeekChat,
+  type ProviderFailureCategory,
+} from "@/lib/deepseek-provider";
+import {
   MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS,
   QUESTION_UNDERSTANDING_PROMPT_VERSION,
   QUESTION_UNDERSTANDING_SYSTEM_PROMPT,
@@ -32,19 +36,7 @@ export const MAX_QUESTION_OUTPUT_TOKENS = 1000;
 export const DEFAULT_QUESTION_TIMEOUT_MS = 12_000;
 export const MAX_QUESTION_TIMEOUT_MS = 18_000;
 
-export type QuestionFailureCategory =
-  | "configuration"
-  | "provider-auth"
-  | "provider-rate-limit"
-  | "provider-unavailable"
-  | "provider-request"
-  | "provider-http-error"
-  | "network-error"
-  | "timeout"
-  | "provider-invalid-json"
-  | "output-truncated"
-  | "empty-response"
-  | "schema-validation";
+export type QuestionFailureCategory = ProviderFailureCategory;
 
 export type QuestionFailureKind = "configuration" | "provider" | "transport" | "contract";
 
@@ -105,7 +97,8 @@ function boundedNumber(value: string | undefined, fallback: number, min: number,
 
 /**
  * Question understanding is enabled whenever a server-side key exists and the kill switch is
- * off. The only paid operation is one question-understanding call; no rewriting layer exists.
+ * off. The app has two paid provider operations: one question-understanding call and one
+ * optional narrative-rendering call. No rewriting layer exists.
  */
 export function readQuestionUnderstandingConfig(
   env: Record<string, string | undefined> = process.env,
@@ -290,19 +283,11 @@ function hashKey(parts: unknown[]): string {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 
-interface ProviderPayload {
-  choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
-  usage?: {
-    prompt_tokens?: number;
-    completion_tokens?: number;
-    total_tokens?: number;
-  };
-}
-
 export interface QuestionUnderstandingDependencies {
   config?: QuestionUnderstandingConfig;
   fetchImpl?: typeof fetch;
   now?: () => number;
+  signal?: AbortSignal;
 }
 
 function resultFromValue(
@@ -497,138 +482,53 @@ export async function normalizeQuestionWithDeepSeek(
   }
 
   const started = now();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), config.timeoutMs);
   const maxOutputTokens = Math.min(config.maxOutputTokens, MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS);
-  let providerStatus: number | null = null;
-  let rawBody = "";
-  try {
-    const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: config.model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        temperature: 0,
-        max_tokens: maxOutputTokens,
-        thinking: { type: config.thinking },
-        response_format: { type: "json_object" },
-        stream: false,
-      }),
-      signal: controller.signal,
-    });
-    providerStatus = response.status;
-    if (!response.ok) {
-      const latencyMs = now() - started;
-      const failureCategory: QuestionFailureCategory =
-        response.status === 429
-          ? "provider-rate-limit"
-          : response.status === 401 || response.status === 403
-            ? "provider-auth"
-            : response.status >= 500
-              ? "provider-unavailable"
-              : response.status >= 400 && response.status < 500
-                ? "provider-request"
-                : "provider-http-error";
-      const reason =
-        response.status === 429
-          ? "provider-rate-limit"
-          : response.status === 401 || response.status === 403
-            ? "provider-auth"
-            : "provider-failure";
-      record({
-        reason,
-        providerFailed: true,
-        inputTokens: estimatedInputTokens,
-        latencyMs,
-        providerStatus,
-        failureCategory,
-      });
-      return fallback(reason, undefined, {
-        model: config.model,
-        inputTokens: estimatedInputTokens,
-        latencyMs,
-        reason,
-        providerCalled: true,
-        providerStatus,
-        failureCategory,
-      });
-    }
-    // Read the body while the timeout is still active: a provider that sends headers but
-    // stalls mid-body must time out instead of hanging the route indefinitely.
-    rawBody = await response.text();
-  } catch (error) {
-    const latencyMs = now() - started;
-    const timedOut =
-      controller.signal.aborted ||
-      (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
-    const reason = timedOut ? "timeout" : "provider-failure";
-    const failureCategory: QuestionFailureCategory = timedOut ? "timeout" : "network-error";
+  const providerResult = await callDeepSeekChat({
+    config: {
+      apiKey: config.apiKey,
+      baseUrl: config.baseUrl,
+      model: config.model,
+      thinking: config.thinking,
+    },
+    systemPrompt: system,
+    userPrompt: user,
+    maxOutputTokens,
+    timeoutMs: config.timeoutMs,
+    temperature: 0,
+    jsonObjectMode: true,
+    fetchImpl,
+    now,
+    signal: deps.signal,
+  });
+  const providerStatus = providerResult.metrics.providerStatus;
+  const inputTokens = providerResult.metrics.inputTokens;
+  const outputTokens = providerResult.metrics.outputTokens;
+  const latencyMs = providerResult.metrics.latencyMs;
+  const finishReason = providerResult.metrics.finishReason;
+  if (!providerResult.ok) {
+    const reason = providerResult.reason;
+    const failureCategory = providerResult.failureCategory;
     record({
       reason,
       providerFailed: true,
-      inputTokens: estimatedInputTokens,
+      inputTokens,
       latencyMs,
       providerStatus,
       failureCategory,
     });
     return fallback(reason, undefined, {
       model: config.model,
-      inputTokens: estimatedInputTokens,
+      inputTokens,
       latencyMs,
       reason,
-      providerCalled: true,
+      providerCalled: providerResult.metrics.providerCalled,
       providerStatus,
       failureCategory,
-    });
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  let payload: ProviderPayload;
-  try {
-    payload = JSON.parse(rawBody) as ProviderPayload;
-  } catch {
-    const latencyMs = now() - started;
-    record({
-      reason: "provider-invalid-json",
-      providerFailed: true,
-      inputTokens: estimatedInputTokens,
-      latencyMs,
-      providerStatus,
-      failureCategory: "provider-invalid-json",
-    });
-    return fallback("provider-invalid-json", undefined, {
-      model: config.model,
-      inputTokens: estimatedInputTokens,
-      latencyMs,
-      reason: "provider-invalid-json",
-      providerCalled: true,
-      providerStatus,
-      failureCategory: "provider-invalid-json",
+      finishReason,
     });
   }
-
-  const choice = payload.choices?.[0];
-  const content = choice?.message?.content;
-  const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
-  const inputTokens =
-    typeof payload.usage?.prompt_tokens === "number" && payload.usage.prompt_tokens > 0
-      ? payload.usage.prompt_tokens
-      : estimatedInputTokens;
-  const outputTokens =
-    typeof payload.usage?.completion_tokens === "number" && payload.usage.completion_tokens > 0
-      ? payload.usage.completion_tokens
-      : estimateTokens(typeof content === "string" ? content : "");
-  const latencyMs = now() - started;
+  const content = providerResult.content;
   const cost = estimateCostUsd(inputTokens, outputTokens, config.pricing);
-
   if (finishReason === "length" || finishReason === "max_tokens") {
     const issues = ["provider-truncated-response", "finish-reason-length"];
     record({

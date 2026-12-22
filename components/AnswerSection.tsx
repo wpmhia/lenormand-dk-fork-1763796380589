@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 interface AnswerSectionProps {
   heading?: string;
-  children: ReactNode;
+  children?: ReactNode;
   testId?: string;
   className?: string;
 }

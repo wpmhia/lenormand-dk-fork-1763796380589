@@ -10,7 +10,7 @@ export { AI_CONTEXT_VERSION } from "@/lib/interpretation/ai-context";
 export interface CopyForAiOptions {
   followUpQuestion?: string | null;
   nativeReading?: { answer: string; reading: string } | null;
-  analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
+  analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
   narrativeSource?: "native" | "ai";
   narrativeFallbackReason?: string | null;

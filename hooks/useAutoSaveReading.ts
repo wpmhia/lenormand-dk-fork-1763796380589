@@ -28,20 +28,20 @@ export function useAutoSaveReading(
 ) {
   const { toast } = useToast();
   const entryIdRef = useRef<string | null>(null);
-  const attachedRef = useRef(false);
+  const attachedRef = useRef<string | null>(null);
   const previousReadingRef = useRef<NativeReading | null>(null);
 
   // A new legging starts a new entry; leaving the results resets the link.
   useEffect(() => {
     if (step !== "results") {
       entryIdRef.current = null;
-      attachedRef.current = false;
+      attachedRef.current = null;
     }
   }, [step]);
 
   useEffect(() => {
     if (previousReadingRef.current && !reading) {
-      attachedRef.current = false;
+      attachedRef.current = null;
     }
     previousReadingRef.current = reading;
   }, [reading]);
@@ -81,14 +81,21 @@ export function useAutoSaveReading(
   // Step 2: once the native reading exists, attach it to the same entry.
   useEffect(() => {
     const id = entryIdRef.current;
-    if (!reading || readingPending || step !== "results" || !id || attachedRef.current) return;
+    if (!reading || readingPending || step !== "results" || !id) return;
     const interpretationText = renderNativeReadingForStorage(reading);
     if (interpretationText.trim().length === 0) return;
+    const attachmentKey = [
+      reading.answer,
+      reading.reading,
+      reading.narrativeSource ?? "native",
+      reading.narrativeFallbackReason ?? "",
+    ].join("\u0000");
+    if (attachedRef.current === attachmentKey) return;
 
-    attachedRef.current = true;
+    attachedRef.current = attachmentKey;
     (async () => {
       try {
-        await attachAIInterpretation(id, {
+        const attached = await attachAIInterpretation(id, {
           preview: reading.answer.substring(0, 150),
           full: interpretationText,
           analysis: reading.plan.analysis,
@@ -96,9 +103,10 @@ export function useAutoSaveReading(
           readingSource: reading.narrativeSource === "ai" ? "ai" : "native",
           narrativeFallbackReason: reading.narrativeFallbackReason ?? null,
         });
+        if (!attached) attachedRef.current = null;
       } catch (error) {
         console.error("Failed to attach interpretation:", error);
-        attachedRef.current = false;
+        attachedRef.current = null;
       }
     })();
   }, [reading, readingPending, step]);

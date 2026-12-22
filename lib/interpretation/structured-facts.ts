@@ -1,7 +1,11 @@
 import { gridRelations, SPREAD_GEOMETRY, type Direction } from "@/lib/grid-relations";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
-import { SIGNIFICATOR_CARDS } from "@/lib/interpretation/question-router";
+import {
+  GRAND_TABLEAU_CENTRE_AXIS_INDICES,
+  GRAND_TABLEAU_CENTRE_CONVENTION_INDICES,
+} from "@/lib/grand-tableau-geometry";
+import { SIGNIFICATOR_CARDS } from "@/lib/interpretation/card-subjects";
 import type { RelationType } from "@/lib/interpretation/schema";
 
 export interface PlacedCard {
@@ -217,7 +221,9 @@ export function buildSpreadFacts(
 
   const centreAxis: PlacedCard[] =
     geometry.kind === "grid" && geometry.rows === 4 && geometry.columns === 9
-      ? [cards[13], cards[22]].filter((card): card is PlacedCard => Boolean(card))
+      ? GRAND_TABLEAU_CENTRE_AXIS_INDICES
+          .map((index) => cards[index])
+          .filter((card): card is PlacedCard => Boolean(card))
       : geometry.kind === "line"
         ? [cards[Math.floor(cardIds.length / 2)]].filter((card): card is PlacedCard => Boolean(card))
         : geometry.kind === "grid"
@@ -225,7 +231,9 @@ export function buildSpreadFacts(
           : [];
   const centreConvention =
     geometry.kind === "grid" && geometry.rows === 4 && geometry.columns === 9
-      ? [cards[13], cards[14], cards[22], cards[23]].filter((card): card is PlacedCard => Boolean(card))
+      ? GRAND_TABLEAU_CENTRE_CONVENTION_INDICES
+          .map((index) => cards[index])
+          .filter((card): card is PlacedCard => Boolean(card))
       : centreAxis;
   const centre = centreAxis[0] ?? null;
 

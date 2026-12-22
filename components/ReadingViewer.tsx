@@ -11,6 +11,8 @@ import {
   type ContextualCombinationMeaning,
 } from "@/lib/interpretation/ai-context";
 import type { InterpretationPlan, QuestionSubject } from "@/lib/interpretation/schema";
+import { getDefinition } from "@/lib/spread-definitions";
+import type { SpreadId } from "@/lib/spread-definitions";
 import { getDiagonalCards, SignificatorType, SIGNIFICATOR_CARDS } from "@/lib/spreads";
 import { MemoizedCard } from "./Card";
 import { CardImage } from "./CardImage";
@@ -32,7 +34,7 @@ interface ReadingViewerProps {
   showShareButton?: boolean;
   onShare?: () => void;
   showReadingHeader?: boolean;
-  spreadId?: string;
+  spreadId?: SpreadId;
   disableAnimations?: boolean;
   setCardRef?: (index: number) => (el: HTMLElement | null) => void;
   hideCardsDuringTransition?: boolean;
@@ -82,8 +84,8 @@ export const ReadingViewer = memo(function ReadingViewer({
     return getLinearAdjacentCards(reading.cards, index);
   };
 
-  const effectiveSpreadId = useMemo(() => {
-    if (spreadId) return spreadId;
+  const effectiveSpreadId = useMemo<SpreadId | null>(() => {
+    if (spreadId && getDefinition(spreadId)) return spreadId;
     return (
       {
         1: "single-card",
@@ -91,7 +93,7 @@ export const ReadingViewer = memo(function ReadingViewer({
         5: "sentence-5",
         9: "comprehensive",
         36: "grand-tableau",
-      } as Record<number, string>
+      } as Record<number, SpreadId>
     )[reading.layoutType] ?? null;
   }, [reading.layoutType, spreadId]);
 
@@ -106,7 +108,7 @@ export const ReadingViewer = memo(function ReadingViewer({
     if (!effectiveSpreadId || orderedReadingCards.length === 0) return [] as ContextualCombinationMeaning[];
     try {
       return buildContextualCombinationMeanings({
-        spreadId: effectiveSpreadId as never,
+        spreadId: effectiveSpreadId,
         cardIds: orderedReadingCards.map((card) => card.id),
         question: reading.question ?? "",
         analysis,

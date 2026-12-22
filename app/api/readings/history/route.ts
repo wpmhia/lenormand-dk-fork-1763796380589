@@ -24,7 +24,16 @@ if raw and raw ~= '' then
   local ok, decoded = pcall(cjson.decode, raw)
   if ok and type(decoded) == 'table' then arr = decoded end
 end
-table.insert(arr, cjson.decode(ARGV[1]))
+local reading = cjson.decode(ARGV[1])
+local replaced = false
+for index, item in ipairs(arr) do
+  if type(item) == 'table' and item.id == reading.id then
+    arr[index] = reading
+    replaced = true
+    break
+  end
+end
+if not replaced then table.insert(arr, reading) end
 local max = tonumber(ARGV[2])
 if #arr > max then
   table.sort(arr, function(a, b) return (a.timestamp or 0) > (b.timestamp or 0) end)
@@ -88,8 +97,13 @@ export async function GET(request: Request) {
     }
 
     const raw = await redis.get(readingsKey(sessionId));
-    const readings = Array.isArray(raw) ? raw : [];
-    const sorted = (readings).sort((a: any, b: any) => (b.timestamp || 0) - (a.timestamp || 0));
+    const readings = (Array.isArray(raw) ? raw : []).filter(
+      (item): item is { timestamp?: number } =>
+        Boolean(item) && typeof item === "object" && !Array.isArray(item),
+    );
+    const sorted = readings.sort(
+      (a, b) => Number(b.timestamp ?? 0) - Number(a.timestamp ?? 0),
+    );
 
     return new Response(
       JSON.stringify({ readings: sorted }),
@@ -123,9 +137,9 @@ export async function POST(request: Request) {
       );
     }
 
-    let body: any;
+    let body: unknown;
     try {
-      body = JSON.parse(await readBodyWithLimit(request));
+      body = JSON.parse(await readBodyWithLimit(request)) as unknown;
     } catch (error) {
       return new Response(JSON.stringify({ error: error instanceof BodyTooLargeError ? error.message : "Invalid JSON body" }), {
         status: error instanceof BodyTooLargeError ? 413 : 400,
@@ -138,7 +152,8 @@ export async function POST(request: Request) {
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
-    const { id, timestamp, question, spreadType, cards, interpretationPreview, interpretationFull } = body;
+    const record = body as Record<string, unknown>;
+    const { id, timestamp, question, spreadType, cards, interpretationPreview, interpretationFull } = record;
 
     if (
       typeof id !== "string" ||
@@ -148,17 +163,21 @@ export async function POST(request: Request) {
       !Array.isArray(cards) ||
       cards.length < 1 ||
       cards.length > 36 ||
-      cards.some(
-        (card) =>
-          !card ||
-          !Number.isInteger(card.id) ||
-          card.id < 1 ||
-          card.id > 36 ||
-          !Number.isInteger(card.position) ||
-          card.position < 0 ||
-          card.position >= 36 ||
-          (card.name !== undefined && (typeof card.name !== "string" || card.name.length > 100)),
-      ) ||
+      cards.some((card) => {
+        if (!card || typeof card !== "object" || Array.isArray(card)) return true;
+        const item = card as Record<string, unknown>;
+        return (
+          typeof item.id !== "number" ||
+          !Number.isInteger(item.id) ||
+          item.id < 1 ||
+          item.id > 36 ||
+          typeof item.position !== "number" ||
+          !Number.isInteger(item.position) ||
+          item.position < 0 ||
+          item.position >= 36 ||
+          (item.name !== undefined && (typeof item.name !== "string" || item.name.length > 100))
+        );
+      }) ||
       (typeof question !== "undefined" && (typeof question !== "string" || question.length > 500)) ||
       (typeof spreadType !== "undefined" && (typeof spreadType !== "string" || spreadType.length > 100)) ||
       (typeof interpretationPreview !== "undefined" && (typeof interpretationPreview !== "string" || interpretationPreview.length > 500)) ||

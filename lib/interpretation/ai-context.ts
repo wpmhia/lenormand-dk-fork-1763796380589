@@ -2,7 +2,9 @@ import { CARD_PROFILES } from "./knowledge/cards";
 import { HOUSE_DEFINITIONS } from "./knowledge/houses";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
-import { routeQuestion, SUBJECT_CARD_RELEVANCE, type QuestionAnalysis } from "./question-router";
+import type { QuestionAnalysis } from "./question-router";
+import { isValidAnswerType } from "./question-understanding";
+import { SUBJECT_CARD_RELEVANCE } from "./card-subjects";
 import { buildSpreadFacts, pairKey } from "./structured-facts";
 import { buildRelationGraph } from "./relation-graph";
 import { RELATION_DIRECTION, RELATION_PROVENANCE } from "./engine-relations";
@@ -21,6 +23,18 @@ const REVIEW_STATUS_LABELS: Record<string, string> = {
   unreviewed: "not yet reviewed; excluded from native interpretation",
 };
 
+type AnalysisSource = Partial<
+  Omit<
+    QuestionAnalysis,
+    "propositionDesirability" | "requestedAnswerType" | "understandingSource" | "entities"
+  >
+> & {
+  propositionDesirability?: QuestionAnalysis["propositionDesirability"] | null;
+  requestedAnswerType?: string | null;
+  understandingSource?: string;
+  entities?: { text: string; type: string }[];
+};
+
 export interface AiContextInput {
   spreadId: SpreadId;
   question: string;
@@ -30,7 +44,7 @@ export interface AiContextInput {
   /** The native reading currently displayed to the user. */
   nativeReading?: { answer: string; reading: string } | null;
   /** Authoritative question analysis from the interpretation that produced the displayed reading. */
-  analysis?: QuestionAnalysis | null;
+  analysis?: AnalysisSource | null;
   /** Authoritative interpretation plan from the displayed reading. */
   plan?: InterpretationPlan | null;
   /** Which renderer produced the displayed Answer and Reading. */
@@ -209,21 +223,96 @@ export interface ContextualCombinationInput {
 
 /** Shared authoritative combination meanings for ReadingViewer and Copy for AI. */
 export function buildContextualCombinationMeanings(input: ContextualCombinationInput): ContextualCombinationMeaning[] {
-  const activeQuestion = input.question?.trim() ?? "";
-  const fallbackAnalysis = !input.plan && !input.analysis && activeQuestion ? routeQuestion(activeQuestion) : null;
-  const analysis = (input.plan?.analysis ?? input.analysis ?? fallbackAnalysis) as { subject?: QuestionSubject | null; subjects?: QuestionSubject[] } | null;
+  const analysis = input.plan?.analysis ?? input.analysis ?? null;
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const rel = buildRelationGraph(facts, analysis?.subjects ?? []);
   const domain = meaningDomain(analysis?.subject ?? null);
   return combinationMeaningsForGraph(rel, domain);
 }
 
+/**
+ * Fill only neutral defaults for absent contract fields. Never run the legacy rule router:
+ * an unvalidated question must not produce inferred subjects, intents or semantic roles.
+ */
+function normalizedAnalysis(question: string, source: AnalysisSource | null): QuestionAnalysis {
+  const subjects = source?.subjects ?? (source?.subject ? [source.subject] : []);
+  const base: QuestionAnalysis = {
+    question,
+    originalQuestion: source?.originalQuestion ?? question,
+    normalizedQuestion: source?.normalizedQuestion ?? null,
+    subjects,
+    subject: source?.subject ?? subjects[0] ?? null,
+    intent: source?.intent ?? null,
+    intents: source?.intents ?? [],
+    negation: source?.negation ?? false,
+    conditional: source?.conditional ?? false,
+    assumption: source?.assumption ?? null,
+    isProposition: source?.isProposition ?? false,
+    propositionDesirability: source?.propositionDesirability ?? "neutral",
+    propositionConcepts: source?.propositionConcepts ?? [],
+    actionPhrase: source?.actionPhrase ?? null,
+    ambiguous: source?.ambiguous ?? false,
+    understood: source?.understood ?? false,
+    stakes: source?.stakes ?? null,
+    temporalContext: source?.temporalContext ?? null,
+    timeframe: source?.timeframe ?? null,
+    semanticTarget: source?.semanticTarget ?? null,
+    propositionText: source?.propositionText ?? null,
+    propositionKind: source?.propositionKind ?? null,
+    temporalAspect: source?.temporalAspect ?? null,
+    modality: source?.modality ?? null,
+    negationScope: source?.negationScope ?? null,
+    actionStance: source?.actionStance ?? null,
+    geographicConstraints: source?.geographicConstraints ?? [],
+    reportedFacts: source?.reportedFacts ?? [],
+    detectedLanguage: source?.detectedLanguage ?? "unknown",
+    normalizedLanguage: source?.normalizedLanguage ?? null,
+    entities: (source?.entities ?? []).map((entity) => ({
+      text: entity.text,
+      type:
+        entity.type === "other"
+          ? "unknown"
+          : entity.type === "person" ||
+              entity.type === "brand" ||
+              entity.type === "platform" ||
+              entity.type === "place" ||
+              entity.type === "organization" ||
+              entity.type === "unknown"
+            ? entity.type
+            : "unknown",
+    })),
+    alternatives: source?.alternatives ?? [],
+    focus: source?.focus ?? null,
+    understandingSource:
+      source?.understandingSource === "rules" ||
+      source?.understandingSource === "understanding-service" ||
+      source?.understandingSource === "native-neutral" ||
+      source?.understandingSource === "native-predefined"
+        ? source.understandingSource
+        : "native-neutral",
+    uncertain: source?.uncertain ?? !source?.understood,
+    requestedAnswerType: isValidAnswerType(source?.requestedAnswerType)
+      ? source.requestedAnswerType
+      : null,
+    temporalOrientation: source?.temporalOrientation ?? null,
+    referencedEvents: source?.referencedEvents ?? [],
+    embeddedAssumptions: source?.embeddedAssumptions ?? [],
+    unresolvedAmbiguities: source?.unresolvedAmbiguities ?? [],
+    missingInformation: source?.missingInformation ?? [],
+    implicitSubjects: source?.implicitSubjects ?? [],
+    semanticConfidence: source?.semanticConfidence ?? 0,
+    semanticRoles: source?.semanticRoles ?? null,
+  };
+  return base;
+}
+
 export function buildAiContext(input: AiContextInput): AiContext {
   const activeQuestion = input.followUpQuestion ?? input.question;
-  // Prefer the authoritative analysis/plan carried from the reading. The rules-only route is a
-  // backward-compatible fallback for standalone legacy exports only; the app always passes both.
-  const fallbackAnalysis = !input.plan && !input.analysis ? routeQuestion(activeQuestion) : null;
-  const analysis = (input.plan?.analysis ?? input.analysis ?? fallbackAnalysis) as QuestionAnalysis;
+  // Only the authoritative plan/analysis can shape question context. With neither attached,
+  // the export carries neutral traditional card information and no inferred question meaning.
+  const analysisSource: AnalysisSource | null =
+    input.plan?.analysis ?? input.analysis ?? null;
+  const analysis = normalizedAnalysis(activeQuestion, analysisSource);
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const rel = buildRelationGraph(facts, analysis.subjects);
   const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
@@ -347,7 +436,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
       entities: analysis.entities ?? [],
       alternatives: analysis.alternatives ?? [],
       focus: analysis.focus ?? null,
-      understandingSource: analysis.understandingSource ?? "rules",
+      understandingSource: analysis.understandingSource ?? "native-neutral",
       uncertain: analysis.uncertain ?? !analysis.understood,
       requestedAnswerType: analysis.requestedAnswerType ?? null,
       temporalOrientation: analysis.temporalOrientation ?? null,
@@ -521,6 +610,9 @@ export function aiContextToMarkdown(context: AiContext): string {
       ? "- Understanding source: DeepSeek Flash validated question understanding (understanding-service)"
       : `- Understanding source: ${context.questionAnalysis.understandingSource}`,
   );
+  if (context.questionAnalysis.understandingSource === "native-neutral") {
+    lines.push("- Question analysis unavailable: neutral traditional card information only (no local question inference).");
+  }
   lines.push(`- Uncertain: ${context.questionAnalysis.uncertain ? "yes" : "no"}`);
   lines.push(`- Requested answer type: ${context.questionAnalysis.requestedAnswerType ?? "general"}`);
   lines.push(`- Temporal orientation: ${context.questionAnalysis.temporalOrientation ?? "unspecified"}`);

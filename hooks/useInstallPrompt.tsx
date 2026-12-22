@@ -2,6 +2,16 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 
+type UmamiWindow = Window & {
+  umami?: { track?: (event: string) => void };
+  MSStream?: unknown;
+};
+
+type BeforeInstallPromptEvent = Event & {
+  prompt?: () => Promise<void> | void;
+  userChoice?: Promise<{ outcome?: string }>;
+};
+
 interface InstallPromptContextValue {
   showInstallPrompt: () => void;
   canShow: boolean;
@@ -33,13 +43,13 @@ function getIsInstalled(): boolean {
   if (typeof window === "undefined") return false;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as any).standalone === true
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
   );
 }
 
 function getIsIOS(): boolean {
   if (typeof window === "undefined") return false;
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as UmamiWindow).MSStream;
 }
 
 function getIsMobile(): boolean {
@@ -64,7 +74,7 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
   const [isVisible, setIsVisible] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const deferredRef = useRef<any>(null);
+  const deferredRef = useRef<BeforeInstallPromptEvent | null>(null);
   const triggerCountRef = useRef(0);
 
   useEffect(() => {
@@ -81,7 +91,7 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
       // Do not call preventDefault(): suppressing the browser's install prompt without calling
       // prompt() leaves the banner hidden and triggers Chrome's "Banner not shown" warning.
       // Keep the event so the optional custom banner can still offer Install when eligible.
-      deferredRef.current = e;
+      deferredRef.current = e as BeforeInstallPromptEvent;
       setIsInstallable(true);
     };
 
@@ -92,9 +102,7 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
       setIsInstallable(false);
       setIsInstalled(true);
       setIsVisible(false);
-      if ((window as any).umami) {
-        (window as any).umami.track?.("pwa_installed");
-      }
+      (window as UmamiWindow).umami?.track?.("pwa_installed");
     };
 
     window.addEventListener("appinstalled", onAppInstalled);
@@ -122,9 +130,7 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
     if (!canShow) return false;
     triggerCountRef.current += 1;
     setIsVisible(true);
-    if ((window as any).umami) {
-      (window as any).umami.track?.("pwa_install_prompt_shown");
-    }
+    (window as UmamiWindow).umami?.track?.("pwa_install_prompt_shown");
     return true;
   }, [canShow]);
 
@@ -137,9 +143,7 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
     setIsOnCooldownState(true);
     setIsVisible(false);
     deferredRef.current = null;
-    if ((window as any).umami) {
-      (window as any).umami.track?.("pwa_install_prompt_dismissed");
-    }
+    (window as UmamiWindow).umami?.track?.("pwa_install_prompt_dismissed");
   }, []);
 
   const install = useCallback(() => {
@@ -147,13 +151,15 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
     if (!deferred || typeof deferred.prompt !== "function") return;
     try {
       const promptResult = deferred.prompt();
-      if ((window as any).umami) {
-        (window as any).umami.track?.("pwa_install_prompt_clicked");
-      }
-      const choicePromise = deferred.userChoice ?? promptResult;
-      if (choicePromise && typeof choicePromise.then === "function") {
+      (window as UmamiWindow).umami?.track?.("pwa_install_prompt_clicked");
+      const choicePromise: Promise<{ outcome?: string }> | undefined =
+        deferred.userChoice ??
+        (promptResult && typeof promptResult.then === "function"
+          ? promptResult.then(() => ({}))
+          : undefined);
+      if (choicePromise) {
         choicePromise
-          .then((choiceResult: { outcome?: string }) => {
+          .then((choiceResult) => {
             if (choiceResult?.outcome === "accepted") {
               deferredRef.current = null;
               setIsInstallable(false);

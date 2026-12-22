@@ -1,7 +1,14 @@
-import { SPREAD_DEFINITIONS } from "@/lib/spread-definitions";
+import { SPREAD_DEFINITIONS, type SpreadId } from "@/lib/spread-definitions";
+import {
+  GRAND_TABLEAU_COLUMNS,
+  GRAND_TABLEAU_CENTRE_AXIS_INDICES,
+  GRAND_TABLEAU_CENTRE_CONVENTION_INDICES,
+  GRAND_TABLEAU_CORNERS,
+  GRAND_TABLEAU_ROWS,
+} from "@/lib/grand-tableau-geometry";
 
 export interface Spread {
-  id: string;
+  id: SpreadId;
   cards: number;
   label: string;
   description: string;
@@ -31,7 +38,10 @@ export interface GrandTableauPosition {
   row: number;
   col: number;
   isCorner: boolean;
+  /** Compatibility flag for the documented four-card reference convention. */
   isCenter: boolean;
+  isCentreAxis: boolean;
+  isCentreConvention: boolean;
 }
 
 export interface DirectionalZone {
@@ -40,9 +50,18 @@ export interface DirectionalZone {
   color: string;
 }
 
-export const GRAND_TABLEAU_CORNERS = [0, 8, 27, 35];
+export { GRAND_TABLEAU_CORNERS };
 
-export const GRAND_TABLEAU_CENTER_CARDS = [13, 14, 22, 23];
+/** Mathematical centre axis: middle column in the two middle rows (positions 14 and 23). */
+export const GRAND_TABLEAU_CENTRE_AXIS_CARDS = [...GRAND_TABLEAU_CENTRE_AXIS_INDICES];
+
+/** Documented four-card reference convention (positions 14, 15, 23 and 24 for 4x9). */
+export const GRAND_TABLEAU_CENTRE_CONVENTION_CARDS = [
+  ...GRAND_TABLEAU_CENTRE_CONVENTION_INDICES,
+];
+
+/** Compatibility alias for the documented four-card reference convention. */
+export const GRAND_TABLEAU_CENTER_CARDS = GRAND_TABLEAU_CENTRE_CONVENTION_CARDS;
 
 export const DIRECTIONAL_ZONES: Record<string, DirectionalZone> = {
   left: {
@@ -87,23 +106,23 @@ export const DIRECTIONAL_ZONES: Record<string, DirectionalZone> = {
   },
 };
 
-export const SIGNIFICATOR_CARDS = {
-  anima: 29,
-  animus: 28,
-};
+export { SIGNIFICATOR_CARDS } from "@/lib/interpretation/card-subjects";
 
 export function getGrandTableauPosition(index: number): GrandTableauPosition {
-  const row = Math.floor(index / 9);
-  const col = index % 9;
+  const row = Math.floor(index / GRAND_TABLEAU_COLUMNS);
+  const col = index % GRAND_TABLEAU_COLUMNS;
   const isCorner = GRAND_TABLEAU_CORNERS.includes(index);
-  const isCenter = GRAND_TABLEAU_CENTER_CARDS.includes(index);
+  const isCentreAxis = GRAND_TABLEAU_CENTRE_AXIS_CARDS.includes(index);
+  const isCentreConvention = GRAND_TABLEAU_CENTRE_CONVENTION_CARDS.includes(index);
 
   return {
     index,
     row,
     col,
     isCorner,
-    isCenter,
+    isCenter: isCentreConvention,
+    isCentreAxis,
+    isCentreConvention,
   };
 }
 

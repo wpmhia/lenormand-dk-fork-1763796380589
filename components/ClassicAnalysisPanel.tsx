@@ -23,21 +23,6 @@ export function ClassicAnalysisView({ analysis }: { analysis: ClassicAnalysis })
           </li>
         ))}
       </ul>
-      {(analysis.combinations?.length ?? 0) > 0 && (
-        <div className="space-y-2" data-testid="classic-combinations">
-          <p className="text-sm font-semibold text-foreground">Combinations</p>
-          <ul className="space-y-2">
-            {analysis.combinations.map((combo) => (
-              <li key={`${combo.fromPosition}-${combo.toPosition}`} className="text-sm text-foreground">
-                <span className="font-semibold">
-                  {combo.fromPosition}. {combo.fromName} + {combo.toPosition}. {combo.toName}
-                </span>
-                <span className="text-muted-foreground"> ({combo.tone}, {combo.relation}) — {combo.meaning}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       {analysis.geometry.length > 0 && (
         <details className="rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
           <summary className="cursor-pointer text-sm font-semibold text-foreground">Spread geometry</summary>
@@ -81,7 +66,7 @@ export function ClassicAnalysisWithInterpretation({
     <>
       <div className="flex flex-col gap-6">
         <CopyForAIButton
-          spreadId={spreadId as never}
+          spreadId={spreadId}
           question={analysis.question}
           drawn={drawn}
           significatorPreference={significatorPreference}

@@ -21,7 +21,7 @@ interface CopyForAIButtonProps {
   significatorPreference?: SignificatorPreference;
   followUpQuestion?: string | null;
   nativeReading?: { answer: string; reading: string } | null;
-  analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
+  analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
   narrativeSource?: "native" | "ai";
   narrativeFallbackReason?: string | null;
@@ -48,24 +48,26 @@ export function CopyForAIButton({
   narrativeFallbackReason,
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [manualText, setManualText] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
-    followUpQuestion,
-    nativeReading,
-    analysis,
-    plan,
-    narrativeSource,
-    narrativeFallbackReason,
-  });
-
   const handleCopy = async () => {
+    // Build the export at activation time so it always mirrors the currently displayed reading.
+    const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
+      followUpQuestion,
+      nativeReading,
+      analysis,
+      plan,
+      narrativeSource,
+      narrativeFallbackReason,
+    });
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });
     const ok = await copyTextToClipboard(text);
+    setManualText(ok ? null : text);
     setStatus(ok ? "copied" : "failed");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setStatus("idle"), FEEDBACK_MS);
@@ -104,7 +106,7 @@ export function CopyForAIButton({
           </p>
           <textarea
             readOnly
-            value={text}
+            value={manualText ?? ""}
             onFocus={(event) => event.currentTarget.select()}
             rows={4}
             aria-label="Reading context to copy manually"

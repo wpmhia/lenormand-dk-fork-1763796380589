@@ -1,6 +1,7 @@
+import { z } from "zod";
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { InterpretationPlan } from "./interpretation/schema";
-import { buildAiContext } from "./interpretation/ai-context";
+import { buildAiContext, type AiContextInput } from "./interpretation/ai-context";
 import {
   parseResultsNarrativeContent,
   RESULTS_NARRATIVE_PROMPT_VERSION,
@@ -8,11 +9,8 @@ import {
   type NarrativeValidationContext,
   type ResultsNarrative,
 } from "./interpretation/results-narrative";
-import {
-  estimateTokens,
-  readQuestionUnderstandingConfig,
-  type QuestionUnderstandingConfig,
-} from "./question-understanding-service";
+import { estimateProviderTokens, callDeepSeekChat } from "./deepseek-provider";
+import { readQuestionUnderstandingConfig, type QuestionUnderstandingConfig } from "./question-understanding-service";
 
 export { RESULTS_NARRATIVE_PROMPT_VERSION, RESULTS_NARRATIVE_SYSTEM_PROMPT };
 
@@ -52,19 +50,184 @@ export interface ResultsNarrativeDependencies {
   now?: () => number;
   timeoutMs?: number;
   maxOutputTokens?: number;
+  signal?: AbortSignal;
 }
 
-export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): Record<string, unknown> {
-  const analysis = input.plan.analysis ?? input.analysis;
-  const context = buildAiContext({
+const semanticRolesBriefSchema = z.object({
+  actor: z.string().nullable(),
+  recipient: z.string().nullable(),
+  action: z.string().nullable(),
+  purpose: z.string().nullable(),
+  temporalContext: z.string().nullable(),
+  outcome: z.string().nullable().optional(),
+});
+
+const focalCardBriefSchema = z.object({
+  position: z.number().int().min(1),
+  cardId: z.number().int().min(1).max(36),
+  name: z.string(),
+  basis: z.enum(["significator", "centre", "opening"]),
+});
+
+const propositionBriefSchema = z.object({
+  desirability: z.enum(["desirable", "undesirable", "neutral"]),
+  polarity: z.enum(["affirmative", "negative"]),
+  support: z.enum(["supported", "contradicted", "mixed", "unclear"]),
+  action: z.string().nullable().optional(),
+  desiredOutcome: z.string().nullable().optional(),
+  actionSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).optional(),
+  outcomeSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).optional(),
+  negated: z.boolean().optional(),
+  directive: z.boolean().optional(),
+});
+
+const actionOutcomeBriefSchema = z.object({
+  proposedAction: z.string().nullable(),
+  desiredOutcome: z.string().nullable(),
+  actionSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]),
+  outcomeSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]),
+  negated: z.boolean(),
+  directive: z.boolean(),
+});
+
+export const resultsNarrativeBriefSchema = z.object({
+  question: z.object({
+    original: z.string().min(1).max(4000),
+    normalized: z.string().nullable(),
+    requestedAnswerType: z.string().nullable(),
+    subject: z.string().nullable(),
+    subjects: z.array(z.string()),
+    intent: z.string().nullable(),
+    intents: z.array(z.string()),
+    semanticTarget: z.string().nullable(),
+    propositionText: z.string().nullable(),
+    propositionKind: z.string().nullable(),
+    isProposition: z.boolean(),
+    propositionDesirability: z.string().nullable(),
+    propositionConcepts: z.array(z.string()),
+    actionPhrase: z.string().nullable(),
+    actionStance: z.string().nullable(),
+    negation: z.boolean(),
+    negationScope: z.string().nullable(),
+    conditional: z.boolean(),
+    modality: z.string().nullable(),
+    uncertain: z.boolean(),
+    assumption: z.string().nullable(),
+    temporalOrientation: z.string().nullable(),
+    temporalContext: z.string().nullable(),
+    timeframe: z.string().nullable(),
+    temporalAspect: z.string().nullable(),
+    alternatives: z.array(z.string()),
+    semanticRoles: semanticRolesBriefSchema.nullable(),
+    geographicConstraints: z.array(z.string()),
+    reportedFacts: z.array(z.string()),
+    embeddedAssumptions: z.array(z.string()),
+    unresolvedAmbiguities: z.array(z.string()),
+    missingInformation: z.array(z.string()),
+  }),
+  spread: z.object({
+    id: z.string().min(1),
+    cardCount: z.number().int().min(1).max(36),
+  }),
+  cards: z.array(
+    z.object({
+      position: z.number().int().min(1).max(36),
+      name: z.string().min(1),
+      contextualMeaning: z.string().min(1),
+      traditionalMeaning: z.string().min(1),
+      effectivePolarity: z.string().min(1),
+    }),
+  ).min(1).max(36),
+  selectedCombinations: z.array(
+    z.object({
+      positions: z.string().regex(/^\d+(?:-\d+)+$/),
+      cards: z.string().min(1),
+      relation: z.string().min(1),
+      directionBand: z.string().min(1),
+      meaning: z.string().min(1),
+    }),
+  ).max(24),
+  selectedTriples: z.array(
+    z.object({
+      positions: z.string().regex(/^\d+(?:-\d+){2,}$/),
+      cards: z.string().min(1),
+      relation: z.string().min(1),
+      direction: z.string().min(1),
+      provenance: z.string().min(1),
+    }),
+  ).max(12),
+  interpretation: z.object({
+    direction: z.enum(["favourable", "mixed", "unfavourable", "unclear"]),
+    primaryTheme: z.string().nullable(),
+    focalCard: focalCardBriefSchema.nullable(),
+    proposition: propositionBriefSchema.nullable(),
+    evidenceRoles: z.object({
+      obstruction: z.string().nullable(),
+      resolution: z.string().nullable(),
+      mitigation: z.string().nullable(),
+      renewal: z.string().nullable(),
+    }),
+    dominant: z.string().nullable(),
+    supporting: z.array(z.string()),
+    contradicting: z.array(z.string()),
+    unresolved: z.array(z.string()),
+    synthesis: z.object({
+      focus: z.string().nullable(),
+      summary: z.string().nullable(),
+      kind: z.string().nullable(),
+      relation: z.string().nullable(),
+      direction: z.string(),
+    }).nullable(),
+    conclusion: z.string().nullable(),
+    answerMode: z.string().nullable(),
+    modality: z.string().nullable(),
+    possibility: z.boolean(),
+    recommendation: z.boolean(),
+    presentState: z.boolean(),
+    actionOutcome: actionOutcomeBriefSchema.nullable(),
+    guidance: z.object({
+      approach: z.string(),
+      basis: z.string().nullable(),
+      caution: z.string().nullable(),
+      actionSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).nullable(),
+      outcomeSupport: z.enum(["supported", "contradicted", "mixed", "unclear"]).nullable(),
+      negated: z.boolean(),
+      directive: z.boolean(),
+    }).nullable(),
+  }),
+}).superRefine((brief, ctx) => {
+  if (brief.cards.length !== brief.spread.cardCount) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["cards"],
+      message: "card count must match spread cardCount",
+    });
+  }
+  const seenPositions = new Set<number>();
+  for (const card of brief.cards) {
+    if (seenPositions.has(card.position)) {
+      ctx.addIssue({ code: "custom", path: ["cards"], message: "duplicate card position" });
+    }
+    seenPositions.add(card.position);
+    if (card.position > brief.spread.cardCount) {
+      ctx.addIssue({ code: "custom", path: ["cards"], message: "card position out of bounds" });
+    }
+  }
+});
+
+export type ResultsNarrativeBrief = z.infer<typeof resultsNarrativeBriefSchema>;
+
+export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): ResultsNarrativeBrief {
+  const plan = input.plan;
+  const contextInput: AiContextInput = {
     spreadId: input.spreadId,
     question: input.question,
     cardIds: input.cardIds,
     significatorPreference: input.significatorPreference ?? "both",
-    analysis: analysis as never,
-    plan: input.plan,
-  });
-  const plan = input.plan;
+    analysis: input.plan.analysis ?? input.analysis ?? null,
+    plan,
+  };
+  const context = buildAiContext(contextInput);
 
   const pairKey = (positions: number[]) => [...positions].sort((a, b) => a - b).join("-");
   const comboByPair = new Map<string, (typeof context.combinationMeanings)[number]>();
@@ -81,10 +244,10 @@ export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): Record
 
   const selectedCombos = new Map<string, (typeof context.combinationMeanings)[number]>();
   const selectedTriples = new Map<string, (typeof context.triples)[number]>();
-  const addPositions = (positions: number[] | undefined) => {
+  const addPositions = (positions: readonly number[] | undefined) => {
     if (!positions || positions.length < 2) return;
     if (positions.length === 2) {
-      const pair = comboByPair.get(pairKey(positions));
+      const pair = comboByPair.get(pairKey([...positions]));
       if (pair) selectedCombos.set(pair.positions, pair);
       return;
     }
@@ -97,50 +260,17 @@ export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): Record
     }
   };
 
-  const planAny = plan as unknown as {
-    combinations?: { positions?: number[] }[];
-    supporting?: { positions?: number[] }[];
-    contradicting?: { positions?: number[] }[];
-    secondary?: { positions?: number[] }[];
-    synthesis?: {
-      focus?: string;
-      summary?: string;
-      kind?: string;
-      relation?: string | null;
-      direction?: string;
-      evidence?: { positions?: number[] }[];
-      obstruction?: { position?: number } | null;
-      resolution?: { position?: number } | null;
-      mitigation?: { position?: number } | null;
-      opportunity?: { position?: number } | null;
-      closure?: { position?: number } | null;
-    };
-    evidenceRoles?: Record<string, { positions?: number[] } | null | undefined>;
-    answerShape?: {
-      mode?: string;
-      modality?: string | null;
-      possibility?: boolean;
-      recommendation?: boolean;
-      presentState?: boolean;
-    } | null;
-  };
-
   if (plan.dominant?.positions) addPositions(plan.dominant.positions);
-  for (const list of [
-    planAny.combinations,
-    planAny.supporting,
-    planAny.contradicting,
-    planAny.secondary,
-  ]) {
-    for (const item of list ?? []) addPositions(item.positions);
+  for (const list of [plan.combinations, plan.supporting, plan.contradicting, plan.secondary]) {
+    for (const item of list) addPositions(item.positions);
   }
-  for (const evidence of planAny.synthesis?.evidence ?? []) addPositions(evidence.positions);
+  for (const evidence of plan.synthesis?.evidence ?? []) addPositions(evidence.positions);
   for (const card of [
-    planAny.synthesis?.obstruction,
-    planAny.synthesis?.resolution,
-    planAny.synthesis?.mitigation,
-    planAny.synthesis?.opportunity,
-    planAny.synthesis?.closure,
+    plan.synthesis?.obstruction,
+    plan.synthesis?.resolution,
+    plan.synthesis?.mitigation,
+    plan.synthesis?.opportunity,
+    plan.synthesis?.closure,
   ]) {
     if (card?.position !== undefined) addPositions([card.position]);
   }
@@ -227,21 +357,21 @@ export function buildResultsNarrativeBrief(input: ResultsNarrativeInput): Record
       supporting: plan.supporting.map((item) => `${item.key} (${item.relation})`),
       contradicting: plan.contradicting.map((item) => `${item.key} (${item.relation})`),
       unresolved: plan.unresolved,
-      synthesis: planAny.synthesis
+      synthesis: plan.synthesis
         ? {
-            focus: planAny.synthesis.focus ?? null,
-            summary: planAny.synthesis.summary ?? null,
-            kind: planAny.synthesis.kind ?? null,
-            relation: planAny.synthesis.relation ?? null,
-            direction: planAny.synthesis.direction ?? plan.direction,
+            focus: plan.synthesis.focus,
+            summary: plan.synthesis.summary,
+            kind: plan.synthesis.kind,
+            relation: plan.synthesis.relation,
+            direction: plan.synthesis.direction,
           }
         : null,
       conclusion: plan.conclusion?.summary ?? plan.conclusion?.key ?? null,
-      answerMode: planAny.answerShape?.mode ?? null,
-      modality: planAny.answerShape?.modality ?? plan.analysis.modality ?? null,
-      possibility: planAny.answerShape?.possibility ?? plan.analysis.modality === "possibility",
-      recommendation: planAny.answerShape?.recommendation ?? plan.analysis.modality === "recommendation",
-      presentState: planAny.answerShape?.presentState ?? false,
+      answerMode: plan.answerShape?.mode ?? null,
+      modality: plan.answerShape?.modality ?? plan.analysis.modality ?? null,
+      possibility: plan.answerShape?.possibility ?? plan.analysis.modality === "possibility",
+      recommendation: plan.answerShape?.recommendation ?? plan.analysis.modality === "recommendation",
+      presentState: plan.answerShape?.presentState ?? false,
       actionOutcome: plan.actionOutcome ?? null,
       guidance: plan.guidance
         ? {
@@ -263,7 +393,6 @@ export async function generateResultsNarrative(
   deps: ResultsNarrativeDependencies = {},
 ): Promise<ResultsNarrativeGeneration> {
   const config = deps.config ?? readQuestionUnderstandingConfig();
-  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
   const now = deps.now ?? Date.now;
 
   const fallback = (
@@ -295,13 +424,12 @@ export async function generateResultsNarrative(
       failureCategory: "configuration",
     });
   }
-  if (!fetchImpl) {
-    return fallback("fetch-unavailable", undefined, { failureCategory: "configuration" });
-  }
 
-  let brief: Record<string, unknown>;
+  let brief: ResultsNarrativeBrief;
   try {
-    brief = buildResultsNarrativeBrief(input);
+    const parsedBrief = resultsNarrativeBriefSchema.safeParse(buildResultsNarrativeBrief(input));
+    if (!parsedBrief.success) throw new Error("invalid-brief");
+    brief = parsedBrief.data;
   } catch {
     return fallback("invalid-input", ["brief-build-failed"], { failureCategory: "invalid-input" });
   }
@@ -313,113 +441,60 @@ export async function generateResultsNarrative(
     "",
     `Return only the JSON object {"answer":"...","reading":"..."} in natural English.`,
   ].join("\n");
-  const estimatedInputTokens = estimateTokens(system) + estimateTokens(user);
+  const estimatedInputTokens =
+    estimateProviderTokens(system) + estimateProviderTokens(user);
   const timeoutMs = deps.timeoutMs ?? (deps.config ? config.timeoutMs : Math.min(18_000, Math.max(config.timeoutMs, 15_000)));
   const maxOutputTokens = deps.maxOutputTokens ?? Math.min(1200, Math.max(config.maxOutputTokens, 900));
-  const started = now();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  let providerStatus: number | null = null;
-  let rawBody = "";
-  try {
-    const response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: config.model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        temperature: 0.4,
-        max_tokens: maxOutputTokens,
-        thinking: { type: config.thinking },
-        stream: false,
-      }),
-      signal: controller.signal,
-    });
-    providerStatus = response.status;
-    if (!response.ok) {
-      const latencyMs = now() - started;
-      const failureCategory =
-        response.status === 429
-          ? "provider-rate-limit"
-          : response.status === 401 || response.status === 403
-            ? "provider-auth"
-            : response.status >= 500
-              ? "provider-unavailable"
-              : "provider-request";
-      return fallback(
-        response.status === 429 ? "provider-rate-limit" : "provider-failure",
-        undefined,
-        {
-          providerCalled: true,
-          providerStatus,
-          failureCategory,
-          inputTokens: estimatedInputTokens,
-          latencyMs,
-        },
-      );
-    }
-    rawBody = await response.text();
-  } catch (error) {
-    const latencyMs = now() - started;
-    const timedOut =
-      controller.signal.aborted ||
-      (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
-    return fallback(
-      timedOut ? "timeout" : "provider-failure",
-      undefined,
-      {
-        providerCalled: true,
-        providerStatus,
-        failureCategory: timedOut ? "timeout" : "network-error",
-        inputTokens: estimatedInputTokens,
-        latencyMs,
-      },
-    );
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  let payload: {
-    choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
-    usage?: { prompt_tokens?: number; completion_tokens?: number };
-  };
-  try {
-    payload = JSON.parse(rawBody) as typeof payload;
-  } catch {
-    return fallback("provider-invalid-json", undefined, {
-      providerCalled: true,
-      providerStatus,
-      failureCategory: "provider-invalid-json",
-      inputTokens: estimatedInputTokens,
-      latencyMs: now() - started,
+  const providerResult = await callDeepSeekChat({
+    config: {
+      apiKey: config.apiKey,
+      baseUrl: config.baseUrl,
+      model: config.model,
+      thinking: config.thinking,
+    },
+    systemPrompt: system,
+    userPrompt: user,
+    maxOutputTokens,
+    timeoutMs,
+    temperature: 0.4,
+    fetchImpl: deps.fetchImpl,
+    now,
+    signal: deps.signal,
+  });
+  const metrics = providerResult.metrics;
+  if (!providerResult.ok) {
+    return fallback(providerResult.reason, providerResult.issues, {
+      providerCalled: metrics.providerCalled,
+      providerStatus: metrics.providerStatus,
+      failureCategory: providerResult.failureCategory,
+      finishReason: metrics.finishReason,
+      inputTokens: metrics.inputTokens,
+      outputTokens: metrics.outputTokens,
+      latencyMs: metrics.latencyMs,
     });
   }
 
-  const choice = payload.choices?.[0];
-  const content = choice?.message?.content;
-  const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
-  const inputTokens = typeof payload.usage?.prompt_tokens === "number" && payload.usage.prompt_tokens > 0
-    ? payload.usage.prompt_tokens
-    : estimatedInputTokens;
-  const outputTokens = typeof payload.usage?.completion_tokens === "number" && payload.usage.completion_tokens > 0
-    ? payload.usage.completion_tokens
-    : estimateTokens(typeof content === "string" ? content : "");
-  const latencyMs = now() - started;
+  const finishReason = metrics.finishReason;
   if (finishReason === "length" || finishReason === "max_tokens") {
     return fallback("provider-truncated-response", ["provider-truncated-response"], {
       providerCalled: true,
-      providerStatus,
+      providerStatus: metrics.providerStatus,
       failureCategory: "output-truncated",
       finishReason,
-      inputTokens,
-      outputTokens,
-      latencyMs,
+      inputTokens: metrics.inputTokens,
+      outputTokens: metrics.outputTokens,
+      latencyMs: metrics.latencyMs,
+    });
+  }
+  if (!providerResult.content) {
+    return fallback("empty-response", ["empty-response"], {
+      providerCalled: true,
+      providerStatus: metrics.providerStatus,
+      failureCategory: "empty-response",
+      finishReason,
+      inputTokens: metrics.inputTokens,
+      outputTokens: metrics.outputTokens,
+      latencyMs: metrics.latencyMs,
     });
   }
 
@@ -429,28 +504,27 @@ export async function generateResultsNarrative(
     support: input.plan.proposition?.support,
     assumption: input.plan.analysis?.assumption ?? null,
     uncertain: Boolean(input.plan.analysis?.uncertain || input.plan.analysis?.ambiguous),
-    synthesisKind: (input.plan as unknown as { synthesis?: { kind?: string } }).synthesis?.kind ?? null,
+    synthesisKind: input.plan.synthesis?.kind ?? null,
     actionSupport: input.plan.actionOutcome?.actionSupport ?? null,
     actionNegated: Boolean(input.plan.actionOutcome?.negated),
     directive: Boolean(input.plan.actionOutcome?.directive),
-    analysis: input.plan.analysis ?? null,
-    proposition: input.plan.proposition ?? null,
+    analysis: input.plan.analysis,
+    proposition: input.plan.proposition,
   };
-  const parsed = typeof content === "string"
-    ? parseResultsNarrativeContent(content, context)
-    : { ok: false as const, issues: ["empty-response"] };
+  const parsed: { ok: true; value: ResultsNarrative } | { ok: false; issues: string[] } =
+    parseResultsNarrativeContent(providerResult.content, context);
   if (!parsed.ok) {
     return fallback(
       parsed.issues.includes("empty-response") ? "empty-response" : "validation-failed",
       parsed.issues,
       {
         providerCalled: true,
-        providerStatus,
+        providerStatus: metrics.providerStatus,
         failureCategory: parsed.issues.includes("empty-response") ? "empty-response" : "schema-validation",
         finishReason,
-        inputTokens,
-        outputTokens,
-        latencyMs,
+        inputTokens: metrics.inputTokens,
+        outputTokens: metrics.outputTokens,
+        latencyMs: metrics.latencyMs,
       },
     );
   }
@@ -462,12 +536,12 @@ export async function generateResultsNarrative(
     meta: {
       model: config.model,
       providerCalled: true,
-      providerStatus,
+      providerStatus: metrics.providerStatus,
       failureCategory: null,
       finishReason,
-      inputTokens,
-      outputTokens,
-      latencyMs,
+      inputTokens: metrics.inputTokens,
+      outputTokens: metrics.outputTokens,
+      latencyMs: metrics.latencyMs,
     },
   };
 }

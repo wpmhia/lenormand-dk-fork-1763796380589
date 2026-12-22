@@ -110,10 +110,12 @@ describe("targeted semantic refinement", () => {
 });
 
 describe("mobile results presentation refinement", () => {
-  it("hides the duplicate answer avatar on mobile while retaining the Your reading avatar", () => {
+  it("removes the duplicate answer avatar while retaining the Your reading portrait", () => {
     const answer = read("components/AnswerSection.tsx");
-    expect(answer).toContain('className="mt-0.5 hidden sm:inline-flex"');
-    expect(answer).toContain("sm:flex-row");
+    expect(answer).not.toContain("<ReaderAvatar");
+    expect(answer).not.toContain("reader-avatar");
+    expect(answer).toContain("<h2");
+    expect(answer).toContain("reading-answer space-y-1.5 sm:space-y-2.5");
     expect(read("app/read/new/page.tsx")).toContain("<ReaderRevealPortrait />");
     const css = read("app/globals.css");
     expect(css).toMatch(/@media \(max-width: 639px\)\s*\{\s*\.reading-answer\s*\{[^}]*border-left:\s*0;[^}]*padding-left:\s*0;/);

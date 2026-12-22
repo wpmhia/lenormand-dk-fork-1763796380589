@@ -1,17 +1,8 @@
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { getCardById } from "@/lib/data";
-import { getGrandTableauAdjacentCards } from "@/lib/data";
 import type { Card, ReadingCard } from "@/lib/types";
 import type { SpreadId } from "@/lib/spread-definitions";
-import {
-  gridLinks,
-  resolveLinks,
-  selectMostRelevant,
-  sequenceLinks,
-  type ResolvedCombination,
-  type UnknownCombination,
-  type PairLink,
-} from "@/lib/combination-engine";
+import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 
 /**
  * Deterministic classic analysis. No model call, no randomness, no invented events: it reports
@@ -35,10 +26,6 @@ export interface ClassicAnalysis {
   summary: string;
   cards: ClassicCardLine[];
   geometry: string[];
-  /** Curated combinations that apply to this spread. Empty when none are curated. */
-  combinations: ResolvedCombination[];
-  /** Pairs the engine selected but cannot interpret, shown as card meanings only. */
-  unknownCombinations: UnknownCombination[];
   note: string;
 }
 
@@ -63,75 +50,76 @@ function cardLines(cards: ReadingCard[], allCards: Card[]): ClassicCardLine[] {
   });
 }
 
-/** Rows, columns and diagonals of a square grid, as card names. */
-function gridGeometry(cards: ReadingCard[], allCards: Card[], size: number): string[] {
-  const name = (index: number) => cardMeaning(getCardById(allCards, cards[index].id), cards[index].id).name;
+/** The 3x3 centre card and its eight neighbours, derived from spread facts. */
+function centreLine(facts: SpreadFacts): string {
+  const centre = facts.centre;
+  if (!centre) return "";
+  const neighbours = facts.cards
+    .filter((card) => card.position !== centre.position)
+    .map((card) => card.name)
+    .join(", ");
+  return `Centre (row ${centre.row}, column ${centre.column}): ${centre.name}. Surrounding cards: ${neighbours}.`;
+}
+
+/** Rows, columns and diagonals of the authoritative square grid geometry. */
+function gridGeometry(facts: SpreadFacts): string[] {
+  const rows = facts.rows ?? 0;
+  const columns = facts.columns ?? 0;
+  const cardAt = (position: number) => facts.cards[position - 1]!;
   const lines: string[] = [];
-  for (let r = 0; r < size; r++) {
-    lines.push(`Row ${r + 1}: ${Array.from({ length: size }, (_, c) => name(r * size + c)).join(" | ")}`);
+  for (let r = 0; r < rows; r++) {
+    lines.push(
+      `Row ${r + 1}: ${Array.from({ length: columns }, (_, c) => cardAt(r * columns + c + 1).name).join(" | ")}`,
+    );
   }
-  for (let c = 0; c < size; c++) {
-    lines.push(`Column ${c + 1}: ${Array.from({ length: size }, (_, r) => name(r * size + c)).join(" | ")}`);
+  for (let c = 0; c < columns; c++) {
+    lines.push(
+      `Column ${c + 1}: ${Array.from({ length: rows }, (_, r) => cardAt(r * columns + c + 1).name).join(" | ")}`,
+    );
   }
-  lines.push(`Diagonal (top-left to bottom-right): ${Array.from({ length: size }, (_, i) => name(i * size + i)).join(" | ")}`);
-  lines.push(`Diagonal (top-right to bottom-left): ${Array.from({ length: size }, (_, i) => name(i * size + (size - 1 - i))).join(" | ")}`);
+  lines.push(
+    `Diagonal (top-left to bottom-right): ${Array.from({ length: Math.min(rows, columns) }, (_, i) => cardAt(i * columns + i + 1).name).join(" | ")}`,
+  );
+  lines.push(
+    `Diagonal (top-right to bottom-left): ${Array.from({ length: Math.min(rows, columns) }, (_, i) => cardAt(i * columns + (columns - i)).name).join(" | ")}`,
+  );
   return lines;
 }
 
-/** The 3x3 centre card and its eight neighbours. */
-function centreLine(cards: ReadingCard[], allCards: Card[]): string {
-  const name = (index: number) => cardMeaning(getCardById(allCards, cards[index].id), cards[index].id).name;
-  const neighbours = [0, 1, 2, 3, 5, 6, 7, 8].map(name).join(", ");
-  return `Centre (row 2, column 2): ${name(4)}. Surrounding cards: ${neighbours}.`;
-}
-
 /** The 4x9 grid rows, read left to right, row by row. */
-function grandTableauRows(cards: ReadingCard[], allCards: Card[]): string[] {
-  const name = (index: number) => cardMeaning(getCardById(allCards, cards[index].id), cards[index].id).name;
-  return Array.from({ length: 4 }, (_, r) => {
-    const row = Array.from({ length: 9 }, (_, c) => name(r * 9 + c));
+function grandTableauRows(facts: SpreadFacts): string[] {
+  const rows = facts.rows ?? 0;
+  const columns = facts.columns ?? 0;
+  return Array.from({ length: rows }, (_, r) => {
+    const row = Array.from({ length: columns }, (_, c) => facts.cards[r * columns + c]!.name);
     return `Row ${r + 1}: ${row.join(" | ")}`;
   });
 }
 
-/** Grand Tableau geometry: the grid, the houses and the significators. */
-function grandTableauGeometry(cards: ReadingCard[], allCards: Card[]): string[] {
-  const lines = grandTableauRows(cards, allCards);
-  const woman = cards.findIndex((c) => c.id === 29);
-  const man = cards.findIndex((c) => c.id === 28);
-  if (woman >= 0) lines.push(`Woman (significator) is at position ${woman + 1}.`);
-  if (man >= 0) lines.push(`Man (significator) is at position ${man + 1}.`);
+/** Grand Tableau geometry: the grid, the houses and the actual significator positions. */
+function grandTableauGeometry(facts: SpreadFacts): string[] {
+  const lines = grandTableauRows(facts);
+  const byRole = new Map(facts.significators.map((sig) => [sig.role, sig]));
+  const woman = byRole.get("anima");
+  const man = byRole.get("animus");
+  if (woman) lines.push(`Woman (significator) is at position ${woman.position}.`);
+  if (man) lines.push(`Man (significator) is at position ${man.position}.`);
   return lines;
 }
 
-/** Direct neighbours on the 4x9 grid, read from the existing helper. */
-function grandTableauNeighbours(cards: ReadingCard[], allCards: Card[]): string[] {
-  return cards.map((card, index) => {
-    const name = cardMeaning(getCardById(allCards, card.id), card.id).name;
-    const neighbours = getGrandTableauAdjacentCards(cards, index).map((c) => cardMeaning(getCardById(allCards, c.id), c.id).name);
-    return `${name} (position ${index + 1}): ${neighbours.join(", ") || "none"}`;
+/** Direct neighbours on the 4x9 grid, read from authoritative spread facts. */
+function grandTableauNeighbours(facts: SpreadFacts): string[] {
+  return facts.cards.map((card) => {
+    const neighbourPositions = facts.pairs.flatMap((pair) => {
+      if (pair.positionA === card.position) return [pair.positionB];
+      if (pair.positionB === card.position) return [pair.positionA];
+      return [];
+    });
+    const uniqueNeighbourNames = [...new Set(
+      neighbourPositions.map((position) => facts.cards[position - 1]?.name ?? ""),
+    )].filter(Boolean);
+    return `${card.name} (position ${card.position}): ${uniqueNeighbourNames.join(", ") || "none"}`;
   });
-}
-
-/**
- * Builds the classic analysis for a drawn spread. Pure: the same inputs always give the same
- * output, and nothing here calls a model.
- */
-/** The links the engine reads for a spread, most relevant first. Geometry is never inferred from names. */
-function spreadLinks(spreadId: SpreadId, ids: number[]): PairLink[] {
-  switch (ids.length) {
-    case 1:
-      return [];
-    case 3:
-    case 5:
-      return sequenceLinks(ids);
-    case 9:
-      return selectMostRelevant(gridLinks(ids, 3, 3), [5], 12);
-    case 36:
-      return selectMostRelevant(gridLinks(ids, 4, 9), [28, 29], 16);
-    default:
-      return [];
-  }
 }
 
 export function buildClassicAnalysis(
@@ -141,34 +129,49 @@ export function buildClassicAnalysis(
   allCards: Card[] = CARD_CATALOG,
 ): ClassicAnalysis {
   const lines = cardLines(cards, allCards);
-  const count = cards.length;
+  const cardIds = cards.map((card) => card.id);
+  let facts: SpreadFacts | null = null;
+  try {
+    facts = buildSpreadFacts(spreadId, cardIds, "both");
+  } catch {
+    // Preview/legacy callers may inspect an arbitrary card list without a full spread;
+    // keep their card meanings available without inventing geometry.
+    const inferred =
+      cards.length === 1
+        ? "single-card"
+        : cards.length === 3
+          ? "sentence-3"
+          : cards.length === 5
+            ? "sentence-5"
+            : cards.length === 9
+              ? "comprehensive"
+              : cards.length === 36
+                ? "grand-tableau"
+                : null;
+    if (inferred) {
+      try {
+        facts = buildSpreadFacts(inferred, cardIds, "both");
+      } catch {
+        facts = null;
+      }
+    }
+  }
   let geometry: string[] = [];
 
-  switch (count) {
-    case 1:
-      geometry = ["Single card, read directly in relation to the question."];
-      break;
-    case 3:
-    case 5:
-      geometry = [`Line of ${count} cards, read left to right in the order drawn.`];
-      break;
-    case 9:
-      geometry = [centreLine(cards, allCards), ...gridGeometry(cards, allCards, 3)];
-      break;
-    case 36:
-      geometry = [...grandTableauGeometry(cards, allCards), ...grandTableauNeighbours(cards, allCards)];
-      break;
-    default:
-      geometry = [];
+  if (facts?.layout === "single") {
+    geometry = ["Single card, read directly in relation to the question."];
+  } else if (facts?.layout === "line") {
+    geometry = [`Line of ${facts.cardCount} cards, read left to right in the order drawn.`];
+  } else if (facts?.rows === 3 && facts.columns === 3) {
+    geometry = [centreLine(facts), ...gridGeometry(facts)];
+  } else if (facts?.rows === 4 && facts.columns === 9) {
+    geometry = [...grandTableauGeometry(facts), ...grandTableauNeighbours(facts)];
   }
 
+  const count = facts?.cardCount ?? cards.length;
   const summary = count === 1
     ? `Single card: ${lines[0]?.name ?? ""}. Its traditional meaning is listed below.`
     : `${count} cards in the order drawn. Each card's traditional meaning and the spread's geometry are listed below.`;
-
-  const ids = cards.map((card) => card.id);
-  const names = new Map(ids.map((id) => [id, cardMeaning(getCardById(allCards, id), id).name]));
-  const { resolved, unknown } = resolveLinks(spreadLinks(spreadId, ids), names);
 
   return {
     spreadId,
@@ -176,8 +179,6 @@ export function buildClassicAnalysis(
     summary,
     cards: lines,
     geometry,
-    combinations: resolved,
-    unknownCombinations: unknown,
     note: NOTE,
   };
 }

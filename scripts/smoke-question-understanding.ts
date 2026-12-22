@@ -24,6 +24,14 @@ type ResultEnvelope = {
   failureKind?: string;
   issues?: string[];
   normalizedQuestion?: string;
+  providerCalled?: boolean;
+  providerStatus?: number | null;
+  model?: string | null;
+  failureCategory?: string | null;
+  failureKind?: string | null;
+  finishReason?: string | null;
+  validationFailed?: boolean;
+  issues?: string[];
   meta?: {
     providerCalled?: boolean;
     providerStatus?: number | null;
@@ -51,8 +59,8 @@ function makeQuestion(): string {
 function diagnose(body: ResultEnvelope) {
   const meta = body.meta ?? {};
   const reason = body.reason ?? meta.reason ?? null;
-  const status = meta.providerStatus ?? null;
-  const category = meta.failureCategory ?? meta.failureKind ?? null;
+  const status = meta.providerStatus ?? body.providerStatus ?? null;
+  const category = meta.failureCategory ?? body.failureCategory ?? meta.failureKind ?? body.failureKind ?? null;
   let diagnosis = "unknown";
   if (reason === "kill-switch" || reason === "disabled" || reason === "missing-api-key" || reason === "fetch-unavailable") {
     diagnosis = "configuration";
@@ -82,12 +90,12 @@ function diagnose(body: ResultEnvelope) {
     diagnosis,
     reason,
     failureKind: body.failureKind ?? meta.failureKind ?? null,
-    failureCategory: meta.failureCategory ?? null,
+    failureCategory: meta.failureCategory ?? body.failureCategory ?? null,
     providerStatus: status,
-    finishReason: meta.finishReason ?? null,
-    validationFailed: Boolean(meta.validationFailed),
+    finishReason: meta.finishReason ?? body.finishReason ?? null,
+    validationFailed: Boolean(meta.validationFailed ?? body.validationFailed),
     issues: body.issues ?? meta.issues ?? [],
-    providerCalled: Boolean(meta.providerCalled),
+    providerCalled: Boolean(meta.providerCalled ?? body.providerCalled),
     model: meta.model ?? null,
   };
 }

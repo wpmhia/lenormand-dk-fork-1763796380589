@@ -13,10 +13,12 @@ describe("shared reading: safety", () => {
     expect(shared).toContain("We couldn&apos;t interpret this spread");
   });
 
-  it("the shared interpretation runs locally, with no server request and no timeout aborts to leak", () => {
-    expect(shared).not.toMatch(/fetch\("\/api\/readings\/interpret"|AbortController/);
-    expect(shared).toContain("buildNativeReading(");
-    expect(shared).toMatch(/setNativePending\(false\);\s*\}\s*finally|finally \{[\s\S]*?setNativePending\(false\)/);
+  it("uses the shared local orchestration and cancels superseded runs cleanly", () => {
+    expect(shared).not.toMatch(/fetch\("\/api\/readings\/interpret"/);
+    expect(shared).toContain("executeReadingStage(");
+    expect(shared).toContain("finalizeReadingWithNarrative(");
+    expect(shared).toContain("sharedAbortRef.current?.abort()");
+    expect(shared).toMatch(/finally \{[\s\S]*?setNativePending\(false\)/);
   });
 
   it("maps only the supported layouts 1, 3, 5, 9 and 36, with no silent reinterpretation", () => {

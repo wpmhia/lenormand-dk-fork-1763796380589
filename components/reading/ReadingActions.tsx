@@ -32,7 +32,7 @@ export interface ReadingActionsProps {
   technical?: string[];
   followUpQuestion?: string | null;
   cards?: ExportCard[];
-  analysis?: import("@/lib/interpretation/question-router").QuestionAnalysis | null;
+  analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
   compact?: boolean;
 }

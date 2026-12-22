@@ -1,5 +1,6 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { resolveQuestionAnalysis, SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS, type QuestionAnalysis } from "./question-router";
+import { resolveQuestionAnalysis, type QuestionAnalysis } from "./question-router";
+import { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
@@ -2286,13 +2287,27 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
   let dominant = planned[0] ?? null;
 
-  // The central card is authoritative for every spread that has one; significators remain
-  // focal person cards but never displace the centre in smaller layouts or by gender default.
-  const focalSource = facts.centre
-    ? { card: facts.centre, basis: "centre" as const }
-    : facts.significator
-      ? { card: facts.cards[facts.significator.position - 1], basis: "significator" as const }
-      : { card: facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0], basis: "opening" as const };
+  // An explicit Man/Woman focus places the reading on that person's actual card position.
+  // With no explicit person focus, the mathematical centre remains the focal card.
+  const explicitSignificatorRole =
+    input.significatorPreference === "woman"
+      ? ("anima" as const)
+      : input.significatorPreference === "man"
+        ? ("animus" as const)
+        : null;
+  const explicitSignificator = explicitSignificatorRole
+    ? facts.significators.find((sig) => sig.role === explicitSignificatorRole) ?? null
+    : null;
+  const focalSource = explicitSignificator
+    ? {
+        card: facts.cards[explicitSignificator.position - 1] ?? null,
+        basis: "significator" as const,
+      }
+    : facts.centre
+      ? { card: facts.centre, basis: "centre" as const }
+      : facts.significator
+        ? { card: facts.cards[facts.significator.position - 1], basis: "significator" as const }
+        : { card: facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0], basis: "opening" as const };
   const focalCard = {
     position: focalSource.card?.position ?? 1,
     cardId: focalSource.card?.cardId ?? input.cardIds[0] ?? 1,
@@ -2447,6 +2462,9 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       implicitSubjects: analysis.implicitSubjects ?? [],
       semanticConfidence: analysis.semanticConfidence ?? 0,
       semanticRoles: roles,
+      isProposition: analysis.isProposition ?? false,
+      propositionDesirability: analysis.propositionDesirability ?? "neutral",
+      propositionConcepts: analysis.propositionConcepts ?? [],
     },
     primaryTheme,
     frame: extractPlanFrame(analysis),

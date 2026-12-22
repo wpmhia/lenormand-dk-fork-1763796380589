@@ -120,7 +120,7 @@ function NewReadingPageContent() {
   // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
   const classicAnalysis = useMemo(() => {
     if (step !== "results" || drawnCards.length === 0) return null;
-    return buildClassicAnalysis(selectedSpread.id as never, question, drawnCards, allCards);
+    return buildClassicAnalysis(selectedSpread.id, question, drawnCards, allCards);
   }, [step, drawnCards, selectedSpread.id, question, allCards]);
 
   // A random id for the completed spread. It is created the first time these drawn cards are
@@ -469,7 +469,7 @@ function NewReadingPageContent() {
                       onRetryFollowUp={retryFollowUp}
                       followUpHistory={followUpHistory}
                       onFollowUp={submitFollowUp}
-                      spreadId={selectedSpread.id as never}
+                      spreadId={selectedSpread.id}
                       question={question}
                       drawnCards={drawnCards}
                       significatorPreference={significatorToPreference(significatorType)}

@@ -1,0 +1,94 @@
+import {
+  applyResultsNarrative,
+  buildFollowUpReading,
+  buildNativeReading,
+  type NativeReading,
+  type ReadingInput,
+} from "@/lib/interpretation/narrative";
+import {
+  requestResultsNarrativeAttempt,
+  type ResultsNarrativeAttempt,
+  type ResultsNarrativeRequest,
+} from "@/lib/results-narrative-client";
+
+export function isAbortError(error: unknown): boolean {
+  return (
+    (typeof DOMException !== "undefined" &&
+      error instanceof DOMException &&
+      error.name === "AbortError") ||
+    (error instanceof Error && error.name === "AbortError")
+  );
+}
+
+export function throwIfAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  if (typeof DOMException !== "undefined") {
+    throw new DOMException("Aborted", "AbortError");
+  }
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  throw error;
+}
+
+export async function executeReadingStage(
+  input: ReadingInput,
+  options: { followUp?: boolean; signal?: AbortSignal } = {},
+): Promise<NativeReading> {
+  throwIfAborted(options.signal);
+  const reading = options.followUp
+    ? await buildFollowUpReading({
+        ...input,
+        originalQuestion: input.originalQuestion ?? input.question,
+      })
+    : await buildNativeReading(input);
+  throwIfAborted(options.signal);
+  return reading;
+}
+
+export async function finalizeReadingWithNarrative(
+  native: NativeReading,
+  request: Omit<ResultsNarrativeRequest, "signal">,
+  requester: typeof requestResultsNarrativeAttempt = requestResultsNarrativeAttempt,
+  options: { signal?: AbortSignal; isActive?: () => boolean } = {},
+): Promise<{ reading: NativeReading; fallbackReason: string | null }> {
+  const active = () => !options.signal?.aborted && (options.isActive?.() ?? true);
+  throwIfAborted(options.signal);
+  if (!active()) {
+    const error = new Error("Aborted");
+    error.name = "AbortError";
+    throw error;
+  }
+  const attempt: ResultsNarrativeAttempt = await requester({
+    ...request,
+    signal: options.signal,
+  });
+  if (!active()) throwIfAborted(options.signal);
+  if (attempt.narrative) {
+    return { reading: applyResultsNarrative(native, attempt.narrative), fallbackReason: null };
+  }
+  const fallbackReason = attempt.fallbackReason ?? "narrative-unavailable";
+  return {
+    reading: {
+      ...native,
+      narrativeSource: "native" as const,
+      narrativeFallbackReason: fallbackReason,
+      technical: [...native.technical, `Narrative renderer fallback: ${fallbackReason}.`],
+    },
+    fallbackReason,
+  };
+}
+
+export function applyTraditionalReadingFallback(
+  native: NativeReading,
+  reason = "question-understanding-unavailable",
+): NativeReading {
+  return {
+    ...native,
+    narrativeSource: "native",
+    narrativeFallbackReason: reason,
+    technical: [
+      ...native.technical,
+      "Degraded mode: traditional question-independent reading; question understanding unavailable.",
+    ],
+  };
+}

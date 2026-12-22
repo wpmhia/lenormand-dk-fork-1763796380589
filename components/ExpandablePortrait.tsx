@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface ExpandablePortraitProps {
   portrait: LightboxPortrait | (() => LightboxPortrait);
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
   ariaLabel?: string;
   dataTestId?: string;
