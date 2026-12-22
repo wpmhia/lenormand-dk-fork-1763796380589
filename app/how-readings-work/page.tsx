@@ -1,11 +1,21 @@
+import { Metadata } from "next";
 import {
   BookOpen,
-  Grid3X3,
+  BrainCircuit,
   LayoutGrid,
-  Shield,
   Layers,
+  Shield,
 } from "lucide-react";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "How Readings Work | Lenormand",
+  description:
+    "How Lenormand.dk combines AI question understanding, deterministic Lenormand interpretation and AI-assisted narrative rendering.",
+  alternates: {
+    canonical: "/how-readings-work",
+  },
+};
 
 export default function HowReadingsWorkPage() {
   return (
@@ -15,8 +25,9 @@ export default function HowReadingsWorkPage() {
           How Readings Work
         </h1>
         <p className="mb-12 text-lg text-muted-foreground">
-          Lenormand is a structured reading engine, not a generic
-          AI chatbot. Here is how it works.
+          Lenormand.dk is a traditional reading method supported by a carefully
+          defined architecture: AI question understanding, deterministic
+          Lenormand interpretation and AI-assisted narrative rendering.
         </p>
 
         <div className="space-y-12">
@@ -61,32 +72,93 @@ export default function HowReadingsWorkPage() {
 
           <section>
             <div className="mb-4 flex items-center gap-3">
+              <BrainCircuit className="h-6 w-6 text-primary" />
               <h2 className="font-display text-2xl font-medium text-foreground">
-                What the AI does
+                The three stages of a reading
               </h2>
             </div>
-            <div className="space-y-3 leading-relaxed text-muted-foreground">
-              <p>
-                The AI receives the current question and only the cards you
-                drew. It does not draw extra cards, invent new ones, or replace
-                the structured card data. The app sends a formatted prompt containing:
-              </p>
-              <ul className="list-disc space-y-2 pl-6">
-                <li>The spread type and question</li>
-                <li>Canonical card names and source-compared core meanings, plus supported secondary variants</li>
-                <li>
-                  Ordered positions and relevant structural lines; legacy pair prose is excluded
-                </li>
-                <li>
-                  Spread geometry &mdash; rows, columns, diagonals for the Petit Tableau; rows, houses, and direct person-card neighbours for the Grand Tableau
-                </li>
-              </ul>
-              <p>
-                The AI is asked to synthesize a direct Lenormand-style reading
-                from the current question and cards. It gives a direct answer,
-                separates symbolic suggestions from facts, and does not claim
-                that an uncatalogued pair is fixed doctrine.
-              </p>
+            <div className="space-y-8 leading-relaxed text-muted-foreground">
+              <div>
+                <h3 className="mb-2 text-lg font-medium text-foreground">
+                  1. AI question understanding
+                </h3>
+                <p>
+                  When you enter a non-empty question, its text is sent through
+                  our server to DeepSeek to produce a structured English
+                  understanding of the question: its subject, intent, temporal
+                  framing and nuance. Follow-up questions may also include the
+                  original question and recent conversation context so that
+                  pronouns resolve correctly. At this stage DeepSeek receives
+                  only question text and relevant conversation context &mdash;
+                  never your drawn cards, spread geometry or reading.
+                </p>
+                <p className="mt-3">
+                  Daily-card readings and readings with an empty question do not
+                  call DeepSeek. Question understanding is cached for reuse when
+                  only the drawn cards or spread change.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-lg font-medium text-foreground">
+                  2. Deterministic Lenormand interpretation
+                </h3>
+                <p>
+                  Your cards are drawn in your browser, and the native Lenormand
+                  engine builds the authoritative interpretation on your device.
+                  It combines the full 36-card catalog, the question
+                  understanding, ordered positions, spread geometry, relevant
+                  lines, combinations and houses into a structured
+                  interpretation plan.
+                </p>
+                <p className="mt-3">
+                  This layer is deterministic: the same cards, spread and
+                  question context produce the same structural reading. It
+                  determines the direction, evidence, caveats and conclusion, and
+                  it never invents extra cards or treats uncatalogued pairings as
+                  fixed doctrine. It also produces a complete native Answer and
+                  Reading that remains available as the fallback if narrative
+                  rendering is unavailable.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-lg font-medium text-foreground">
+                  3. AI-assisted narrative rendering
+                </h3>
+                <p>
+                  For question-based readings, DeepSeek Flash receives an
+                  authoritative brief built from the native plan and renders the
+                  final Answer and Reading as natural prose. That brief contains
+                  your question, the spread and drawn cards with their positions,
+                  the question understanding, contextual card meanings, the
+                  selected relationships and the computed interpretation plan.
+                  The model is asked to express that plan faithfully, not to
+                  reinterpret the cards or invent evidence.
+                </p>
+                <p className="mt-3">
+                  Its response is parsed and validated against the plan. If the
+                  narrative service is unavailable, returns invalid output or
+                  contradicts the plan, Lenormand.dk displays the deterministic
+                  native reading instead. A reading is never blocked or replaced
+                  with unsupported claims.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-lg font-medium text-foreground">
+                  Optional: Copy for AI
+                </h3>
+                <p>
+                  <strong>Copy for AI</strong> is an optional secondary feature.
+                  It builds a complete, self-contained reading context in your
+                  browser &mdash; question, cards, positions, relationships and
+                  the authoritative interpretation &mdash; and copies it to your
+                  clipboard so you can paste it into an AI assistant of your
+                  choice. The copy action itself sends nothing and calls no
+                  external service.
+                </p>
+              </div>
             </div>
           </section>
 
@@ -127,7 +199,10 @@ export default function HowReadingsWorkPage() {
               </h2>
             </div>
             <div className="space-y-3 leading-relaxed text-muted-foreground">
-              <p>The app uses a source-conscious Lenormand-style method and marks where review is still pending:</p>
+              <p>
+                The app uses a source-conscious Lenormand-style method and marks
+                where review is still pending:
+              </p>
               <ul className="list-disc space-y-2 pl-6">
                 <li>
                   <strong>Upright-only in this app</strong> &mdash; This
