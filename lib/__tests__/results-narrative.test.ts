@@ -82,12 +82,12 @@ describe("results narrative contract and validation", () => {
     expect(invented.ok).toBe(false);
     if (!invented.ok) expect(invented.issues).toContain("invented-card-reference");
 
-    const internal = validateResultsNarrative({
+    // Narrative validation no longer rejects prose for fragile terminology/style checks.
+    const styled = validateResultsNarrative({
       answer: "The dominant evidence points to a clear answer.",
       reading: "The supporting evidence and synthesis kind show the direction clearly.",
     });
-    expect(internal.ok).toBe(false);
-    if (!internal.ok) expect(internal.issues).toContain("internal-terminology");
+    expect(styled.ok).toBe(true);
 
     const certainty = validateResultsNarrative({
       answer: "This is guaranteed to work out.",

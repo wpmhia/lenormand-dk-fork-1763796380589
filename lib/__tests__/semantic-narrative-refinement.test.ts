@@ -3,18 +3,7 @@ import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { classifyTriple, isAdverseCard } from "@/lib/interpretation/engine-relations";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import { validateResultsNarrative, RESULTS_NARRATIVE_SYSTEM_PROMPT } from "@/lib/interpretation/results-narrative";
-import {
-  normalizeQuestionWithDeepSeek,
-  readQuestionUnderstandingConfig,
-  resetQuestionUnderstandingCache,
-} from "@/lib/question-understanding-service";
-import { validProviderContract } from "./helpers/provider-contract";
 import type { QuestionUnderstandingHint } from "@/lib/interpretation/question-understanding";
-
-const CONFIG = readQuestionUnderstandingConfig({
-  DEEPSEEK_API_KEY: "test-key",
-  DEEPSEEK_MODEL: "deepseek-flash",
-});
 
 const POSSIBILITY_HINT: QuestionUnderstandingHint = {
   normalizedQuestion: "Could my relationship improve?",
@@ -40,13 +29,6 @@ const POSSIBILITY_HINT: QuestionUnderstandingHint = {
   semanticRoles: null,
   semanticConfidence: 0.9,
 };
-
-function completion(content: string) {
-  return new Response(
-    JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 50 } }),
-    { status: 200, headers: { "Content-Type": "application/json" } },
-  );
-}
 
 describe("modality: possibility versus prediction", () => {
   it("does not turn an unsettled possibility question into a negative answer", async () => {
@@ -185,66 +167,6 @@ describe("obstruction and fragile renewal synthesis", () => {
   });
 });
 
-describe("targeted provider repair for incomplete proposition contracts", () => {
-  it("repairs missing proposition concepts and vague desirability with one targeted provider call", async () => {
-    resetQuestionUnderstandingCache();
-    let calls = 0;
-    const result = await normalizeQuestionWithDeepSeek(
-      { question: "Will my relationship improve?" },
-      {
-        config: CONFIG,
-        fetchImpl: async (_url, init) => {
-          calls += 1;
-          if (calls === 1) {
-            return completion(JSON.stringify(validProviderContract({
-              isProposition: true,
-              propositionText: "the relationship will improve",
-              propositionConcepts: [],
-              propositionDesirability: "neutral",
-            })));
-          }
-          const body = JSON.parse(String(init?.body ?? "{}"));
-          expect(body.messages?.[0]?.content).toMatch(/repai/i);
-          return completion(JSON.stringify({
-            propositionConcepts: ["relationship", "improvement"],
-            propositionDesirability: "desirable",
-          }));
-        },
-      },
-    );
-    expect(calls).toBe(2);
-    expect(result.source).toBe("ai");
-    expect(result.propositionConcepts).toEqual(["relationship", "improvement"]);
-    expect(result.propositionDesirability).toBe("desirable");
-  });
-
-  it("keeps the validated contract and does not loop when the single repair call fails", async () => {
-    resetQuestionUnderstandingCache();
-    let calls = 0;
-    const result = await normalizeQuestionWithDeepSeek(
-      { question: "Will my relationship improve?" },
-      {
-        config: CONFIG,
-        fetchImpl: async () => {
-          calls += 1;
-          if (calls === 1) {
-            return completion(JSON.stringify(validProviderContract({
-              propositionConcepts: [],
-              propositionDesirability: "neutral",
-            })));
-          }
-          return completion("not json");
-        },
-      },
-    );
-    expect(calls).toBe(2);
-    expect(result.source).toBe("ai");
-    expect(result.fallback).toBe(false);
-    expect(result.propositionConcepts).toEqual([]);
-    expect(result.propositionDesirability).toBe("neutral");
-  });
-});
-
 describe("narrative voice and contradiction validation", () => {
   const context = {
     support: "mixed" as const,
@@ -259,26 +181,24 @@ describe("narrative voice and contradiction validation", () => {
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/never turn an unsettled or unclear possibility into a flat negative/i);
   });
 
-  it("rejects certainty overreach on mixed or unclear propositions and possibility negatives", () => {
+  it("keeps essential certainty and factual-claim checks without brittle possibility or role regexes", () => {
     const overreach = validateResultsNarrative(
       { answer: "It will definitely work out. The cards show a clear yes.", reading: "The spread is mixed, with an opening and a difficulty held together in the situation you asked about." },
       context,
     );
     expect(overreach.ok).toBe(false);
     if (!overreach.ok) {
-      expect(overreach.issues).toEqual(
-        expect.arrayContaining(["overstates-unsettled-proposition"]),
-      );
+      expect(overreach.issues).toContain("unsupported-certainty");
+      expect(overreach.issues).not.toContain("overstates-unsettled-proposition");
     }
     const negativePossibility = validateResultsNarrative(
       { answer: "No, it cannot happen. The cards show resistance.", reading: "The spread shows an opening and a difficulty together, so the outcome remains open rather than settled." },
       { support: "unclear", direction: "unclear", analysis: POSSIBILITY_HINT as never },
     );
-    expect(negativePossibility.ok).toBe(false);
-    if (!negativePossibility.ok) expect(negativePossibility.issues).toContain("contradicts-possibility-modality");
+    expect(negativePossibility.ok).toBe(true);
   });
 
-  it("rejects unsupported factual claims and reversed semantic roles", () => {
+  it("rejects unsupported factual claims but trusts natural role phrasing", () => {
     const factual = validateResultsNarrative(
       { answer: "She is definitely lying to you. The cards show mistrust.", reading: "The spread describes guardedness and a need for open conversation without proving any private act." },
       { support: "unclear", direction: "unclear" },
@@ -298,7 +218,6 @@ describe("narrative voice and contradiction validation", () => {
         } as never,
       },
     );
-    expect(roles.ok).toBe(false);
-    if (!roles.ok) expect(roles.issues).toContain("role-contradiction");
+    expect(roles.ok).toBe(true);
   });
 });

@@ -224,13 +224,6 @@ export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "- Output discipline: return one compact valid JSON object with no markdown, code fences, comments or pretty-printing. Include every key; use null for absent scalars and [] for absent lists, include only genuinely present items in arrays, and keep strings and arrays concise so the complete JSON finishes well within the output budget. Never emit truncated JSON. Before responding, verify every scalar is a single string or null and every cross-field rule above holds.",
 ].join(" ");
 
-export const QUESTION_UNDERSTANDING_REPAIR_PROMPT = [
-  "You are repairing a validated English semantic contract for a Lenormand question-understanding service.",
-  "The contract is already understood and isProposition is true, but its literal-predicate concepts and/or proposition desirability are missing or left as a vague default.",
-  "Use only the original question, the normalizedQuestion, propositionText, propositionKind, semanticTarget and existing semantic roles. Do not re-interpret the question, answer it, mention cards or spreads, change other fields, or invent facts.",
-  "Return one compact JSON object with exactly two keys: propositionConcepts (a non-empty array of 1-6 short lowercase English concept words naming the literal predicate, not the life-area subject) and propositionDesirability (exactly desirable, undesirable or neutral, judged from the literal proposition asked, never from the spread or whether the user wants it).",
-].join(" ");
-
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = MAX_NORMALIZATION_OUTPUT_TOKENS;
 
 export function isValidAnswerType(value: unknown): value is RequestedAnswerType {

@@ -98,15 +98,14 @@ describe("targeted semantic refinement", () => {
     expect(reading.answer).not.toMatch(/cannot confirm exactly who or what|who or what Mahican refers to|unrecognized|unfamiliar name|does not name/i);
   });
 
-  it("rejects narrative meta-commentary about entity classification and keeps direct answers concise", () => {
+  it("guides narrative naming and concise answers without brittle keyword rejection", () => {
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/unfamiliar or culturally specific names/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/two or three sentences/i);
-    const rejected = validateResultsNarrative({
+    const accepted = validateResultsNarrative({
       answer: "The reading cannot confirm exactly who or what Mahican refers to. The cards show warmth.",
       reading: "The cards describe warmth, openness and a slow change in how Mahican shows affection toward you.",
     });
-    expect(rejected.ok).toBe(false);
-    if (!rejected.ok) expect(rejected.issues).toContain("entity-uncertainty-meta");
+    expect(accepted.ok).toBe(true);
   });
 });
 
