@@ -137,7 +137,9 @@ describe("Draw the cards secondary artwork", () => {
     expect(html).toContain("reader-draw-illustration");
     expect(html).toContain('media="(min-width: 1024px)"');
     expect(html).toContain("single-strand pearl necklace");
-    expect(html).not.toContain("<button");
+    expect(html).toContain("<button");
+    expect(html).toContain('data-testid="reader-draw-trigger"');
+    expect(html).toContain('aria-haspopup="dialog"');
   });
 });
 

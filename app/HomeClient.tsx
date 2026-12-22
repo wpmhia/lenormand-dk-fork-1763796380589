@@ -6,6 +6,11 @@ import { Button } from "@/components/ui/button";
 import { CardImage } from "@/components/CardImage";
 import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { ReadingCounter } from "@/components/ReadingCounter";
+import { ExpandablePortrait } from "@/components/ExpandablePortrait";
+import { resolveAssetSrc } from "@/lib/media-assets";
+import heroDesktopOriginal from "@/assets/hero/lenormand-hero-desktop.png";
+import heroMobileOriginal from "@/assets/hero/lenormand-hero-mobile.png";
+import heroMobileCompactOriginal from "@/assets/hero/lenormand-hero-mobile-compact.png";
 import { ReadingTypeCard } from "@/components/ReadingTypeCard";
 import { AstrodroidBanner } from "@/components/AstrodroidBanner";
 import { Card as CardType } from "@/lib/types";
@@ -66,6 +71,49 @@ const heroMobileWebpSrcSet = [
   [1086, "lenormand-hero-mobile.webp"],
 ].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
 
+const HERO_DESKTOP_ORIGINAL_URL = resolveAssetSrc(heroDesktopOriginal);
+const HERO_MOBILE_ORIGINAL_URL = resolveAssetSrc(heroMobileOriginal);
+const HERO_MOBILE_COMPACT_ORIGINAL_URL = resolveAssetSrc(heroMobileCompactOriginal);
+const HERO_IMAGE_ALT =
+  "Fictional Victorian Lenormand reader in a navy velvet dress with a single-strand pearl necklace beside cards laid out on a table";
+
+function heroOriginalPortrait() {
+  const compact =
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 767px) and (orientation: portrait)").matches;
+  const mobile =
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 1023px) and (orientation: portrait)").matches;
+  if (compact) {
+    return {
+      src: HERO_MOBILE_COMPACT_ORIGINAL_URL,
+      alt: HERO_IMAGE_ALT,
+      width: 1536,
+      height: 1024,
+      title: "Lenormand reader",
+      description: "Full-resolution uncropped mobile hero portrait of the fictional Victorian Lenormand reader.",
+    };
+  }
+  if (mobile) {
+    return {
+      src: HERO_MOBILE_ORIGINAL_URL,
+      alt: HERO_IMAGE_ALT,
+      width: 1086,
+      height: 1448,
+      title: "Lenormand reader",
+      description: "Full-resolution uncropped tablet hero portrait of the fictional Victorian Lenormand reader.",
+    };
+  }
+  return {
+    src: HERO_DESKTOP_ORIGINAL_URL,
+    alt: HERO_IMAGE_ALT,
+    width: 1672,
+    height: 941,
+    title: "Lenormand reader",
+    description: "Full-resolution uncropped desktop hero portrait of the fictional Victorian Lenormand reader.",
+  };
+}
+
 const DailyCardModal = lazy(() =>
   import("@/components/DailyCardModal").then((mod) => ({
     default: mod.DailyCardModal,
@@ -97,6 +145,12 @@ export function HomeClient({
       {/* Hero Section */}
       <section className="lenormand-hero atmosphere-hero" aria-labelledby="home-hero-title">
         <div className="lenormand-hero__media">
+          <ExpandablePortrait
+            dataTestId="home-hero-portrait-trigger"
+            ariaLabel="Enlarge Lenormand reader portrait"
+            className="lenormand-hero__trigger block h-full w-full"
+            portrait={heroOriginalPortrait}
+          >
           <picture className="lenormand-hero__picture">
             <source
               type="image/avif"
@@ -137,15 +191,16 @@ export function HomeClient({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={heroImage}
-              alt="Fictional Victorian Lenormand reader in a navy velvet dress with a single-strand pearl necklace beside cards laid out on a table"
+              alt={HERO_IMAGE_ALT}
               width={1672}
               height={941}
               loading="eager"
               fetchPriority="high"
               decoding="async"
-              className="lenormand-hero__image"
+              className="lenormand-hero__image transition-transform duration-500 group-hover:scale-[1.01]"
             />
           </picture>
+          </ExpandablePortrait>
         </div>
 
         <div className="container-hero lenormand-hero__inner">

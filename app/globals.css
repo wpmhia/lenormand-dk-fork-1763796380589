@@ -342,6 +342,16 @@
     z-index: 1;
     padding-top: 1.5rem;
     padding-bottom: 2.25rem;
+    pointer-events: none;
+  }
+
+  .lenormand-hero__content {
+    pointer-events: none;
+  }
+
+  .lenormand-hero__content a,
+  .lenormand-hero__content button {
+    pointer-events: auto;
   }
 
   .lenormand-hero__grid {
@@ -899,6 +909,30 @@
     overflow: hidden;
   }
   .card-flip-back { transform: rotateY(180deg); }
+
+  .lenormand-hero__trigger {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .portrait-lightbox {
+    animation: portraitLightboxBackdrop 180ms ease-out both;
+  }
+  .portrait-lightbox__image {
+    animation: portraitLightboxImage 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  @keyframes portraitLightboxBackdrop {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes portraitLightboxImage {
+    from { opacity: 0; transform: scale(0.985); }
+    to { opacity: 1; transform: scale(1); }
+  }
 
   .reading-crossfade-in {
     animation: readingCrossfadeIn 280ms ease-out both;

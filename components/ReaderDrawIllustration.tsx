@@ -1,4 +1,8 @@
+import { ExpandablePortrait } from "@/components/ExpandablePortrait";
+import { resolveAssetSrc } from "@/lib/media-assets";
 import { cn } from "@/lib/utils";
+import drawDesktopOriginal from "@/assets/reader/lenormand-reader-draw-desktop.png";
+import drawMobileOriginal from "@/assets/reader/lenormand-reader-draw-mobile.png";
 
 const DRAW_IMAGE_REVISION = "7254e5253ced";
 const versioned = (file: string) => `/images/${file}?v=${DRAW_IMAGE_REVISION}`;
@@ -40,6 +44,29 @@ const mobileWebpSrcSet = [
 export const READER_DRAW_ALT =
   "Fictional Victorian Lenormand reader in a navy velvet dress with gold embroidery and a single-strand pearl necklace, inviting you to draw from a single deck";
 
+export const READER_DRAW_DESKTOP_ORIGINAL_URL = resolveAssetSrc(drawDesktopOriginal);
+export const READER_DRAW_MOBILE_ORIGINAL_URL = resolveAssetSrc(drawMobileOriginal);
+
+export function readerDrawOriginalPortrait(desktop: boolean) {
+  return desktop
+    ? {
+        src: READER_DRAW_DESKTOP_ORIGINAL_URL,
+        alt: READER_DRAW_ALT,
+        width: 1122,
+        height: 1402,
+        title: "Lenormand reader",
+        description: "Full-resolution uncropped desktop draw illustration of the fictional Victorian Lenormand reader.",
+      }
+    : {
+        src: READER_DRAW_MOBILE_ORIGINAL_URL,
+        alt: READER_DRAW_ALT,
+        width: 1672,
+        height: 941,
+        title: "Lenormand reader",
+        description: "Full-resolution uncropped landscape draw illustration of the fictional Victorian Lenormand reader.",
+      };
+}
+
 interface ReaderDrawIllustrationProps {
   className?: string;
 }
@@ -53,41 +80,52 @@ export function ReaderDrawIllustration({ className }: ReaderDrawIllustrationProp
       )}
       data-testid="reader-draw-artwork"
     >
-      <picture>
-        <source
-          media="(min-width: 1024px)"
-          type="image/avif"
-          srcSet={desktopAvifSrcSet}
-          sizes="(min-width: 1024px) 42vw, 100vw"
+      <ExpandablePortrait
+        dataTestId="reader-draw-trigger"
+        ariaLabel="Enlarge Lenormand reader portrait"
+        className="block w-full text-left"
+        portrait={() =>
+          readerDrawOriginalPortrait(
+            typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches,
+          )
+        }
+      >
+        <picture>
+          <source
+            media="(min-width: 1024px)"
+            type="image/avif"
+            srcSet={desktopAvifSrcSet}
+            sizes="(min-width: 1024px) 42vw, 100vw"
+          />
+          <source
+            media="(min-width: 1024px)"
+            type="image/webp"
+            srcSet={desktopWebpSrcSet}
+            sizes="(min-width: 1024px) 42vw, 100vw"
+          />
+          <source type="image/avif" srcSet={mobileAvifSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
+          <source type="image/webp" srcSet={mobileWebpSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={versioned("lenormand-reader-draw-mobile.webp")}
+            alt={READER_DRAW_ALT}
+            width={1672}
+            height={941}
+            loading="eager"
+            decoding="async"
+            className="block aspect-[1672/941] h-auto w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.01] lg:aspect-[1122/1402]"
+            data-testid="reader-draw-illustration"
+          />
+        </picture>
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/50 via-background/5 to-transparent"
+          aria-hidden="true"
         />
-        <source
-          media="(min-width: 1024px)"
-          type="image/webp"
-          srcSet={desktopWebpSrcSet}
-          sizes="(min-width: 1024px) 42vw, 100vw"
+        <div
+          className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-primary/15 transition-colors duration-200 group-hover:ring-primary/35"
+          aria-hidden="true"
         />
-        <source type="image/avif" srcSet={mobileAvifSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
-        <source type="image/webp" srcSet={mobileWebpSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={versioned("lenormand-reader-draw-mobile.webp")}
-          alt={READER_DRAW_ALT}
-          width={1672}
-          height={941}
-          loading="eager"
-          decoding="async"
-          className="block aspect-[1672/941] h-auto w-full object-cover object-center lg:aspect-[1122/1402]"
-          data-testid="reader-draw-illustration"
-        />
-      </picture>
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/50 via-background/5 to-transparent"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-primary/15"
-        aria-hidden="true"
-      />
+      </ExpandablePortrait>
     </figure>
   );
 }

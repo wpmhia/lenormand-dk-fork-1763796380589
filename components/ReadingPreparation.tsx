@@ -1,5 +1,8 @@
 import preparingPortrait from "@/assets/reader/lenormand-reader-preparing.webp";
 import preparingMobile from "@/assets/reader/lenormand-reader-reveal-mobile.webp";
+import preparingPortraitOriginal from "@/assets/reader/lenormand-reader-preparing.png";
+import preparingMobileOriginal from "@/assets/reader/lenormand-reader-reveal-mobile.png";
+import { ExpandablePortrait } from "@/components/ExpandablePortrait";
 
 function resolveAssetSrc(asset: typeof preparingPortrait | string): string {
   return typeof asset === "string" ? asset : asset.src;
@@ -7,6 +10,28 @@ function resolveAssetSrc(asset: typeof preparingPortrait | string): string {
 
 const preparingPortraitSrc = resolveAssetSrc(preparingPortrait);
 const preparingMobileSrc = resolveAssetSrc(preparingMobile);
+export const READING_PREPARING_PORTRAIT_ORIGINAL_URL = resolveAssetSrc(preparingPortraitOriginal);
+export const READING_PREPARING_MOBILE_ORIGINAL_URL = resolveAssetSrc(preparingMobileOriginal);
+
+export function readingPreparingOriginalPortrait(desktop: boolean) {
+  return desktop
+    ? {
+        src: READING_PREPARING_PORTRAIT_ORIGINAL_URL,
+        alt: READING_PREPARING_ALT,
+        width: 1086,
+        height: 1448,
+        title: "Lenormand reader",
+        description: "Full-resolution uncropped preparation portrait of the fictional Victorian Lenormand reader.",
+      }
+    : {
+        src: READING_PREPARING_MOBILE_ORIGINAL_URL,
+        alt: READING_PREPARING_ALT,
+        width: 1672,
+        height: 941,
+        title: "Lenormand reader",
+        description: "Full-resolution uncropped landscape preparation portrait of the fictional Victorian Lenormand reader.",
+      };
+}
 
 export const READING_PREPARING_MESSAGE = "Preparing your reading…";
 export const READING_PREPARING_ALT =
@@ -22,24 +47,35 @@ export function ReadingPreparation() {
       data-testid="reading-preparing"
     >
       <div className="reading-preparing__media border border-primary/35 bg-card shadow-elevation-2 ring-1 ring-primary/10">
-        <picture>
-          <source media="(min-width: 640px)" srcSet={preparingPortraitSrc} width={600} height={800} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={preparingMobileSrc}
-            alt={READING_PREPARING_ALT}
-            width={1280}
-            height={720}
-            loading="eager"
-            decoding="async"
-            className="reading-preparing__portrait"
-            data-testid="reading-preparing-portrait"
+        <ExpandablePortrait
+          dataTestId="reading-preparing-portrait-trigger"
+          ariaLabel="Enlarge Lenormand reader portrait"
+          className="block h-full w-full"
+          portrait={() =>
+            readingPreparingOriginalPortrait(
+              typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches,
+            )
+          }
+        >
+          <picture>
+            <source media="(min-width: 640px)" srcSet={preparingPortraitSrc} width={600} height={800} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={preparingMobileSrc}
+              alt={READING_PREPARING_ALT}
+              width={1280}
+              height={720}
+              loading="eager"
+              decoding="async"
+              className="reading-preparing__portrait transition-transform duration-300 group-hover:scale-[1.01]"
+              data-testid="reading-preparing-portrait"
+            />
+          </picture>
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent"
+            aria-hidden="true"
           />
-        </picture>
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent"
-          aria-hidden="true"
-        />
+        </ExpandablePortrait>
       </div>
 
       <div className="flex items-center justify-center gap-2.5">

@@ -1,9 +1,13 @@
 import Image from "next/image";
 import readerReveal from "@/assets/reader/lenormand-reader-reveal.webp";
+import readerRevealOriginal from "@/assets/reader/lenormand-reader-reveal.png";
+import { ExpandablePortrait } from "@/components/ExpandablePortrait";
+import { resolveAssetSrc } from "@/lib/media-assets";
 import { cn } from "@/lib/utils";
 
 export const READER_REVEAL_ALT =
   "Fictional Victorian Lenormand reader presenting the revealed cards";
+export const READER_REVEAL_ORIGINAL_URL = resolveAssetSrc(readerRevealOriginal);
 
 interface ReaderRevealPortraitProps {
   className?: string;
@@ -11,12 +15,21 @@ interface ReaderRevealPortraitProps {
 
 export function ReaderRevealPortrait({ className }: ReaderRevealPortraitProps) {
   return (
-    <span
+    <ExpandablePortrait
+      dataTestId="reader-reveal-portrait"
+      ariaLabel="Enlarge Lenormand reader portrait"
       className={cn(
-        "relative inline-flex h-10 w-10 shrink-0 overflow-hidden rounded-full border border-primary/75 bg-card shadow-elevation-1 ring-1 ring-primary/15 sm:h-12 sm:w-12",
+        "inline-flex h-10 w-10 shrink-0 rounded-full border border-primary/75 bg-card shadow-elevation-1 ring-1 ring-primary/15 transition-shadow duration-200 hover:shadow-elevation-2 hover:ring-primary/35 sm:h-12 sm:w-12",
         className,
       )}
-      data-testid="reader-reveal-portrait"
+      portrait={{
+        src: READER_REVEAL_ORIGINAL_URL,
+        alt: READER_REVEAL_ALT,
+        width: 1254,
+        height: 1254,
+        title: "Lenormand reader",
+        description: "Full-resolution uncropped reveal portrait of the fictional Victorian Lenormand reader.",
+      }}
     >
       <Image
         src={readerReveal}
@@ -25,8 +38,8 @@ export function ReaderRevealPortrait({ className }: ReaderRevealPortraitProps) {
         height={96}
         sizes="(max-width: 639px) 40px, 48px"
         unoptimized
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
       />
-    </span>
+    </ExpandablePortrait>
   );
 }

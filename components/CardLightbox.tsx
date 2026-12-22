@@ -19,11 +19,21 @@ export interface LightboxCard {
   name: string;
 }
 
+export interface LightboxPortrait {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  title: string;
+  description?: string;
+}
+
 export interface CardLightboxProps {
   cards: LightboxCard[];
   index: number | null;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  portrait?: LightboxPortrait | null;
 }
 
 export const LIGHTBOX_MIN_ZOOM = 1;
@@ -45,10 +55,11 @@ export function getSwipeDirection(
   return dx < 0 ? 1 : -1;
 }
 
-export function CardLightbox({ cards, index, onIndexChange, onClose }: CardLightboxProps) {
-  const open = index !== null && cards.length > 0;
-  const safeIndex = index !== null ? wrapCardIndex(index, 0, cards.length) : 0;
-  const card = open ? cards[safeIndex] : null;
+export function CardLightbox({ cards, index, onIndexChange, onClose, portrait = null }: CardLightboxProps) {
+  const portraitMode = Boolean(portrait);
+  const open = portraitMode || (index !== null && cards.length > 0);
+  const safeIndex = index !== null && cards.length > 0 ? wrapCardIndex(index, 0, cards.length) : 0;
+  const card = open && !portraitMode ? cards[safeIndex] : null;
   const [zoom, setZoom] = useState(LIGHTBOX_MIN_ZOOM);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -61,12 +72,12 @@ export function CardLightbox({ cards, index, onIndexChange, onClose }: CardLight
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || portraitMode) return;
     setZoom(LIGHTBOX_MIN_ZOOM);
-  }, [open, card?.id]);
+  }, [open, card?.id, portraitMode]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || portraitMode) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft") {
         event.preventDefault();
@@ -87,10 +98,10 @@ export function CardLightbox({ cards, index, onIndexChange, onClose }: CardLight
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [goTo, open]);
+  }, [goTo, open, portraitMode]);
 
   const handleTouchStart = (event: React.TouchEvent) => {
-    if (zoom > LIGHTBOX_MIN_ZOOM) return;
+    if (portraitMode || zoom > LIGHTBOX_MIN_ZOOM) return;
     const touch = event.touches[0];
     if (touch) touchStartRef.current = { x: touch.clientX, y: touch.clientY };
   };
@@ -98,7 +109,7 @@ export function CardLightbox({ cards, index, onIndexChange, onClose }: CardLight
   const handleTouchEnd = (event: React.TouchEvent) => {
     const start = touchStartRef.current;
     touchStartRef.current = null;
-    if (!start || zoom > LIGHTBOX_MIN_ZOOM) return;
+    if (portraitMode || !start || zoom > LIGHTBOX_MIN_ZOOM) return;
     const touch = event.changedTouches[0];
     if (!touch) return;
     const direction = getSwipeDirection(start, { x: touch.clientX, y: touch.clientY });
@@ -113,10 +124,41 @@ export function CardLightbox({ cards, index, onIndexChange, onClose }: CardLight
       }}
     >
       <DialogContent
-        data-testid="card-lightbox"
+        data-testid={portraitMode ? "portrait-lightbox" : "card-lightbox"}
         className="fixed inset-0 left-0 top-0 z-[100] flex h-[100dvh] max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background p-0 text-foreground shadow-none sm:rounded-none"
       >
-        {card ? (
+        {portrait ? (
+          <div className="portrait-lightbox flex h-[100dvh] w-full flex-col bg-background/95">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-primary/20 px-4 py-3 pr-16 sm:px-6 sm:pr-20">
+              <div className="min-w-0 text-left">
+                <p className="section-kicker">Portrait</p>
+                <DialogTitle className="truncate font-display text-xl font-medium text-foreground sm:text-2xl">
+                  {portrait.title}
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  {portrait.description ?? "Full-resolution uncropped reader portrait. Press Escape or click outside the image to close."}
+                </DialogDescription>
+              </div>
+            </div>
+            <div
+              className="relative flex min-h-0 flex-1 cursor-zoom-out items-center justify-center overflow-hidden p-4 sm:p-8"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) onClose();
+              }}
+              data-testid="portrait-lightbox-stage"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={portrait.src}
+                alt={portrait.alt}
+                width={portrait.width}
+                height={portrait.height}
+                className="portrait-lightbox__image block h-auto max-h-full w-auto max-w-full object-contain shadow-elevation-4 shadow-primary/15"
+                data-testid="portrait-lightbox-image"
+              />
+            </div>
+          </div>
+        ) : card ? (
           <>
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-primary/20 px-4 py-3 pr-16 sm:px-6 sm:pr-20">
               <div className="min-w-0">
