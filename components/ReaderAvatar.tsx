@@ -1,7 +1,13 @@
-import { CardImage } from "@/components/CardImage";
+import Image from "next/image";
+import readerAvatar from "@/assets/avatar/lenormand-reader-avatar.webp";
 import { cn } from "@/lib/utils";
 
-export const READER_AVATAR_URL = "/images/lenormand-reader-avatar.webp";
+// Import the local asset so Next bundles it into the deployment's static media.
+function resolveAvatarUrl(asset: typeof readerAvatar | string): string {
+  return typeof asset === "string" ? asset : asset.src;
+}
+
+export const READER_AVATAR_URL = resolveAvatarUrl(readerAvatar);
 export const READER_AVATAR_ALT = "Fictional Victorian Lenormand reader portrait";
 
 interface ReaderAvatarProps {
@@ -17,12 +23,13 @@ export function ReaderAvatar({ className }: ReaderAvatarProps) {
       )}
       data-testid="reader-avatar"
     >
-      <CardImage
-        src={READER_AVATAR_URL}
+      <Image
+        src={readerAvatar}
         alt={READER_AVATAR_ALT}
         width={144}
         height={144}
         sizes="(max-width: 767px) 56px, 72px"
+        unoptimized
         className="h-full w-full object-cover"
       />
     </span>

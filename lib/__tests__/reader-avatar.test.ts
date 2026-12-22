@@ -23,15 +23,24 @@ describe("official fictional Lenormand reader avatar", () => {
     expect(createHash("sha256").update(readFileSync(source)).digest("hex")).toBe(
       "ab209d2b4805c34cd64207298f07533997b737446c5fb785149561bb2ab16e9a",
     );
-    expect(READER_AVATAR_URL).toBe("/images/lenormand-reader-avatar.webp");
+    expect(READER_AVATAR_URL).toContain("lenormand-reader-avatar.webp");
+    expect(READER_AVATAR_URL).not.toMatch(/^https?:/);
     expect(READER_AVATAR_ALT).toMatch(/fictional/i);
-    const meta = await sharp(publicAsset).metadata();
-    expect(meta.width).toBe(512);
-    expect(meta.height).toBe(512);
+    const bundledSource = resolve(root, "assets/avatar/lenormand-reader-avatar.webp");
+    expect(existsSync(bundledSource)).toBe(true);
+    for (const file of [publicAsset, bundledSource]) {
+      const meta = await sharp(file).metadata();
+      expect(meta.width).toBe(512);
+      expect(meta.height).toBe(512);
+    }
   });
 
   it("renders a circular gold-bordered avatar with responsive 48-56px mobile and 72px desktop sizes", () => {
     const source = read("components/ReaderAvatar.tsx");
+    expect(source).toContain('import readerAvatar from "@/assets/avatar/lenormand-reader-avatar.webp"');
+    expect(source).toContain("src={readerAvatar}");
+    expect(source).not.toContain('src="/images/lenormand-reader-avatar.webp"');
+    expect(source).toContain("unoptimized");
     expect(source).toContain("rounded-full");
     expect(source).toContain("border-primary/75");
     expect(source).toContain("h-12 w-12");
@@ -40,7 +49,7 @@ describe("official fictional Lenormand reader avatar", () => {
     expect(source).toContain("object-cover");
 
     const html = renderToStaticMarkup(React.createElement(ReaderAvatar));
-    expect(html).toContain('src="/images/lenormand-reader-avatar.webp"');
+    expect(html).toContain("lenormand-reader-avatar.webp");
     expect(html).toContain('data-testid="reader-avatar"');
     expect(html.match(/data-testid="reader-avatar"/g)).toHaveLength(1);
   });

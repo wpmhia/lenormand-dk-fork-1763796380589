@@ -1,6 +1,37 @@
 import { expect, test } from "@playwright/test";
 
 async function openThreeCardAnswer(page: import("@playwright/test").Page) {
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        source: "ai",
+        originalQuestion: "Will this move forward?",
+        normalizedQuestion: "Will this move forward?",
+        language: "English",
+        isEnglish: true,
+        subject: "general",
+        subjects: ["general"],
+        intent: "yes-no",
+        intents: ["yes-no"],
+        requestedAnswerType: "yes-no",
+        temporalOrientation: "future",
+        temporalContext: null,
+        timeframe: null,
+        uncertain: false,
+        negation: false,
+        conditional: false,
+        stakes: null,
+        alternatives: [],
+        entities: [],
+        assumption: null,
+        cached: false,
+        fallback: false,
+        meta: { providerCalled: true, model: "deepseek-flash", inputTokens: 300, outputTokens: 80, latencyMs: 120, estimatedCostUsd: 0.001, cacheHit: false, reason: "normalized" },
+      }),
+    });
+  });
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill("Will this move forward?");
   await page.getByRole("combobox").first().click();
@@ -21,10 +52,17 @@ test("Answer uses the fictional reader avatar once, aligned beside the answer on
   await expect(answerSection).toBeVisible();
   await expect(answerSection.getByRole("heading", { name: "Answer" })).toBeVisible();
   await expect(answerSection.getByTestId("reader-avatar")).toHaveCount(1);
-  await expect(answerSection.getByTestId("reader-avatar").locator("img")).toHaveAttribute(
+  const avatarImage = answerSection.getByTestId("reader-avatar").locator("img");
+  await expect(avatarImage).toHaveAttribute(
     "alt",
     /Fictional Victorian Lenormand reader portrait/i,
   );
+  await expect
+    .poll(async () =>
+      avatarImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true);
+  await expect(avatarImage).toHaveAttribute("src", /lenormand-reader-avatar[^/]*\.webp/);
 
   const desktop = await answerSection.evaluate((section) => {
     const heading = section.querySelector("h2")!.getBoundingClientRect();
@@ -116,8 +154,11 @@ test("saved readings reuse the same Answer avatar presentation once", async ({ p
   await expect(page.getByTestId("saved-reading-body")).toContainText(
     "The saved reading body remains unchanged.",
   );
-  await expect(page.getByTestId("reader-avatar").locator("img")).toHaveAttribute(
-    "src",
-    "/images/lenormand-reader-avatar.webp",
-  );
+  const savedAvatar = page.getByTestId("reader-avatar").locator("img");
+  await expect
+    .poll(async () =>
+      savedAvatar.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true);
+  await expect(savedAvatar).toHaveAttribute("src", /lenormand-reader-avatar[^/]*\.webp/);
 });
