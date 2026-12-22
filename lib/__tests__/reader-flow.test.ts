@@ -34,7 +34,13 @@ describe("supplied reader image pack", () => {
       "dd9fb714e9064010f654fd55ee6637f07d73f379fa90180c05b7e86221576d40",
     );
     expect(sha("assets/reader/lenormand-reader-reveal.png")).toBe(
-      "dd9fb714e9064010f654fd55ee6637f07d73f379fa90180c05b7e86221576d40",
+      "4e89cccced36225123875330291df12359933edc1a2dc2d3c2f2fb68de70d51e",
+    );
+    expect(sha("assets/reader/lenormand-reader-reveal.webp")).toBe(
+      "6005b42b35689c19f78b0d6337683c32e850af8643e3c562829d9ecf9785e598",
+    );
+    expect(sha("public/images/lenormand-reader-reveal.webp")).toBe(
+      "6005b42b35689c19f78b0d6337683c32e850af8643e3c562829d9ecf9785e598",
     );
     expect(existsSync(resolve(root, "assets/avatar/lenormand-reader-avatar.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-avatar.webp"))).toBe(true);

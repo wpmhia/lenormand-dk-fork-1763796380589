@@ -6,7 +6,7 @@ import { resolveAssetSrc } from "@/lib/media-assets";
 import { cn } from "@/lib/utils";
 
 export const READER_REVEAL_ALT =
-  "Fictional Victorian Lenormand reader presenting the revealed cards";
+  "Fictional Victorian Lenormand reader in a navy velvet dress, wearing a single-strand necklace of uniformly sized, spherical pearls and touching it gently with one finger";
 export const READER_REVEAL_ORIGINAL_URL = resolveAssetSrc(readerRevealOriginal);
 
 interface ReaderRevealPortraitProps {
