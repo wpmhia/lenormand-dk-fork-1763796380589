@@ -651,6 +651,12 @@
     border-left: 2px solid hsl(var(--gold) / 0.45);
     padding-left: 1rem;
   }
+  @media (max-width: 639px) {
+    .reading-answer {
+      border-left: 0;
+      padding-left: 0;
+    }
+  }
 
   .deck-stack {
     position: relative;

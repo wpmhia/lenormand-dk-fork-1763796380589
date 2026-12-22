@@ -117,38 +117,32 @@ test("Answer uses the fictional reader avatar once, aligned beside the answer on
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(200);
   await expect(revealPortrait).toBeVisible();
+  await expect(answerSection.getByTestId("reader-avatar")).toBeHidden();
   const mobile = await answerSection.evaluate((section) => {
-    const avatar = section.querySelector('[data-testid="reader-avatar"]')!.getBoundingClientRect();
     const answer = section.querySelector('[data-testid="native-answer"]')!.getBoundingClientRect();
+    const sectionBox = section.getBoundingClientRect();
     return {
-      avatarWidth: avatar.width,
-      avatarTop: avatar.top,
       answerLeft: answer.left,
       answerWidth: answer.width,
+      sectionWidth: sectionBox.width,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
-  expect(mobile.avatarWidth).toBeGreaterThanOrEqual(48);
-  expect(mobile.avatarWidth).toBeLessThanOrEqual(56);
-  expect(mobile.answerWidth).toBeGreaterThanOrEqual(200);
+  expect(mobile.answerWidth).toBeGreaterThanOrEqual(mobile.sectionWidth - 2);
   expect(mobile.answerLeft).toBeGreaterThan(0);
   expect(mobile.overflow).toBeLessThanOrEqual(1);
 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.waitForTimeout(200);
+  await expect(answerSection.getByTestId("reader-avatar")).toBeHidden();
   const narrow = await answerSection.evaluate((section) => {
-    const avatar = section.querySelector('[data-testid="reader-avatar"]')!.getBoundingClientRect();
     const answer = section.querySelector('[data-testid="native-answer"]')!.getBoundingClientRect();
     return {
-      avatarWidth: avatar.width,
-      avatarBottom: avatar.bottom,
-      answerTop: answer.top,
+      answerWidth: answer.width,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
-  expect(narrow.avatarWidth).toBeGreaterThanOrEqual(48);
-  expect(narrow.avatarWidth).toBeLessThanOrEqual(56);
-  expect(narrow.answerTop).toBeGreaterThanOrEqual(narrow.avatarBottom - 1);
+  expect(narrow.answerWidth).toBeGreaterThanOrEqual(240);
   expect(narrow.overflow).toBeLessThanOrEqual(1);
 });
 

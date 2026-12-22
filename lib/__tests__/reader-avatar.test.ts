@@ -54,7 +54,7 @@ describe("official fictional Lenormand reader avatar", () => {
     expect(html.match(/data-testid="reader-avatar"/g)).toHaveLength(1);
   });
 
-  it("keeps the Answer heading above the avatar-left answer row with mobile stacking below 380px", () => {
+  it("keeps the Answer heading above the avatar-left answer row with mobile-first stacking", () => {
     const html = renderToStaticMarkup(
       React.createElement(AnswerSection, { testId: "answer-text", children: "The cards favour the project." } as never),
     );
@@ -65,7 +65,7 @@ describe("official fictional Lenormand reader avatar", () => {
     expect(avatarAt).toBeGreaterThan(headingAt);
     expect(answerAt).toBeGreaterThan(avatarAt);
     expect(html.match(/data-testid="reader-avatar"/g)).toHaveLength(1);
-    expect(html).toContain("min-[380px]:flex-row");
+    expect(html).toContain("sm:flex-row");
     expect(html).toContain("flex-col");
   });
 

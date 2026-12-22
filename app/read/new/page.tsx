@@ -319,7 +319,7 @@ function NewReadingPageContent() {
   return (
       <div className="bg-ambience min-h-screen text-foreground">
         <div className="container-narrow relative z-10 pb-8 pt-4 md:pb-12 md:pt-6">
-          <div className="mb-5">
+          <div className="mb-3 sm:mb-5">
             {step !== "setup" && (
               <BackLink onClick={handleBack} className="mb-1.5">
                 Back
@@ -415,9 +415,9 @@ function NewReadingPageContent() {
 
           {/* Step 3: Results */}
           {step === "results" && drawnCards.length > 0 && (
-            <div className="step-enter space-y-4 sm:space-y-6">
+            <div className="step-enter space-y-3 sm:space-y-6">
               {question.trim() ? (
-                <p className="rr-mask mx-auto max-w-[48rem] text-center font-display text-xl leading-snug text-foreground/95">
+                <p className="rr-mask mx-auto max-w-[48rem] text-center font-display text-lg leading-snug text-foreground/95 sm:text-xl">
                   {question}
                 </p>
               ) : null}

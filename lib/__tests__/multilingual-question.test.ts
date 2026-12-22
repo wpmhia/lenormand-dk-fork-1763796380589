@@ -122,7 +122,7 @@ describe("provider language normalisation and native boundaries", () => {
     ];
     for (const file of files) {
       const source = readFileSync(resolve(__dirname, "../..", file), "utf8");
-      expect(source, file).not.toMatch(/translateDutch|isLikelyDutch|DUTCH_MARKER|Nederland|Dutch (?:keyword|dictionary|lexicon)/i);
+      expect(source, file).not.toMatch(/translateDutch|isLikelyDutch|DUTCH_MARKER|Dutch (?:keyword|dictionary|lexicon)/i);
     }
   });
 

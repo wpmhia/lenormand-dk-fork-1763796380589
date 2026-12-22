@@ -47,6 +47,7 @@ const NON_NAME_WORDS = new Set([
 ]);
 
 const PERSON_PATTERNS: RegExp[] = [
+  /\b(?:will|would|does|did|is|was|has|have|can|could|should)\s+([\p{L}][\p{L}'’-]{1,})\s+(?:become|be|feel|think|want|love|care|miss|see|contact|reply|respond|come|return|say|do|stay|remain|seem|change|improve|fall|recover|act|react)\b/giu,
   /\bbetween\s+([\p{L}][\p{L}'’-]{1,})\s+and\s+(?:me|us|him|her|them)\b/giu,
   /\bbetween\s+(?:me|us)\s+and\s+([\p{L}][\p{L}'’-]{1,})\b/giu,
   /\b([\p{L}][\p{L}'’-]{1,})\s+and\s+(?:I|me|we|us)\b/giu,

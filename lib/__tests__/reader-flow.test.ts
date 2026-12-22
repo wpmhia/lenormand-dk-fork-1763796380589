@@ -161,7 +161,7 @@ describe("Answer implementation remains preserved", () => {
     const avatar = read("components/ReaderAvatar.tsx");
     expect(answer).toContain("<ReaderAvatar");
     expect(answer).toContain("<h2");
-    expect(answer).toContain("reading-answer space-y-2.5");
+    expect(answer).toContain("reading-answer space-y-1.5 sm:space-y-2.5");
     expect(avatar).toContain('import readerAvatar from "@/assets/avatar/lenormand-reader-avatar.webp"');
     expect(avatar).toContain("unoptimized");
     expect(read("components/NativeReadingDisplay.tsx")).toContain("<AnswerSection");

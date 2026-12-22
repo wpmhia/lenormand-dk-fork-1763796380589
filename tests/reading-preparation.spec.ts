@@ -134,9 +134,9 @@ test("preparation respects reduced-motion preferences", async ({ page }) => {
   await expect(indicator).toBeVisible();
   const motion = await indicator.evaluate((node) => {
     const style = getComputedStyle(node);
-    return { duration: style.animationDuration, iterations: style.animationIterationCount };
+    return { name: style.animationName, duration: style.animationDuration };
   });
-  expect(motion.iterations).toBe("1");
+  expect(motion.name === "none" || parseFloat(motion.duration) <= 0.001).toBe(true);
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("reading-preparing")).toHaveCount(0);
 });

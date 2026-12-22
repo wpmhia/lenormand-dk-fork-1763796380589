@@ -207,7 +207,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   if (!reading) return null;
 
   return (
-    <div className="reading-crossfade-in space-y-6" data-testid="native-reading">
+    <div className="reading-crossfade-in space-y-4 sm:space-y-6" data-testid="native-reading">
       {degradedMode && (
         <Alert className="mx-auto max-w-[48rem] border-primary/30 bg-card/70" data-testid="degraded-reading-notice">
           <AlertDescription className="flex flex-col gap-3 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between">
@@ -223,12 +223,12 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           </AlertDescription>
         </Alert>
       )}
-      <article className="reading-surface mx-auto max-w-[48rem] space-y-8">
+      <article className="reading-surface mx-auto max-w-[48rem] space-y-5 px-3 py-4 sm:space-y-8 sm:px-8 sm:py-8">
         <AnswerSection testId="native-answer">
           <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
         </AnswerSection>
 
-        <section aria-label="Your reading" className="border-t border-border/40 pt-6">
+        <section aria-label="Your reading" className="border-t border-border/40 pt-4 sm:pt-6">
           <div className="rr-mask reading-copy text-[1rem] text-foreground/90" data-testid="native-reading-body">
             <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
           </div>

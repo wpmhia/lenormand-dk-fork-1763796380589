@@ -343,7 +343,7 @@ describe("browser client", () => {
     expect(schemaSource).toContain("QUESTION_UNDERSTANDING_PROMPT_VERSION");
     expect(serviceSource).toContain("QUESTION_UNDERSTANDING_SYSTEM_PROMPT");
     expect(serviceSource).toContain("parseQuestionUnderstandingContent");
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v19");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v20");
     expect(schemaSource).not.toMatch(/\bfidelityConcern\b|\brecurrence\b|\btrustRestoration\b/);
     expect(serviceSource).not.toMatch(/enhanceReadingWithEditorial|buildEditorialBrief|validateEditorialResponse/);
   });

@@ -1,7 +1,7 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import type { InterpretationPlan } from "./schema";
 
-export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v3";
+export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-narrative.v4";
 
 export interface ResultsNarrative {
   answer: string;
@@ -29,6 +29,8 @@ export interface NarrativeIssue {
 
 const INTERNAL_TERMS =
   /\b(?:interpretation plan|dominant evidence|supporting evidence|contradicting evidence|evidenceRoles|semanticRoles|requested answer type|semanticTarget|answerShape|synthesis kind|relation graph|triple-[a-z-]+|adjacent-pair|proposition support|native reading|fallback|DeepSeek|AI model)\b/i;
+const ENTITY_UNCERTAINTY_META =
+  /\b(?:cannot (?:confirm|determine|verify|know) (?:exactly )?(?:who|what|which)|(?:unfamiliar|unrecognized|unknown) (?:name|person|entity)|entity (?:classification|type)|whether .+ is (?:a )?(?:person|place|name)|who or what .+ (?:refers|means))\b/i;
 
 const CERTAINTY_MARKERS =
   /\b(?:guaranteed|guarantees?|will definitely|certainly will|will certainly|is certain to|are certain to|bound to|cannot fail|100%\s*(?:certain|sure)|proves?)\b/i;
@@ -63,7 +65,8 @@ export const RESULTS_NARRATIVE_SYSTEM_PROMPT = [
   "Write fluent, natural, professional English for a real person. Answer the actual question directly in the Answer section, respecting the requested answer type. In Your Reading, synthesise the supplied evidence into a coherent reading of the situation, proportioned to the spread: one paragraph for one card, two for three cards, two or three for five cards, three to five for Petit Tableau, and four to seven for Grand Tableau.",
   "Do not produce a list of disconnected card keywords or dictionary definitions. Do not repeat the same point in different words. Do not expose internal engine terminology, field names, schema names, relationship codes, model names or the fact that a plan was provided.",
   "Preserve the engine's nuance and uncertainty: symbolic readings are not verified real-world facts. Never assert another person's undisclosed intentions, infidelity, deception, location, medical condition or future actions as fact; never guarantee outcomes. Use only cards and combinations present in the brief; never invent a card, event or outcome. Avoid unnecessary disclaimers and filler.",
-  "Return strict JSON only with exactly two string keys: answer and reading. Answer should be concise (one to three sentences). Reading should be plain prose paragraphs with no markdown headings or bullet lists. Do not return anything before or after the JSON object.",
+  "Use personal names exactly as supplied in the brief, including unfamiliar or culturally specific names; never say that a name, person or entity cannot be identified, recognised or confirmed, and never discuss entity classification or what a name might refer to.",
+  "Return strict JSON only with exactly two string keys: answer and reading. Answer should be concise and direct: preferably two or three sentences where appropriate, and one sentence only when a single clear conclusion suffices. Reading should be plain prose paragraphs with no markdown headings or bullet lists. Do not return anything before or after the JSON object.",
 ].join(" ");
 
 function escapeRegExp(value: string): string {
@@ -90,6 +93,7 @@ export function validateResultsNarrative(
   if (answer && reading && answer === reading) issues.push("answer-reading-identical");
   const combined = `${answer}\n${reading}`;
   if (INTERNAL_TERMS.test(combined)) issues.push("internal-terminology");
+  if (ENTITY_UNCERTAINTY_META.test(combined)) issues.push("entity-uncertainty-meta");
   if (hasUnsupportedCertainty(combined)) issues.push("unsupported-certainty");
   if (hasUnsupportedInfidelityClaim(combined)) issues.push("unsupported-factual-claim");
   if (/^\s*#{1,6}\s/m.test(combined) || /^\s*(?:[-*]|\d+\.)\s+/m.test(combined)) {

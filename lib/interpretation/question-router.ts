@@ -283,10 +283,23 @@ function analysisFromUnderstanding(
   const temporalOrientation: TemporalOrientation | null = hint.temporalOrientation ?? null;
   const stakes = hint.stakes ?? null;
   const alternatives = (hint.alternatives ?? []).filter((item) => typeof item === "string");
-  const hintEntities: NamedEntity[] = (hint.entities ?? []).map((entity) => ({
-    text: entity.text,
-    type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
-  }));
+  const localEntities = extractNamedEntities(normalizedQuestion || sourceQuestion || question);
+  const localPersonNames = localEntities
+    .filter((entity) => entity.type === "person")
+    .map((entity) => entity.text.toLowerCase());
+  const hintEntities: NamedEntity[] = (hint.entities ?? []).map((entity) => {
+    const type = (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"];
+    if (type !== "person") {
+      const localPerson = localEntities.find(
+        (local) =>
+          local.type === "person" &&
+          local.text.toLowerCase() === entity.text.trim().toLowerCase(),
+      );
+      if (localPerson) return { text: entity.text, type: "person" as const };
+    }
+    return { text: entity.text, type };
+  });
+  const hasExplicitEntityList = Array.isArray(hint.entities);
   const entities: NamedEntity[] = hintEntities.length > 0
     ? hintEntities
     : needsFollowUpResolution
@@ -294,18 +307,40 @@ function analysisFromUnderstanding(
           text: entity.text,
           type: (entity.type === "other" ? "unknown" : entity.type) as NamedEntity["type"],
         }))
-      : [];
+      : hasExplicitEntityList
+        ? []
+        : localEntities;
+  const explicitPersonNames = [
+    ...new Set([
+      ...entities.filter((entity) => entity.type === "person").map((entity) => entity.text.toLowerCase()),
+      ...localPersonNames,
+    ]),
+  ];
   const hasExplicitPerson =
-    entities.some((entity) => entity.type === "person") ||
+    explicitPersonNames.length > 0 ||
     Boolean(
       [hint.semanticRoles?.actor, hint.semanticRoles?.recipient, hint.actor, hint.recipient]
         .some((value) => typeof value === "string" && value.trim() && !/^(?:the querent|you|i|me)$/i.test(value.trim())),
     );
-  const rawUnresolvedAmbiguities = (hint.unresolvedAmbiguities ?? []).filter((item) =>
-    !(hasExplicitPerson &&
-      typeof item === "string" &&
-      /relationship type|relationship between|unspecified relationship|role.*not specified|not specified.*role/i.test(item)),
-  );
+  const entityUncertaintyPattern =
+    /cannot (?:confirm|determine|verify|know) (?:exactly )?(?:who|what|which)|(?:unfamiliar|unrecognized|unknown) (?:name|person|entity)|entity (?:classification|type)|whether .+ is (?:a )?(?:person|place|name)|who or what .+ (?:refers|means)/i;
+  const rawUnresolvedAmbiguities = (hint.unresolvedAmbiguities ?? []).filter((item) => {
+    if (typeof item !== "string") return true;
+    if (
+      hasExplicitPerson &&
+      /relationship type|relationship between|unspecified relationship|role.*not specified|not specified.*role/i.test(item)
+    ) {
+      return false;
+    }
+    if (
+      explicitPersonNames.some((name) => item.toLowerCase().includes(name)) &&
+      entityUncertaintyPattern.test(item)
+    ) {
+      return false;
+    }
+    if (hasExplicitPerson && entityUncertaintyPattern.test(item)) return false;
+    return true;
+  });
   const ambiguous = !neutral && rawUnresolvedAmbiguities.length > 0;
   const requestedAnswerType: RequestedAnswerType | null = hint.requestedAnswerType ?? null;
   const referencedEvents = (hint.referencedEvents ?? []).filter(
