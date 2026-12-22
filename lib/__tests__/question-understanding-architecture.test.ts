@@ -321,6 +321,19 @@ describe("browser client", () => {
 
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
     await expect(requestQuestionUnderstanding("Question?")).rejects.toBeInstanceOf(QuestionUnderstandingUnavailableError);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      source: "native-neutral",
+      fallback: true,
+      degraded: true,
+      retryable: true,
+      error: "Question understanding is temporarily unavailable. Please try again.",
+      failureKind: "provider",
+      reason: "provider-unavailable",
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(requestQuestionUnderstanding("Question?")).rejects.toMatchObject({
+      reason: "provider-unavailable",
+      status: 200,
+    });
     vi.unstubAllGlobals();
   });
 

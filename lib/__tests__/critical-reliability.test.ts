@@ -81,6 +81,21 @@ describe("critical client reliability fixes", () => {
     expect(response.status).toBe(413);
   });
 
+  it("does not let an empty DEEPSEEK_API_KEY shadow a valid legacy DEEPSEEK_API key", () => {
+    const config = readQuestionUnderstandingConfig({
+      DEEPSEEK_API_KEY: "",
+      DEEPSEEK_API: "legacy-key",
+    });
+    expect(config.hasApiKey).toBe(true);
+    expect(config.enabled).toBe(true);
+    expect(config.apiKey).toBe("legacy-key");
+    expect(readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "   ", DEEPSEEK_API: "legacy-key" }).apiKey).toBe("legacy-key");
+    expect(readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "primary-key", DEEPSEEK_API: "legacy-key" }).apiKey).toBe("primary-key");
+    expect(readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "", DEEPSEEK_API: "" }).enabled).toBe(false);
+    expect(readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "key", QUESTION_UNDERSTANDING_KILL_SWITCH: "false" }).enabled).toBe(true);
+    expect(readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "key", DEEPSEEK_QUESTION_KILL_SWITCH: "true" }).enabled).toBe(false);
+  });
+
   it("treats empty numeric env overrides as defaults instead of clamping to the minimum", () => {
     const config = readQuestionUnderstandingConfig({
       DEEPSEEK_API_KEY: "test-key",

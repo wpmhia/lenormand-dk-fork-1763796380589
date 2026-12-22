@@ -71,14 +71,37 @@ export async function requestQuestionUnderstanding(
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new QuestionUnderstandingUnavailableError("network-failure", null);
   }
-  if (!response.ok) {
-    throw new QuestionUnderstandingUnavailableError(`http-${response.status}`, response.status);
-  }
   let data: unknown;
   try {
     data = await response.json();
   } catch {
+    if (!response.ok) {
+      throw new QuestionUnderstandingUnavailableError(`http-${response.status}`, response.status);
+    }
     throw new QuestionUnderstandingUnavailableError("invalid-response", response.status);
+  }
+  const envelope =
+    data && typeof data === "object" && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : null;
+  const envelopeReason =
+    typeof envelope?.reason === "string" && envelope.reason.trim()
+      ? envelope.reason.trim().slice(0, 80)
+      : null;
+  if (!response.ok) {
+    throw new QuestionUnderstandingUnavailableError(
+      envelopeReason ?? `http-${response.status}`,
+      response.status,
+    );
+  }
+  if (
+    envelope &&
+    (envelope.fallback === true || envelope.degraded === true || envelope.source !== "ai")
+  ) {
+    throw new QuestionUnderstandingUnavailableError(
+      envelopeReason ?? "provider-unavailable",
+      response.status,
+    );
   }
   const parsed = parseQuestionUnderstandingResponse(question, data);
   if (!parsed) throw new QuestionUnderstandingUnavailableError("invalid-response", response.status);

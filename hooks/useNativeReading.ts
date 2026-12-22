@@ -12,7 +12,11 @@ import type { SignificatorType } from "@/lib/spreads";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
 import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
-import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, type QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
+import {
+  QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
+  createNeutralQuestionUnderstanding,
+  type QuestionUnderstanding,
+} from "@/lib/interpretation/question-understanding";
 import {
   QuestionUnderstandingUnavailableError,
   requestQuestionUnderstanding,
@@ -30,6 +34,9 @@ interface UseNativeReadingReturn {
   error: string | null;
   retry: () => void;
   reset: () => void;
+  degradedMode: boolean;
+  canContinueTraditional: boolean;
+  continueWithTraditionalReading: () => void;
   followUpReading: NativeReading | null;
   followUpPending: boolean;
   followUpError: string | null;
@@ -77,6 +84,7 @@ export function useNativeReading(
   const followUpFailureStageRef = useRef<FailureStage>(null);
   const [followUpHistory, setFollowUpHistory] = useState<FollowUpTurn[]>([]);
   const [understandingState, setUnderstandingState] = useState<UnderstandingState>(IDLE_UNDERSTANDING);
+  const [degradedMode, setDegradedMode] = useState(false);
   const runIdRef = useRef(0);
   const followUpRunIdRef = useRef(0);
 
@@ -93,7 +101,7 @@ export function useNativeReading(
       setUnderstandingState(IDLE_UNDERSTANDING);
       return;
     }
-    if (!shouldUnderstand) {
+    if (!shouldUnderstand || degradedMode) {
       setUnderstandingState({ key: questionKey, status: "ready", value: null });
       return;
     }
@@ -132,12 +140,12 @@ export function useNativeReading(
       cancelled = true;
       controller.abort();
     };
-  }, [enabled, hasCards, question, questionKey, shouldUnderstand, understandingRetryToken]);
+  }, [enabled, hasCards, question, questionKey, shouldUnderstand, understandingRetryToken, degradedMode]);
 
   const understandingMatches = understandingState.key === questionKey;
   const effectiveUnderstandingStatus: UnderstandingStatus = !enabled || !hasCards
     ? "idle"
-    : !shouldUnderstand
+    : !shouldUnderstand || degradedMode
       ? "ready"
       : understandingMatches
         ? understandingState.status
@@ -154,18 +162,25 @@ export function useNativeReading(
       setIsPending(false);
       return;
     }
-    if (effectiveUnderstandingStatus === "loading") {
+    if (!degradedMode && effectiveUnderstandingStatus === "loading") {
       setReading(null);
       setError(null);
       setErrorStage(null);
       setIsPending(true);
       return;
     }
-    if (effectiveUnderstandingStatus === "error") {
+    if (!degradedMode && effectiveUnderstandingStatus === "error") {
       setReading(null);
       setErrorStage("question-understanding");
       setError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
       setIsPending(false);
+      return;
+    }
+    if (!degradedMode && shouldUnderstand && !effectiveUnderstanding) {
+      setReading(null);
+      setError(null);
+      setErrorStage(null);
+      setIsPending(true);
       return;
     }
 
@@ -181,17 +196,20 @@ export function useNativeReading(
 
     (async () => {
       try {
+        const understandingForReading = degradedMode
+          ? createNeutralQuestionUnderstanding(question, "traditional-reading")
+          : effectiveUnderstanding;
         const nativeResult = await buildNativeReading({
           spreadId: selectedSpreadId as never,
           question,
           cardIds,
           significatorPreference,
           focus,
-          understanding: effectiveUnderstanding,
+          understanding: understandingForReading,
         });
         if (cancelled || runId !== runIdRef.current) return;
         let displayedResult = nativeResult;
-        if (shouldUnderstand) {
+        if (shouldUnderstand && !degradedMode) {
           const attempt = await requestResultsNarrativeAttempt({
             spreadId: selectedSpreadId as never,
             question,
@@ -213,6 +231,16 @@ export function useNativeReading(
                   `Narrative renderer fallback: ${attempt.fallbackReason ?? "narrative-unavailable"}.`,
                 ],
               };
+        } else if (degradedMode) {
+          displayedResult = {
+            ...nativeResult,
+            narrativeSource: "native" as const,
+            narrativeFallbackReason: "question-understanding-unavailable",
+            technical: [
+              ...nativeResult.technical,
+              "Degraded mode: traditional question-independent reading; question understanding unavailable.",
+            ],
+          };
         }
         setReading(displayedResult);
         setErrorStage(null);
@@ -253,6 +281,7 @@ export function useNativeReading(
     effectiveUnderstandingStatus,
     effectiveUnderstanding,
     shouldUnderstand,
+    degradedMode,
     readingRetryToken,
   ]);
 
@@ -260,18 +289,26 @@ export function useNativeReading(
     const stage = errorStage;
     setError(null);
     setErrorStage(null);
-    if (stage === "question-understanding") {
+    if (stage === "question-understanding" || degradedMode) {
+      setDegradedMode(false);
       setUnderstandingRetryToken((token) => token + 1);
     } else {
       setReadingRetryToken((token) => token + 1);
     }
-  }, [errorStage]);
+  }, [errorStage, degradedMode]);
+
+  const continueWithTraditionalReading = useCallback(() => {
+    setDegradedMode(true);
+    setError(null);
+    setErrorStage(null);
+  }, []);
 
   const reset = useCallback(() => {
     runIdRef.current += 1;
     followUpRunIdRef.current += 1;
     setReading(null);
     setUnderstandingState(IDLE_UNDERSTANDING);
+    setDegradedMode(false);
     setIsPending(false);
     setError(null);
     setErrorStage(null);
@@ -440,6 +477,9 @@ export function useNativeReading(
     error,
     retry,
     reset,
+    degradedMode,
+    canContinueTraditional: errorStage === "question-understanding" && !degradedMode,
+    continueWithTraditionalReading,
     followUpReading,
     followUpPending,
     followUpError,

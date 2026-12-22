@@ -27,6 +27,8 @@ interface NativeReadingDisplayProps {
   isPending: boolean;
   error: string | null;
   onRetry?: () => void;
+  onContinueTraditional?: () => void;
+  degradedMode?: boolean;
   followUpReading: NativeReading | null;
   followUpPending: boolean;
   followUpError: string | null;
@@ -140,6 +142,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   isPending,
   error,
   onRetry,
+  onContinueTraditional,
+  degradedMode = false,
   followUpReading,
   followUpPending,
   followUpError,
@@ -181,15 +185,29 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
 
   if (error) {
     return (
-      <Alert className="border-destructive/30 bg-destructive/10">
+      <Alert className="border-destructive/30 bg-destructive/10" data-testid="reading-error">
         <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-destructive" aria-hidden="true" />
         <AlertDescription className="mt-0.5 space-y-3 text-destructive">
           <span className="block">{error}</span>
-          {onRetry && (
-            <Button type="button" variant="outline" size="sm" onClick={onRetry} className="rounded-full">
-              Try again
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {onRetry && (
+              <Button type="button" variant="outline" size="sm" onClick={onRetry} className="rounded-full">
+                Try again
+              </Button>
+            )}
+            {onContinueTraditional && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onContinueTraditional}
+                className="rounded-full"
+                data-testid="continue-traditional-reading"
+              >
+                Continue with a traditional reading
+              </Button>
+            )}
+          </div>
         </AlertDescription>
       </Alert>
     );
@@ -199,6 +217,21 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
 
   return (
     <div className="space-y-6" data-testid="native-reading">
+      {degradedMode && (
+        <Alert className="mx-auto max-w-[48rem] border-primary/30 bg-card/70" data-testid="degraded-reading-notice">
+          <AlertDescription className="flex flex-col gap-3 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Question-specific understanding is temporarily unavailable. This is a traditional,
+              question-independent reading based only on the drawn cards.
+            </span>
+            {onRetry && (
+              <Button type="button" variant="outline" size="sm" onClick={onRetry} className="shrink-0 rounded-full">
+                Try again
+              </Button>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
       <article className="reading-surface mx-auto max-w-[48rem] space-y-8">
         <AnswerSection testId="native-answer">
           <ReadingMarkdown>{reading.answer}</ReadingMarkdown>

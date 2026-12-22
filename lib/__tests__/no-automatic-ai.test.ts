@@ -87,7 +87,9 @@ describe("single server-side question-understanding boundary", () => {
     const hook = read("hooks/useNativeReading.ts");
     expect(hook).toContain('selectedSpreadId !== "daily-card"');
     expect(hook).toContain("question.trim().length > 0");
-    expect(hook).not.toMatch(/isReliablyNonEnglishQuestion|createNeutralQuestionUnderstanding|nlu\/engine/);
+    expect(hook).not.toMatch(/isReliablyNonEnglishQuestion|nlu\/engine|classifyQuestion/);
+    expect(hook).toContain("traditional-reading");
+    expect(hook).not.toMatch(/createNeutralQuestionUnderstanding[\s\S]{0,200}subject:/);
     const narrative = read("lib/interpretation/narrative.ts");
     expect(narrative).not.toMatch(/nlu\/engine|classifyQuestion|isReliablyNonEnglishQuestion|createNeutralQuestionUnderstanding/);
   });

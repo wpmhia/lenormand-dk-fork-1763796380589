@@ -94,6 +94,9 @@ function NewReadingPageContent() {
     error: nativeError,
     retry: retryNativeReading,
     reset: resetNativeReading,
+    degradedMode: nativeDegradedMode,
+    canContinueTraditional,
+    continueWithTraditionalReading,
     followUpReading,
     followUpPending,
     followUpError,
@@ -418,6 +421,8 @@ function NewReadingPageContent() {
                   isPending={nativePending}
                   error={nativeError}
                   onRetry={retryNativeReading}
+                  degradedMode={nativeDegradedMode}
+                  onContinueTraditional={canContinueTraditional ? continueWithTraditionalReading : undefined}
                   followUpReading={followUpReading}
                   followUpPending={followUpPending}
                   followUpError={followUpError}

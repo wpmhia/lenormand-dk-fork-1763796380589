@@ -93,7 +93,7 @@ describe("question-understanding route limits and disabled fallback", () => {
     expect(response.status).toBe(413);
   });
 
-  it("returns the neutral fallback while disabled without calling a provider", async () => {
+  it("returns an explicit degraded fallback while disabled without calling a provider", async () => {
     const previous = process.env.QUESTION_UNDERSTANDING_KILL_SWITCH;
     process.env.QUESTION_UNDERSTANDING_KILL_SWITCH = "true";
     try {
@@ -108,10 +108,16 @@ describe("question-understanding route limits and disabled fallback", () => {
           body: JSON.stringify({ question: "Will this move forward?" }),
         }),
       );
-      expect(response.status).toBe(503);
+      expect(response.status).toBe(200);
       const body = await response.json();
+      expect(body.source).toBe("native-neutral");
+      expect(body.fallback).toBe(true);
+      expect(body.degraded).toBe(true);
+      expect(body.failureKind).toBe("configuration");
+      expect(body.reason).toBe("kill-switch");
       expect(body.error).toMatch(/temporarily unavailable|try again/i);
       expect(body.retryable).toBe(true);
+      expect(JSON.stringify(body)).not.toContain("Will this move forward?");
     } finally {
       if (previous === undefined) delete process.env.QUESTION_UNDERSTANDING_KILL_SWITCH;
       else process.env.QUESTION_UNDERSTANDING_KILL_SWITCH = previous;

@@ -554,9 +554,9 @@ describe("narrative generation reliability and fallback reasons", () => {
     const hook = readFileSync(resolve(__dirname, "../../hooks/useNativeReading.ts"), "utf8");
     const shared = readFileSync(resolve(__dirname, "../../app/read/shared/[encoded]/SharedReadingClient.tsx"), "utf8");
     expect(hook).toContain("requestResultsNarrativeAttempt");
-    expect(hook).toMatch(/if \(shouldUnderstand\)[\s\S]*requestResultsNarrativeAttempt/);
+    expect(hook).toMatch(/if \(shouldUnderstand && !degradedMode\)[\s\S]*requestResultsNarrativeAttempt/);
     expect(shared).toContain("requestResultsNarrativeAttempt");
-    expect(shared).toMatch(/if \(questionText\)[\s\S]*requestResultsNarrativeAttempt/);
+    expect(shared).toMatch(/if \(questionText && !traditional\)[\s\S]*requestResultsNarrativeAttempt/);
     expect(hook).toContain("narrativeFallbackReason");
     expect(shared).toContain("narrativeFallbackReason");
   });

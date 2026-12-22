@@ -13,7 +13,10 @@ import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { applyResultsNarrative, buildNativeReading, type NativeReading } from "@/lib/interpretation/narrative";
 import { requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
-import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE } from "@/lib/interpretation/question-understanding";
+import {
+  QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
+  createNeutralQuestionUnderstanding,
+} from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 import { AIThinkingIndicator } from "@/components/ui/loading";
 import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
@@ -51,6 +54,8 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const [nativePending, setNativePending] = useState(false);
   const [nativeError, setNativeError] = useState<string | null>(null);
   const [nativeAttempted, setNativeAttempted] = useState(false);
+  const [nativeDegradedMode, setNativeDegradedMode] = useState(false);
+  const [sharedUnderstandingFailed, setSharedUnderstandingFailed] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -96,20 +101,36 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
 
   // The native interpretation runs on this device from the shared cards. Only a non-blank
   // question calls the question-understanding endpoint; cards and the reading stay local.
-  const startSharedReading = useCallback(async () => {
+  const startSharedReading = useCallback(async (options?: { traditional?: boolean }) => {
     if (!reading?.cards?.length) return;
     const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
     if (!spreadId) return;
+    const traditional = options?.traditional === true;
     setNativeAttempted(true);
     setNativePending(true);
     setNativeError(null);
+    setSharedUnderstandingFailed(false);
+    setNativeDegradedMode(traditional);
     try {
       const questionText = reading.question?.trim() ?? "";
-      const understanding = questionText
-        ? await requestQuestionUnderstanding(questionText)
-        : null;
-      if (understanding && understanding.source !== "ai") {
-        throw new Error("Question understanding unavailable");
+      let understanding = null;
+      if (questionText) {
+        if (traditional) {
+          understanding = createNeutralQuestionUnderstanding(questionText, "traditional-reading");
+        } else {
+          try {
+            understanding = await requestQuestionUnderstanding(questionText);
+            if (!understanding || understanding.source !== "ai") {
+              throw new Error("Question understanding unavailable");
+            }
+          } catch {
+            setNativeReading(null);
+            setSharedUnderstandingFailed(true);
+            setNativeError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
+            setNativePending(false);
+            return;
+          }
+        }
       }
       const result = await buildNativeReading({
         spreadId: spreadId as never,
@@ -118,7 +139,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         understanding,
       });
       let displayed = result;
-      if (questionText) {
+      if (questionText && !traditional) {
         const attempt = await requestResultsNarrativeAttempt({
           spreadId: spreadId as never,
           question: questionText,
@@ -137,6 +158,16 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 `Narrative renderer fallback: ${attempt.fallbackReason ?? "narrative-unavailable"}.`,
               ],
             };
+      } else if (traditional) {
+        displayed = {
+          ...result,
+          narrativeSource: "native" as const,
+          narrativeFallbackReason: "question-understanding-unavailable",
+          technical: [
+            ...result.technical,
+            "Degraded mode: traditional question-independent reading; question understanding unavailable.",
+          ],
+        };
       }
       setNativeReading(displayed);
     } catch {
@@ -260,6 +291,8 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 reading={nativeReading}
                 isPending={false}
                 error={null}
+                degradedMode={nativeDegradedMode}
+                onRetry={() => startSharedReading()}
                 followUpReading={null}
                 followUpPending={false}
                 followUpError={null}
@@ -286,9 +319,20 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 We couldn&apos;t interpret this spread
               </div>
               <div className="text-sm text-muted-foreground">{nativeError}</div>
-              <Button onClick={() => reading?.cards && startSharedReading()}>
-                Try Again
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={() => reading?.cards && startSharedReading()}>
+                  Try Again
+                </Button>
+                {sharedUnderstandingFailed && (
+                  <Button
+                    variant="outline"
+                    data-testid="continue-traditional-reading"
+                    onClick={() => reading?.cards && startSharedReading({ traditional: true })}
+                  >
+                    Continue with a traditional reading
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </div>

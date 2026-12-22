@@ -80,9 +80,29 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).toContain("Reading your cards");
   });
 
-  it("shows the error state with the given message", () => {
-    const html = render({ error: "boom", reading: null });
+  it("shows the error state with retry and traditional-reading options", () => {
+    const html = render({
+      error: "boom",
+      reading: null,
+      onRetry: () => {},
+      onContinueTraditional: () => {},
+    });
     expect(html).toContain("boom");
+    expect(html).toContain("Try again");
+    expect(html).toContain("Continue with a traditional reading");
+    expect(html).toContain('data-testid="continue-traditional-reading"');
+  });
+
+  it("discloses degraded traditional readings without claiming question-specific understanding", () => {
+    const html = render({
+      reading: READING,
+      degradedMode: true,
+      onRetry: () => {},
+    });
+    expect(html).toContain('data-testid="degraded-reading-notice"');
+    expect(html).toContain("Question-specific understanding is temporarily unavailable");
+    expect(html).toContain("traditional, question-independent reading");
+    expect(html).toContain("The cards favour the project.");
   });
 
   it("renders the Answer above Your reading", () => {

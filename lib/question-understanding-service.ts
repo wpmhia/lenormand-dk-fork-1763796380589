@@ -113,7 +113,11 @@ export function readQuestionUnderstandingConfig(
   const killSwitch =
     parseBool(env.QUESTION_UNDERSTANDING_KILL_SWITCH) ||
     parseBool(env.DEEPSEEK_QUESTION_KILL_SWITCH);
-  const apiKey = (env.DEEPSEEK_API_KEY ?? env.DEEPSEEK_API ?? "").trim();
+  const primaryApiKey =
+    typeof env.DEEPSEEK_API_KEY === "string" ? env.DEEPSEEK_API_KEY.trim() : "";
+  const legacyApiKey =
+    typeof env.DEEPSEEK_API === "string" ? env.DEEPSEEK_API.trim() : "";
+  const apiKey = primaryApiKey || legacyApiKey;
   const enabled = !killSwitch && apiKey.length > 0;
   return {
     enabled,
@@ -121,7 +125,9 @@ export function readQuestionUnderstandingConfig(
     hasApiKey: apiKey.length > 0,
     apiKey,
     model: (env.DEEPSEEK_MODEL ?? QUESTION_MODEL_DEFAULT).trim() || QUESTION_MODEL_DEFAULT,
-    baseUrl: (env.DEEPSEEK_BASE_URL ?? QUESTION_BASE_URL_DEFAULT).replace(/\/+$/, ""),
+    baseUrl:
+      (env.DEEPSEEK_BASE_URL ?? QUESTION_BASE_URL_DEFAULT).trim().replace(/\/+$/, "") ||
+      QUESTION_BASE_URL_DEFAULT,
     maxOutputTokens: boundedInt(
       env.QUESTION_UNDERSTANDING_MAX_OUTPUT_TOKENS,
       DEFAULT_QUESTION_MAX_OUTPUT_TOKENS,

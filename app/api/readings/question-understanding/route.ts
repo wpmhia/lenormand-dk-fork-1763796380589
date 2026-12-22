@@ -70,13 +70,16 @@ export async function POST(request: Request) {
       });
       return new Response(
         JSON.stringify({
-          error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
+          source: "native-neutral",
+          fallback: true,
+          degraded: true,
           retryable: true,
+          error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
           failureKind,
           reason: result.reason ?? "unknown",
         }),
         {
-          status: 503,
+          status: 200,
           headers: {
             "Content-Type": "application/json",
             "Cache-Control": "private, no-store",
