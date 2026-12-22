@@ -181,7 +181,7 @@ export const ReadingViewer = memo(function ReadingViewer({
           if (!open) setSelectedCard(null);
         }}
       >
-        <DialogContent className="rr-block max-h-[86vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+        <DialogContent className="scrollbar-themed rr-block max-h-[86vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
           {selectedCard &&
             (() => {
               const readingCard = reading.cards.find((c) => c.id === selectedCard.id);

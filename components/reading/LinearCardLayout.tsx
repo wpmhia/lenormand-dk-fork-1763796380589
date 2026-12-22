@@ -58,7 +58,7 @@ export function LinearCardLayout({
   return (
     <div>
       <div
-        className={isSingleCard ? "flex justify-center py-2" : "-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"}
+        className={isSingleCard ? "flex justify-center py-2" : "scrollbar-themed -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"}
         role={isSingleCard ? undefined : "region"}
         aria-label={isSingleCard ? undefined : "Drawn cards, horizontally scrollable"}
         tabIndex={isSingleCard ? undefined : 0}

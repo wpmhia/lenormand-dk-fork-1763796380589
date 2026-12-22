@@ -36,6 +36,23 @@ const heroDesktopWebpSrcSet = [
   [1280, "lenormand-hero-desktop-1280.webp"],
   [1672, "lenormand-hero-desktop.webp"],
 ].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
+const HERO_COMPACT_REVISION = "06c2699c8ffb";
+const compactHeroVersion = (file: string) => `/images/${file}?v=${HERO_COMPACT_REVISION}`;
+const heroMobileCompactWebpSrcSet = [
+  [480, "lenormand-hero-mobile-compact-480.webp"],
+  [640, "lenormand-hero-mobile-compact-640.webp"],
+  [960, "lenormand-hero-mobile-compact-960.webp"],
+  [1280, "lenormand-hero-mobile-compact-1280.webp"],
+  [1536, "lenormand-hero-mobile-compact.webp"],
+].map(([width, file]) => `${compactHeroVersion(file as string)} ${width}w`).join(", ");
+const heroMobileCompactAvifSrcSet = [
+  [480, "lenormand-hero-mobile-compact-480.avif"],
+  [640, "lenormand-hero-mobile-compact-640.avif"],
+  [960, "lenormand-hero-mobile-compact-960.avif"],
+  [1280, "lenormand-hero-mobile-compact-1280.avif"],
+  [1536, "lenormand-hero-mobile-compact.avif"],
+].map(([width, file]) => `${compactHeroVersion(file as string)} ${width}w`).join(", ");
+
 const heroMobileAvifSrcSet = [
   [480, "lenormand-hero-mobile-480.avif"],
   [768, "lenormand-hero-mobile-768.avif"],
@@ -83,6 +100,18 @@ export function HomeClient({
           <picture className="lenormand-hero__picture">
             <source
               type="image/avif"
+              media="(max-width: 767px) and (orientation: portrait)"
+              srcSet={heroMobileCompactAvifSrcSet}
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              media="(max-width: 767px) and (orientation: portrait)"
+              srcSet={heroMobileCompactWebpSrcSet}
+              sizes="100vw"
+            />
+            <source
+              type="image/avif"
               media="(max-width: 1023px) and (orientation: portrait)"
               srcSet={heroMobileAvifSrcSet}
               sizes="100vw"
@@ -108,7 +137,7 @@ export function HomeClient({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={heroImage}
-              alt="Dark-haired Victorian woman in a velvet dress with Lenormand cards laid out on a table"
+              alt="Fictional Victorian Lenormand reader in a navy velvet dress with a single-strand pearl necklace beside cards laid out on a table"
               width={1672}
               height={941}
               loading="eager"

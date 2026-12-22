@@ -18,10 +18,16 @@ describe("premium reading preparation state", () => {
     expect(sha("assets/reader/lenormand-reader-preparing.png")).toBe(
       "45d05cac327dac9a38be7933398b9a997cefe0b51327a2757008eaa063e8e2ad",
     );
+    expect(sha("assets/reader/lenormand-reader-reveal-mobile.png")).toBe(
+      "bfd121a962800e38b970a3a8278fbf4a76bde2a4a0e2de9a3a1aea8bdf45cbf6",
+    );
     expect(existsSync(resolve(root, "assets/reader/lenormand-reader-preparing.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "assets/reader/lenormand-reader-reveal-mobile.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-preparing.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/lenormand-reader-reveal-mobile.webp"))).toBe(true);
     const component = read("components/ReadingPreparation.tsx");
     expect(component).toContain('import preparingPortrait from "@/assets/reader/lenormand-reader-preparing.webp"');
+    expect(component).toContain('import preparingMobile from "@/assets/reader/lenormand-reader-reveal-mobile.webp"');
   });
 
   it("renders the portrait prominently with an antique-gold indicator and exact status text", () => {
@@ -30,15 +36,16 @@ describe("premium reading preparation state", () => {
     expect(html).toContain(READING_PREPARING_MESSAGE);
     expect(html).toContain(READING_PREPARING_ALT);
     expect(html).toContain("single-strand pearl necklace");
-    expect(html).toContain("gentle, elegant smile");
+    expect(html).toContain("hand resting near her chin");
     expect(html).toContain('data-testid="reading-preparing"');
     expect(html).toContain('data-testid="reading-preparing-portrait"');
     expect(html).toContain('data-testid="reading-preparing-indicator"');
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain('aria-busy="true"');
-    expect(html).toContain("aspect-[3/4]");
-    expect(html).toContain("object-cover");
+    expect(html).toContain("reading-preparing__media");
+    expect(html).toContain("reading-preparing__portrait");
+    expect(html).toContain('media="(min-width: 640px)"');
     expect(html).toContain("text-primary");
   });
 
@@ -46,7 +53,9 @@ describe("premium reading preparation state", () => {
     const component = read("components/ReadingPreparation.tsx");
     expect(component).toContain("width={600}");
     expect(component).toContain("height={800}");
-    expect(component).toContain("priority");
+    expect(component).toContain("width={1280}");
+    expect(component).toContain("height={720}");
+    expect(component).toContain('loading="eager"');
     expect(component).toContain("motion-reduce:animate-none");
     expect(component).not.toMatch(/setTimeout|setInterval|progress|percent|random/i);
     expect(component).not.toMatch(/seductive|sensual/i);
@@ -54,6 +63,8 @@ describe("premium reading preparation state", () => {
     const css = read("app/globals.css");
     expect(css).toContain(".reading-crossfade-in");
     expect(css).toContain("@keyframes readingCrossfadeIn");
+    expect(css).toContain(".reading-preparing__portrait");
+    expect(css).toMatch(/height:\s*clamp\(180px,\s*52vw,\s*235px\)/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
   });
 

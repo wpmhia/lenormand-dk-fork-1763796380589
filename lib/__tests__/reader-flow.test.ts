@@ -21,8 +21,14 @@ describe("supplied reader image pack", () => {
     expect(sha("assets/reader/lenormand-reader-ask.png")).toBe(
       "123d8192f3f12b375f0f6b44c18c013960376a0314b0e98716c27fa0eb719e32",
     );
-    expect(sha("assets/reader/lenormand-reader-draw.png")).toBe(
-      "5360f03b0bd713f9bdc451729cd307c1dab7136f306eb7720975b202230c8cfa",
+    expect(sha("assets/reader/lenormand-reader-draw-desktop.png")).toBe(
+      "3e6d1f3f0f26cae6fa2e1bb761d271061f4ab6aa9e09b5ed3d21a3450307db66",
+    );
+    expect(sha("assets/reader/lenormand-reader-draw-mobile.png")).toBe(
+      "86e4a8468952e473f0cb76e8b159062c84954e63ab9a01433674de98b64a3ad7",
+    );
+    expect(sha("assets/reader/lenormand-reader-reveal-mobile.png")).toBe(
+      "bfd121a962800e38b970a3a8278fbf4a76bde2a4a0e2de9a3a1aea8bdf45cbf6",
     );
     expect(sha("assets/avatar/lenormand-reader.png")).toBe(
       "579708e1e7a21a9172656b16bf263b49b39f2388209f69c41dddb2d664a0b2f2",
@@ -33,14 +39,15 @@ describe("supplied reader image pack", () => {
     expect(existsSync(resolve(root, "assets/avatar/lenormand-reader-avatar.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-avatar.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-ask.webp"))).toBe(true);
-    expect(existsSync(resolve(root, "public/images/lenormand-reader-draw.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/lenormand-reader-draw-desktop.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/lenormand-reader-draw-mobile.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/lenormand-reader-reveal-mobile.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-reveal.webp"))).toBe(true);
   });
 
   it("optimizes the flow images locally for the bundled build", async () => {
     for (const path of [
       "assets/reader/lenormand-reader-ask.webp",
-      "assets/reader/lenormand-reader-draw.webp",
       "assets/reader/lenormand-reader-reveal.webp",
     ]) {
       const meta = await sharp(resolve(root, path)).metadata();
@@ -96,30 +103,40 @@ describe("Ask the cards reader integration", () => {
 });
 
 describe("Draw the cards secondary artwork", () => {
-  it("keeps the in-page deck interaction unchanged and shows the drawing artwork on all viewports", () => {
+  it("uses the integrated two-column draw stage with a physical interactive deck", () => {
     const page = read("app/read/new/page.tsx");
+    const stage = read("components/reading/DrawStage.tsx");
     const deck = read("components/Deck.tsx");
     const drawBlock = page.slice(page.indexOf("{/* Step 2: Drawing */}"), page.indexOf("{/* Step 3: Results */}"));
-    expect(drawBlock).toContain("<Deck");
-    expect(drawBlock).toContain("<ReaderDrawIllustration");
-    expect(drawBlock).toContain('className="flex justify-center xl:justify-end"');
-    expect(drawBlock).not.toContain('hidden justify-end xl:flex');
-    expect(drawBlock).toContain('className="hidden xl:block"');
+    expect(drawBlock).toContain("<DrawStage");
+    expect(stage).toContain("<ReaderDrawIllustration");
+    expect(stage).toContain("<Deck");
+    expect(stage).toContain("spreadLabel");
+    expect(stage).toContain("lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]");
     const physicalBranch = drawBlock.slice(drawBlock.indexOf("<PhysicalCardInput"));
+    expect(physicalBranch).not.toContain("DrawStage");
     expect(physicalBranch).not.toContain("ReaderDrawIllustration");
     expect(physicalBranch).not.toContain("ReaderAskAvatar");
     expect(physicalBranch).not.toContain("ReaderAvatar");
 
     expect(deck).toContain("crypto.getRandomValues");
     expect(deck).toContain("shuffled.slice(0, drawCount)");
-    expect(deck).toContain("Click the deck or the button to reveal");
+    expect(deck).toContain("Tap the deck or use the button.");
+    expect(deck).toContain('data-testid="virtual-deck-button"');
+    expect(deck).toContain("drawLockRef");
+    expect(deck).not.toContain("setTimeout");
+    expect(deck).not.toContain("<Play");
+    expect(deck).toContain("Draw {countLabel}");
     expect(deck).not.toMatch(/fan|select individual|pick a card/i);
   });
 
-  it("renders the supplied single-deck drawing illustration locally with no footer controls", () => {
+  it("renders the two supplied responsive compositions with no decorative controls", () => {
     const html = renderToStaticMarkup(React.createElement(ReaderDrawIllustration));
-    expect(html).toContain("lenormand-reader-draw");
+    expect(html).toContain("lenormand-reader-draw-desktop");
+    expect(html).toContain("lenormand-reader-draw-mobile");
     expect(html).toContain("reader-draw-illustration");
+    expect(html).toContain('media="(min-width: 1024px)"');
+    expect(html).toContain("single-strand pearl necklace");
     expect(html).not.toContain("<button");
   });
 });

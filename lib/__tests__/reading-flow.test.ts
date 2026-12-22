@@ -64,7 +64,7 @@ describe("page wiring guards", () => {
 
   it("back navigation preserves the selected method", () => {
     const start = pageSource.indexOf("const handleBack");
-    const end = pageSource.indexOf("// Handle virtual deck draw");
+    const end = pageSource.indexOf("const handleVirtualDraw");
     const handler = pageSource.slice(start, end);
     expect(handler).toContain("setStep(previousStep(step));");
     expect(handler).not.toContain("setMethod(");

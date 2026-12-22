@@ -79,7 +79,7 @@ export function ReadingDiagnostics({
       <p className="mt-2 text-[11px] text-muted-foreground">
         Development-only view. No API keys are exposed and this panel is omitted from production builds.
       </p>
-      <pre className="mt-3 overflow-auto whitespace-pre-wrap rounded-lg border border-border/60 bg-background/50 p-3 text-[11px] leading-relaxed">
+      <pre className="scrollbar-themed mt-3 overflow-auto whitespace-pre-wrap rounded-lg border border-border/60 bg-background/50 p-3 text-[11px] leading-relaxed">
         {JSON.stringify(data, null, 2)}
       </pre>
     </details>

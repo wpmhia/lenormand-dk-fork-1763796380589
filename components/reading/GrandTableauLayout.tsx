@@ -93,7 +93,7 @@ export function GrandTableauLayout({
       </p>
       <div
         ref={scrollerRef}
-        className="-mx-4 overflow-x-auto px-4 pb-2 [-webkit-overflow-scrolling:touch] [overscroll-behavior-x:contain] sm:mx-0 sm:px-0"
+        className="scrollbar-themed -mx-4 overflow-x-auto px-4 pb-2 [-webkit-overflow-scrolling:touch] [overscroll-behavior-x:contain] sm:mx-0 sm:px-0"
         aria-label="Grand Tableau, horizontally scrollable"
       >
         <div className="grid min-w-[744px] grid-cols-9 gap-1">

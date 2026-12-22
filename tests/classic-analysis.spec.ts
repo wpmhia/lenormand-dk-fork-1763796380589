@@ -81,7 +81,7 @@ test("@smoke the native interpretation appears automatically after the cards are
   await threeCard.waitFor({ state: "visible", timeout: 10_000 });
   await threeCard.click();
   await page.getByRole("button", { name: "Draw the Cards" }).click();
-  await page.getByRole("button", { name: "Draw 3 Cards", exact: true }).click();
+  await page.getByRole("button", { name: "Draw 3 cards", exact: true }).click();
 
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("native-reading-body")).toBeVisible();

@@ -260,7 +260,7 @@ export function DailyCardModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-sm overflow-y-auto border-border/70 bg-card p-0 sm:max-w-md">
+      <DialogContent className="scrollbar-themed max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-sm overflow-y-auto border-border/70 bg-card p-0 sm:max-w-md">
         {viewState === "draw" && renderDrawState()}
         {viewState === "drawing" && renderDrawingState()}
         {viewState === "result" && renderResultState()}

@@ -72,10 +72,16 @@ test("premium preparation portrait is shown only while the authoritative reading
   const portrait = preparation.getByTestId("reading-preparing-portrait");
   await expect(portrait).toBeVisible();
   await expect(portrait).toHaveAttribute("alt", /single-strand pearl necklace/i);
-  await expect(portrait).toHaveAttribute("src", /lenormand-reader-preparing[^/]*\.webp/);
   await expect
     .poll(async () => portrait.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
     .toBe(true);
+  const width = page.viewportSize()?.width ?? 1280;
+  const currentSrc = await portrait.evaluate((img: HTMLImageElement) => img.currentSrc);
+  if (width >= 640) {
+    expect(currentSrc).toMatch(/lenormand-reader-preparing/);
+  } else {
+    expect(currentSrc).toMatch(/lenormand-reader-reveal-mobile/);
+  }
   await expect(preparation.getByTestId("reading-preparing-indicator")).toBeVisible();
   expect(await preparation.evaluate((node) => node.textContent)).not.toMatch(/%|simmer|shuffl|meditat/i);
 
@@ -83,11 +89,19 @@ test("premium preparation portrait is shown only while the authoritative reading
     const portraitBox = node.querySelector('[data-testid="reading-preparing-portrait"]')!.getBoundingClientRect();
     return {
       portraitRatio: portraitBox.height / portraitBox.width,
+      portraitHeight: portraitBox.height,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
-  expect(layout.portraitRatio).toBeGreaterThan(1.28);
-  expect(layout.portraitRatio).toBeLessThan(1.38);
+  const viewportWidth = page.viewportSize()?.width ?? 1280;
+  if (viewportWidth >= 640) {
+    expect(layout.portraitRatio).toBeGreaterThan(1.28);
+    expect(layout.portraitRatio).toBeLessThan(1.38);
+  } else {
+    expect(layout.portraitRatio).toBeLessThan(0.8);
+    expect(layout.portraitHeight).toBeGreaterThanOrEqual(170);
+    expect(layout.portraitHeight).toBeLessThanOrEqual(240);
+  }
   expect(layout.overflow).toBeLessThanOrEqual(1);
 
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
@@ -101,7 +115,7 @@ test("premium preparation portrait is shown only while the authoritative reading
 test("preparation respects reduced-motion preferences", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/readings/question-understanding", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 450));
+    await new Promise((resolve) => setTimeout(resolve, 900));
     await route.fulfill({
       status: 200,
       contentType: "application/json",

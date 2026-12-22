@@ -33,7 +33,7 @@ export function SpreadSelect({ value, onChange, disabled }: SpreadSelectProps) {
         >
           <SelectValue>{value.label}</SelectValue>
         </SelectTrigger>
-        <SelectContent className="max-h-[400px] overflow-y-auto border-border bg-popover text-popover-foreground">
+        <SelectContent className="scrollbar-themed max-h-[400px] overflow-y-auto border-border bg-popover text-popover-foreground">
           {COMPREHENSIVE_SPREADS.map((spread) => (
             <SelectItem key={spread.id} value={spread.id} className="py-2.5 text-card-foreground">
               <div className="flex items-center gap-2">

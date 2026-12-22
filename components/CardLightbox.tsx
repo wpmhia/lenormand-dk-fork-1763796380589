@@ -155,7 +155,7 @@ export function CardLightbox({ cards, index, onIndexChange, onClose }: CardLight
               ) : null}
 
               <div
-                className="h-full w-full touch-pan-y overflow-auto overscroll-contain"
+                className="scrollbar-themed h-full w-full touch-pan-y overflow-auto overscroll-contain"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
                 data-testid="card-lightbox-stage"

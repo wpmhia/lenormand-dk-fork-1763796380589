@@ -1,33 +1,43 @@
-import Image from "next/image";
 import preparingPortrait from "@/assets/reader/lenormand-reader-preparing.webp";
+import preparingMobile from "@/assets/reader/lenormand-reader-reveal-mobile.webp";
+
+function resolveAssetSrc(asset: typeof preparingPortrait | string): string {
+  return typeof asset === "string" ? asset : asset.src;
+}
+
+const preparingPortraitSrc = resolveAssetSrc(preparingPortrait);
+const preparingMobileSrc = resolveAssetSrc(preparingMobile);
 
 export const READING_PREPARING_MESSAGE = "Preparing your reading…";
 export const READING_PREPARING_ALT =
-  "Fictional Victorian Lenormand reader with a gentle, elegant smile and a single-strand pearl necklace";
+  "Fictional Victorian Lenormand reader with her hand resting near her chin and a single-strand pearl necklace";
 
 export function ReadingPreparation() {
   return (
     <div
-      className="flex flex-col items-center gap-5 rounded-xl border border-border/60 bg-card/40 px-4 py-8 text-center sm:gap-6 sm:py-10"
+      className="flex flex-col items-center gap-2 rounded-xl border border-border/60 bg-card/40 px-3 py-2.5 text-center sm:gap-6 sm:px-4 sm:py-10"
       role="status"
       aria-live="polite"
       aria-busy="true"
       data-testid="reading-preparing"
     >
-      <div className="relative aspect-[3/4] w-[min(64vw,13.5rem)] overflow-hidden rounded-[1.1rem] border border-primary/35 bg-card shadow-elevation-2 ring-1 ring-primary/10 sm:w-60">
-        <Image
-          src={preparingPortrait}
-          alt={READING_PREPARING_ALT}
-          width={600}
-          height={800}
-          sizes="(max-width: 639px) 216px, 240px"
-          priority
-          unoptimized
-          className="h-full w-full object-cover object-center"
-          data-testid="reading-preparing-portrait"
-        />
+      <div className="reading-preparing__media border border-primary/35 bg-card shadow-elevation-2 ring-1 ring-primary/10">
+        <picture>
+          <source media="(min-width: 640px)" srcSet={preparingPortraitSrc} width={600} height={800} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={preparingMobileSrc}
+            alt={READING_PREPARING_ALT}
+            width={1280}
+            height={720}
+            loading="eager"
+            decoding="async"
+            className="reading-preparing__portrait"
+            data-testid="reading-preparing-portrait"
+          />
+        </picture>
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/35 via-transparent to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent"
           aria-hidden="true"
         />
       </div>

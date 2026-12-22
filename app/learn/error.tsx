@@ -27,7 +27,7 @@ export default function Error({
       detail={process.env.NODE_ENV === "development" ? (
         <details className="mt-6 text-left">
           <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Error details (development only)</summary>
-          <pre className="mt-2 overflow-auto rounded bg-muted p-3 text-xs">{error.message}{error.stack && `\n\n${error.stack}`}</pre>
+          <pre className="scrollbar-themed mt-2 overflow-auto rounded bg-muted p-3 text-xs">{error.message}{error.stack && `\n\n${error.stack}`}</pre>
         </details>
       ) : undefined}
     >

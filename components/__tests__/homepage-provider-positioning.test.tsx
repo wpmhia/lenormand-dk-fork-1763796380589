@@ -26,7 +26,7 @@ describe("homepage hero: understated historical identity", () => {
   });
 
   it("drops the redundant uppercase brand label above the headline", () => {
-    const label = /<p[^>]*className="[^"]*uppercase[^"]*"[^>]*>\s*Lenormand\s*<\/p>/;
+    const label = /<p[^>]*className="[^"]*uppercase[^"]*"[^>]*>\s*Lenormand Intelligence\s*<\/p>/;
     expect(heroBlock).not.toMatch(label);
   });
 

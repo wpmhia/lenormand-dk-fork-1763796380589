@@ -79,7 +79,7 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     const html = render({ isPending: true, reading: null });
     expect(html).toContain('data-testid="reading-preparing"');
     expect(html).toContain("Preparing your reading…");
-    expect(html).toContain("lenormand-reader-preparing");
+    expect(html).toContain("lenormand-reader-reveal-mobile");
     expect(html).not.toContain("Reading your cards");
   });
 

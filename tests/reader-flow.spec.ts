@@ -75,67 +75,96 @@ test("Ask the cards shows the attentive reader avatar beside the heading and kee
   expect(mobile.overflow).toBeLessThanOrEqual(1);
 });
 
-test("Virtual draw keeps the deck primary and shows the illustration on desktop", async ({ page }) => {
+test("Desktop draw stage pairs the portrait with the interactive deck and draw action", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await advanceToVirtualDraw(page);
 
   const deckButton = page.getByRole("button", { name: /Click to draw 3 cards from deck of 36/ });
-  const action = page.getByRole("button", { name: "Draw 3 Cards", exact: true });
+  const action = page.getByRole("button", { name: "Draw 3 cards", exact: true });
   const illustration = page.getByTestId("reader-draw-illustration");
   await expect(deckButton).toBeVisible();
   await expect(action).toBeVisible();
   await expect(illustration).toBeVisible();
-  await expect(illustration).toHaveAttribute("src", /lenormand-reader-draw[^/]*\.webp/);
-  await expect(page.getByText("Click the deck or the button to reveal 3 cards")).toBeVisible();
-  await expect(page.getByTestId("reader-ask-avatar")).toHaveCount(0);
-  await expect(page.getByTestId("reader-avatar")).toHaveCount(0);
-
-  const boxes = await page.evaluate(() => {
-    const deck = document.querySelector('[aria-label^="Click to draw"]')!.getBoundingClientRect();
-    const artwork = document.querySelector('[data-testid="reader-draw-illustration"]')!.getBoundingClientRect();
-    return {
-      deckCenter: deck.left + deck.width / 2,
-      viewportCenter: window.innerWidth / 2,
-      overlap: !(deck.right < artwork.left || artwork.right < deck.left || deck.bottom < artwork.top || artwork.bottom < deck.top),
-      artworkWidth: artwork.width,
-      deckWidth: deck.width,
-    };
-  });
-  expect(Math.abs(boxes.deckCenter - boxes.viewportCenter)).toBeLessThan(25);
-  expect(boxes.overlap).toBe(false);
-  expect(boxes.artworkWidth).toBeLessThanOrEqual(140);
-  expect(boxes.deckWidth).toBeGreaterThanOrEqual(110);
-
-  // The existing deck click still draws the required random cards.
-  await deckButton.click();
-  await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible({ timeout: 10000 });
-});
-
-test("Mobile virtual draw keeps the deck primary and shows responsive drawing artwork without overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await advanceToVirtualDraw(page);
-  await expect(page.getByRole("button", { name: /Click to draw 3 cards from deck of 36/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Draw 3 Cards", exact: true })).toBeVisible();
-  const illustration = page.getByTestId("reader-draw-illustration");
-  await expect(illustration).toBeVisible();
-  await expect(illustration).toHaveAttribute("src", /lenormand-reader-draw[^/]*\.webp/);
+  await expect(illustration).toHaveAttribute("alt", /single-strand pearl necklace/i);
   await expect
     .poll(async () =>
-      illustration.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+      illustration.evaluate((img: HTMLImageElement) => ({ loaded: img.complete && img.naturalWidth > 0, src: img.currentSrc })),
     )
-    .toBe(true);
+    .toMatchObject({ loaded: true });
+  const currentSrc = await illustration.evaluate((img: HTMLImageElement) => img.currentSrc);
+  expect(currentSrc).toMatch(/lenormand-reader-draw-desktop/);
+  await expect(page.getByTestId("draw-spread-name")).toHaveText("3-Card Sentence");
+  await expect(page.getByText("Tap the deck or use the button.")).toBeVisible();
   await expect(page.getByTestId("reader-ask-avatar")).toHaveCount(0);
-  const layout = await page.evaluate(() => {
-    const deck = document.querySelector('[aria-label^="Click to draw"]')!.getBoundingClientRect();
+  await expect(page.getByTestId("reader-avatar")).toHaveCount(0);
+  await expect(page.getByTestId("virtual-deck-button").locator(".deck-stack__layer")).toHaveCount(2);
+  await expect(action.locator("svg")).toHaveCount(0);
+
+  const boxes = await page.evaluate(() => {
+    const deck = document.querySelector('[data-testid="virtual-deck-button"]')!.getBoundingClientRect();
     const artwork = document.querySelector('[data-testid="reader-draw-illustration"]')!.getBoundingClientRect();
+    const action = document.querySelector('[data-testid="draw-action"]')!.getBoundingClientRect();
+    const stage = document.querySelector('section[aria-label="Draw the cards"]')!.getBoundingClientRect();
     return {
-      overlap: !(deck.right < artwork.left || artwork.right < deck.left || deck.bottom < artwork.top || artwork.bottom < deck.top),
+      artworkLeft: artwork.left,
+      artworkRight: artwork.right,
       artworkWidth: artwork.width,
+      artworkRatio: artwork.width / artwork.height,
+      deckLeft: deck.left,
+      deckWidth: deck.width,
+      actionBottom: action.bottom,
+      stageWidth: stage.width,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
-  expect(layout.overlap).toBe(false);
-  expect(layout.artworkWidth).toBeLessThanOrEqual(128);
+  expect(boxes.artworkLeft).toBeLessThan(boxes.deckLeft);
+  expect(boxes.artworkWidth).toBeGreaterThan(220);
+  expect(boxes.artworkRatio).toBeGreaterThan(0.78);
+  expect(boxes.artworkRatio).toBeLessThan(0.82);
+  expect(boxes.deckWidth).toBeGreaterThanOrEqual(130);
+  expect(boxes.actionBottom).toBeLessThan(1000);
+  expect(boxes.stageWidth).toBeLessThanOrEqual(900);
+  expect(boxes.overflow).toBeLessThanOrEqual(1);
+
+  await deckButton.click();
+  await expect(page.getByTestId("dealing-overlay")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("dealing-overlay")).toHaveCount(0);
+});
+
+test("Mobile draw stage stacks the landscape illustration, deck and action compactly", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await advanceToVirtualDraw(page);
+  await expect(page.getByRole("button", { name: /Click to draw 3 cards from deck of 36/ })).toBeVisible();
+  const action = page.getByRole("button", { name: "Draw 3 cards", exact: true });
+  await expect(action).toBeVisible();
+  const illustration = page.getByTestId("reader-draw-illustration");
+  await expect(illustration).toBeVisible();
+  await expect
+    .poll(async () =>
+      illustration.evaluate((img: HTMLImageElement) => ({ loaded: img.complete && img.naturalWidth > 0, src: img.currentSrc })),
+    )
+    .toMatchObject({ loaded: true });
+  const currentSrc = await illustration.evaluate((img: HTMLImageElement) => img.currentSrc);
+  expect(currentSrc).toMatch(/lenormand-reader-draw-mobile/);
+  await expect(page.getByTestId("reader-ask-avatar")).toHaveCount(0);
+  const layout = await page.evaluate(() => {
+    const deck = document.querySelector('[data-testid="virtual-deck-button"]')!.getBoundingClientRect();
+    const artwork = document.querySelector('[data-testid="reader-draw-illustration"]')!.getBoundingClientRect();
+    const action = document.querySelector('[data-testid="draw-action"]')!.getBoundingClientRect();
+    return {
+      stacked: artwork.bottom <= deck.top && deck.bottom <= action.top,
+      artworkWidth: artwork.width,
+      artworkRatio: artwork.width / artwork.height,
+      actionBottom: action.bottom,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(layout.stacked).toBe(true);
+  expect(layout.artworkWidth).toBeGreaterThan(280);
+  expect(layout.artworkRatio).toBeGreaterThan(1.7);
+  expect(layout.artworkRatio).toBeLessThan(1.86);
+  expect(layout.actionBottom).toBeLessThan(844);
   expect(layout.overflow).toBeLessThanOrEqual(1);
 });
 

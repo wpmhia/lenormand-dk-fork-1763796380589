@@ -75,7 +75,6 @@ export function ReaderDrawIllustration({ className }: ReaderDrawIllustrationProp
           width={1672}
           height={941}
           loading="eager"
-          fetchPriority="high"
           decoding="async"
           className="block aspect-[1672/941] h-auto w-full object-cover object-center lg:aspect-[1122/1402]"
           data-testid="reader-draw-illustration"

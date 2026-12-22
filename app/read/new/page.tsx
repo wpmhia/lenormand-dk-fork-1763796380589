@@ -415,7 +415,7 @@ function NewReadingPageContent() {
 
           {/* Step 3: Results */}
           {step === "results" && drawnCards.length > 0 && (
-            <div className="step-enter space-y-6">
+            <div className="step-enter space-y-4 sm:space-y-6">
               {question.trim() ? (
                 <p className="rr-mask mx-auto max-w-[48rem] text-center font-display text-xl leading-snug text-foreground/95">
                   {question}

@@ -8,7 +8,7 @@ test("@smoke virtual-deck draw flow selects the requested spread", async ({ page
   await page.getByRole("option", { name: /3-Card Sentence/ }).click();
   await page.getByRole("button", { name: "Draw the Cards" }).click();
 
-  const drawActionButton = page.getByRole("button", { name: "Draw 3 Cards", exact: true });
+  const drawActionButton = page.getByRole("button", { name: "Draw 3 cards", exact: true });
   await expect(drawActionButton).toBeVisible();
   await drawActionButton.click();
 
