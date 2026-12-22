@@ -64,25 +64,14 @@ async function openThreeCardAnswer(page: import("@playwright/test").Page) {
   await page.waitForTimeout(300);
 }
 
-test("Answer uses the fictional reader avatar once, aligned beside the answer on desktop and mobile", async ({ page }) => {
+test("Answer renders without a duplicate avatar while the heading reveal portrait stays visible", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openThreeCardAnswer(page);
 
   const answerSection = page.getByRole("region", { name: "Answer" });
   await expect(answerSection).toBeVisible();
   await expect(answerSection.getByRole("heading", { name: "Answer" })).toBeVisible();
-  await expect(answerSection.getByTestId("reader-avatar")).toHaveCount(1);
-  const avatarImage = answerSection.getByTestId("reader-avatar").locator("img");
-  await expect(avatarImage).toHaveAttribute(
-    "alt",
-    /Fictional Victorian Lenormand reader portrait/i,
-  );
-  await expect
-    .poll(async () =>
-      avatarImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
-    )
-    .toBe(true);
-  await expect(avatarImage).toHaveAttribute("src", /lenormand-reader-avatar[^/]*\.webp/);
+  await expect(answerSection.getByTestId("reader-avatar")).toHaveCount(0);
 
   const revealPortrait = page.getByTestId("reader-reveal-portrait");
   await expect(revealPortrait).toBeVisible();
@@ -94,30 +83,10 @@ test("Answer uses the fictional reader avatar once, aligned beside the answer on
     )
     .toBe(true);
 
-  const desktop = await answerSection.evaluate((section) => {
-    const heading = section.querySelector("h2")!.getBoundingClientRect();
-    const avatar = section.querySelector('[data-testid="reader-avatar"]')!.getBoundingClientRect();
-    const answer = section.querySelector('[data-testid="native-answer"]')!.getBoundingClientRect();
-    return {
-      headingTop: heading.top,
-      avatarWidth: avatar.width,
-      avatarLeft: avatar.left,
-      avatarTop: avatar.top,
-      answerLeft: answer.left,
-      answerTop: answer.top,
-      answerWidth: answer.width,
-    };
-  });
-  expect(desktop.avatarWidth).toBeGreaterThanOrEqual(68);
-  expect(desktop.avatarWidth).toBeLessThanOrEqual(76);
-  expect(desktop.headingTop).toBeLessThan(desktop.avatarTop);
-  expect(desktop.answerLeft).toBeGreaterThan(desktop.avatarLeft + desktop.avatarWidth - 1);
-  expect(Math.abs(desktop.avatarTop - desktop.answerTop)).toBeLessThanOrEqual(6);
-
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(200);
   await expect(revealPortrait).toBeVisible();
-  await expect(answerSection.getByTestId("reader-avatar")).toBeHidden();
+  await expect(answerSection.getByTestId("reader-avatar")).toHaveCount(0);
   const mobile = await answerSection.evaluate((section) => {
     const answer = section.querySelector('[data-testid="native-answer"]')!.getBoundingClientRect();
     const sectionBox = section.getBoundingClientRect();
@@ -134,7 +103,7 @@ test("Answer uses the fictional reader avatar once, aligned beside the answer on
 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.waitForTimeout(200);
-  await expect(answerSection.getByTestId("reader-avatar")).toBeHidden();
+  await expect(answerSection.getByTestId("reader-avatar")).toHaveCount(0);
   const narrow = await answerSection.evaluate((section) => {
     const answer = section.querySelector('[data-testid="native-answer"]')!.getBoundingClientRect();
     return {
@@ -146,7 +115,7 @@ test("Answer uses the fictional reader avatar once, aligned beside the answer on
   expect(narrow.overflow).toBeLessThanOrEqual(1);
 });
 
-test("saved readings reuse the same Answer avatar presentation once", async ({ page }) => {
+test("saved readings render the Answer without a duplicate avatar", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       "lenormand_readings",
@@ -174,16 +143,9 @@ test("saved readings reuse the same Answer avatar presentation once", async ({ p
   const savedAnswer = page.getByTestId("saved-answer");
   await expect(savedAnswer).toBeVisible();
   await expect(page.getByRole("heading", { name: "Answer" })).toBeVisible();
-  await expect(page.getByTestId("reader-avatar")).toHaveCount(1);
+  await expect(page.getByTestId("reader-avatar")).toHaveCount(0);
   await expect(savedAnswer).toContainText("Communication opens through a heartfelt message.");
   await expect(page.getByTestId("saved-reading-body")).toContainText(
     "The saved reading body remains unchanged.",
   );
-  const savedAvatar = page.getByTestId("reader-avatar").locator("img");
-  await expect
-    .poll(async () =>
-      savedAvatar.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
-    )
-    .toBe(true);
-  await expect(savedAvatar).toHaveAttribute("src", /lenormand-reader-avatar[^/]*\.webp/);
 });

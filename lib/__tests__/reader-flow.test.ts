@@ -158,10 +158,10 @@ describe("Reveal portrait integration", () => {
 });
 
 describe("Answer implementation remains preserved", () => {
-  it("keeps AnswerSection and ReaderAvatar using the dedicated answer portrait", () => {
+  it("keeps AnswerSection free of a duplicate reader avatar while retaining the heading", () => {
     const answer = read("components/AnswerSection.tsx");
     const avatar = read("components/ReaderAvatar.tsx");
-    expect(answer).toContain("<ReaderAvatar");
+    expect(answer).not.toContain("<ReaderAvatar");
     expect(answer).toContain("<h2");
     expect(answer).toContain("reading-answer space-y-1.5 sm:space-y-2.5");
     expect(avatar).toContain('import readerAvatar from "@/assets/avatar/lenormand-reader-avatar.webp"');

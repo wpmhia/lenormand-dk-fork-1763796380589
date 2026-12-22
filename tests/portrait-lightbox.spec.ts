@@ -186,13 +186,5 @@ test("ask, draw and preparation portraits open their own originals with keyboard
   });
 
   await page.getByTestId("native-answer").waitFor({ state: "visible", timeout: 15000 });
-  if (width >= 640) {
-    await expectOpenOriginal(page, "reader-avatar", {
-      pattern: /lenormand-reader[^/]*\.png/,
-      width: 1254,
-      height: 1254,
-    });
-  } else {
-    await expect(page.getByTestId("reader-avatar")).toBeHidden();
-  }
+  await expect(page.getByTestId("reader-avatar")).toHaveCount(0);
 });

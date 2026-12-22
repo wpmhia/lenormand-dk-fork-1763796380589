@@ -54,19 +54,16 @@ describe("official fictional Lenormand reader avatar", () => {
     expect(html.match(/data-testid="reader-avatar"/g)).toHaveLength(1);
   });
 
-  it("keeps the Answer heading above the avatar-left answer row with mobile-first stacking", () => {
+  it("renders only the Answer heading and text without a duplicate avatar", () => {
     const html = renderToStaticMarkup(
-      React.createElement(AnswerSection, { testId: "answer-text", children: "The cards favour the project." } as never),
+      React.createElement(AnswerSection, { testId: "answer-text" }, "The cards favour the project."),
     );
     const headingAt = html.indexOf(">Answer</h2>");
-    const avatarAt = html.indexOf('data-testid="reader-avatar"');
     const answerAt = html.indexOf("The cards favour the project.");
     expect(headingAt).toBeGreaterThan(-1);
-    expect(avatarAt).toBeGreaterThan(headingAt);
-    expect(answerAt).toBeGreaterThan(avatarAt);
-    expect(html.match(/data-testid="reader-avatar"/g)).toHaveLength(1);
-    expect(html).toContain("sm:flex-row");
-    expect(html).toContain("flex-col");
+    expect(answerAt).toBeGreaterThan(headingAt);
+    expect(html).not.toContain('data-testid="reader-avatar"');
+    expect(html).not.toContain("lenormand-reader-avatar");
   });
 
   it("is wired once into live Answer sections and reused in saved readings", () => {
@@ -113,18 +110,18 @@ describe("saved reading interpretation presentation", () => {
     expect(splitSavedReadingInterpretation(undefined)).toEqual({ answer: null, reading: null, legacy: null });
   });
 
-  it("shows one avatar per saved Answer and leaves Reading styling unchanged", () => {
+  it("keeps saved Answer and Reading styling unchanged without a duplicate avatar", () => {
     const full = "## Answer\nDirect answer.\n\n## Reading\nUnchanged reading body.";
     const sections = splitSavedReadingInterpretation(full);
     const html = renderToStaticMarkup(
       React.createElement(
         "div",
         null,
-        React.createElement(AnswerSection, { testId: "saved-answer", children: sections.answer } as never),
+        React.createElement(AnswerSection, { testId: "saved-answer" }, sections.answer),
         React.createElement("section", { "aria-label": "Your reading" }, sections.reading),
       ),
     );
-    expect(html.match(/data-testid="reader-avatar"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-testid="reader-avatar"');
     expect(html).toContain('data-testid="saved-answer"');
     expect(html).toContain("Unchanged reading body.");
   });
