@@ -160,9 +160,10 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
 
   // Copy for AI dialog: preview, explicit copy, no automatic network, focus restore.
   const aiNetworkCalls: string[] = [];
+  const appOrigin = new URL(page.url()).origin;
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.origin === "http://localhost:4000" && url.pathname.startsWith("/api/") && !url.pathname.endsWith("/api/readings/completed")) {
+    if (url.origin === appOrigin && url.pathname.startsWith("/api/") && !url.pathname.endsWith("/api/readings/completed")) {
       aiNetworkCalls.push(url.toString());
     }
   });
