@@ -20,7 +20,7 @@ import {
   Coffee,
 } from "lucide-react";
 
-const HERO_REVISION = "10da212e2482";
+const HERO_REVISION = "d96e876f38df";
 const heroVersion = (file: string) => `/images/${file}?v=${HERO_REVISION}`;
 const heroImage = heroVersion("lenormand-hero-desktop.webp");
 const heroDesktopAvifSrcSet = [
@@ -39,13 +39,13 @@ const heroMobileAvifSrcSet = [
   [480, "lenormand-hero-mobile-480.avif"],
   [768, "lenormand-hero-mobile-768.avif"],
   [1080, "lenormand-hero-mobile-1080.avif"],
-  [1536, "lenormand-hero-mobile.avif"],
+  [1086, "lenormand-hero-mobile.avif"],
 ].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
 const heroMobileWebpSrcSet = [
   [480, "lenormand-hero-mobile-480.webp"],
   [768, "lenormand-hero-mobile-768.webp"],
   [1080, "lenormand-hero-mobile-1080.webp"],
-  [1536, "lenormand-hero-mobile.webp"],
+  [1086, "lenormand-hero-mobile.webp"],
 ].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
 
 const DailyCardModal = lazy(() =>
@@ -107,7 +107,7 @@ export function HomeClient({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={heroImage}
-              alt="Woman in a Victorian salon holding a Lenormand card, with cards laid out on a table"
+              alt="Red-haired Victorian woman in a velvet dress with Lenormand cards laid out on a table"
               width={1672}
               height={941}
               loading="eager"
@@ -120,7 +120,6 @@ export function HomeClient({
 
         <div className="container-hero lenormand-hero__inner">
           <div className="lenormand-hero__grid">
-            <div className="lenormand-hero__spacer" aria-hidden="true" />
             <div className="lenormand-hero__content">
               <h1
                 id="home-hero-title"
@@ -181,6 +180,7 @@ export function HomeClient({
                 </div>
               </div>
             </div>
+            <div className="lenormand-hero__spacer" aria-hidden="true" />
           </div>
         </div>
       </section>

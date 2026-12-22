@@ -16,40 +16,53 @@ describe("Victorian mystic visual identity", () => {
     expect(read("app/layout.tsx")).not.toContain("#0a0f1a");
   });
 
-  it("ships responsive desktop and mobile hero illustrations with AVIF and WebP variants", async () => {
+  it("ships responsive desktop and portrait hero illustrations with AVIF and WebP variants", async () => {
     const desktop = resolve(root, "public/images/lenormand-hero-desktop.webp");
     const mobile = resolve(root, "public/images/lenormand-hero-mobile.webp");
     expect(existsSync(desktop)).toBe(true);
     expect(existsSync(mobile)).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-hero-desktop.avif"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-hero-mobile.avif"))).toBe(true);
-    expect(existsSync(resolve(root, "public/images/hero-image.jpg"))).toBe(true);
-    expect(createHash("sha256").update(readFileSync(resolve(root, "public/images/hero-image.jpg"))).digest("hex")).toBe(
-      "10da212e2482f2ea9bb697bc8f3a79eb95cd78d1608a7373f01bc8c54931ad02",
-    );
+    expect(existsSync(resolve(root, "public/images/hero-image.jpg"))).toBe(false);
+
+    expect(
+      createHash("sha256")
+        .update(readFileSync(resolve(root, "assets/hero/lenormand-hero-desktop.png")))
+        .digest("hex"),
+    ).toBe("9dc554207e6c7e0c940186885988b66b08c5c92bfeed6cedef95c66a59f06b82");
+    expect(
+      createHash("sha256")
+        .update(readFileSync(resolve(root, "assets/hero/lenormand-hero-mobile.png")))
+        .digest("hex"),
+    ).toBe("e4ef5bf09889941b5cf6e8b417eeae963e14ae5db34cc6f5fce7cfdfaec64d82");
 
     const home = read("app/HomeClient.tsx");
     const layout = read("app/layout.tsx");
     expect(home).toContain("lenormand-hero-desktop.webp");
     expect(home).toContain("lenormand-hero-mobile.webp");
+    expect(home).toContain("[1086, \"lenormand-hero-mobile.webp\"]");
+    expect(home).not.toContain("[1536, \"lenormand-hero-mobile.webp\"]");
     expect(home).toContain("?v=");
     expect(home).toContain("<picture");
     expect(home).toContain('type="image/avif"');
     expect(home).toContain('type="image/webp"');
     expect(layout).toContain("lenormand-hero-desktop.webp?v=");
 
-    const [desktopMeta, mobileMeta, desktopAvif] = await Promise.all([
+    const [desktopMeta, mobileMeta, desktopAvif, mobileAvif] = await Promise.all([
       sharp(desktop).metadata(),
       sharp(mobile).metadata(),
       sharp(resolve(root, "public/images/lenormand-hero-desktop.avif")).metadata(),
+      sharp(resolve(root, "public/images/lenormand-hero-mobile.avif")).metadata(),
     ]);
     expect(desktopMeta.format).toBe("webp");
     expect(desktopMeta.width).toBe(1672);
     expect(desktopMeta.height).toBe(941);
     expect(mobileMeta.format).toBe("webp");
-    expect(mobileMeta.width).toBe(1536);
-    expect(mobileMeta.height).toBe(1024);
+    expect(mobileMeta.width).toBe(1086);
+    expect(mobileMeta.height).toBe(1448);
+    expect(mobileMeta.width! * 4).toBe(mobileMeta.height! * 3);
     expect(desktopAvif.format).toBe("heif");
+    expect(mobileAvif.format).toBe("heif");
   });
 
   it("replaces the old portrait favicons with the compass-rose identity", () => {
