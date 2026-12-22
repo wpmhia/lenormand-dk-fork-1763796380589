@@ -75,7 +75,7 @@ export function ReaderDrawIllustration({ className }: ReaderDrawIllustrationProp
   return (
     <figure
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-primary/25 bg-card shadow-elevation-3",
+        "relative mx-auto w-full max-w-[min(100%,min(340px,40svh))] overflow-hidden rounded-2xl border border-primary/25 bg-card shadow-elevation-3 [@media(max-width:767px)_and_(max-height:700px)]:!max-w-[min(100%,32svh)] [@media(max-width:767px)_and_(max-height:600px)]:hidden [@media(max-height:540px)]:hidden",
         className,
       )}
       data-testid="reader-draw-artwork"
@@ -86,25 +86,25 @@ export function ReaderDrawIllustration({ className }: ReaderDrawIllustrationProp
         className="block w-full text-left"
         portrait={() =>
           readerDrawOriginalPortrait(
-            typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches,
+            typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches,
           )
         }
       >
         <picture>
           <source
-            media="(min-width: 1024px)"
+            media="(min-width: 768px)"
             type="image/avif"
             srcSet={desktopAvifSrcSet}
-            sizes="(min-width: 1024px) 42vw, 100vw"
+            sizes="(min-width: 768px) 42vw, 100vw"
           />
           <source
-            media="(min-width: 1024px)"
+            media="(min-width: 768px)"
             type="image/webp"
             srcSet={desktopWebpSrcSet}
-            sizes="(min-width: 1024px) 42vw, 100vw"
+            sizes="(min-width: 768px) 42vw, 100vw"
           />
-          <source type="image/avif" srcSet={mobileAvifSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
-          <source type="image/webp" srcSet={mobileWebpSrcSet} sizes="(max-width: 1023px) 100vw, 42vw" />
+          <source type="image/avif" srcSet={mobileAvifSrcSet} sizes="(max-width: 767px) 100vw, 42vw" />
+          <source type="image/webp" srcSet={mobileWebpSrcSet} sizes="(max-width: 767px) 100vw, 42vw" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={versioned("lenormand-reader-draw-mobile.webp")}
@@ -113,7 +113,7 @@ export function ReaderDrawIllustration({ className }: ReaderDrawIllustrationProp
             height={941}
             loading="eager"
             decoding="async"
-            className="block aspect-[1672/941] h-auto w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.01] lg:aspect-[1122/1402]"
+            className="block aspect-[1672/941] h-auto w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.01] md:aspect-[1122/1402]"
             data-testid="reader-draw-illustration"
           />
         </picture>

@@ -128,7 +128,7 @@ test("ask, draw and preparation portraits open their own originals with keyboard
     .poll(async () => drawImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
     .toBe(true);
   const drawSrc = await drawImage.evaluate((img: HTMLImageElement) => img.currentSrc || img.src);
-  if (width >= 1024) {
+  if (width >= 768) {
     expect(drawSrc).toMatch(/lenormand-reader-draw-desktop[^/]*\.png/);
     expect(await drawImage.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1122);
     expect(await drawImage.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(1402);

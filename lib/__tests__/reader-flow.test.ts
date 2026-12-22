@@ -112,7 +112,7 @@ describe("Draw the cards secondary artwork", () => {
     expect(stage).toContain("<ReaderDrawIllustration");
     expect(stage).toContain("<Deck");
     expect(stage).toContain("spreadLabel");
-    expect(stage).toContain("lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]");
+    expect(stage).toContain("md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]");
     const physicalBranch = drawBlock.slice(drawBlock.indexOf("<PhysicalCardInput"));
     expect(physicalBranch).not.toContain("DrawStage");
     expect(physicalBranch).not.toContain("ReaderDrawIllustration");
@@ -135,11 +135,25 @@ describe("Draw the cards secondary artwork", () => {
     expect(html).toContain("lenormand-reader-draw-desktop");
     expect(html).toContain("lenormand-reader-draw-mobile");
     expect(html).toContain("reader-draw-illustration");
-    expect(html).toContain('media="(min-width: 1024px)"');
+    expect(html).toContain('media="(min-width: 768px)"');
     expect(html).toContain("single-strand pearl necklace");
     expect(html).toContain("<button");
     expect(html).toContain('data-testid="reader-draw-trigger"');
     expect(html).toContain('aria-haspopup="dialog"');
+  });
+
+  it("synchronizes the artwork, aspect ratio and lightbox with the 768px two-column breakout", () => {
+    const stage = read("components/reading/DrawStage.tsx");
+    const illustration = read("components/ReaderDrawIllustration.tsx");
+    expect(stage).toContain("md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]");
+    expect(stage).not.toContain("lg:grid-cols-[");
+    expect(illustration).toContain('matchMedia("(min-width: 768px)")');
+    expect(illustration.match(/media="\(min-width: 768px\)"/g)).toHaveLength(2);
+    expect(illustration).toContain("md:aspect-[1122/1402]");
+    expect(illustration).not.toContain("lg:aspect-");
+    expect(illustration).toContain("40svh");
+    expect(illustration).toContain("max-height:540px");
+    expect(stage).toContain("max-height:540px");
   });
 });
 
