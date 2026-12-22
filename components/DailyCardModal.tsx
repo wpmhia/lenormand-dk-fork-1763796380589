@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { CardBack } from "@/components/CardBack";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import Link from "next/link";
@@ -210,7 +211,11 @@ export function DailyCardModal({
           </p>
         </div>
 
-        <div className="card-reveal relative mx-auto w-32 sm:w-40">
+        <CardArtworkButton
+          card={card}
+          cards={[card]}
+          className="card-reveal relative mx-auto block w-32 rounded-md sm:w-40"
+        >
           <div className="relative aspect-[2/3] overflow-hidden rounded-md shadow-elevation-3 shadow-primary/10">
             <CardImage
               src={getCardFaceUrl(card.id)}
@@ -221,7 +226,7 @@ export function DailyCardModal({
               priority
             />
           </div>
-        </div>
+        </CardArtworkButton>
 
         <div className="text-center">
           <h3 className="font-display text-2xl font-medium text-foreground">{card.name}</h3>

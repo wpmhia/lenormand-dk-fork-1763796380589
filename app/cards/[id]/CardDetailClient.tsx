@@ -9,27 +9,24 @@ import {
   Heart,
   Target,
   BookOpen,
-  Star,
-  Briefcase,
-  Calendar,
   Grid3X3,
   Crown,
   Users,
+  Briefcase,
+  ZoomIn,
 } from "lucide-react";
 import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { BackLink } from "@/components/BackLink";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import { Card as CardType } from "@/lib/types";
-import {
-  SIGNIFICATOR_CARDS,
-} from "@/lib/spreads";
+import { SIGNIFICATOR_CARDS } from "@/lib/spreads";
 import { getCardTimingKnowledge, TIMING_METHOD_NOTE } from "@/lib/timing";
-import { CARD_MEANING_SOURCES } from "@/lib/card-catalog";
+import { CARD_MEANING_SOURCES, CANONICAL_PAIRS } from "@/lib/card-catalog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   MeaningSection,
   TwoColumnAspects,
@@ -46,8 +43,6 @@ export default function CardDetailClient({
   card,
   allCards,
 }: CardDetailClientProps) {
-  const combos = card.combos || [];
-
   const cardsMap = useMemo(
     () => new Map(allCards.map((c) => [c.id, c])),
     [allCards],
@@ -58,340 +53,346 @@ export default function CardDetailClient({
   const nextCardId = card.id < 36 ? card.id + 1 : 1;
 
   const meaning = card.meaning;
-  const meaningSources = CARD_MEANING_SOURCES.filter((source) => meaning.sourceIds?.includes(source.id));
+  const timing = getCardTimingKnowledge(card.id);
+  const meaningSources = CARD_MEANING_SOURCES.filter((source) =>
+    meaning.sourceIds?.includes(source.id),
+  );
+
+  // Only the canonical registry can supply source-reviewed pairs. The native engine's contextual
+  // pair interpretations are explained separately below and never presented as historical doctrine.
+  const sourceReviewedCombos = useMemo(
+    () =>
+      CANONICAL_PAIRS.filter(
+        (pair) => pair.firstCardId === card.id || pair.secondCardId === card.id,
+      ).map((pair) => ({
+        withCardId:
+          pair.firstCardId === card.id ? pair.secondCardId : pair.firstCardId,
+        meaning: pair.meaning,
+      })),
+    [card.id],
+  );
+
+  const distinctGeneral =
+    meaning.general && meaning.general.trim() !== card.uprightMeaning.trim()
+      ? meaning.general
+      : null;
+  const hasSecondaryMeanings = (meaning.secondaryMeanings?.length ?? 0) > 0;
+  const hasPositiveNegative =
+    (meaning.positive?.length ?? 0) > 0 || (meaning.negative?.length ?? 0) > 0;
+  const hasContextualMeanings = Boolean(
+    meaning.relationships || meaning.careerFinance,
+  );
+  const hasAdditionalMeanings = Boolean(
+    distinctGeneral ||
+      hasSecondaryMeanings ||
+      hasPositiveNegative ||
+      hasContextualMeanings,
+  );
 
   return (
     <div className="page-layout">
-      <div className="mx-auto max-w-7xl">
-        <BackLink href="/cards" className="mb-3">
+      <div className="mx-auto max-w-6xl">
+        <BackLink href="/cards" className="mb-2">
           Back to Cards
         </BackLink>
 
-        <div className="mb-10">
-          <div className="mb-7 border-b border-border/60 pb-6">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1">
-                <Diamond className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span className="text-xs font-medium text-primary">Card #{card.id} of 36</span>
+        <section className="mb-5 grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <div className="mx-auto w-full max-w-[300px] sm:max-w-[340px] lg:mx-0 lg:max-w-[380px]">
+            <CardArtworkButton
+              card={card}
+              cards={allCards}
+              className="group block w-full rounded-[6px] text-left"
+            >
+              <div className="relative aspect-[2/3] overflow-hidden rounded-[6px] border border-primary/25 bg-muted/20 shadow-elevation-4 shadow-primary/10">
+                <CardImage
+                  src={getCardFaceUrl(card.id)}
+                  alt={`${card.name} Lenormand card, number ${card.id}`}
+                  fill
+                  className="object-contain"
+                  sizes="(max-width: 640px) 86vw, (max-width: 1024px) 340px, 380px"
+                  priority
+                />
+                <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-primary/30 bg-background/85 px-2.5 py-1 text-[11px] font-medium text-primary opacity-100 shadow-elevation-2 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+                  <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  Enlarge
+                </span>
               </div>
+            </CardArtworkButton>
+          </div>
+
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <Badge
+                variant="outline"
+                className="gap-1.5 border-primary/30 bg-primary/10 px-3 py-1 text-primary"
+              >
+                <Diamond className="h-3.5 w-3.5" aria-hidden="true" />
+                Card #{card.id} of 36
+              </Badge>
+              {card.strength ? (
+                <Badge variant="secondary" className="px-3 py-1 text-xs">
+                  <Target className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  {card.strength} strength
+                </Badge>
+              ) : null}
             </div>
+
             <h1 className="font-display text-4xl font-medium leading-tight text-foreground sm:text-5xl">
               {card.name}
             </h1>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              {card.uprightMeaning}
-            </p>
-          </div>
+            <div className="mt-2 max-w-2xl">
+              <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary/80">
+                General Meaning
+              </h2>
+              <p className="text-base leading-relaxed text-foreground/90 sm:text-lg">
+                {card.uprightMeaning}
+              </p>
+            </div>
 
-          <div className="status-warning mb-7 text-sm">
-            These are <strong>base meanings</strong>. In actual Lenormand
-            readings, the final meaning comes from combinations, line context,
-            houses, and surrounding cards. The surrounding cards decide which
-            expression is active.
-          </div>
+            <div className="mt-4">
+              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary/80">
+                Core keywords
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {card.keywords.map((keyword, index) => (
+                  <Badge
+                    key={`${keyword}-${index}`}
+                    variant="secondary"
+                    className="px-3 py-1 text-sm"
+                  >
+                    {keyword}
+                  </Badge>
+                ))}
+              </div>
+            </div>
 
-          <div className="grid gap-8 lg:grid-cols-5">
-            <div className="lg:col-span-1">
-              <div className="group relative mx-auto w-40">
-                <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-4 shadow-primary/10">
-                  <CardImage
-                    src={getCardFaceUrl(card.id)}
-                    alt={`${card.name} Lenormand card, number ${card.id}`}
-                    fill
-                    className="object-contain"
-                    sizes="(max-width: 640px) 160px, 200px"
-                    priority
-                  />
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:max-w-xl">
+              <div className="rounded-lg border border-border/50 bg-card/35 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/75">
+                  Strength
+                </p>
+                <p className="mt-1 text-sm text-foreground/90">
+                  {card.strength ?? "Not recorded"}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border/50 bg-card/35 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/75">
+                  Grand Tableau
+                </p>
+                <p className="mt-1 text-sm text-foreground/90">House {card.id}</p>
+              </div>
+              {timing ? (
+                <div className="rounded-lg border border-border/50 bg-card/35 p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/75">
+                    School-specific timing
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-foreground/85">
+                    {timing.learningLabel}
+                  </p>
+                </div>
+              ) : null}
+              <div className="rounded-lg border border-border/50 bg-card/35 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/75">
+                  Review status
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-foreground/85">
+                  {meaning.reviewStatus ?? "Review status not recorded."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <Tabs defaultValue="overview" className="w-full">
+          <TabsList className="mb-4 grid h-11 w-full grid-cols-3 max-sm:text-xs">
+            <TabsTrigger value="overview" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
+              <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Overview</span>
+            </TabsTrigger>
+            <TabsTrigger value="meanings" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
+              <Heart className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Meanings</span>
+            </TabsTrigger>
+            <TabsTrigger value="pairs" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
+              <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Pairs</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="mt-0 space-y-4">
+            <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
+              <h2 className="flex items-center gap-2 font-display text-xl font-medium text-foreground">
+                <Grid3X3 className="h-5 w-5 text-primary" aria-hidden="true" />
+                In the Grand Tableau
+              </h2>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {(card.id === SIGNIFICATOR_CARDS.anima ||
+                  card.id === SIGNIFICATOR_CARDS.animus) && (
+                  <div className="rounded-lg border border-primary/30 bg-selected/40 p-3.5">
+                    <div className="mb-1.5 flex items-center gap-2">
+                      <Crown className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Person card / optional focus
+                      </h3>
+                    </div>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Man and Woman may be read as person cards or used as an
+                      explicitly selected reading focus. Neither card
+                      automatically identifies the querent, a partner, or
+                      another specific person. Interpret their placement from
+                      the actual spread rather than assigning universal
+                      past/future meanings to directions.
+                    </p>
+                  </div>
+                )}
+
+                <div className="rounded-lg bg-muted/40 p-3.5">
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <Grid3X3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Grid position
+                    </h3>
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Card #{card.id} names <strong>House {card.id}</strong> in
+                    the Grand Tableau. In an actual shuffled tableau, any card
+                    can occupy this position. When another card lands in this
+                    card&apos;s house, its meaning is coloured by{" "}
+                    {card.name}&apos;s topic. The houses follow the card order:
+                    House 1 (Rider), House 2 (Clover), ..., House 36 (Cross).
+                  </p>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div className="space-y-4 lg:col-span-4">
-              <Card className="border-border/60 bg-card/60">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Star className="h-5 w-5 text-primary" />
-                    Core Keywords
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2">
-                    {card.keywords.map((keyword, i) => (
-                      <Badge
-                        key={i}
-                        variant="secondary"
-                        className="px-3 py-1 text-sm"
+            <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
+              <h2 className="flex items-center gap-2 font-display text-xl font-medium text-foreground">
+                <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
+                Sources &amp; references
+              </h2>
+              {meaningSources.length > 0 ? (
+                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  {meaningSources.map((source) => (
+                    <li key={source.id} className="leading-relaxed">
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
                       >
-                        {keyword}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {card.strength && (
-                  <Card className="border-border">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-primary/10 p-2">
-                          <Target className="h-4 w-4 text-primary" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            Strength
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {card.strength}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-                {getCardTimingKnowledge(card.id) && (
-                  <Card className="border-border">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-primary/10 p-2">
-                          <Clock className="h-4 w-4 text-primary" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            Timing
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {getCardTimingKnowledge(card.id)?.learningLabel}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-16">
-          <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="mb-8 grid h-12 w-full grid-cols-3 max-sm:text-xs">
-              <TabsTrigger value="overview" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
-                <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Overview</span>
-              </TabsTrigger>
-              <TabsTrigger value="meanings" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
-                <Heart className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Meanings</span>
-              </TabsTrigger>
-              <TabsTrigger value="combos" className="gap-1.5 px-2 sm:gap-2 sm:px-4">
-                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Pairs ({combos.length})</span>
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="overview" className="space-y-8">
-              <Card className="border-border/60 bg-card/60">
-                <CardHeader>
-                  <CardTitle className="text-2xl">Base Meaning</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-lg leading-relaxed text-foreground">
-                    {card.uprightMeaning}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {card.strength && (
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <Target className="h-5 w-5 text-primary" />
-                        Strength Level
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-muted-foreground">{card.strength}</p>
-                    </CardContent>
-                  </Card>
-                )}
-                {getCardTimingKnowledge(card.id) && (
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <Clock className="h-5 w-5 text-primary" />
-                        School-Specific Timing Reference
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-muted-foreground">{getCardTimingKnowledge(card.id)?.learningLabel}</p>
-                      <p className="mt-2 text-xs text-muted-foreground">{TIMING_METHOD_NOTE}</p>
-                    </CardContent>
-                  </Card>
-                )}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Heart className="h-5 w-5 text-primary" />
-                      Key Themes
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-wrap gap-1">
-                      {card.keywords.slice(0, 3).map((keyword, i) => (
-                        <Badge key={i} variant="outline" className="text-xs">
-                          {keyword}
-                        </Badge>
-                      ))}
-                      {card.keywords.length > 3 && (
-                        <Badge variant="outline" className="text-xs">
-                          +{card.keywords.length - 3} more
-                        </Badge>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <Card className="border-border/60 bg-card/60">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-xl">
-                    <Grid3X3 className="h-5 w-5 text-primary" />
-                    In the Grand Tableau
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    {(card.id === SIGNIFICATOR_CARDS.anima || card.id === SIGNIFICATOR_CARDS.animus) && (
-                      <div className="surface-muted border-primary/30 bg-selected/40 p-4">
-                        <div className="mb-2 flex items-center gap-2">
-                          <Crown className="h-5 w-5 text-primary" />
-                          <h4 className="font-semibold text-foreground">
-                            Person card / optional focus
-                          </h4>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          Man and Woman may be read as person cards or used as an explicitly selected reading focus. Neither card automatically identifies the querent, a partner, or another specific person. Interpret their placement from the actual spread rather than assigning universal past/future meanings to directions.
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="rounded-lg bg-muted/50 p-4">
-                      <div className="mb-2 flex items-center gap-2">
-                        <Grid3X3 className="h-5 w-5 text-muted-foreground" />
-                        <h4 className="font-semibold text-foreground">
-                          Grid Position
-                        </h4>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Card #{card.id} names <strong>House {card.id}</strong> in
-                        the Grand Tableau. In an actual shuffled tableau, any card
-                        can occupy this position. When another card lands in this
-                        card&apos;s house, its meaning is colored by{" "}
-                        {card.name}&apos;s topic. The houses follow the card order:
-                        House 1 (Rider), House 2 (Clover), ..., House 36 (Cross).
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="meanings" className="space-y-8">
-              {meaning && (
-                <>
-                  <MeaningSection
-                    title="General Meaning"
-                    content={meaning.general}
-                  />
-
-                  <Card className="border-border bg-muted/30">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">Source & review status</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm text-muted-foreground">
-                      <p>{meaning.reviewStatus ?? "Review status not recorded."}</p>
-                      {meaningSources.length > 0 && (
-                        <ul className="list-inside list-disc space-y-1">
-                          {meaningSources.map((source) => (
-                            <li key={source.id}>
-                              <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
-                                {source.title}
-                              </a>
-                              <span>: {source.scope}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {meaning.secondaryMeanings && meaning.secondaryMeanings.length > 0 && (
-                    <Card className="border-border">
-                      <CardHeader className="pb-2">
-                        <CardTitle className="text-base">Context-dependent secondary interpretations</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <ul className="list-inside list-disc space-y-2 text-sm text-muted-foreground">
-                          {meaning.secondaryMeanings.map((secondary, index) => <li key={index}>{secondary}</li>)}
-                        </ul>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  <TwoColumnAspects
-                    positiveTitle="When Favorable"
-                    positiveAspects={meaning.positive}
-                    negativeTitle="When Difficult"
-                    negativeAspects={meaning.negative}
-                  />
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Surrounding cards decide which expression is active in a reading.
-                  </p>
-
-                  {(meaning.relationships ||
-                    meaning.careerFinance ||
-                    getCardTimingKnowledge(card.id)) && (
-                    <div className="border-t border-border pt-8">
-                      <h2 className="mb-6 font-display text-2xl font-medium text-foreground">
-                        In Different Contexts
-                      </h2>
-                      <div className="grid gap-4 lg:grid-cols-3">
-                        <ContextualMeaning
-                          icon={<Heart className="h-5 w-5" />}
-                          title="In Relationships"
-                          content={meaning.relationships}
-                        />
-                        <ContextualMeaning
-                          icon={<Briefcase className="h-5 w-5" />}
-                          title="Career & Finance"
-                          content={meaning.careerFinance}
-                        />
-                        <ContextualMeaning
-                          icon={<Calendar className="h-5 w-5" />}
-                          title="School-Specific Timing Reference"
-                          content={getCardTimingKnowledge(card.id)?.learningLabel}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                </>
+                        {source.title}
+                      </a>
+                      <span>: {source.scope}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  No specific source citation is recorded for this card yet.
+                </p>
               )}
-            </TabsContent>
+            </section>
 
-            <TabsContent value="combos">
-              <ComboSection combos={combos} getCardName={getCardName} />
-            </TabsContent>
-          </Tabs>
-        </div>
+            <p className="status-warning text-xs leading-relaxed">
+              These are <strong>base meanings</strong>. In actual Lenormand
+              readings, the final meaning comes from combinations, line context,
+              houses, and surrounding cards. The surrounding cards decide which
+              expression is active.
+            </p>
+          </TabsContent>
 
-        <div className="border-t border-border pt-6 sm:pt-8">
+          <TabsContent value="meanings" className="mt-0 space-y-4">
+            {!hasAdditionalMeanings ? (
+              <p className="rounded-xl border border-border/60 bg-card/40 p-4 text-sm leading-relaxed text-muted-foreground">
+                No additional context-specific meanings have been recorded for{" "}
+                {card.name} yet. Its source-compared core meaning is shown
+                above; surrounding cards and the spread decide how it is
+                expressed in a reading.
+              </p>
+            ) : null}
+
+            {distinctGeneral ? (
+              <div className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
+                <MeaningSection title="General meaning" content={distinctGeneral} />
+              </div>
+            ) : null}
+
+            {hasSecondaryMeanings ? (
+              <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
+                <h2 className="font-display text-xl font-medium text-foreground">
+                  Context-dependent interpretations
+                </h2>
+                <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {meaning.secondaryMeanings?.map((secondary, index) => (
+                    <li key={index}>{secondary}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {hasPositiveNegative ? (
+              <TwoColumnAspects
+                positiveTitle="When favourable"
+                positiveAspects={meaning.positive}
+                negativeTitle="When difficult"
+                negativeAspects={meaning.negative}
+              />
+            ) : null}
+
+            {hasContextualMeanings ? (
+              <section className="space-y-3">
+                <h2 className="font-display text-xl font-medium text-foreground">
+                  Contextual meanings
+                </h2>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <ContextualMeaning
+                    icon={<Heart className="h-5 w-5" />}
+                    title="In relationships"
+                    content={meaning.relationships}
+                  />
+                  <ContextualMeaning
+                    icon={<Briefcase className="h-5 w-5" />}
+                    title="Career & finance"
+                    content={meaning.careerFinance}
+                  />
+                </div>
+              </section>
+            ) : null}
+
+            {timing ? (
+              <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
+                <h2 className="flex items-center gap-2 font-display text-xl font-medium text-foreground">
+                  <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
+                  School-specific timing reference
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-foreground/85">
+                  {timing.learningLabel}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {TIMING_METHOD_NOTE}
+                </p>
+              </section>
+            ) : null}
+          </TabsContent>
+
+          <TabsContent value="pairs" className="mt-0">
+            <ComboSection
+              combos={sourceReviewedCombos}
+              getCardName={getCardName}
+              cardName={card.name}
+            />
+          </TabsContent>
+        </Tabs>
+
+        <div className="mt-5 border-t border-border/60 pt-4">
           <div className="flex items-center justify-between gap-2">
             <Link href={`/cards/${previousCardId}`}>
-              <Button variant="outline" size="default" className="gap-1 px-3 text-xs sm:gap-2 sm:px-6 sm:text-sm">
-                <ArrowLeft className="h-4 w-4" />
+              <Button
+                variant="outline"
+                size="default"
+                className="gap-1 px-3 text-xs sm:gap-2 sm:px-5 sm:text-sm"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Previous Card</span>
               </Button>
             </Link>
@@ -401,9 +402,13 @@ export default function CardDetailClient({
             </div>
 
             <Link href={`/cards/${nextCardId}`}>
-              <Button variant="outline" size="default" className="gap-1 px-3 text-xs sm:gap-2 sm:px-6 sm:text-sm">
+              <Button
+                variant="outline"
+                size="default"
+                className="gap-1 px-3 text-xs sm:gap-2 sm:px-5 sm:text-sm"
+              >
                 <span className="hidden sm:inline">Next Card</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </Link>
           </div>

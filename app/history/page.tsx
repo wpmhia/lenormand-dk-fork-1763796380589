@@ -2,10 +2,14 @@
 
 import { useState, Suspense } from "react";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { useReadingHistory } from "@/hooks/useReadingHistory";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import { Button } from "@/components/ui/button";
 import { BackLink } from "@/components/BackLink";
+import { AnswerSection } from "@/components/AnswerSection";
+import { ReadingMarkdown } from "@/lib/reading-parser";
+import { splitSavedReadingInterpretation } from "@/lib/reading-presentation";
 import { Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { SavedReading } from "@/lib/types/reading";
@@ -162,36 +166,38 @@ function ReadingItem({
                 <ul className="grid grid-cols-5 gap-2 sm:grid-cols-9">
                   {reading.cards.map((card, index) => (
                     <li key={`${card.id}-${card.position}-${index}`} className="min-w-0">
-                      <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-1">
-                        <CardImage
-                          src={getCardFaceUrl(card.id)}
-                          alt={`${card.name} Lenormand card`}
-                          fill
-                          className="object-contain"
-                          sizes="(max-width: 640px) 18vw, 90px"
-                          loading="lazy"
-                        />
-                      </div>
+                      <CardArtworkButton
+                        card={card}
+                        cards={reading.cards}
+                        className="block w-full rounded-[4px]"
+                      >
+                        <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-1">
+                          <CardImage
+                            src={getCardFaceUrl(card.id)}
+                            alt={`${card.name} Lenormand card`}
+                            fill
+                            className="object-contain"
+                            sizes="(max-width: 640px) 18vw, 90px"
+                            loading="lazy"
+                          />
+                        </div>
+                      </CardArtworkButton>
                       <p className="mt-1 truncate text-[10px] text-muted-foreground">{card.name}</p>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
-            <div>
-              <h4 className="mb-1 text-xs font-medium text-primary">
-                {reading.interpretationFull ? "Interpretation" : "Card details"}
-              </h4>
-              {reading.interpretationFull ? (
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-                  {reading.interpretationFull}
-                </p>
-              ) : (
+            {reading.interpretationFull ? (
+              <SavedReadingInterpretation full={reading.interpretationFull} />
+            ) : (
+              <div>
+                <h4 className="mb-1 text-xs font-medium text-primary">Card details</h4>
                 <p className="text-sm text-muted-foreground">
                   Saved without an interpretation. The question and cards are shown above.
                 </p>
-              )}
-            </div>
+              </div>
+            )}
             {reading.notes && (
               <div>
                 <h4 className="mb-1 text-xs font-medium text-primary">Notes</h4>
@@ -203,6 +209,42 @@ function ReadingItem({
       )}
     </article>
   );
+}
+
+function SavedReadingInterpretation({ full }: { full: string }) {
+  const sections = splitSavedReadingInterpretation(full);
+
+  if (sections.answer || sections.reading) {
+    return (
+      <div className="space-y-4">
+        {sections.answer ? (
+          <AnswerSection testId="saved-answer">
+            <ReadingMarkdown>{sections.answer}</ReadingMarkdown>
+          </AnswerSection>
+        ) : null}
+        {sections.reading ? (
+          <section aria-label="Your reading" className="border-t border-border/40 pt-4">
+            <div
+              className="rr-mask reading-copy text-[1rem] text-foreground/90"
+              data-testid="saved-reading-body"
+            >
+              <ReadingMarkdown>{sections.reading}</ReadingMarkdown>
+            </div>
+          </section>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (sections.legacy) {
+    return (
+      <AnswerSection heading="Interpretation" testId="saved-interpretation">
+        <ReadingMarkdown>{sections.legacy}</ReadingMarkdown>
+      </AnswerSection>
+    );
+  }
+
+  return null;
 }
 
 export default function HistoryPage() {

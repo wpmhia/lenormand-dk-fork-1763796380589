@@ -4,6 +4,7 @@ import { useState, lazy, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { ReadingCounter } from "@/components/ReadingCounter";
 import { ReadingTypeCard } from "@/components/ReadingTypeCard";
 import { AstrodroidBanner } from "@/components/AstrodroidBanner";
@@ -273,37 +274,45 @@ export function HomeClient({
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {previewCards.map((card) => (
-            <Link
-              key={card.id}
-              href={`/learn/card-meanings/${card.id}`}
-              className="focus-ring group block rounded-xl"
-            >
-              <article className="flex h-full items-center gap-3 rounded-xl border border-border/45 bg-card/30 p-3 transition-[border-color,background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/55 hover:shadow-elevation-2">
-                <div className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-[3px] shadow-elevation-1">
-                  <CardImage
-                    src={getCardFaceUrl(card.id)}
-                    alt={`${card.name} Lenormand card, number ${card.id}`}
-                    fill
-                    className="object-contain"
-                    sizes="56px"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-primary/75">
-                    Card {card.id.toString().padStart(2, "0")}
-                  </span>
-                  <h3 className="font-display text-lg font-medium leading-tight text-foreground transition-colors group-hover:text-primary">
-                    {card.name}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                    {typeof card.meaning === "string"
-                      ? card.meaning
-                      : card.meaning?.general}
-                  </p>
-                </div>
-              </article>
-            </Link>
+            <div key={card.id} className="relative">
+              <Link
+                href={`/learn/card-meanings/${card.id}`}
+                className="focus-ring group block rounded-xl"
+              >
+                <article className="flex h-full items-center gap-3 rounded-xl border border-border/45 bg-card/30 p-3 transition-[border-color,background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/55 hover:shadow-elevation-2">
+                  <div className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-[3px] shadow-elevation-1">
+                    <CardImage
+                      src={getCardFaceUrl(card.id)}
+                      alt={`${card.name} Lenormand card, number ${card.id}`}
+                      fill
+                      className="object-contain"
+                      sizes="56px"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-primary/75">
+                      Card {card.id.toString().padStart(2, "0")}
+                    </span>
+                    <h3 className="font-display text-lg font-medium leading-tight text-foreground transition-colors group-hover:text-primary">
+                      {card.name}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {typeof card.meaning === "string"
+                        ? card.meaning
+                        : card.meaning?.general}
+                    </p>
+                  </div>
+                </article>
+              </Link>
+              <CardArtworkButton
+                card={card}
+                cards={previewCards}
+                className="absolute left-3 top-3 z-10 aspect-[2/3] w-14 rounded-[3px] bg-transparent"
+              >
+                <span className="sr-only">Enlarge {card.name} card artwork</span>
+              </CardArtworkButton>
+            </div>
           ))}
         </div>
       </div>

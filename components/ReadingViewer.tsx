@@ -13,6 +13,9 @@ import {
 import type { InterpretationPlan, QuestionSubject } from "@/lib/interpretation/schema";
 import { getDiagonalCards, SignificatorType, SIGNIFICATOR_CARDS } from "@/lib/spreads";
 import { MemoizedCard } from "./Card";
+import { CardImage } from "./CardImage";
+import { CardArtworkButton } from "./CardArtworkButton";
+import { getCardFaceUrl } from "@/lib/card-assets";
 import { ReadingLayout } from "./reading/ReadingLayout";
 import { ReadingHeader } from "./reading/ReadingHeader";
 import { getPositionInfo } from "./reading/SpreadPositions";
@@ -130,6 +133,14 @@ export const ReadingViewer = memo(function ReadingViewer({
     return new Map(orderedReadingCards.map((card, index) => [card.position, index + 1]));
   }, [orderedReadingCards]);
 
+  const spreadLightboxCards = useMemo(
+    () =>
+      orderedReadingCards
+        .map((card) => getCardByIdMemo(card.id))
+        .filter((card): card is CardType => Boolean(card)),
+    [orderedReadingCards, getCardByIdMemo],
+  );
+
   return (
     <div className="space-y-4">
       <ReadingHeader
@@ -170,7 +181,7 @@ export const ReadingViewer = memo(function ReadingViewer({
           if (!open) setSelectedCard(null);
         }}
       >
-        <DialogContent className="rr-block max-h-[82vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+        <DialogContent className="rr-block max-h-[86vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
           {selectedCard &&
             (() => {
               const readingCard = reading.cards.find((c) => c.id === selectedCard.id);
@@ -188,16 +199,51 @@ export const ReadingViewer = memo(function ReadingViewer({
                     </DialogTitle>
                   </DialogHeader>
 
-                  {posInfo && (
-                    <div>
-                      <div className="text-xs text-muted-foreground">{posInfo.label}</div>
-                      <div className="mt-0.5 text-sm text-foreground/85">{posInfo.meaning}</div>
-                    </div>
-                  )}
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                    <CardArtworkButton
+                      card={selectedCard}
+                      cards={spreadLightboxCards}
+                      className="mx-auto w-36 shrink-0 rounded-md sm:mx-0 sm:w-40"
+                    >
+                      <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] border border-primary/20 bg-muted/20 shadow-elevation-2">
+                        <CardImage
+                          src={getCardFaceUrl(selectedCard.id)}
+                          alt={`${selectedCard.name} Lenormand card, number ${selectedCard.id}`}
+                          fill
+                          className="object-contain"
+                          sizes="160px"
+                        />
+                      </div>
+                    </CardArtworkButton>
 
-                  <p className="text-sm leading-relaxed text-foreground/90">
-                    {selectedCard.meaning?.general || selectedCard.uprightMeaning}
-                  </p>
+                    <div className="min-w-0 flex-1 space-y-3">
+                      {posInfo && (
+                        <div>
+                          <div className="text-xs text-muted-foreground">{posInfo.label}</div>
+                          <div className="mt-0.5 text-sm text-foreground/85">{posInfo.meaning}</div>
+                        </div>
+                      )}
+
+                      <p className="text-sm leading-relaxed text-foreground/90">
+                        {selectedCard.meaning?.general || selectedCard.uprightMeaning}
+                      </p>
+
+                      {selectedCard.keywords?.length > 0 && (
+                        <div>
+                          <h4 className="mb-1.5 text-xs font-medium text-muted-foreground">
+                            Keywords
+                          </h4>
+                          <div className="flex flex-wrap gap-1.5">
+                            {selectedCard.keywords.slice(0, 5).map((keyword) => (
+                              <span key={keyword} className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-xs text-foreground/80">
+                                {keyword}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
 
                   {adjacentCards.length > 0 && (
                     <div>
@@ -254,21 +300,6 @@ export const ReadingViewer = memo(function ReadingViewer({
                             </div>
                           );
                         })}
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedCard.keywords?.length > 0 && (
-                    <div>
-                      <h4 className="mb-1.5 text-xs font-medium text-muted-foreground">
-                        Keywords
-                      </h4>
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedCard.keywords.slice(0, 5).map((keyword) => (
-                          <span key={keyword} className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-xs text-foreground/80">
-                            {keyword}
-                          </span>
-                        ))}
                       </div>
                     </div>
                   )}

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -291,7 +292,11 @@ export default function FlashcardsPage() {
                 )}
                 style={{ backfaceVisibility: "hidden" }}
               >
-                <div className="relative mb-3 aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32">
+                <CardArtworkButton
+                  card={currentCard}
+                  cards={[currentCard]}
+                  className="relative mb-3 block aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32"
+                >
                   <CardImage
                     src={getCardImageUrl(currentCard.id)}
                     alt={`${currentCard.name} Lenormand card, number ${currentCard.id}`}
@@ -299,7 +304,7 @@ export default function FlashcardsPage() {
                     className="object-contain"
                     sizes="(max-width: 640px) 96px, 128px"
                   />
-                </div>
+                </CardArtworkButton>
                 <div className="mb-2 text-sm text-muted-foreground">
                   Card #{currentCard.id}
                 </div>
@@ -339,7 +344,11 @@ export default function FlashcardsPage() {
                   transform: "rotateY(180deg)",
                 }}
               >
-                <div className="relative mb-3 aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32">
+                <CardArtworkButton
+                  card={currentCard}
+                  cards={[currentCard]}
+                  className="relative mb-3 block aspect-[2/3] w-24 overflow-hidden rounded-[4px] shadow-md sm:w-32"
+                >
                   <CardImage
                     src={getCardImageUrl(currentCard.id)}
                     alt={`${currentCard.name} Lenormand card, number ${currentCard.id}`}
@@ -347,7 +356,7 @@ export default function FlashcardsPage() {
                     className="object-contain"
                     sizes="(max-width: 640px) 96px, 128px"
                   />
-                </div>
+                </CardArtworkButton>
                 <h3 className="mb-3 text-lg font-semibold text-foreground">
                   {currentCard.name}
                 </h3>

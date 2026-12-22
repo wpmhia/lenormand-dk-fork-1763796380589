@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -215,15 +216,21 @@ export default function PracticeReadingsPage() {
             <div className="grid gap-4 md:grid-cols-3">
               {exercise.cards.map((card, index) => (
                 <Card key={card.id} className="overflow-hidden border-border/60 bg-card/45 shadow-none">
-                  <div className="relative aspect-[2/3] w-full">
-                    <CardImage
-                      src={getCardImageUrl(card.id)}
-                      alt={`${card.name} Lenormand card, number ${card.id}`}
-                      fill
-                      className="object-contain"
-                      sizes="(max-width: 768px) 33vw, 128px"
-                    />
-                  </div>
+                  <CardArtworkButton
+                    card={card}
+                    cards={exercise.cards}
+                    className="block w-full rounded-none"
+                  >
+                    <div className="relative aspect-[2/3] w-full">
+                      <CardImage
+                        src={getCardImageUrl(card.id)}
+                        alt={`${card.name} Lenormand card, number ${card.id}`}
+                        fill
+                        className="object-contain"
+                        sizes="(max-width: 768px) 33vw, 128px"
+                      />
+                    </div>
+                  </CardArtworkButton>
                   <CardContent className="p-3">
                     <div className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground"><span className="step-number h-5 w-5 text-[10px]">{index + 1}</span>{card.position}</div>
                     <div className="text-sm font-semibold">{card.name}</div>

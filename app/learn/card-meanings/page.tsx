@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -450,6 +451,11 @@ export default function CardMeaningsPage() {
     [debouncedSearchTerm],
   );
 
+  const lightboxCards = useMemo(
+    () => filteredCards.map((card) => ({ id: card.number, name: card.name })),
+    [filteredCards],
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b border-border/60 bg-card/30">
@@ -526,25 +532,26 @@ export default function CardMeaningsPage() {
         {viewMode === "grid" ? (
           <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredCards.map((card, cardIndex) => (
-              <Link key={card.number} href={`/learn/card-meanings/${card.number}`} className="focus-ring block rounded-xl">
-                <Card className="interactive-card h-full overflow-hidden border-border/60 bg-card/50 shadow-none">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="step-number mb-2">{card.number}</span>
-                        <CardTitle className="text-xl text-foreground">{card.name}</CardTitle>
+              <div key={card.number} className="relative">
+                <Link href={`/learn/card-meanings/${card.number}`} className="focus-ring block rounded-xl">
+                  <Card className="interactive-card h-full overflow-hidden border-border/60 bg-card/50 shadow-none">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="step-number mb-2">{card.number}</span>
+                          <CardTitle className="text-xl text-foreground">{card.name}</CardTitle>
+                        </div>
+                        <CardImage
+                          src={getCardFaceUrl(card.number)}
+                          alt={`${card.name} Lenormand card, number ${card.number}`}
+                          width={68}
+                          height={102}
+                          sizes="68px"
+                          className="aspect-[2/3] w-16 shrink-0 rounded-[3px] object-contain shadow-elevation-2"
+                          priority={cardIndex < 4}
+                        />
                       </div>
-                      <CardImage
-                        src={getCardFaceUrl(card.number)}
-                        alt={`${card.name} Lenormand card, number ${card.number}`}
-                        width={68}
-                        height={102}
-                        sizes="68px"
-                        className="aspect-[2/3] w-16 shrink-0 rounded-[3px] object-contain shadow-elevation-2"
-                        priority={cardIndex < 4}
-                      />
-                    </div>
-                  </CardHeader>
+                    </CardHeader>
                   <CardContent className="space-y-3 pt-0">
                     <div className="flex flex-wrap gap-1.5">
                       {card.keywords.map((keyword) => (
@@ -557,16 +564,25 @@ export default function CardMeaningsPage() {
                       <div><dt className="inline font-medium text-foreground">Associations: </dt><dd className="inline text-primary/90">{card.associations.join(", ")}</dd></div>
                     </dl>
                   </CardContent>
-                </Card>
-              </Link>
+                  </Card>
+                </Link>
+                <CardArtworkButton
+                  card={{ id: card.number, name: card.name }}
+                  cards={lightboxCards}
+                  className="absolute right-5 top-5 z-10 aspect-[2/3] w-16 rounded-[3px] bg-transparent md:right-6 md:top-6"
+                >
+                  <span className="sr-only">Enlarge {card.name} card artwork</span>
+                </CardArtworkButton>
+              </div>
             ))}
           </div>
         ) : (
           <div className="mb-8 space-y-2.5">
             {filteredCards.map((card) => (
-              <Link key={card.number} href={`/learn/card-meanings/${card.number}`} className="focus-ring block rounded-xl">
-                <Card className="interactive-card border-border/60 bg-card/50 shadow-none">
-                  <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div key={card.number} className="relative">
+                <Link href={`/learn/card-meanings/${card.number}`} className="focus-ring block rounded-xl">
+                  <Card className="interactive-card border-border/60 bg-card/50 shadow-none">
+                    <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                       <CardImage
                         src={getCardFaceUrl(card.number)}
@@ -593,9 +609,17 @@ export default function CardMeaningsPage() {
                       <p><span className="font-medium text-foreground">Where:</span> {card.location}</p>
                       <p className="mt-1 text-primary/90">{card.associations.join(", ")}</p>
                     </div>
-                  </CardContent>
-                </Card>
-              </Link>
+                    </CardContent>
+                  </Card>
+                </Link>
+                <CardArtworkButton
+                  card={{ id: card.number, name: card.name }}
+                  cards={lightboxCards}
+                  className="absolute left-4 top-4 z-10 aspect-[2/3] w-12 rounded-[3px] bg-transparent"
+                >
+                  <span className="sr-only">Enlarge {card.name} card artwork</span>
+                </CardArtworkButton>
+              </div>
             ))}
           </div>
         )}

@@ -137,7 +137,13 @@ export default function CardsClient({ initialCards }: { initialCards: CardType[]
       <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6">
         {filteredCardsMemo.map((card, index) => (
           <div key={card.id} className="group transition-transform duration-200 hover:-translate-y-0.5">
-            <Card card={card} size="sm" className="mx-auto !w-full" priority={index < 6} />
+            <Card
+              card={card}
+              size="sm"
+              className="mx-auto !w-full"
+              priority={index < 6}
+              previewCards={filteredCardsMemo}
+            />
           </div>
         ))}
       </div>

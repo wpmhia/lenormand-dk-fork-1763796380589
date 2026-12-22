@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BreadcrumbNav } from "@/components/BreadcrumbNav";
@@ -243,15 +244,21 @@ export default function CaseStudiesPage() {
                       <div className="grid gap-3 md:grid-cols-5">
                         {study.cards.map((card, index) => (
                           <Card key={card.id} className="overflow-hidden border-border/60 bg-card/50 shadow-none">
-                            <div className="relative aspect-[2/3] w-full">
-                              <CardImage
-                                src={getCardImageUrl(card.id)}
-                                alt={`${card.name} Lenormand card, number ${card.id}`}
-                                fill
-                                className="object-contain"
-                                sizes="(max-width: 768px) 20vw, 128px"
-                              />
-                            </div>
+                            <CardArtworkButton
+                              card={card}
+                              cards={study.cards}
+                              className="block w-full rounded-none"
+                            >
+                              <div className="relative aspect-[2/3] w-full">
+                                <CardImage
+                                  src={getCardImageUrl(card.id)}
+                                  alt={`${card.name} Lenormand card, number ${card.id}`}
+                                  fill
+                                  className="object-contain"
+                                  sizes="(max-width: 768px) 20vw, 128px"
+                                />
+                              </div>
+                            </CardArtworkButton>
                             <CardContent className="p-2">
                               <div className="text-xs text-muted-foreground">Position {index + 1}</div>
                               <div className="text-sm font-semibold">{card.name}</div>

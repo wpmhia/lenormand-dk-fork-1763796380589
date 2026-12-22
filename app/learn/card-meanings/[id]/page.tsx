@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
+import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,11 @@ export default async function CardMeaningPage({ params }: PageProps) {
 
         <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
           <div>
-            <div className="mx-auto w-full max-w-[220px]">
+            <CardArtworkButton
+              card={card}
+              cards={allCards}
+              className="mx-auto block w-full max-w-[220px] rounded-[4px]"
+            >
               <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] shadow-elevation-3 shadow-primary/10">
                 <CardImage
                   src={getCardFaceUrl(card.id)}
@@ -77,7 +82,7 @@ export default async function CardMeaningPage({ params }: PageProps) {
                   priority
                 />
               </div>
-            </div>
+            </CardArtworkButton>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {card.keywords.map((keyword) => (
                 <Badge key={keyword} variant="outline">{keyword}</Badge>

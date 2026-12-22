@@ -8,6 +8,7 @@ import { ReadingMarkdown } from "@/lib/reading-parser";
 import { trackEvent } from "@/lib/analytics";
 import { reportCompletion } from "@/lib/spread-completion";
 import { ReadingActions } from "@/components/reading/ReadingActions";
+import { AnswerSection } from "@/components/AnswerSection";
 import type { Card as CardType, ReadingCard } from "@/lib/types";
 import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { SignificatorPreference } from "@/lib/significator";
@@ -199,12 +200,9 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   return (
     <div className="space-y-6" data-testid="native-reading">
       <article className="reading-surface mx-auto max-w-[48rem] space-y-8">
-        <section aria-label="Answer" className="reading-answer space-y-2.5">
-          <h2 className="font-display text-2xl font-medium leading-none text-primary">Answer</h2>
-          <div className="rr-mask reading-copy text-[1.06rem] text-foreground" data-testid="native-answer">
-            <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
-          </div>
-        </section>
+        <AnswerSection testId="native-answer">
+          <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
+        </AnswerSection>
 
         <section aria-label="Your reading" className="border-t border-border/40 pt-6">
           <div className="rr-mask reading-copy text-[1rem] text-foreground/90" data-testid="native-reading-body">

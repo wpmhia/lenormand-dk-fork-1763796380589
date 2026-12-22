@@ -292,16 +292,49 @@ export function ComboList({
 interface ComboSectionProps {
   combos: Array<{ withCardId: number; meaning: string }>;
   getCardName: (id: number) => string;
+  cardName?: string;
 }
 
-export function ComboSection({ combos, getCardName }: ComboSectionProps) {
+export function ComboSection({ combos, getCardName, cardName }: ComboSectionProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   if (!combos || combos.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-        No card pairs have been source-reviewed for publication as established meanings yet. In a reading, interpret the drawn cards in context; do not treat an uncatalogued pairing as fixed doctrine.
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-medium text-foreground">
+              Source-reviewed combinations
+            </h2>
+            <Badge variant="outline">0 recorded</Badge>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            No source-reviewed pair meanings are recorded for{" "}
+            {cardName ?? "this card"} yet. A pair is only published here when the
+            canonical registry has an explicit source citation, scope note and
+            review status. An absent pair is unknown, not fixed doctrine.
+          </p>
+        </section>
+
+        <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-medium text-foreground">
+              Native engine-derived interpretations
+            </h2>
+            <Badge variant="secondary">Contextual</Badge>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            In a reading, the native engine interprets pairs from the actual
+            cards, order, spread and question. Those results are contextual
+            interpretations derived from the reviewed core meanings &mdash; not
+            source-reviewed historical definitions &mdash; and are labelled that
+            way wherever they appear.
+          </p>
+          <Button asChild variant="outline" size="sm" className="mt-3 rounded-full">
+            <Link href="/learn/card-combinations">How combinations are read</Link>
+          </Button>
+        </section>
       </div>
     );
   }

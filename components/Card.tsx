@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Card as CardType } from "@/lib/types";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import { cn } from "@/lib/utils";
+import { CardArtworkButton, type LightboxCard } from "@/components/CardArtworkButton";
+import { ZoomIn } from "lucide-react";
 import { memo, useCallback, useState, useEffect } from "react";
 
 interface CardProps {
@@ -17,6 +19,8 @@ interface CardProps {
   selected?: boolean;
   priority?: boolean;
   showLabel?: boolean;
+  /** Enables the shared artwork viewer with previous/next navigation across these cards. */
+  previewCards?: LightboxCard[];
 }
 
 const sizeClasses: Record<string, string> = {
@@ -42,6 +46,7 @@ function CardInner({
   selected = false,
   priority = false,
   showLabel = true,
+  previewCards,
 }: CardProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const faceUrl = getCardFaceUrl(card.id);
@@ -124,6 +129,34 @@ function CardInner({
       >
         {cardFace}
       </button>
+    );
+  }
+
+  if (previewCards && previewCards.length > 0) {
+    const widthClass = sizeClasses[size]?.split(/\s+/).find((item) => item.startsWith("w-")) ?? "";
+    return (
+      <div className={cn("group relative", size === "responsive" && "w-full", widthClass, className)}>
+        <Link
+          href={`/cards/${card.id}`}
+          aria-label={`${card.name} card details`}
+          className={cn("focus-ring block rounded-lg text-left", size === "responsive" && "w-full")}
+        >
+          {cardFace}
+        </Link>
+        <CardArtworkButton
+          card={card}
+          cards={previewCards}
+          className="absolute inset-x-0 top-0 z-10 flex aspect-[2/3] items-center justify-center rounded-[4px] bg-transparent"
+        >
+          <span className="sr-only">Enlarge {card.name} card artwork</span>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-primary/30 bg-background/85 text-primary opacity-0 shadow-elevation-2 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </span>
+        </CardArtworkButton>
+      </div>
     );
   }
 
