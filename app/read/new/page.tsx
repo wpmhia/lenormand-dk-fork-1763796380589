@@ -29,6 +29,7 @@ import {
   ReadingSetupHeading,
 } from "@/components/reading";
 import { ReaderDrawIllustration } from "@/components/ReaderDrawIllustration";
+import { ReaderRevealPortrait } from "@/components/ReaderRevealPortrait";
 import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
 import { ReadingDiagnostics } from "@/components/ReadingDiagnostics";
 
@@ -289,9 +290,16 @@ function NewReadingPageContent() {
             )}
             {step === "setup" ? (
               <ReadingSetupHeading />
+            ) : step === "results" ? (
+              <div className="flex items-center gap-3">
+                <ReaderRevealPortrait />
+                <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
+                  Your reading
+                </h1>
+              </div>
             ) : (
               <h1 className="font-display text-2xl font-medium leading-tight text-foreground md:text-[2rem]">
-                {step === "drawing" ? "Draw the cards" : "Your reading"}
+                Draw the cards
               </h1>
             )}
           </div>
@@ -356,8 +364,8 @@ function NewReadingPageContent() {
                         drawCount={selectedSpread.cards}
                         onDraw={handleVirtualDraw}
                       />
-                      <div className="hidden justify-end xl:flex">
-                        <ReaderDrawIllustration className="w-28 2xl:w-32" />
+                      <div className="flex justify-center xl:justify-end">
+                        <ReaderDrawIllustration className="w-24 sm:w-28 2xl:w-32" />
                       </div>
                     </div>
                   )}

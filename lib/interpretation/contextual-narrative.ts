@@ -829,7 +829,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     const actor = roles?.actor && roles.actor !== "you" && roles.actor !== "you both" ? roles.actor : null;
     const explicitRole =
       facts.significator ? explicitSignificatorRole(plan, facts.significator.role) : null;
-    const focusSubject = actor ?? (analysis.semanticTarget === "person" ? personName : null) ?? explicitRole ?? subjectPhrase;
+    const focusSubject = actor ?? personName ?? explicitRole ?? subjectPhrase;
     const communicationFocus =
       (actor || explicitRole || (analysis.semanticTarget === "person" && personName)) && analysis.subjects.includes("communication")
         ? /communicat/i.test(subjectPhrase)

@@ -5,7 +5,7 @@ export const maxDuration = 20;
 import { z } from "zod";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/lib/rate-limit";
-import { normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-service";
+import { normalizeQuestionWithDeepSeek, questionFailureKind } from "@/lib/question-understanding-service";
 import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE } from "@/lib/interpretation/question-understanding";
 
 const requestSchema = z.object({
@@ -54,7 +54,10 @@ export async function POST(request: Request) {
       conversationContext: parsed.data.conversationContext,
     });
     if (result.source !== "ai" || result.fallback) {
+      const failureKind = questionFailureKind(result.meta?.failureCategory);
       console.error("[question-understanding] request failed", {
+        stage: failureKind ?? "provider",
+        failureKind,
         reason: result.reason ?? "unknown",
         failureCategory: result.meta?.failureCategory ?? null,
         issues: result.issues ?? [],
@@ -69,6 +72,8 @@ export async function POST(request: Request) {
         JSON.stringify({
           error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
           retryable: true,
+          failureKind,
+          reason: result.reason ?? "unknown",
         }),
         {
           status: 503,
@@ -90,12 +95,22 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("[question-understanding] route exception", {
+      stage: "transport",
+      failureKind: "transport",
       errorName: error instanceof Error ? error.name : "unknown",
       message: (error instanceof Error ? error.message : String(error)).slice(0, 240),
     });
-    return new Response(JSON.stringify({ error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, retryable: true }), {
-      status: 500,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
+    return new Response(
+      JSON.stringify({
+        error: QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
+        retryable: true,
+        failureKind: "transport",
+        reason: "route-exception",
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    );
   }
 }

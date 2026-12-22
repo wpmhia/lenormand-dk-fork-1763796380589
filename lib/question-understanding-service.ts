@@ -46,6 +46,24 @@ export type QuestionFailureCategory =
   | "empty-response"
   | "schema-validation";
 
+export type QuestionFailureKind = "configuration" | "provider" | "transport" | "contract";
+
+export function questionFailureKind(
+  category: string | null | undefined,
+): QuestionFailureKind | null {
+  if (!category) return null;
+  if (category === "configuration") return "configuration";
+  if (category === "network-error" || category === "timeout") return "transport";
+  if (
+    category === "schema-validation" ||
+    category === "output-truncated" ||
+    category === "empty-response"
+  ) {
+    return "contract";
+  }
+  return "provider";
+}
+
 export interface QuestionPricing {
   inputPerMillionUsd: number;
   outputPerMillionUsd: number;
@@ -163,6 +181,7 @@ export interface QuestionMetric {
   providerFailed: boolean;
   providerStatus: number | null;
   failureCategory: QuestionFailureCategory | null;
+  failureKind: QuestionFailureKind | null;
   finishReason?: string | null;
   issues?: string[];
 }
@@ -207,6 +226,7 @@ export function recordQuestionMetric(metric: QuestionMetric): void {
         providerFailed: metric.providerFailed,
         providerStatus: metric.providerStatus,
         failureCategory: metric.failureCategory,
+        failureKind: metric.failureKind,
         finishReason: metric.finishReason ?? null,
         issues: metric.issues ?? [],
       }),
@@ -388,6 +408,7 @@ export async function normalizeQuestionWithDeepSeek(
       providerFailed: Boolean(extra.providerFailed),
       providerStatus: extra.providerStatus ?? null,
       failureCategory: extra.failureCategory ?? null,
+      failureKind: questionFailureKind(extra.failureCategory ?? null),
       finishReason: extra.finishReason ?? null,
       issues: extra.issues,
     });
@@ -491,6 +512,7 @@ export async function normalizeQuestionWithDeepSeek(
         temperature: 0,
         max_tokens: maxOutputTokens,
         thinking: { type: config.thinking },
+        response_format: { type: "json_object" },
         stream: false,
       }),
       signal: controller.signal,

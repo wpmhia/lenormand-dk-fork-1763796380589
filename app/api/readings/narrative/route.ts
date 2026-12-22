@@ -69,6 +69,8 @@ export async function POST(request: Request) {
 
     if (result.source !== "ai" || !result.answer || !result.reading) {
       console.error("[results-narrative] generation failed", {
+        stage: "narrative",
+        failureKind: "narrative",
         reason: result.reason ?? "unknown",
         failureCategory: result.meta?.failureCategory ?? null,
         issues: result.issues ?? [],
@@ -112,6 +114,8 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("[results-narrative] route exception", {
+      stage: "narrative",
+      failureKind: "narrative",
       errorName: error instanceof Error ? error.name : "unknown",
       message: (error instanceof Error ? error.message : String(error)).slice(0, 240),
     });

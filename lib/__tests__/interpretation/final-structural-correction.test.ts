@@ -791,7 +791,7 @@ describe("production reliability and tolerant semantic contract", () => {
     expect(missingRoles.issues).toContain("missing-semanticRoles");
   });
 
-  it("rejects malformed provider intent variation rather than silently coercing an invalid contract", async () => {
+  it("canonicalises scalar arrays from the provider while still rejecting unknown intent values", async () => {
     resetQuestionUnderstandingCache();
     const config = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });
     const result = await normalizeQuestionWithDeepSeek(
@@ -804,21 +804,21 @@ describe("production reliability and tolerant semantic contract", () => {
               content: JSON.stringify(validProviderContract({
                 normalizedQuestion: "Give me a reading.",
                 semanticTarget: "situation",
-                subject: null,
-                subjects: [],
+                subject: ["general"],
+                subjects: ["general"],
                 intent: ["prediction"],
-                intents: ["prediction"],
-                requestedAnswerType: "general",
+                intents: ["prediction", "conditional", "interpretation"],
+                requestedAnswerType: "advice",
                 semanticRoles: { actor: null, recipient: "the querent", action: "give a reading", purpose: null, outcome: null, temporalContext: null },
                 isProposition: false,
-                propositionDesirability: "neutral",
+                propositionDesirability: "desirable",
                 propositionConcepts: [],
-                actionPhrase: null,
+                actionPhrase: "give a reading",
                 actionStance: "none",
                 temporalOrientation: "unspecified",
                 temporalContext: null,
                 timeframe: null,
-                unresolvedAmbiguities: [],
+                unresolvedAmbiguities: ["a missing referent"],
                 missingInformation: [],
                 semanticConfidence: 0.55,
                 uncertain: false,
@@ -831,10 +831,37 @@ describe("production reliability and tolerant semantic contract", () => {
         }), { status: 200, headers: { "Content-Type": "application/json" } }),
       },
     );
-    expect(result.source).toBe("native-neutral");
-    expect(result.fallback).toBe(true);
-    expect(result.reason).toBe("validation-failed");
-    expect(result.issues).toContain("invalid-intent");
+    expect(result.source).toBe("ai");
+    expect(result.subject).toBeNull();
+    expect(result.intent).toBe("prediction");
+    expect(result.intents).toEqual(["prediction", "explanation"]);
+    expect(result.requestedAnswerType).toBe("guidance");
+    expect(result.actionStance).toBe("descriptive");
+    expect(result.uncertain).toBe(true);
+
+    resetQuestionUnderstandingCache();
+    const invalid = await normalizeQuestionWithDeepSeek(
+      { question: "Give me a reading." },
+      {
+        config,
+        fetchImpl: async () => new Response(JSON.stringify({
+          choices: [{
+            message: {
+              content: JSON.stringify(validProviderContract({
+                normalizedQuestion: "Give me a reading.",
+                intent: "not-an-intent",
+                intents: ["not-an-intent"],
+              })),
+            },
+            finish_reason: "stop",
+          }],
+          usage: { prompt_tokens: 500, completion_tokens: 100 },
+        }), { status: 200, headers: { "Content-Type": "application/json" } }),
+      },
+    );
+    expect(invalid.source).toBe("native-neutral");
+    expect(invalid.reason).toBe("validation-failed");
+    expect(invalid.issues).toContain("invalid-intent");
   });
 
   it("keeps provider failures and native interpretation failures on distinct retry paths", () => {

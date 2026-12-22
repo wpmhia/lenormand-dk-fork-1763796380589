@@ -13,7 +13,10 @@ import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schem
 import { significatorToPreference } from "@/lib/significator";
 import { trackEvent } from "@/lib/analytics";
 import { QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE, type QuestionUnderstanding } from "@/lib/interpretation/question-understanding";
-import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+import {
+  QuestionUnderstandingUnavailableError,
+  requestQuestionUnderstanding,
+} from "@/lib/question-understanding-client";
 import { requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
 
 export interface FollowUpTurn {
@@ -108,6 +111,20 @@ export function useNativeReading(
       } catch (requestError) {
         if (cancelled) return;
         if (requestError instanceof DOMException && requestError.name === "AbortError") return;
+        const reason =
+          requestError instanceof QuestionUnderstandingUnavailableError ? requestError.reason : "unknown";
+        const status =
+          requestError instanceof QuestionUnderstandingUnavailableError ? requestError.status ?? null : null;
+        const failureKind =
+          reason === "network-failure"
+            ? "transport"
+            : reason === "invalid-response"
+              ? "contract"
+              : "provider";
+        console.error(
+          "[question-understanding] client request failed",
+          JSON.stringify({ stage: "question-understanding", failureKind, reason, status }),
+        );
         setUnderstandingState({ key: questionKey, status: "error", value: null });
       }
     })();
@@ -201,8 +218,18 @@ export function useNativeReading(
         setErrorStage(null);
         setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
-      } catch {
+      } catch (nativeError) {
         if (cancelled || runId !== runIdRef.current) return;
+        console.error(
+          "[native-reading] stage failed",
+          JSON.stringify({
+            stage: "native-interpretation",
+            failureKind: "native-interpretation",
+            errorName: nativeError instanceof Error ? nativeError.name : "unknown",
+            spreadId: selectedSpreadId,
+            cardCount: cardIds.length,
+          }),
+        );
         setErrorStage("native-interpretation");
         setError(NATIVE_READING_ERROR_MESSAGE);
         setIsPending(false);
@@ -295,8 +322,26 @@ export function useNativeReading(
             }
             followUpUnderstanding = requested;
             followUpUnderstandingRef.current = { question: trimmed, understanding: requested };
-          } catch {
+          } catch (followUpError) {
             if (runId !== followUpRunIdRef.current) return;
+            const reason =
+              followUpError instanceof QuestionUnderstandingUnavailableError
+                ? followUpError.reason
+                : "unknown";
+            const status =
+              followUpError instanceof QuestionUnderstandingUnavailableError
+                ? followUpError.status ?? null
+                : null;
+            const failureKind =
+              reason === "network-failure"
+                ? "transport"
+                : reason === "invalid-response"
+                  ? "contract"
+                  : "provider";
+            console.error(
+              "[question-understanding] follow-up request failed",
+              JSON.stringify({ stage: "question-understanding-follow-up", failureKind, reason, status }),
+            );
             followUpFailureStageRef.current = "question-understanding";
             setFollowUpError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
             setFollowUpRetryQuestion(trimmed);
@@ -353,8 +398,18 @@ export function useNativeReading(
           ]);
           setFollowUpPending(false);
           trackEvent("native_followup_generated", { spreadId: selectedSpreadId });
-        } catch {
+        } catch (followUpNativeError) {
           if (runId !== followUpRunIdRef.current) return;
+          console.error(
+            "[native-reading] follow-up stage failed",
+            JSON.stringify({
+              stage: "native-interpretation-follow-up",
+              failureKind: "native-interpretation",
+              errorName: followUpNativeError instanceof Error ? followUpNativeError.name : "unknown",
+              spreadId: selectedSpreadId,
+              cardCount: drawnCards.length,
+            }),
+          );
           followUpFailureStageRef.current = "native-interpretation";
           setFollowUpError(NATIVE_FOLLOW_UP_ERROR_MESSAGE);
           setFollowUpRetryQuestion(trimmed);

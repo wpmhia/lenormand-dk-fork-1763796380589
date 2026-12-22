@@ -75,7 +75,7 @@ test("Ask the cards shows the attentive reader avatar beside the heading and kee
   expect(mobile.overflow).toBeLessThanOrEqual(1);
 });
 
-test("Virtual draw keeps the deck primary and shows the illustration only on large desktop", async ({ page }) => {
+test("Virtual draw keeps the deck primary and shows the illustration on desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await advanceToVirtualDraw(page);
 
@@ -111,15 +111,32 @@ test("Virtual draw keeps the deck primary and shows the illustration only on lar
   await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible({ timeout: 10000 });
 });
 
-test("Mobile virtual draw prioritises the deck and Draw button without the desktop illustration", async ({ page }) => {
+test("Mobile virtual draw keeps the deck primary and shows responsive drawing artwork without overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await advanceToVirtualDraw(page);
   await expect(page.getByRole("button", { name: /Click to draw 3 cards from deck of 36/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Draw 3 Cards", exact: true })).toBeVisible();
-  await expect(page.getByTestId("reader-draw-illustration")).toBeHidden();
+  const illustration = page.getByTestId("reader-draw-illustration");
+  await expect(illustration).toBeVisible();
+  await expect(illustration).toHaveAttribute("src", /lenormand-reader-draw[^/]*\.webp/);
+  await expect
+    .poll(async () =>
+      illustration.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true);
   await expect(page.getByTestId("reader-ask-avatar")).toHaveCount(0);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(1);
+  const layout = await page.evaluate(() => {
+    const deck = document.querySelector('[aria-label^="Click to draw"]')!.getBoundingClientRect();
+    const artwork = document.querySelector('[data-testid="reader-draw-illustration"]')!.getBoundingClientRect();
+    return {
+      overlap: !(deck.right < artwork.left || artwork.right < deck.left || deck.bottom < artwork.top || artwork.bottom < deck.top),
+      artworkWidth: artwork.width,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(layout.overlap).toBe(false);
+  expect(layout.artworkWidth).toBeLessThanOrEqual(128);
+  expect(layout.overflow).toBeLessThanOrEqual(1);
 });
 
 test("Physical card entry stays focused without decorative reader artwork", async ({ page }) => {

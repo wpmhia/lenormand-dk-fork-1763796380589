@@ -7,6 +7,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReaderAskAvatar } from "@/components/ReaderAskAvatar";
 import { ReaderDrawIllustration } from "@/components/ReaderDrawIllustration";
+import { ReaderRevealPortrait } from "@/components/ReaderRevealPortrait";
 import { ReadingSetupHeading } from "@/components/reading/ReadingSetup";
 
 globalThis.React = React;
@@ -26,16 +27,21 @@ describe("supplied reader image pack", () => {
     expect(sha("assets/avatar/lenormand-reader.png")).toBe(
       "579708e1e7a21a9172656b16bf263b49b39f2388209f69c41dddb2d664a0b2f2",
     );
+    expect(sha("assets/reader/lenormand-reader-reveal.png")).toBe(
+      "579708e1e7a21a9172656b16bf263b49b39f2388209f69c41dddb2d664a0b2f2",
+    );
     expect(existsSync(resolve(root, "assets/avatar/lenormand-reader-avatar.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-avatar.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-ask.webp"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-reader-draw.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/lenormand-reader-reveal.webp"))).toBe(true);
   });
 
   it("optimizes the flow images locally for the bundled build", async () => {
     for (const path of [
       "assets/reader/lenormand-reader-ask.webp",
       "assets/reader/lenormand-reader-draw.webp",
+      "assets/reader/lenormand-reader-reveal.webp",
     ]) {
       const meta = await sharp(resolve(root, path)).metadata();
       expect(meta.width).toBe(512);
@@ -79,22 +85,25 @@ describe("Ask the cards reader integration", () => {
     expect(setup).not.toContain("lg:grid-cols-[");
   });
 
-  it("uses the attentive heading only on the setup step", () => {
+  it("uses the attentive heading only on the setup step and the reveal portrait on results", () => {
     const page = read("app/read/new/page.tsx");
     expect(page).toContain("<ReadingSetupHeading />");
-    expect(page).toContain('step === "drawing" ? "Draw the cards" : "Your reading"');
+    expect(page).toContain("<ReaderRevealPortrait />");
+    expect(page).toContain("Your reading");
+    expect(page.indexOf("<ReaderRevealPortrait />")).toBeLessThan(page.indexOf("Your reading"));
     expect(page).not.toContain("ReaderAskAvatar");
   });
 });
 
 describe("Draw the cards secondary artwork", () => {
-  it("keeps the in-page deck interaction unchanged and adds desktop-only decorative artwork", () => {
+  it("keeps the in-page deck interaction unchanged and shows the drawing artwork on all viewports", () => {
     const page = read("app/read/new/page.tsx");
     const deck = read("components/Deck.tsx");
     const drawBlock = page.slice(page.indexOf("{/* Step 2: Drawing */}"), page.indexOf("{/* Step 3: Results */}"));
     expect(drawBlock).toContain("<Deck");
     expect(drawBlock).toContain("<ReaderDrawIllustration");
-    expect(drawBlock).toContain('className="hidden justify-end xl:flex"');
+    expect(drawBlock).toContain('className="flex justify-center xl:justify-end"');
+    expect(drawBlock).not.toContain('hidden justify-end xl:flex');
     expect(drawBlock).toContain('className="hidden xl:block"');
     const physicalBranch = drawBlock.slice(drawBlock.indexOf("<PhysicalCardInput"));
     expect(physicalBranch).not.toContain("ReaderDrawIllustration");
@@ -112,6 +121,20 @@ describe("Draw the cards secondary artwork", () => {
     expect(html).toContain("lenormand-reader-draw");
     expect(html).toContain("reader-draw-illustration");
     expect(html).not.toContain("<button");
+  });
+});
+
+describe("Reveal portrait integration", () => {
+  it("renders the reveal portrait as a local circular reader image with accessible alt text", () => {
+    const html = renderToStaticMarkup(React.createElement(ReaderRevealPortrait));
+    expect(html).toContain("lenormand-reader-reveal");
+    expect(html).toContain('data-testid="reader-reveal-portrait"');
+    expect(html).toContain("rounded-full");
+    expect(html).toContain("Fictional Victorian Lenormand reader");
+    expect(html).not.toContain('src="/images/lenormand-reader-reveal.webp"');
+    expect(read("components/ReaderRevealPortrait.tsx")).toContain(
+      'import readerReveal from "@/assets/reader/lenormand-reader-reveal.webp"',
+    );
   });
 });
 

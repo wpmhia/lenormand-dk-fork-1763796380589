@@ -11,21 +11,41 @@ async function openThreeCardAnswer(page: import("@playwright/test").Page) {
         normalizedQuestion: "Will this move forward?",
         language: "English",
         isEnglish: true,
-        subject: "general",
-        subjects: ["general"],
+        semanticTarget: "situation",
+        propositionText: "it will move forward",
+        propositionKind: "state",
+        subject: null,
+        subjects: [],
         intent: "yes-no",
         intents: ["yes-no"],
         requestedAnswerType: "yes-no",
         temporalOrientation: "future",
         temporalContext: null,
         timeframe: null,
+        temporalAspect: "transition",
+        referencedEvents: [],
+        reportedFacts: [],
+        implicitSubjects: [],
+        embeddedAssumptions: [],
+        unresolvedAmbiguities: [],
+        missingInformation: [],
+        semanticConfidence: 0.9,
         uncertain: false,
         negation: false,
+        negationScope: "none",
         conditional: false,
+        modality: "prediction",
         stakes: null,
         alternatives: [],
         entities: [],
+        geographicConstraints: [],
         assumption: null,
+        isProposition: true,
+        propositionDesirability: "desirable",
+        propositionConcepts: ["progress"],
+        actionPhrase: null,
+        actionStance: "none",
+        semanticRoles: null,
         cached: false,
         fallback: false,
         meta: { providerCalled: true, model: "deepseek-flash", inputTokens: 300, outputTokens: 80, latencyMs: 120, estimatedCostUsd: 0.001, cacheHit: false, reason: "normalized" },
@@ -64,6 +84,16 @@ test("Answer uses the fictional reader avatar once, aligned beside the answer on
     .toBe(true);
   await expect(avatarImage).toHaveAttribute("src", /lenormand-reader-avatar[^/]*\.webp/);
 
+  const revealPortrait = page.getByTestId("reader-reveal-portrait");
+  await expect(revealPortrait).toBeVisible();
+  const revealImage = revealPortrait.locator("img");
+  await expect(revealImage).toHaveAttribute("src", /lenormand-reader-reveal[^/]*\.webp/);
+  await expect
+    .poll(async () =>
+      revealImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true);
+
   const desktop = await answerSection.evaluate((section) => {
     const heading = section.querySelector("h2")!.getBoundingClientRect();
     const avatar = section.querySelector('[data-testid="reader-avatar"]')!.getBoundingClientRect();
@@ -86,6 +116,7 @@ test("Answer uses the fictional reader avatar once, aligned beside the answer on
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(200);
+  await expect(revealPortrait).toBeVisible();
   const mobile = await answerSection.evaluate((section) => {
     const avatar = section.querySelector('[data-testid="reader-avatar"]')!.getBoundingClientRect();
     const answer = section.querySelector('[data-testid="native-answer"]')!.getBoundingClientRect();

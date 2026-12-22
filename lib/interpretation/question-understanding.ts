@@ -176,7 +176,7 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v18";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v19";
 const MAX_NORMALIZED_QUESTION_CHARS = 320;
 const MAX_NORMALIZATION_OUTPUT_TOKENS = 1000;
 export const QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE =
@@ -201,12 +201,24 @@ export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
   "Separate the life-domain subject from the grammatical and propositional structure. semanticTarget is state, person, event, relationship, action or situation, independent of subject: state covers any legal, professional, relational, geographic, emotional or mental state ('How is X?', 'Is X still employed?', 'Is X home?'); person is feelings, attitude or thoughts toward a specified person; event is feelings or thoughts about a named event; relationship is relationship satisfaction or dynamics; action is intentions or desired actions; situation otherwise. propositionKind is state, action, event, relationship, property or other; it must describe the literal predicate, not the life area. propositionText is the exact short English proposition or predicate being evaluated (for example 'the relationship will improve', 'the querent should send a message', 'X is at home'); use null only when no predicate is identifiable.",
   "DeepSeek is the sole question-understanding authority. Return isProposition true only for a yes/no or proposition-check question; propositionDesirability for the literal proposition asked (desirable, undesirable or neutral; keep this separate from symbolic direction, from whether the user wants events to happen and from evidential support); propositionConcepts as short lowercase concept words describing the specific predicate (e.g. relocation, home, work, reward, trust, health, travel, contract, safety); actionPhrase as a short English noun/verb phrase for an explicit proposed action, or null when no action is proposed. A future state, event or outcome is not automatically a proposed action. actionStance is directive when the question evaluates whether to perform that action ('Should I ...?'), descriptive when it openly explores how to carry out an action ('How should I ...?') and none when no action is proposed. Keep the proposed action, purpose and outcome separate; do not turn an outcome into advice or an event into an intention.",
   "semanticRoles records the action frame when clearly present, as an object with fields actor, recipient, action, purpose, outcome, temporalContext, or null for absent roles. Use null for any absent role; never invent roles to fill every field. actor is who performs the action (use 'the querent' when the asker acts); recipient is who receives or is targeted by it (use 'the querent' when the asker is the recipient); action is the core verb/predicate phrase, kept intact even when negated; purpose is the intended goal only if present or clearly implied; outcome is the questioned or desired result, kept strictly separate from the proposed action and from the purpose; temporalContext preserves the full temporal phrase when stated ('before the meeting', 'during the meeting', 'after the meeting', 'tonight', 'next month'). A person mentioned in a question is not automatically the actor or recipient. For guidance distinguish the proposed action from the outcome and never let a favourable outcome endorse the action.",
-  "negation is true only when the main question itself negates its verb or outcome. negationScope is main, subordinate, background or none. A negative statement in background context or a separate reported clause (for example 'she has not yet replied') must not classify the whole question as negative; record that fact in referencedEvents or reportedFacts instead. conditional is true when the main ask depends on an if/whether condition or asks what happens under a condition. modality is factual, prediction, possibility, decision, recommendation, conditional, hypothetical or other. Do not treat a conditional or hypothetical future as an established event.",
+  "negation is true only when the main question itself negates its verb or outcome. negationScope is main, subordinate, background or none. A negative statement in background context or a separate reported clause (for example 'she has not yet replied') must not classify the whole question as negative; record that fact in referencedEvents or reportedFacts instead. A background statement about the other person's initiating contact, replying, apologising, waiting, or requesting information is not negation of the main ask. conditional is true when the main ask depends on an if/whether condition or asks what happens under a condition. modality is factual, prediction, possibility, decision, recommendation, conditional, hypothetical or other. Do not treat a conditional or hypothetical future as an established event.",
   "Fields: temporalContext is the shortest event noun phrase only, without after/before/during/following prefix; timeframe is the explicit temporal horizon or relation phrase, preserving before/after/during/tonight/next month exactly; temporalAspect is continuity, transition, event, habitual or unspecified; temporalOrientation is past, present, future, mixed or unspecified; referencedEvents lists established background events the user reports; reportedFacts lists other user-reported background facts; geographicConstraints lists explicit places/countries/regions that constrain the question; implicitSubjects lists implied subject keys; embeddedAssumptions lists premises, not facts; unresolvedAmbiguities lists genuine unresolved references; missingInformation only what makes an answer impossible; semanticConfidence is 0-1; uncertain is true only when meaning cannot be established; stakes is medical, legal or financial only for literal consequences; assumption is deception-suspected, loss-feared, reconciliation-hoped or success-assumed only when treated as fact; alternatives lists short English options; entities lists only explicitly named real people, places or organisations as {text,type} with type person, place, organization or other, never pronouns or generic terms like partner; requestedAnswerType is one of: ${ANSWER_TYPES.join(", ")}.",
   "Never record hypothetical, conditional, imagined or merely supposed remarks by the user or a third person as referencedEvents, reportedFacts or temporalContext; only actual background context the user treats as established belongs there. Use semanticTarget and propositionKind instead of keyword matching.",
   "When ORIGINAL QUESTION CONTEXT or FOLLOW-UP CONVERSATION CONTEXT is supplied, use it only to resolve personal references and demonstratives (she, her, they, it, this, that) into the explicit English referent in normalizedQuestion, subject, entities and semanticRoles. Interpret the follow-up as a new self-contained question; do not mechanically inherit the previous action, outcome, recipient, conditions or timeframe. If a follow-up explicitly has no proposed action or outcome, return null for it. Do not answer the original question or repeat unrelated context.",
   "If more than one meaning is genuinely possible, lower semanticConfidence, set uncertain true and record the ambiguity in unresolvedAmbiguities. semanticConfidence measures certainty in the intended meaning, not fluency. Never invent facts, admissions, wrongdoing, diagnoses or third-party intentions, and never use categories outside the supplied keys.",
-  "Output discipline: return one compact valid JSON object with no markdown, code fences, comments or pretty-printing. Include every key; use null for absent scalars and [] for absent lists, include only genuinely present items in arrays, and keep strings and arrays concise so the complete JSON finishes well within the output budget. Never emit truncated JSON.",
+  "STRICT JSON CONTRACT (mandatory):",
+  `- Every scalar field is ONE JSON string or null, never an array: language, normalizedQuestion, semanticTarget, propositionText, propositionKind, subject, intent, requestedAnswerType, temporalOrientation, temporalContext, timeframe, temporalAspect, negationScope, modality, stakes, assumption, propositionDesirability, actionPhrase, actionStance. In particular subject, intent and requestedAnswerType must be single strings, never arrays.`,
+  `- subject is one of the keys above or null; subjects is an array of those keys. If subject is present it must equal subjects[0].`,
+  `- intent is one of the keys above or null; intents is an array of those keys. Never put conditional, hypothetical, factual, possibility, interpretation or other non-intent field values in intents (conditional/modality belong to conditional and modality; interpretation is only a requestedAnswerType). If intent is present it must equal intents[0].`,
+  `- requestedAnswerType is exactly one of: ${ANSWER_TYPES.join(", ")}. Never use aliases such as advice, open, choice or options. Use guidance for advice and how-to questions, communication-guidance for communication guidance, interpretation for open interpretative asks (including another person's feelings or thoughts), decision for a choice between alternatives, and timing for when questions.`,
+  "- semanticTarget is required and must be exactly one of: state, person, event, relationship, action, situation (never null).",
+  "- Booleans are true or false only: isEnglish, uncertain, negation, conditional, isProposition. semanticConfidence is a number from 0 to 1.",
+  "- These fields are JSON arrays of strings: subjects, intents, referencedEvents, reportedFacts, implicitSubjects, embeddedAssumptions, unresolvedAmbiguities, missingInformation, alternatives, propositionConcepts, geographicConstraints. entities is an array of {text,type} objects. semanticRoles is null or an object with string-or-null fields actor, recipient, action, purpose, outcome, temporalContext.",
+  "- propositionDesirability is exactly desirable, undesirable or neutral (or null when not applicable). When isProposition is true it must be one of desirable, undesirable or neutral, never null.",
+  "- If unresolvedAmbiguities or missingInformation is non-empty, uncertain must be true. If uncertain is true, at least one of those arrays must explain why.",
+  "- actionPhrase must be null exactly when actionStance is none; when actionStance is directive or descriptive, actionPhrase must be a non-empty string.",
+  "- temporalOrientation is one of past, present, future, mixed, unspecified. temporalAspect is one of continuity, transition, event, habitual, unspecified. propositionKind is one of state, action, event, relationship, property, other. modality is one of factual, prediction, possibility, decision, recommendation, conditional, hypothetical, other. negationScope is one of main, subordinate, background, none. actionStance is one of directive, descriptive, none. stakes is one of medical, legal, financial or null. assumption is one of deception-suspected, loss-feared, reconciliation-hoped, success-assumed or null.",
+  "- Output discipline: return one compact valid JSON object with no markdown, code fences, comments or pretty-printing. Include every key; use null for absent scalars and [] for absent lists, include only genuinely present items in arrays, and keep strings and arrays concise so the complete JSON finishes well within the output budget. Never emit truncated JSON. Before responding, verify every scalar is a single string or null and every cross-field rule above holds.",
 ].join(" ");
 
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = MAX_NORMALIZATION_OUTPUT_TOKENS;
@@ -452,7 +464,156 @@ export interface ParsedQuestionUnderstanding extends QuestionUnderstandingHint {
   isEnglish: boolean;
 }
 
+const SCALAR_STRING_FIELDS = [
+  "language",
+  "normalizedQuestion",
+  "semanticTarget",
+  "propositionText",
+  "propositionKind",
+  "subject",
+  "intent",
+  "requestedAnswerType",
+  "temporalOrientation",
+  "temporalContext",
+  "timeframe",
+  "temporalAspect",
+  "negationScope",
+  "modality",
+  "stakes",
+  "assumption",
+  "propositionDesirability",
+  "actionPhrase",
+  "actionStance",
+] as const;
+
+const LOWERCASE_ENUM_FIELDS = [
+  "semanticTarget",
+  "propositionKind",
+  "subject",
+  "intent",
+  "requestedAnswerType",
+  "temporalOrientation",
+  "temporalAspect",
+  "negationScope",
+  "modality",
+  "stakes",
+  "assumption",
+  "propositionDesirability",
+  "actionStance",
+] as const;
+
+const REQUESTED_ANSWER_TYPE_ALIASES: Record<string, RequestedAnswerType> = {
+  advice: "guidance",
+  "how-to": "guidance",
+  howto: "guidance",
+  open: "interpretation",
+  choice: "decision",
+  choices: "decision",
+  option: "decision",
+  options: "decision",
+  when: "timing",
+  why: "explanation",
+  explain: "explanation",
+  forecast: "prediction",
+  "yes/no": "yes-no",
+  yesno: "yes-no",
+};
+
+const NON_INTENT_MODALITY_VALUES = new Set([
+  "factual",
+  "possibility",
+  "recommendation",
+  "conditional",
+  "hypothetical",
+  "other",
+]);
+
+const INTENT_ALIASES: Record<string, QuestionIntent> = {
+  interpretation: "explanation",
+  "yes/no": "yes-no",
+  yesno: "yes-no",
+  "how-to": "behavioral-guidance",
+  howto: "behavioral-guidance",
+};
+
+function normalizeIntentValue(value: string): string | null {
+  const lower = value.trim().toLowerCase();
+  if (lower === "general" || NON_INTENT_MODALITY_VALUES.has(lower)) return null;
+  const mapped = INTENT_ALIASES[lower] ?? lower;
+  return mapped;
+}
+
+function unwrapScalarString(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  for (const item of value) {
+    if (typeof item === "string" && item.trim()) return item;
+  }
+  return null;
+}
+
+/**
+ * Canonicalises structural representation noise from the language model before validation:
+ * scalar fields arrive as single strings even when the model emits a single-element or
+ * primary-first array, enum values use lowercase canonical tokens, and semantically redundant
+ * cross-field combinations are reconciled. It never derives meaning from question text and the
+ * same function is used on the server and in the browser.
+ */
+export function canonicalizeQuestionUnderstandingRecord(
+  record: Record<string, unknown>,
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...record };
+  for (const key of SCALAR_STRING_FIELDS) {
+    if (hasOwn(next, key)) next[key] = unwrapScalarString(next[key]);
+  }
+  for (const key of LOWERCASE_ENUM_FIELDS) {
+    if (typeof next[key] === "string") next[key] = (next[key] as string).trim().toLowerCase();
+  }
+  if (next.subject === "general") next.subject = null;
+  if (typeof next.intent === "string") {
+    const normalizedIntent = normalizeIntentValue(next.intent);
+    if (normalizedIntent === null) next.intent = null;
+    else if (normalizedIntent !== next.intent || INTENT_ALIASES[next.intent]) next.intent = normalizedIntent;
+  }
+  if (Array.isArray(next.subjects)) {
+    next.subjects = next.subjects.filter((item) => item !== "general");
+  }
+  if (Array.isArray(next.intents)) {
+    next.intents = next.intents.flatMap((item) => {
+      if (typeof item !== "string") return [item];
+      const normalizedIntent = normalizeIntentValue(item);
+      return normalizedIntent === null ? [] : [normalizedIntent];
+    });
+  }
+  if (typeof next.requestedAnswerType === "string" && !isValidAnswerType(next.requestedAnswerType)) {
+    const rawAlias = next.requestedAnswerType;
+    const mapped = REQUESTED_ANSWER_TYPE_ALIASES[rawAlias] ?? null;
+    if (mapped) {
+      next.requestedAnswerType =
+        rawAlias === "advice" && next.intent === "communication-guidance"
+          ? "communication-guidance"
+          : mapped;
+    }
+  }
+  if (
+    next.uncertain === false &&
+    ((Array.isArray(next.unresolvedAmbiguities) && next.unresolvedAmbiguities.length > 0) ||
+      (Array.isArray(next.missingInformation) && next.missingInformation.length > 0))
+  ) {
+    next.uncertain = true;
+  }
+  if (
+    typeof next.actionPhrase === "string" &&
+    next.actionPhrase.trim() &&
+    next.actionStance === "none"
+  ) {
+    next.actionStance = "descriptive";
+  }
+  return next;
+}
+
 const REQUIRED_PROVIDER_KEYS = [
+  "language",
+  "isEnglish",
   "normalizedQuestion",
   "semanticTarget",
   "subject",
@@ -605,13 +766,6 @@ export function validateQuestionUnderstandingRecord(record: Record<string, unkno
   if (record.isProposition === true && record.propositionDesirability === null) {
     issues.push("invalid-propositionDesirability");
   }
-  if (
-    record.isProposition === false &&
-    record.propositionDesirability !== null &&
-    record.propositionDesirability !== "neutral"
-  ) {
-    issues.push("proposition-desirability-without-proposition");
-  }
   if (record.isProposition === true && hasOwn(record, "propositionKind") && propositionKind === null) {
     issues.push("proposition-kind-missing");
   }
@@ -639,7 +793,7 @@ export function parseQuestionUnderstandingContent(
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return { ok: false, issues: ["response-not-object"] };
     }
-    const record = parsed as Record<string, unknown>;
+    const record = canonicalizeQuestionUnderstandingRecord(parsed as Record<string, unknown>);
     const issues = validateQuestionUnderstandingRecord(record);
     if (issues.length) return { ok: false, issues };
 
@@ -711,7 +865,7 @@ export function parseQuestionUnderstandingResponse(
   data: unknown,
 ): QuestionUnderstanding | null {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  const record = data as Record<string, unknown>;
+  const record = canonicalizeQuestionUnderstandingRecord(data as Record<string, unknown>);
   if (record.source !== "ai") return null;
   const issues = validateQuestionUnderstandingRecord(record);
   if (issues.length) return null;
