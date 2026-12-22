@@ -33,6 +33,13 @@ const disneyland = {
   height: 1024,
 } as const;
 
+const dinner = {
+  src: "/images/about/elise-dinner.jpg",
+  alt: "Élise Laurent sharing a lively dinner with friends around a candlelit table.",
+  width: 1024,
+  height: 1024,
+} as const;
+
 export default function AboutPage() {
   return (
     <main className="relative overflow-hidden">
@@ -183,6 +190,24 @@ export default function AboutPage() {
               alt={disneyland.alt}
               width={disneyland.width}
               height={disneyland.height}
+              loading="lazy"
+              decoding="async"
+              className="block h-auto w-full rounded-[2px] shadow-[0_30px_70px_-36px_rgba(0,0,0,0.85)]"
+            />
+          </figure>
+        </section>
+
+        <section
+          className="mx-auto mt-8 max-w-[26rem] md:mt-10"
+          aria-label="Élise Laurent with friends at dinner"
+        >
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={dinner.src}
+              alt={dinner.alt}
+              width={dinner.width}
+              height={dinner.height}
               loading="lazy"
               decoding="async"
               className="block h-auto w-full rounded-[2px] shadow-[0_30px_70px_-36px_rgba(0,0,0,0.85)]"

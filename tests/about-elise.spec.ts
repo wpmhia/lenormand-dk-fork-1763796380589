@@ -23,14 +23,19 @@ test("About presents Élise Laurent with the supplied photography and AI transpa
   await expect(page.getByText(/AI-generated images created for the site/i)).toBeVisible();
 
   const editorialImages = page.locator("article img");
-  await expect(editorialImages).toHaveCount(2);
+  await expect(editorialImages).toHaveCount(3);
   await waitForImage(page, "/images/about/elise-laurent.webp");
-  const disneyland = page.locator('img[src="/images/about/elise-disneyland.jpg"]');
-  await disneyland.scrollIntoViewIfNeeded();
-  await expect(disneyland).toBeVisible();
-  await expect
-    .poll(async () => disneyland.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 1024))
-    .toBe(true);
+  for (const src of [
+    "/images/about/elise-disneyland.jpg",
+    "/images/about/elise-dinner.jpg",
+  ]) {
+    const image = page.locator(`img[src="${src}"]`);
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toBeVisible();
+    await expect
+      .poll(async () => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 1024))
+      .toBe(true);
+  }
   await expect(page.locator('img[src*="elise-victorian"]')).toHaveCount(0);
 
   for (const src of ["lenormand-about-hero", "lenormand-about-detail"]) {
@@ -53,11 +58,16 @@ test.describe("About editorial layouts", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/about");
       await waitForImage(page, "/images/about/elise-laurent.webp");
-      const disneyland = page.locator('img[src="/images/about/elise-disneyland.jpg"]');
-      await disneyland.scrollIntoViewIfNeeded();
-      await expect
-        .poll(async () => disneyland.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 1024))
-        .toBe(true);
+      for (const src of [
+        "/images/about/elise-disneyland.jpg",
+        "/images/about/elise-dinner.jpg",
+      ]) {
+        const image = page.locator(`img[src="${src}"]`);
+        await image.scrollIntoViewIfNeeded();
+        await expect
+          .poll(async () => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 1024))
+          .toBe(true);
+      }
       await expect(page.locator('img[src*="elise-victorian"]')).toHaveCount(0);
 
       const layout = await page.evaluate(() => {
@@ -65,21 +75,29 @@ test.describe("About editorial layouts", () => {
         const intro = article.querySelector("section")!;
         const text = intro.firstElementChild!.getBoundingClientRect();
         const modern = intro.querySelector("figure img")!.getBoundingClientRect();
-        const extra = article.querySelector('img[src="/images/about/elise-disneyland.jpg"]')!.getBoundingClientRect();
+        const extra = [...article.querySelectorAll<HTMLImageElement>(
+          'img[src="/images/about/elise-disneyland.jpg"], img[src="/images/about/elise-dinner.jpg"]',
+        )].map((img) => {
+          const rect = img.getBoundingClientRect();
+          return { top: rect.top, width: rect.width, height: rect.height };
+        });
         return {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           text: { left: text.left, right: text.right, top: text.top, bottom: text.bottom },
           modern: { left: modern.left, top: modern.top, width: modern.width, height: modern.height },
-          extra: { left: extra.left, top: extra.top, width: extra.width, height: extra.height },
+          extra,
           images: article.querySelectorAll("img").length,
         };
       });
 
       expect(layout.overflow).toBeLessThanOrEqual(1);
-      expect(layout.images).toBe(2);
-      expect(layout.extra.width / layout.extra.height).toBeCloseTo(1, 2);
-      expect(layout.extra.width).toBeGreaterThanOrEqual(width >= 640 ? 320 : 240);
-      expect(layout.extra.width).toBeLessThanOrEqual(420);
+      expect(layout.images).toBe(3);
+      for (const extra of layout.extra) {
+        expect(extra.width / extra.height).toBeCloseTo(1, 2);
+        expect(extra.width).toBeGreaterThanOrEqual(width >= 640 ? 320 : 240);
+        expect(extra.width).toBeLessThanOrEqual(420);
+      }
+      expect(layout.extra[1]!.top).toBeGreaterThan(layout.extra[0]!.top + layout.extra[0]!.height);
       expect(layout.modern.width / layout.modern.height).toBeCloseTo(1, 2);
       // The modern portrait is not an oversized hero image.
       expect(layout.modern.width).toBeLessThanOrEqual(width >= 1024 ? 460 : 420);

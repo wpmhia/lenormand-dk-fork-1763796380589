@@ -14,6 +14,8 @@ const photos = {
     "ade1561137fcfe2458f07afcf3080e026b1e500a88be82056526e2ebb905c816",
   "public/images/about/elise-disneyland.jpg":
     "364cca128ab80af1b41b19269b2a1895944421fcfae35d769ba8401a5bc312dd",
+  "public/images/about/elise-dinner.jpg":
+    "6b48b1d862c2b0f9a2747bd6f9fe4f274eef0434fe576bbea2c076606d2c1fb2",
   "public/images/about/elise-victorian-navy.webp":
     "258177110f732fe3d59605322fffcab3130f5a7856fed1a02b95178febe1bab6",
   "public/images/about/elise-victorian-burgundy.webp":
@@ -59,6 +61,7 @@ describe("Élise Laurent editorial About page", () => {
 
     expect(about).toContain("/images/about/elise-laurent.webp");
     expect(about).toContain("/images/about/elise-disneyland.jpg");
+    expect(about).toContain("/images/about/elise-dinner.jpg");
     expect(about).not.toContain("elise-victorian-navy");
     expect(about).not.toContain("elise-victorian-burgundy");
   });
