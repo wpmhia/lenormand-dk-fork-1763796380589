@@ -20,13 +20,12 @@ test("About presents Élise Laurent with the supplied photography and AI transpa
   await expect(page.getByRole("heading", { name: "Why Denmark?" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "A moment for yourself" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Credits & transparency" })).toBeVisible();
-  await expect(page.getByText(/AI-generated images created for the site/i)).toBeVisible();
+  await expect(page.getByText(/AI-generated image created for the site/i)).toBeVisible();
 
   const editorialImages = page.locator("article img");
-  await expect(editorialImages).toHaveCount(3);
+  await expect(editorialImages).toHaveCount(1);
   await waitForImage(page, "/images/about/elise-laurent.webp");
-  await waitForImage(page, "/images/about/elise-victorian-navy.webp");
-  await waitForImage(page, "/images/about/elise-victorian-burgundy.webp");
+  await expect(page.locator('img[src*="elise-victorian"]')).toHaveCount(0);
 
   for (const src of ["lenormand-about-hero", "lenormand-about-detail"]) {
     await expect(page.locator(`img[src*="${src}"]`)).toHaveCount(0);
@@ -48,55 +47,32 @@ test.describe("About editorial layouts", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/about");
       await waitForImage(page, "/images/about/elise-laurent.webp");
-      const navy = await waitForImage(page, "/images/about/elise-victorian-navy.webp");
-      const burgundy = await waitForImage(page, "/images/about/elise-victorian-burgundy.webp");
-      await navy.scrollIntoViewIfNeeded();
+      await expect(page.locator('img[src*="elise-victorian"]')).toHaveCount(0);
 
       const layout = await page.evaluate(() => {
         const article = document.querySelector("article")!;
         const intro = article.querySelector("section")!;
         const text = intro.firstElementChild!.getBoundingClientRect();
         const modern = intro.querySelector("figure img")!.getBoundingClientRect();
-        const pair = [...article.querySelectorAll("section")].find((section) =>
-          section.querySelector('img[src*="elise-victorian-navy"]'),
-        )!;
-        const [navyImg, burgundyImg] = [...pair.querySelectorAll("img")].map((img) =>
-          img.getBoundingClientRect(),
-        );
         return {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           text: { left: text.left, right: text.right, top: text.top, bottom: text.bottom },
           modern: { left: modern.left, top: modern.top, width: modern.width, height: modern.height },
-          navy: { left: navyImg.left, top: navyImg.top, width: navyImg.width, height: navyImg.height },
-          burgundy: {
-            left: burgundyImg.left,
-            top: burgundyImg.top,
-            width: burgundyImg.width,
-            height: burgundyImg.height,
-          },
+          images: article.querySelectorAll("img").length,
         };
       });
 
       expect(layout.overflow).toBeLessThanOrEqual(1);
+      expect(layout.images).toBe(1);
       expect(layout.modern.width / layout.modern.height).toBeCloseTo(1, 2);
-      expect(layout.navy.width / layout.navy.height).toBeCloseTo(1, 2);
-      expect(layout.burgundy.width / layout.burgundy.height).toBeCloseTo(1, 2);
       // The modern portrait is not an oversized hero image.
       expect(layout.modern.width).toBeLessThanOrEqual(width >= 1024 ? 460 : 420);
 
       if (width >= 1024) {
         expect(layout.modern.left).toBeGreaterThanOrEqual(layout.text.right);
         expect(layout.modern.top).toBeLessThan(layout.text.bottom);
-        expect(Math.abs(layout.navy.top - layout.burgundy.top)).toBeGreaterThan(20);
-        expect(layout.navy.left + layout.navy.width).toBeLessThanOrEqual(layout.burgundy.left + 1);
       } else {
         expect(layout.modern.top).toBeGreaterThanOrEqual(layout.text.bottom);
-      }
-
-      if (width >= 640) {
-        expect(layout.navy.left + layout.navy.width).toBeLessThanOrEqual(layout.burgundy.left + 1);
-      } else {
-        expect(layout.burgundy.top).toBeGreaterThanOrEqual(layout.navy.top + layout.navy.height);
       }
     });
   }

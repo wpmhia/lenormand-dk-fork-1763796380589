@@ -19,25 +19,11 @@ export const metadata: Metadata = {
   },
 };
 
-const editorialPhotos = {
-  modern: {
-    src: "/images/about/elise-laurent.webp",
-    alt: "Élise Laurent in a relaxed contemporary portrait.",
-    width: 960,
-    height: 960,
-  },
-  navy: {
-    src: "/images/about/elise-victorian-navy.webp",
-    alt: "Élise Laurent in a Victorian navy costume.",
-    width: 960,
-    height: 960,
-  },
-  burgundy: {
-    src: "/images/about/elise-victorian-burgundy.webp",
-    alt: "Élise Laurent in a Victorian burgundy costume beside a window with an antique book.",
-    width: 960,
-    height: 960,
-  },
+const portrait = {
+  src: "/images/about/elise-laurent.webp",
+  alt: "Élise Laurent in a relaxed contemporary portrait.",
+  width: 960,
+  height: 960,
 } as const;
 
 export default function AboutPage() {
@@ -98,10 +84,10 @@ export default function AboutPage() {
           <figure className="mx-auto w-full max-w-[26rem] lg:col-span-5 lg:ml-auto lg:mr-0 lg:mt-10 lg:max-w-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={editorialPhotos.modern.src}
-              alt={editorialPhotos.modern.alt}
-              width={editorialPhotos.modern.width}
-              height={editorialPhotos.modern.height}
+              src={portrait.src}
+              alt={portrait.alt}
+              width={portrait.width}
+              height={portrait.height}
               loading="eager"
               fetchPriority="high"
               decoding="async"
@@ -176,38 +162,6 @@ export default function AboutPage() {
                 themselves belong to everyone.
               </p>
             </div>
-          </div>
-        </section>
-
-        <section
-          className="mx-auto mt-14 max-w-4xl sm:mt-16 md:mt-24"
-          aria-label="Élise Laurent in Victorian costume"
-        >
-          <div className="grid gap-6 sm:grid-cols-2 sm:gap-5 md:gap-7">
-            <figure className="overflow-hidden rounded-[2px] shadow-[0_26px_65px_-38px_rgba(0,0,0,0.8)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={editorialPhotos.navy.src}
-                alt={editorialPhotos.navy.alt}
-                width={editorialPhotos.navy.width}
-                height={editorialPhotos.navy.height}
-                loading="lazy"
-                decoding="async"
-                className="block h-auto w-full"
-              />
-            </figure>
-            <figure className="overflow-hidden rounded-[2px] shadow-[0_26px_65px_-38px_rgba(0,0,0,0.8)] sm:mt-10 md:mt-14">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={editorialPhotos.burgundy.src}
-                alt={editorialPhotos.burgundy.alt}
-                width={editorialPhotos.burgundy.width}
-                height={editorialPhotos.burgundy.height}
-                loading="lazy"
-                decoding="async"
-                className="block h-auto w-full"
-              />
-            </figure>
           </div>
         </section>
 
@@ -297,9 +251,9 @@ export default function AboutPage() {
           <div className="mt-3 space-y-3 text-xs leading-6 text-muted-foreground sm:text-sm">
             <p>
               Élise Laurent is the fictional creative persona of Lenormand.dk. The
-              three portraits on this page are AI-generated images created for the
-              site; they do not depict a real person. The persona is not a
-              historical figure or a real-world author.
+              portrait on this page is an AI-generated image created for the site; it
+              does not depict a real person. The persona is not a historical figure or
+              a real-world author.
             </p>
             <p>
               Lenormand.dk is independently published. For how readings are built

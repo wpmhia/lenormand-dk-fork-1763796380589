@@ -55,9 +55,9 @@ describe("Élise Laurent editorial About page", () => {
       expect(about, phrase).toContain(phrase);
     }
 
-    for (const path of Object.keys(photos)) {
-      expect(about).toContain(`/images/about/${path.split("/").pop()}`);
-    }
+    expect(about).toContain("/images/about/elise-laurent.webp");
+    expect(about).not.toContain("elise-victorian-navy");
+    expect(about).not.toContain("elise-victorian-burgundy");
   });
 
   it("removes the previous founder and old About artwork from editorial content and metadata", () => {
@@ -77,9 +77,9 @@ describe("Élise Laurent editorial About page", () => {
     }
     expect(about).not.toMatch(/\b(pearl|necklace|jewellery|jewelry|hair|eyes)\b/i);
     expect(about).toContain("Credits &amp; transparency");
-    expect(about).toContain("AI-generated images");
+    expect(about).toContain("AI-generated image");
     expect(about).toContain("fictional creative persona");
-    expect(about).toContain("do not depict a real person");
+    expect(about).toContain("does not depict a real person");
   });
 
   it("keeps detailed reading architecture on How Readings Work and preserves legal/privacy links", () => {
