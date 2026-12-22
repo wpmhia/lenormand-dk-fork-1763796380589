@@ -56,7 +56,7 @@ export const metadata: Metadata = {
       "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections.",
     images: [
       {
-        url: "https://lenormand.dk/images/lenormand-hero-desktop.webp",
+        url: "https://lenormand.dk/images/lenormand-hero-desktop.webp?v=10da212e2482",
         width: 1672,
         height: 941,
         alt: "Woman in a Victorian salon holding a Lenormand card at a table with cards laid out",
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
     title: "Lenormand Intelligence | Every card tells a story",
     description:
       "Discover traditional Lenormand through thoughtful interpretations of your cards.",
-    images: ["https://lenormand.dk/images/lenormand-hero-desktop.webp"],
+    images: ["https://lenormand.dk/images/lenormand-hero-desktop.webp?v=10da212e2482"],
     creator: "@LenormandAI",
   },
   icons: {

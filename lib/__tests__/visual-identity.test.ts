@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import sharp from "sharp";
@@ -22,16 +23,20 @@ describe("Victorian mystic visual identity", () => {
     expect(existsSync(mobile)).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-hero-desktop.avif"))).toBe(true);
     expect(existsSync(resolve(root, "public/images/lenormand-hero-mobile.avif"))).toBe(true);
-    expect(existsSync(resolve(root, "public/images/hero-image.jpg"))).toBe(false);
+    expect(existsSync(resolve(root, "public/images/hero-image.jpg"))).toBe(true);
+    expect(createHash("sha256").update(readFileSync(resolve(root, "public/images/hero-image.jpg"))).digest("hex")).toBe(
+      "10da212e2482f2ea9bb697bc8f3a79eb95cd78d1608a7373f01bc8c54931ad02",
+    );
 
     const home = read("app/HomeClient.tsx");
     const layout = read("app/layout.tsx");
     expect(home).toContain("lenormand-hero-desktop.webp");
     expect(home).toContain("lenormand-hero-mobile.webp");
+    expect(home).toContain("?v=");
     expect(home).toContain("<picture");
     expect(home).toContain('type="image/avif"');
     expect(home).toContain('type="image/webp"');
-    expect(layout).toContain("lenormand-hero-desktop.webp");
+    expect(layout).toContain("lenormand-hero-desktop.webp?v=");
 
     const [desktopMeta, mobileMeta, desktopAvif] = await Promise.all([
       sharp(desktop).metadata(),

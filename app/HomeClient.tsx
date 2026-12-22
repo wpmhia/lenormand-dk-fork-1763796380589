@@ -20,15 +20,33 @@ import {
   Coffee,
 } from "lucide-react";
 
-const heroImage = "/images/lenormand-hero-desktop.webp";
-const heroDesktopAvifSrcSet =
-  "/images/lenormand-hero-desktop-640.avif 640w, /images/lenormand-hero-desktop-960.avif 960w, /images/lenormand-hero-desktop-1280.avif 1280w, /images/lenormand-hero-desktop.avif 1672w";
-const heroDesktopWebpSrcSet =
-  "/images/lenormand-hero-desktop-640.webp 640w, /images/lenormand-hero-desktop-960.webp 960w, /images/lenormand-hero-desktop-1280.webp 1280w, /images/lenormand-hero-desktop.webp 1672w";
-const heroMobileAvifSrcSet =
-  "/images/lenormand-hero-mobile-480.avif 480w, /images/lenormand-hero-mobile-768.avif 768w, /images/lenormand-hero-mobile-1080.avif 1080w, /images/lenormand-hero-mobile.avif 1536w";
-const heroMobileWebpSrcSet =
-  "/images/lenormand-hero-mobile-480.webp 480w, /images/lenormand-hero-mobile-768.webp 768w, /images/lenormand-hero-mobile-1080.webp 1080w, /images/lenormand-hero-mobile.webp 1536w";
+const HERO_REVISION = "10da212e2482";
+const heroVersion = (file: string) => `/images/${file}?v=${HERO_REVISION}`;
+const heroImage = heroVersion("lenormand-hero-desktop.webp");
+const heroDesktopAvifSrcSet = [
+  [640, "lenormand-hero-desktop-640.avif"],
+  [960, "lenormand-hero-desktop-960.avif"],
+  [1280, "lenormand-hero-desktop-1280.avif"],
+  [1672, "lenormand-hero-desktop.avif"],
+].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
+const heroDesktopWebpSrcSet = [
+  [640, "lenormand-hero-desktop-640.webp"],
+  [960, "lenormand-hero-desktop-960.webp"],
+  [1280, "lenormand-hero-desktop-1280.webp"],
+  [1672, "lenormand-hero-desktop.webp"],
+].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
+const heroMobileAvifSrcSet = [
+  [480, "lenormand-hero-mobile-480.avif"],
+  [768, "lenormand-hero-mobile-768.avif"],
+  [1080, "lenormand-hero-mobile-1080.avif"],
+  [1536, "lenormand-hero-mobile.avif"],
+].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
+const heroMobileWebpSrcSet = [
+  [480, "lenormand-hero-mobile-480.webp"],
+  [768, "lenormand-hero-mobile-768.webp"],
+  [1080, "lenormand-hero-mobile-1080.webp"],
+  [1536, "lenormand-hero-mobile.webp"],
+].map(([width, file]) => `${heroVersion(file as string)} ${width}w`).join(", ");
 
 const DailyCardModal = lazy(() =>
   import("@/components/DailyCardModal").then((mod) => ({

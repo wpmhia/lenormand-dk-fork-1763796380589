@@ -47,7 +47,7 @@ export const CARD_FACE_FILES: Readonly<Record<number, string>> = {
 
 export const CARD_FACE_REVISIONS: Readonly<Record<number, string>> = {
   28: "dd3edc7fe786",
-  29: "e8f87790af4c",
+  29: "c12ae3b34906",
 };
 
 export const CARD_FACE_URLS: Readonly<Record<number, string>> = Object.fromEntries(

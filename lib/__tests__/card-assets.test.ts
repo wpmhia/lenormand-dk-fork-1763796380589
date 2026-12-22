@@ -47,10 +47,10 @@ describe("Victorian deck asset registry", () => {
     expect(readdirSync(cardDir).filter((name) => name.endsWith(".webp"))).toHaveLength(36);
   });
 
-  it("cache-busts the revised portraits so immutable caches fetch the supplied artwork", () => {
+  it("cache-busts the active card artwork so immutable caches fetch the supplied artwork", () => {
     const expectedHashes: Record<number, string> = {
       28: "dd3edc7fe7869b1e1eebc1f22bc762ed408169c5e908e0333be5a9513ea3640b",
-      29: "e8f87790af4c8844c6ddc50acf8a2b505b4d32bc9078f952fd499b23fdd4eed7",
+      29: "c12ae3b349066ba915e7eb35653b91fef461fbe06e620641387e96babc2de829",
     };
     for (const [idKey, expectedHash] of Object.entries(expectedHashes)) {
       const id = Number(idKey);
