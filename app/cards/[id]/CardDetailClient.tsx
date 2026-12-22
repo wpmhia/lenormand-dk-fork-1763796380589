@@ -19,6 +19,7 @@ import Link from "next/link";
 import { CardImage } from "@/components/CardImage";
 import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { BackLink } from "@/components/BackLink";
+import { BreadcrumbNav } from "@/components/BreadcrumbNav";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import { Card as CardType } from "@/lib/types";
 import { SIGNIFICATOR_CARDS } from "@/lib/spreads";
@@ -37,12 +38,17 @@ import {
 interface CardDetailClientProps {
   card: CardType;
   allCards: CardType[];
+  /** "learn" keeps the learner inside the course while sharing the canonical detail view. */
+  variant?: "library" | "learn";
 }
 
 export default function CardDetailClient({
   card,
   allCards,
+  variant = "library",
 }: CardDetailClientProps) {
+  const isLearn = variant === "learn";
+  const basePath = isLearn ? "/learn/card-meanings" : "/cards";
   const cardsMap = useMemo(
     () => new Map(allCards.map((c) => [c.id, c])),
     [allCards],
@@ -92,8 +98,20 @@ export default function CardDetailClient({
   return (
     <div className="page-layout">
       <div className="mx-auto max-w-6xl">
-        <BackLink href="/cards" className="mb-2">
-          Back to Cards
+        {isLearn ? (
+          <div className="mb-3">
+            <BreadcrumbNav
+              items={[
+                { name: "Home", url: "/" },
+                { name: "Learn", url: "/learn" },
+                { name: "Card Meanings", url: "/learn/card-meanings" },
+                { name: card.name, url: `/learn/card-meanings/${card.id}` },
+              ]}
+            />
+          </div>
+        ) : null}
+        <BackLink href={basePath} className="mb-2">
+          {isLearn ? "Back to Card Meanings" : "Back to Cards"}
         </BackLink>
 
         <section className="mb-5 grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-8">
@@ -386,7 +404,7 @@ export default function CardDetailClient({
 
         <div className="mt-5 border-t border-border/60 pt-4">
           <div className="flex items-center justify-between gap-2">
-            <Link href={`/cards/${previousCardId}`}>
+            <Link href={`${basePath}/${previousCardId}`}>
               <Button
                 variant="outline"
                 size="default"
@@ -401,7 +419,7 @@ export default function CardDetailClient({
               Card {card.id} of 36
             </div>
 
-            <Link href={`/cards/${nextCardId}`}>
+            <Link href={`${basePath}/${nextCardId}`}>
               <Button
                 variant="outline"
                 size="default"

@@ -1,36 +1,50 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { createSafeJsonLd } from "@/lib/sanitize";
+import { COURSE_MODULES, TOTAL_COURSE_MODULES } from "@/lib/learn/course";
 
 export const metadata: Metadata = {
-  title: "Learn Lenormand | Online Divination Course & Card Meanings",
+  title: "Learn Lenormand with Élise Laurent | Lenormand.dk",
   description:
-    "Master Lenormand divination with our comprehensive course. Learn card meanings, reading techniques, spreads, and advanced methods. From beginner to expert level.",
+    "Learn the art of Lenormand with Élise Laurent, from your first card to the Grand Tableau: card meanings, combinations, spreads, flashcards, practice readings and case studies.",
   keywords: [
     "learn Lenormand",
     "Lenormand course",
     "Lenormand card meanings",
     "how to read Lenormand",
     "Lenormand reading techniques",
+    "Lenormand combinations",
     "Lenormand spreads",
-    "divination learning",
-    "fortune telling course",
-    "cartomancy guide",
-    "Lenormand history",
+    "Lenormand flashcards",
+    "Lenormand practice readings",
+    "Grand Tableau",
+    "Élise Laurent",
   ],
+  alternates: {
+    canonical: "/learn",
+  },
   openGraph: {
-    title: "Learn Lenormand | Online Divination Course",
+    title: "Learn the Art of Lenormand | Élise Laurent",
     description:
-      "Master Lenormand divination from beginner to advanced. Learn 36-card deck meanings, reading methods, and professional techniques.",
+      "From your first card to the Grand Tableau. Discover how the cards speak when you read them together.",
     type: "website",
-    url: "https://lenormand.dk/learn",
+    url: "/learn",
     siteName: "Lenormand",
+    images: [
+      {
+        url: "/images/learn/elise-learn-hero.webp",
+        width: 1672,
+        height: 941,
+        alt: "Élise Laurent in a burgundy Victorian dress, gold-wire spectacles and gold choker, teaching in her study.",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
-    title: "Learn Lenormand | Online Course",
+    card: "summary_large_image",
+    title: "Learn the Art of Lenormand | Élise Laurent",
     description:
-      "Comprehensive Lenormand learning from basics to advanced techniques. Course with card meanings and reading guides."
+      "Card meanings, combinations, spreads, flashcards and guided practice from your first card to the Grand Tableau.",
+    images: ["/images/learn/elise-learn-hero.webp"],
   },
 };
 
@@ -42,9 +56,10 @@ export default function LearnLayout({
   const learningSchema = {
     "@context": "https://schema.org",
     "@type": "Course",
-    name: "Lenormand Divination Mastery",
+    name: "Learn the Art of Lenormand",
     description:
-      "Master Lenormand divination with our comprehensive course. Learn card meanings, reading techniques, spreads, and advanced methods.",
+      "A guided Lenormand course with Élise Laurent: card meanings, combinations, spreads, flashcards, practice readings and case studies.",
+    url: "https://lenormand.dk/learn",
     provider: {
       "@type": "Organization",
       name: "Lenormand",
@@ -52,6 +67,15 @@ export default function LearnLayout({
     },
     educationalLevel: "Beginner to Advanced",
     inLanguage: "en",
+    isAccessibleForFree: true,
+    numberOfCredits: TOTAL_COURSE_MODULES,
+    hasPart: COURSE_MODULES.map((module) => ({
+      "@type": "Course",
+      name: module.title,
+      description: module.description,
+      url: `https://lenormand.dk/learn/${module.id}`,
+      position: module.order,
+    })),
   };
 
   return (

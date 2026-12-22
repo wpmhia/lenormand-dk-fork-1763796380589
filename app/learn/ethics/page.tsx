@@ -15,6 +15,14 @@ import {
   BookOpen,
 } from "lucide-react";
 
+export const metadata = {
+  title: "Ethics & Guidelines | Lenormand Course",
+  description:
+    "Responsible Lenormand reading practices, privacy, consent and the limits of a symbolic spread.",
+  alternates: { canonical: "/learn/ethics" },
+};
+
+
 export default function EthicsPage() {
   return (
     <div className="min-h-screen bg-background">

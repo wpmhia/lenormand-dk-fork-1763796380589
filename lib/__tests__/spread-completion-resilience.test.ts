@@ -135,11 +135,13 @@ describe("regression guards for supporting reliability fixes", () => {
     expect(source).not.toContain("position: i");
   });
 
-  it("flashcards remove a card from known when it is marked learning", () => {
+  it("flashcards lower familiarity and flag a card as difficult when marked learning", () => {
     const source = readFileSync(resolve(root, "app/learn/flashcards/page.tsx"), "utf8");
-    const start = source.indexOf("const markLearning");
-    const end = source.indexOf("// Previous card", start);
-    expect(source.slice(start, end)).toContain("setKnownCards((prev) => prev.filter(");
+    expect(source).toContain("scheduleFlashcardReview");
+    expect(source).toContain('reviewCard("learning")');
+    const scheduler = readFileSync(resolve(root, "lib/learn/flashcards.ts"), "utf8");
+    expect(scheduler).toContain("difficult: true");
+    expect(scheduler).toContain("nextReviewAt: now");
   });
 
   it("only cleans up timers/intervals on unmount and malformed progress is rejected", () => {

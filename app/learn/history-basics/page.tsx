@@ -13,28 +13,16 @@ import {
 export const metadata = {
   title: "History & Basics | Lenormand Course",
   description:
-    "Discover the origins of Lenormand divination and learn the fundamental concepts that make this 36-card system unique and powerful.",
+    "Discover what the historical record supports about Lenormand and learn the fundamental principles of the 36-card system.",
+  alternates: { canonical: "/learn/history-basics" },
 };
 
 export default function HistoryBasicsPage() {
   return (
     <ModulePageClient
       moduleId="history-basics"
-      moduleNumber={1}
-      totalModules={8}
-      title="History & Basics"
-      description="Discover the origins of Lenormand divination and learn the fundamental concepts that make this 36-card system unique and powerful."
-      duration="20 minutes"
-      difficulty="Beginner"
       icon={<BookOpen className="h-8 w-8 text-primary" />}
-      nextModule={{ id: "card-meanings", title: "Card Meanings" }}
-      breadcrumbs={[
-        { name: "Home", url: "/" },
-        { name: "Learn", url: "/learn" },
-        { name: "History & Basics", url: "/learn/history-basics" },
-      ]}
     >
-      {/* What is Lenormand */}
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle
@@ -47,27 +35,23 @@ export default function HistoryBasicsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="leading-relaxed text-muted-foreground">
-            Petit Lenormand is a 36-card cartomancy deck that uses everyday
-            images. A related 36-card German parlour game, <em>Das Spiel der
-            Hoffnung</em>, was published around 1799. The later deck was
-            posthumously associated with Marie-Anne Lenormand; the exact history
-            of that connection is not fully documented.
+            Petit Lenormand is a 36-card cartomancy deck built from everyday
+            images. A related 36-card German parlour game,{" "}
+            <em>Das Spiel der Hoffnung</em>, was published around 1799. The
+            later deck was posthumously associated with Marie-Anne Lenormand;
+            the exact history of that connection is not fully documented.
           </p>
           <p className="leading-relaxed text-muted-foreground">
             The modern 36-card deck and its interpretation methods became known
-            as Lenormand in the 19th century, posthumously associated with the
-            legendary French fortune teller Marie Anne Adelaide Lenormand.
-            While she didn&apos;t leave behind a documented system for this
-            specific deck, the symbolic language and reading traditions
-            connected to her name developed through later publishers and
-            practitioners. This platform provides a source-compared, symbolic
+            as Lenormand in the 19th century. Later publishers and practitioners
+            developed the symbolic language and reading traditions connected to
+            her name. This course teaches a source-compared, symbolic
             interpretation of the current question and drawn cards; it is not
             evidence of events or a guaranteed forecast.
           </p>
         </CardContent>
       </Card>
 
-      {/* Origins and History */}
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle
@@ -81,13 +65,12 @@ export default function HistoryBasicsPage() {
         <CardContent className="space-y-4">
           <div>
             <h3 className="mb-3 font-semibold text-foreground">
-              Marie Anne Adelaide Lenormand (1772-1843)
+              Marie Anne Adelaide Lenormand (1772–1843)
             </h3>
             <p className="leading-relaxed text-muted-foreground">
-              The legendary French fortune teller who gained fame for her
-              readings and high-profile clientele including Napoleon and
-              Josephine. She became one of the most celebrated diviners of her
-              time.
+              A celebrated French fortune-teller whose clientele included
+              high-profile figures of her era. She is remembered as one of the
+              best-known diviners of her time.
             </p>
           </div>
 
@@ -110,16 +93,15 @@ export default function HistoryBasicsPage() {
             </h3>
             <p className="leading-relaxed text-muted-foreground">
               After Lenormand&apos;s death in 1843, the 36-card deck became
-              widely marketed under her name as the &quot;Petit Lenormand.&quot;
-              The deck&apos;s association with her name enhanced its mystique and
-              helped popularize it across Europe.
+              widely marketed under her name as the &ldquo;Petit
+              Lenormand.&rdquo; The association enhanced its mystique and helped
+              popularise it across Europe.
             </p>
           </div>
 
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
             <p className="text-sm text-foreground">
-              <strong>Historical Note:</strong> The modern Petit Lenormand is
-              associated with her name, but the surviving record does not
+              <strong>Historical note:</strong> The surviving record does not
               establish that Marie-Anne Lenormand designed this 36-card deck or
               authored its current card meanings and pair methods. Treat modern
               keywords as later interpretations, not as direct quotations from
@@ -129,167 +111,181 @@ export default function HistoryBasicsPage() {
         </CardContent>
       </Card>
 
-      {/* Method scope */}
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Star className="mr-3 h-6 w-6 text-primary" />
-            How this app approaches the cards
+            Four layers of knowledge
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-muted-foreground">
-          <p>The app preserves the current question, drawn cards, order, spread geometry, and optional selected focus. It supplies source-compared core meanings and treats combinations as contextual interpretation unless a reviewed source is recorded.</p>
-          <p>Cards can support reflection on a question, but do not establish that an event occurred or guarantee a future outcome. This app uses upright meanings; other contemporary practices may differ.</p>
+        <CardContent className="grid gap-3 text-muted-foreground sm:grid-cols-2">
+          <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+            <h3 className="mb-1 font-semibold text-foreground">
+              Historical facts
+            </h3>
+            <p className="text-sm leading-relaxed">
+              What a surviving source or dated document actually records, such
+              as the 1799 Game of Hope and the later publishing history.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+            <h3 className="mb-1 font-semibold text-foreground">
+              Contemporary traditions
+            </h3>
+            <p className="text-sm leading-relaxed">
+              Core meanings compared across contemporary practitioner
+              references. These are editorial summaries, still pending expert
+              review.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+            <h3 className="mb-1 font-semibold text-foreground">
+              School-specific techniques
+            </h3>
+            <p className="text-sm leading-relaxed">
+              Methods that vary by author or school, such as timing tables and
+              playing-card insets. They are labelled as school-specific and are
+              not treated as universal doctrine.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
+            <h3 className="mb-1 font-semibold text-foreground">
+              Lenormand.dk contextual readings
+            </h3>
+            <p className="text-sm leading-relaxed">
+              Original interpretations generated from the reviewed core
+              meanings, card order, spread geometry and question. They are
+              clearly labelled as contextual, never as source-reviewed history.
+            </p>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Why Learn Lenormand */}
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Heart className="mr-3 h-6 w-6 text-primary" />
-            Why Learn Lenormand?
+            How this app approaches the cards
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-4">
-              <div className="flex items-start space-x-3">
-                <Target className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-                <div>
-                  <h3 className="font-semibold text-foreground">
-                    Question-led interpretation
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    The answer should address the question and explain how the drawn cards inform it
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-3">
-                <Heart className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-                <div>
-                  <h3 className="font-semibold text-foreground">
-                    Context matters
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    A relationship question does not by itself prove a partner&apos;s actions or identify a person card
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="space-y-4">
-              <div className="flex items-start space-x-3">
-                <Clock className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-                <div>
-                  <h3 className="font-semibold text-foreground">
-                    Timing is uncertain
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Timing methods vary; the app does not promise that an event will occur by a date
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-3">
-                <BookOpen className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-                <div>
-                  <h3 className="font-semibold text-foreground">
-                    Accessible Learning
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Learn the core meanings, positional structure, and source status of secondary variants
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+        <CardContent className="space-y-3 text-muted-foreground">
+          <p>
+            The app preserves the current question, drawn cards, order, spread
+            geometry and any optional selected focus. It supplies source-compared
+            core meanings and treats a combination as contextual interpretation
+            unless an explicit reviewed source is recorded.
+          </p>
+          <p>
+            Cards can support reflection on a question, but they do not
+            establish that an event occurred, identify a person&apos;s motives
+            or guarantee a future outcome. This course uses upright meanings;
+            other contemporary practices may differ.
+          </p>
         </CardContent>
       </Card>
 
-      {/* What Lenormand Can Help With */}
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Lightbulb className="mr-3 h-6 w-6 text-primary" />
-            What Lenormand Can Help With
+            What Lenormand can help with
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="mb-6 text-muted-foreground">
+          <p className="mb-5 text-muted-foreground">
             People commonly use Lenormand to reflect on practical questions. A
             reading is symbolic interpretation, not independent evidence that a
-            real-world event or allegation is true. Common question areas include:
+            real-world event or allegation is true.
           </p>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-3">
-              <div className="mb-2">
-                <h3 className="font-semibold text-foreground">
-                  Daily Guidance
-                </h3>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              [
+                "Daily guidance",
+                "A single card as a prompt for reflection; it does not guarantee how the day will unfold.",
+              ],
+              [
+                "Decision making",
+                "Consider options symbolically without treating a forecast as certain.",
+              ],
+              [
+                "Relationships",
+                "Reflect on a bond without assuming unprovided events or motives.",
+              ],
+              [
+                "Career & work",
+                "Reflect on work questions; timing and outcomes are not guaranteed.",
+              ],
+              [
+                "Problem solving",
+                "Consider alternative perspectives without claiming access to hidden facts.",
+              ],
+              [
+                "Self-reflection",
+                "Explore a different angle on a personal question.",
+              ],
+            ].map(([title, body]) => (
+              <div
+                key={title}
+                className="rounded-lg border border-border/60 bg-muted/25 p-4"
+              >
+                <h3 className="mb-1 font-semibold text-foreground">{title}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {body}
+                </p>
               </div>
-              <p className="text-sm text-muted-foreground">
-                A single card as a prompt for reflection; it does not guarantee how the day will unfold
-              </p>
-            </div>
-            <div className="space-y-3">
-              <div className="mb-2">
-                <h3 className="font-semibold text-foreground">
-                  Decision Making
-                </h3>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Consider options symbolically without treating a forecast as certain
-              </p>
-            </div>
-            <div className="space-y-3">
-              <div className="mb-2">
-                <h3 className="font-semibold text-foreground">Relationships</h3>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Reflect on relationship questions without assuming unprovided events or motives
-              </p>
-            </div>
-            <div className="space-y-3">
-              <div className="mb-2">
-                <h3 className="font-semibold text-foreground">
-                  Career & Work
-                </h3>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Reflect on work questions; timing and outcomes are not guaranteed
-              </p>
-            </div>
-            <div className="space-y-3">
-              <div className="mb-2">
-                <h3 className="font-semibold text-foreground">
-                  Problem Solving
-                </h3>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Consider alternative interpretations without claiming access to hidden facts
-              </p>
-            </div>
-            <div className="space-y-3">
-              <div className="mb-2">
-                <h3 className="font-semibold text-foreground">
-                  Self-Reflection
-                </h3>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Explore a different perspective on personal questions
-              </p>
-            </div>
+            ))}
           </div>
           <div className="status-warning mt-6 text-sm">
-            <p className="font-medium text-warning">
-              Key Principle: The question focuses the interpretation; it does not prove its assumptions.
+            <p className="font-medium">
+              Key principle: the question focuses the interpretation; it does
+              not prove its assumptions.
             </p>
             <p className="mt-1">
-              Be clear and specific in your questions. A focused question helps
-              narrow the subject, but it does not guarantee an outcome. For example, ask: &quot;Should
-              I accept this job offer?&quot; rather than &quot;What about my
-              career?&quot;
+              Be clear and specific. A focused question narrows the subject, but
+              it does not guarantee an outcome. For example, ask &ldquo;Should I
+              accept this job offer?&rdquo; rather than &ldquo;What about my
+              career?&rdquo;
             </p>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mb-8 border-border bg-card">
+        <CardHeader>
+          <CardTitle className="flex items-center text-2xl text-foreground">
+            <Target className="mr-3 h-6 w-6 text-primary" />
+            Why learn Lenormand?
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 md:grid-cols-2">
+          {[
+            [
+              "Question-led interpretation",
+              "The answer should address the question and explain how the drawn cards inform it.",
+            ],
+            [
+              "Context matters",
+              "A relationship question does not by itself prove a partner's actions or identify a person card.",
+            ],
+            [
+              "Timing is uncertain",
+              "Timing methods vary; the course does not promise that an event will occur by a date.",
+            ],
+            [
+              "Accessible learning",
+              "Learn the core meanings, spread structure and the source status of secondary variants.",
+            ],
+          ].map(([title, body]) => (
+            <div key={title} className="flex items-start gap-3">
+              <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <div>
+                <h3 className="font-semibold text-foreground">{title}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {body}
+                </p>
+              </div>
+            </div>
+          ))}
         </CardContent>
       </Card>
     </ModulePageClient>

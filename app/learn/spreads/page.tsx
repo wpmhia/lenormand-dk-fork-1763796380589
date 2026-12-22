@@ -1,276 +1,129 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ModulePageClient } from "@/components/ModulePageClient";
+import { SpreadDiagram } from "@/components/learn/SpreadDiagram";
+import { SPREAD_DEFINITIONS, type SpreadId } from "@/lib/spread-definitions";
+import { SPREAD_PREVIEW_CARDS } from "@/lib/spread-examples";
 import {
-  Compass,
-  MapPin,
-  Target,
-  TrendingUp,
-  Star,
-} from "lucide-react";
+  GRAND_TABLEAU_CENTRE_AXIS_POSITIONS,
+  GRAND_TABLEAU_CENTRE_CONVENTION_POSITIONS,
+  GRAND_TABLEAU_ROWS,
+  GRAND_TABLEAU_COLUMNS,
+} from "@/lib/grand-tableau-geometry";
+import { Compass, MapPin, Target, TrendingUp, Info } from "lucide-react";
 
 export const metadata = {
-  title: "Spreads & Techniques | Lenormand Course",
+  title: "Spreads & Layouts | Lenormand Course",
   description:
-    "Discover powerful spreads from simple 3-card readings to the comprehensive Grand Tableau. Master diverse reading methods.",
+    "From the single card and three- or five-card lines to the Petit Tableau and the 4×9 Grand Tableau.",
+  alternates: { canonical: "/learn/spreads" },
 };
 
-const spreads = [
+const SPREAD_GROUPS: Array<{
+  category: string;
+  description: string;
+  spreads: Array<{
+    id: SpreadId;
+    difficulty: "Beginner" | "Intermediate" | "Expert";
+    useCase: string;
+    layout: string;
+    labels?: string[];
+  }>;
+}> = [
   {
     category: "Single Card",
-    description: "A single-card symbolic reading for a concise question",
+    description: "One card read directly against a focused question.",
     spreads: [
       {
-        name: "Single Card Draw",
-        description:
-          "One card as a focused symbolic prompt for a concise question",
-        layout: "One Card",
-        useCase: "A concise question or single-card reflection; not a guaranteed answer",
+        id: "single-card",
         difficulty: "Beginner",
-        isPrimary: true,
-        positions: [
-          {
-            name: "Drawn card",
-            description: "Interpret the card in relation to the actual question",
-          },
-        ],
+        useCase: "A concise question or daily reflection; not a guaranteed answer.",
+        layout: "One card, read directly against the question.",
       },
     ],
   },
-   {
-     category: "3-Card Spreads",
-      description: "A short ordered line for a focused question",
-     spreads: [
-       {
-         name: "3-Card Sentence Reading",
-          description:
-            "Three ordered cards read as a connected line; interpretation stays with the question and draw",
-         layout: "Card 1 → Card 2 → Card 3 (combine pairs: 1+2, then 2+3)",
-         useCase: "Universal reading, foundational technique, any question",
-         difficulty: "Beginner",
-         isPrimary: true,
-         positions: [
-           {
-             name: "Card 1",
-             description:
-               "First position in the line (read with Card 2 to see how the sentence opens)",
-           },
-           {
-             name: "Card 2",
-             description:
-               "Middle position, the point the line turns on (read with Cards 1 and 3)",
-           },
-           {
-             name: "Card 3",
-             description:
-               "Final position - where the line currently leads, not a guaranteed outcome (read with Card 2)",
-           },
-         ],
-       },
-       {
-          name: "Optional 3-Card Situation-Challenge-Advice Frame",
-          description: "A reader-selected modern framing; it is not the app's sentence-3 preset or a universal Lenormand rule",
-          layout: "Situation → Challenge → Advice (optional labels applied to a 3-card line)",
-          useCase: "A chosen reflection structure; positions do not guarantee advice or resolution",
-         difficulty: "Beginner",
-         isPrimary: false,
-         positions: [
-           {
-             name: "Situation",
-              description: "The first card's position in this optional layout",
-           },
-           {
-             name: "Challenge",
-              description: "The second card's position in this optional layout",
-           },
-           {
-             name: "Advice",
-              description: "The third card's position in this optional layout; it is not guaranteed advice or a resolution",
-           },
-         ],
-       },
-     ],
-   },
   {
-    category: "5-Card Spreads",
-    description: "Extended narrative for more context without complexity",
+    category: "3-Card Sentence",
+    description: "A short ordered line for a focused question.",
     spreads: [
       {
-        name: "5-Card Sentence Reading",
-        description: "Extended narrative read as a grammatical sentence flowing left to right",
-        layout: "Card 1 → Card 2 → Card 3 → Card 4 → Card 5",
-        useCase: "A focused question with more ordered card context",
-        difficulty: "Intermediate",
-        isPrimary: true,
-        positions: [
-          { name: "First card", description: "Position 1 of the line; read in sequence with its neighbour" },
-          { name: "Second card", description: "Position 2 of the line; modifies and is modified by its neighbours" },
-          { name: "Third card", description: "Position 3 of the line; modifies and is modified by its neighbours" },
-          { name: "Fourth card", description: "Position 4 of the line; modifies and is modified by its neighbours" },
-          { name: "Fifth card", description: "Position 5 of the line; the last card, not a predetermined verdict" },
-        ],
+        id: "sentence-3",
+        difficulty: "Beginner",
+        useCase: "Foundational line reading for any focused question.",
+        layout: "Three cards left to right as one connected line.",
+        labels: ["Opening", "Central", "Closing"],
       },
     ],
   },
-
-   {
-     category: "9-Card Spreads",
-      description: "A nine-card Petit Tableau arranged as a 3×3 grid",
-     spreads: [
-       {
-          name: "9-Card Petit Tableau",
-          description: "A 3×3 layout with a geometric centre and relevant lines considered in relation to the question",
-         layout:
-           "3x3 Grid (3 rows). No row is designated main or underlying; the centre is structurally special. Read rows, columns, diagonals and surrounding cards together",
-          useCase: "A broad question where a 3×3 view may add useful context",
-         difficulty: "Intermediate",
-         isPrimary: true,
-         positions: [
-           {
-             name: "Row 1, Card 1",
-             description:
-               "Top row, column 1. Part of the top row; read with the cards around it",
-           },
-           {
-             name: "Row 1, Card 2",
-             description:
-               "Top row, column 2. Part of the top row; read with the cards around it",
-           },
-           {
-             name: "Row 1, Card 3",
-             description: "Top row, column 3. Part of the top row; read with the cards around it",
-           },
-           {
-             name: "Row 2, Card 1",
-             description:
-               "Middle row, column 1. Part of the middle row; read with the cards around it",
-           },
-           {
-             name: "Row 2, Card 2 (CENTER)",
-             description:
-                "The geometric centre of the grid; use it as a focal influence without treating it as a predetermined outcome",
-           },
-           {
-             name: "Row 2, Card 3",
-             description:
-               "Middle row, column 3. Part of the middle row; read with the cards around it",
-           },
-           {
-             name: "Row 3, Card 1",
-             description:
-               "Bottom row, column 1. Part of the bottom row; read with the cards around it",
-           },
-           {
-             name: "Row 3, Card 2",
-             description:
-               "Bottom row, column 2. Part of the bottom row; read with the cards around it",
-           },
-           {
-             name: "Row 3, Card 3",
-             description: "Bottom row, column 3. Part of the bottom row; read with the cards around it",
-           },
-         ],
-       },
-     ],
-   },
   {
-     category: "36-Card Grand Tableau",
-     description: "A full-deck 4×9 layout for a broad reading of the current question",
+    category: "5-Card Sentence",
+    description: "A longer ordered line with room for more context.",
     spreads: [
-       {
-         name: "Grand Tableau (36-Card Reading)",
-          description:
-            "A full-deck layout arranged as four rows of nine cards; traditions differ on advanced techniques",
-          layout: "4 rows × 9 columns; card order and houses are mapped separately",
-          useCase:
-            "Broad questions that benefit from the full deck; it does not guarantee a year-ahead forecast",
-         difficulty: "Expert",
-         isPrimary: true,
-         positions: [
-           {
-             name: "Significator",
-              description:
-                "Man (#28) or Woman (#29) may be selected as a reading focus; neither is automatically assigned to the querent or a partner",
-           },
-           {
-             name: "Row-by-Row Reading",
-              description:
-                "Rows provide exact order and position; interpret relevant lines rather than forcing a story from every pair",
-           },
-           {
-             name: "Directional Zones",
-              description:
-                "Left, right, above, below, and diagonal are geometric relations only; do not assign universal chronology or hidden/visible meanings",
-           },
-           {
-             name: "Four Corners",
-              description:
-                "The four corner cells are geometric reference points; their significance depends on the question and reading method",
-           },
-           {
-             name: "Center Area",
-              description:
-                "The four middle cells occupy the centre of the 4×9 grid; centre does not mean a guaranteed answer",
-           },
-            {
-              name: "Fourth-row positions",
-              description:
-                 "Positions 33–36 are ordinary cells in the fourth row; they are not a special fate or outcome row.",
-            },
-           {
-             name: "Topic Cards",
-              description:
-                "Topic-relevant cards may receive attention when supported by the question; no separate topic card is assumed",
-           },
-           {
-             name: "Pair Reading",
-              description:
-                "Adjacency is a spatial fact. Pair interpretations remain contextual unless a source-reviewed pair is available",
-           },
-         ],
-       },
+      {
+        id: "sentence-5",
+        difficulty: "Intermediate",
+        useCase: "A focused question that benefits from more connected card context.",
+        layout: "Five cards left to right as one connected line.",
+        labels: ["1", "2", "Centre", "4", "5"],
+      },
+    ],
+  },
+  {
+    category: "Petit Tableau",
+    description: "A nine-card 3×3 grid read in lines around its geometric centre.",
+    spreads: [
+      {
+        id: "comprehensive",
+        difficulty: "Intermediate",
+        useCase: "A broad question where rows, columns and diagonals add context.",
+        layout: "3 rows × 3 columns. Numbering gives position only, not time order.",
+      },
+    ],
+  },
+  {
+    category: "Grand Tableau",
+    description: "All 36 cards in four rows of nine, read with houses and neighbours.",
+    spreads: [
+      {
+        id: "grand-tableau",
+        difficulty: "Expert",
+        useCase: "A broad question that benefits from the full deck; not a guaranteed forecast.",
+        layout: "4 rows × 9 columns. Card positions and houses are mapped separately.",
+      },
     ],
   },
 ];
 
-const techniques = [
+const TECHNIQUES = [
   {
     name: "Ordered lines",
-    description: "Keep the supplied order and read a linear spread from left to right; do not assume reversing a pair leaves the emphasis unchanged.",
+    description:
+      "Read a linear spread in supplied order from left to right. Reversing a pair can change its emphasis; do not assume the reverse says the same thing.",
     icon: TrendingUp,
   },
   {
     name: "Relevant geometry",
-    description: "Use only rows, columns, diagonals, adjacency, and houses that exist in the current spread and materially address its question.",
+    description:
+      "Use only rows, columns, diagonals, adjacency and houses that exist in the current spread and materially address the question.",
     icon: Compass,
   },
   {
     name: "Houses and adjacency",
-    description: "In a Grand Tableau, house occupancy and immediate neighbouring cells are separate relationships.",
+    description:
+      "In a Grand Tableau, house occupancy and immediate neighbouring cells are separate relationships. Neighbours are the eight surrounding cells; grid edges do not wrap.",
     icon: Target,
   },
 ];
+
+const CENTRE_AXIS = new Set(GRAND_TABLEAU_CENTRE_AXIS_POSITIONS);
+const CENTRE_CONVENTION = new Set(GRAND_TABLEAU_CENTRE_CONVENTION_POSITIONS);
 
 export default function SpreadsPage() {
   return (
     <ModulePageClient
       moduleId="spreads"
-      moduleNumber={4}
-      totalModules={8}
-      title="Spreads & Techniques"
-      description="Discover powerful spreads from simple 3-card readings to the comprehensive Grand Tableau. Master diverse reading methods."
-      duration="35 minutes"
-      difficulty="Intermediate"
       icon={<Compass className="h-8 w-8 text-primary" />}
-      prevModule={{ id: "card-combinations", title: "Card Combinations" }}
-      nextModule={{ id: "grand-tableau-techniques", title: "Grand Tableau Techniques" }}
-      breadcrumbs={[
-        { name: "Home", url: "/" },
-        { name: "Learn", url: "/learn" },
-        { name: "Spreads & Techniques", url: "/learn/spreads" },
-      ]}
     >
-      {/* Popular Spreads */}
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle
@@ -278,178 +131,237 @@ export default function SpreadsPage() {
             className="flex items-center text-2xl text-foreground"
           >
             <Compass className="mr-3 h-6 w-6 text-primary" />
-            Popular Spreads
+            Spreads used by the app
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+            These definitions come from the same spread registry the readings
+            use. Every example below is a shuffled draw shown with card artwork;
+            the numbers on the cards are their deck numbers, not position labels.
+          </p>
           <div className="space-y-8">
-            {spreads.map((group, groupIndex) => {
-              const categoryId = group.category
-                .toLowerCase()
-                .replace(/\s+/g, "-");
-              return (
-                <div key={groupIndex} id={categoryId}>
-                  <div className="mb-4">
-                    <h2 className="mb-3 font-display text-2xl font-medium text-foreground">
-                      {group.category}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {group.description}
-                    </p>
-                  </div>
-                  <div className="space-y-6">
-                    {group.spreads.map((spread, spreadIndex) => (
+            {SPREAD_GROUPS.map((group) => (
+              <section key={group.category} id={group.category.toLowerCase().replace(/\s+/g, "-")}>
+                <div className="mb-4">
+                  <h2 className="mb-1 font-display text-2xl font-medium text-foreground">
+                    {group.category}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {group.description}
+                  </p>
+                </div>
+                <div className="space-y-5">
+                  {group.spreads.map((item) => {
+                    const definition = SPREAD_DEFINITIONS[item.id];
+                    const positions =
+                      "positions" in definition ? definition.positions : undefined;
+                    const exampleCards =
+                      SPREAD_PREVIEW_CARDS[item.id] ??
+                      Array.from({ length: definition.cardCount }, (_, i) => i + 1);
+                    return (
                       <Card
-                        key={spreadIndex}
-                        className={`interactive-card shadow-none ${spread.isPrimary ? "border-selected-border/60 bg-selected/45" : "border-border/60 bg-muted/30"}`}
-                        data-selected={spread.isPrimary ? "true" : "false"}
+                        key={item.id}
+                        className="interactive-card shadow-none"
+                        data-selected="true"
                       >
-                        <CardContent className="p-6">
-                          <div className="mb-4 flex items-start justify-between">
+                        <CardContent className="p-5 sm:p-6">
+                          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                             <div>
-                              <div className="flex items-center gap-2">
-                                <h3 className="mb-0 text-lg font-semibold text-foreground">
-                                  {spread.name}
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-lg font-semibold text-foreground">
+                                  {definition.label}
                                 </h3>
-                                {spread.isPrimary && (
-                                  <Badge variant="default">
-                                    Primary
-                                  </Badge>
-                                )}
-                              </div>
-                              <p className="mb-2 text-sm text-muted-foreground">
-                                {spread.description}
-                              </p>
-                              <div className="flex items-center space-x-4 text-xs text-primary">
-                                <span>Best for: {spread.useCase}</span>
-                                <Badge
-                                  className={
-                                    spread.difficulty === "Beginner"
-                                      ? "border-primary/35 bg-primary/15 text-primary"
-                                      : spread.difficulty === "Intermediate"
-                                        ? "border-border bg-muted text-muted-foreground"
-                                        : "border-selected-border/40 bg-selected text-selected-foreground"
-                                  }
-                                >
-                                  {spread.difficulty}
+                                <Badge variant="outline">
+                                  {definition.cardCount} card
+                                  {definition.cardCount === 1 ? "" : "s"}
                                 </Badge>
+                                <Badge variant="secondary">{item.difficulty}</Badge>
                               </div>
+                              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                                {definition.description}
+                              </p>
                             </div>
                           </div>
 
-                          <div className="mb-4 rounded-lg bg-muted p-4">
-                            <h4 className="mb-3 font-semibold text-foreground">
-                              Layout:
-                            </h4>
-                            <p className="text-sm font-medium text-muted-foreground">
-                              {spread.layout}
-                            </p>
-                          </div>
+                          <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
+                            <div className="rounded-lg bg-muted/40 p-4">
+                              <h4 className="mb-2 text-sm font-semibold text-foreground">
+                                Example layout
+                              </h4>
+                              <SpreadDiagram
+                                spreadId={item.id}
+                                cardIds={exampleCards}
+                                labels={item.labels}
+                                highlightPositions={
+                                  item.id === "sentence-5" ? [3] : undefined
+                                }
+                                compact={item.id === "grand-tableau"}
+                                caption={
+                                  item.id === "grand-tableau"
+                                    ? "A shuffled 36-card draw in 4×9 order, shown with card artwork."
+                                    : `Shuffled example: ${exampleCards.length} drawn cards.`
+                                }
+                              />
+                            </div>
 
-                          <div>
-                            <h4 className="mb-3 font-semibold text-foreground">
-                              Positions:
-                            </h4>
-                            <div className="grid gap-3 md:grid-cols-2">
-                              {spread.positions.map((position, posIndex) => (
-                                <div
-                                  key={posIndex}
-                                  className="flex items-start space-x-3"
-                                >
-                                  <span className="step-number mt-0.5">{posIndex + 1}</span>
-                                  <div>
-                                    <h5 className="text-sm font-medium text-foreground">
-                                      {position.name}
-                                    </h5>
-                                    <p className="text-xs text-primary">
-                                      {position.description}
-                                    </p>
+                            <div className="space-y-3 text-sm">
+                              <div className="rounded-lg border border-border/60 bg-card/50 p-3">
+                                <p className="font-medium text-foreground">Layout</p>
+                                <p className="mt-0.5 text-muted-foreground">{item.layout}</p>
+                              </div>
+                              <div className="rounded-lg border border-border/60 bg-card/50 p-3">
+                                <p className="font-medium text-foreground">Best for</p>
+                                <p className="mt-0.5 text-muted-foreground">{item.useCase}</p>
+                              </div>
+                              {positions ? (
+                                <details className="rounded-lg border border-border/60 bg-card/50 p-3">
+                                  <summary className="cursor-pointer font-medium text-foreground">
+                                    Positions &amp; meanings
+                                  </summary>
+                                  <div className="mt-3 grid gap-2">
+                                    {positions.map((position) => (
+                                      <div key={position.index} className="flex gap-2 text-xs">
+                                        <span className="step-number h-6 w-6 shrink-0 text-[10px]">
+                                          {position.index + 1}
+                                        </span>
+                                        <div>
+                                          <p className="font-medium text-foreground">
+                                            {position.label}
+                                          </p>
+                                          <p className="text-muted-foreground">
+                                            {position.meaning}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    ))}
                                   </div>
-                                </div>
-                              ))}
+                                </details>
+                              ) : null}
                             </div>
                           </div>
                         </CardContent>
                       </Card>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Advanced Techniques */}
-      <Card className="mb-8 border-border bg-card">
-        <CardHeader>
-          <CardTitle className="flex items-center text-2xl text-foreground">
-            <Target className="mr-3 h-6 w-6 text-primary" />
-            Advanced Reading Techniques
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-6 md:grid-cols-2">
-            {techniques.map((technique, index) => (
-              <Card key={index} className="border border-border bg-muted">
-                <CardContent className="p-6">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
-                      <technique.icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-semibold text-foreground">
-                        {technique.name}
-                      </h4>
-                      <p className="text-sm text-muted-foreground">
-                        {technique.description}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              </section>
             ))}
           </div>
         </CardContent>
       </Card>
 
-      {/* Grand Tableau Section */}
+      <Card className="mb-8 border-border bg-card">
+        <CardHeader>
+          <CardTitle className="flex items-center text-2xl text-foreground">
+            <Target className="mr-3 h-6 w-6 text-primary" />
+            Advanced reading techniques
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 md:grid-cols-3">
+            {TECHNIQUES.map((technique) => (
+              <div
+                key={technique.name}
+                className="rounded-lg border border-border/60 bg-muted/30 p-4"
+              >
+                <technique.icon className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
+                <h4 className="text-sm font-semibold text-foreground">
+                  {technique.name}
+                </h4>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {technique.description}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            A reader may also apply an optional modern frame such as
+            Situation–Challenge–Advice to a three-card line. It is a chosen
+            overlay, not the app&apos;s preset and not a universal Lenormand
+            rule; a third card in such a frame does not guarantee advice or
+            resolution.
+          </p>
+        </CardContent>
+      </Card>
+
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <MapPin className="mr-3 h-6 w-6 text-primary" />
-            The Grand Tableau: 4×9 Structure
+            The Grand Tableau: 4×9 structure
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <p className="leading-relaxed text-card-foreground">
-            The Grand Tableau uses all 36 cards in four rows of nine. The surviving 1799 Game of Hope source documents a game and a playful oracle layout; it does not establish every modern Grand Tableau technique or fixed card meaning.
+        <CardContent className="space-y-5">
+          <p className="leading-relaxed text-muted-foreground">
+            The Grand Tableau uses all 36 cards in four rows of nine. The
+            surviving 1799 Game of Hope source documents a game and a playful
+            oracle layout; it does not establish every modern Grand Tableau
+            technique or fixed card meaning.
           </p>
 
           <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
-            <p className="text-sm text-card-foreground">
-              <strong>Person cards:</strong> Man (#28) and Woman (#29) can serve as person cards or an explicitly selected reading focus. Do not automatically identify either card as the querent, their partner, or another real person.
+            <p className="text-sm leading-relaxed text-foreground">
+              <strong>Person cards:</strong> Man (#28) and Woman (#29) can serve
+              as person cards or an explicitly selected reading focus. Do not
+              automatically identify either card as the querent, their partner
+              or another real person.
             </p>
           </div>
 
-          <div className="rounded-lg bg-muted p-6">
-            <h4 className="mb-4 font-semibold text-foreground">
-              The 4×9 Layout:
-            </h4>
-            <div className="text-center">
-              <div className="inline-block rounded-lg bg-card p-4 shadow-sm">
-                <div className="grid grid-cols-9 gap-1 text-xs">
-                  {Array.from({ length: 36 }, (_, i) => (
-                    <div
-                      key={i}
-                      className="flex h-6 w-6 items-center justify-center rounded bg-muted font-bold text-card-foreground"
-                    >
-                      {i + 1}
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs text-primary dark:text-primary/80">
-                  Four rows × nine columns; positions are numbered left-to-right, top-to-bottom
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-lg bg-muted/40 p-4">
+              <h4 className="mb-3 font-semibold text-foreground">
+                Example drawn layout
+              </h4>
+              <SpreadDiagram
+                spreadId="grand-tableau"
+                cardIds={SPREAD_PREVIEW_CARDS["grand-tableau"]}
+                compact
+                caption="Shuffled 36-card draw with card artwork. Position is where each card lands; houses are read separately."
+              />
+            </div>
+            <div className="rounded-lg border border-border/60 bg-card/50 p-4">
+              <h4 className="mb-1 font-semibold text-foreground">
+                Numbered house-position reference
+              </h4>
+              <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+                This is not a drawn reading. It shows the fixed cell numbers:
+                position N is read in House N (the house named by deck card N).
+              </p>
+              <div
+                className="grid gap-1"
+                style={{ gridTemplateColumns: `repeat(${GRAND_TABLEAU_COLUMNS}, minmax(0, 1fr))` }}
+              >
+                {Array.from(
+                  { length: GRAND_TABLEAU_ROWS * GRAND_TABLEAU_COLUMNS },
+                  (_, i) => i + 1,
+                ).map((position) => (
+                  <div
+                    key={position}
+                    className={`flex aspect-square items-center justify-center rounded text-[10px] font-semibold tabular-nums sm:text-xs ${
+                      CENTRE_AXIS.has(position)
+                        ? "bg-primary text-primary-foreground"
+                        : CENTRE_CONVENTION.has(position)
+                          ? "border border-primary/60 bg-primary/15 text-primary"
+                          : "bg-muted text-foreground/80"
+                    }`}
+                  >
+                    {position}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 space-y-1 text-[11px] leading-relaxed text-muted-foreground">
+                <p>
+                  <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-primary align-middle" />
+                  Mathematical centre axis: positions{" "}
+                  {GRAND_TABLEAU_CENTRE_AXIS_POSITIONS.join(" and ")} (middle
+                  column in the two middle rows).
+                </p>
+                <p>
+                  <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-primary/60 bg-primary/15 align-middle" />
+                  Separately documented four-cell reference convention:
+                  positions {GRAND_TABLEAU_CENTRE_CONVENTION_POSITIONS.join(", ")}.
                 </p>
               </div>
             </div>
@@ -460,15 +372,16 @@ export default function SpreadsPage() {
       <Card className="mb-8 border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
-            <Star className="mr-3 h-6 w-6 text-primary" />
-            Fourth-row positions in a 9×4 tableau
+            <Info className="mr-3 h-6 w-6 text-primary" />
+            Fourth-row positions in a 4×9 tableau
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="leading-relaxed text-muted-foreground">
-            Positions 33–36 are ordinary cells in the fourth row. They do not form a
-            separate fate row or universal outcome zone; read them through their
-            houses, positions, and relationships with the question and significator.
+            Positions 33–36 are ordinary cells in the fourth row. They do not
+            form a separate fate row or universal outcome zone; read them
+            through their houses, positions and relationships with the question
+            and any selected focus.
           </p>
         </CardContent>
       </Card>

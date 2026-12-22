@@ -105,7 +105,6 @@ describe("Victorian mystic visual identity", () => {
       "app/learn/case-studies/page.tsx",
       "app/learn/flashcards/page.tsx",
       "app/learn/card-meanings/page.tsx",
-      "app/learn/card-meanings/[id]/page.tsx",
       "components/ModulePageClient.tsx",
     ]) {
       expect(read(file), file).toContain("BackLink");

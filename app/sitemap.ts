@@ -13,13 +13,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  const spreadUrls = cards.map((card) => ({
-    url: `${baseUrl}/cards/guide/${card.id}`,
-    lastModified: new Date(),
-    changeFrequency: "monthly" as const,
-    priority: 0.6,
-  }));
-
   return [
     {
       url: baseUrl,
@@ -118,6 +111,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     },
     {
+      url: `${baseUrl}/learn/combinations`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
       url: `${baseUrl}/learn/grand-tableau-techniques`,
       lastModified: new Date(),
       changeFrequency: "monthly",
@@ -142,6 +141,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     },
     ...cardUrls,
-    ...spreadUrls,
   ];
 }

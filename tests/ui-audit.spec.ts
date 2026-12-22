@@ -169,7 +169,7 @@ test.describe("UI audit: selected, hover, focus, contrast and overflow", () => {
     await expectSelectedHighlighted(page, gridButton, listButton, "grid view");
     await listButton.click();
     await expectSelectedHighlighted(page, listButton, gridButton, "list view");
-    await expect(page.getByRole("link", { name: /The Rider/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Rider/i }).first()).toBeVisible();
   });
 
   test("desktop 1440: nav, practice, history expansion, flashcards and selected cards", async ({ page }) => {

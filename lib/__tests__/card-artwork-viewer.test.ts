@@ -59,7 +59,8 @@ describe("reusable card artwork lightbox", () => {
     expect(read("components/DailyCardModal.tsx")).toContain("CardArtworkButton");
     expect(read("app/history/page.tsx")).toContain("CardArtworkButton");
     expect(read("app/HomeClient.tsx")).toContain("CardArtworkButton");
-    expect(read("app/learn/card-meanings/[id]/page.tsx")).toContain("CardArtworkButton");
+    expect(read("app/learn/card-meanings/[id]/page.tsx")).toContain("CardDetailClient");
+    expect(read("app/cards/[id]/CardDetailClient.tsx")).toContain("CardArtworkButton");
     expect(read("app/learn/practice/page.tsx")).toContain("CardArtworkButton");
     expect(read("app/learn/case-studies/page.tsx")).toContain("CardArtworkButton");
     expect(read("app/learn/flashcards/page.tsx")).toContain("CardArtworkButton");
