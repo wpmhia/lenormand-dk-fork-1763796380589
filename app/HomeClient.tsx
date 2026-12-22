@@ -20,7 +20,7 @@ import {
   Coffee,
 } from "lucide-react";
 
-const HERO_REVISION = "d96e876f38df";
+const HERO_REVISION = "6f6cb351019f";
 const heroVersion = (file: string) => `/images/${file}?v=${HERO_REVISION}`;
 const heroImage = heroVersion("lenormand-hero-desktop.webp");
 const heroDesktopAvifSrcSet = [
@@ -107,7 +107,7 @@ export function HomeClient({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={heroImage}
-              alt="Red-haired Victorian woman in a velvet dress with Lenormand cards laid out on a table"
+              alt="Dark-haired Victorian woman in a velvet dress with Lenormand cards laid out on a table"
               width={1672}
               height={941}
               loading="eager"
