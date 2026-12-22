@@ -5,13 +5,17 @@ import { Diamond } from "lucide-react";
 import { formatReadingCount } from "@/lib/counter";
 
 interface ReadingCounterProps {
-  initialCount?: number;
+  initialCount?: number | null;
 }
 
-export function ReadingCounter({ 
-  initialCount = 0
-}: ReadingCounterProps) {
-  const [count, setCount] = useState(initialCount);
+function validCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+export function ReadingCounter({ initialCount = null }: ReadingCounterProps) {
+  const [count, setCount] = useState<number | null>(() =>
+    validCount(initialCount) ? initialCount : null,
+  );
   // The counter reads from zero and counts up when it comes into view: the number is
   // earned, not asserted.
   const [displayCount, setDisplayCount] = useState(0);
@@ -21,7 +25,7 @@ export function ReadingCounter({
 
   // Intersection Observer to trigger count-up animation when in view
   useEffect(() => {
-    if (!Number.isFinite(count) || count <= 0) {
+    if (count === null || !validCount(count)) {
       setDisplayCount(0);
       return;
     }
@@ -75,19 +79,19 @@ export function ReadingCounter({
     };
   }, [count]);
 
-  // Refresh count from API on mount and periodically
+  // Refresh the verified Redis value on mount and periodically. If the API is unavailable we
+  // keep only an already verified value; we never invent, zero, or localise the count.
   useEffect(() => {
     const fetchCount = async () => {
       try {
         const response = await fetch("/api/readings/count");
-        if (response.ok) {
-          const data = await response.json();
-          if (typeof data?.count === "number" && Number.isFinite(data.count) && data.count >= 0) {
-            setCount(data.count);
-          }
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data?.available !== false && validCount(data?.count)) {
+          setCount(data.count);
         }
       } catch {
-        // Silently ignore errors
+        // Keep the last verified value, or stay hidden when none was received.
       }
     };
 
@@ -98,9 +102,9 @@ export function ReadingCounter({
 
   const displayFormatted = formatReadingCount(displayCount);
 
-  // No social proof is better than a false one: hide the counter when the count is
-  // unavailable or zero instead of showing "0 spreads generated".
-  if (count <= 0) return null;
+  // No social proof is better than a false one: hide the counter when no authoritative
+  // persistent total is available instead of showing a fallback value.
+  if (count === null || !validCount(count)) return null;
 
   return (
     <div

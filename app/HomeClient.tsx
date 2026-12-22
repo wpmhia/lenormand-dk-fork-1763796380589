@@ -55,8 +55,8 @@ const DailyCardModal = lazy(() =>
 );
 
 interface HomeClientProps {
-  initialCount: number;
-  initialFormatted: string;
+  initialCount: number | null;
+  initialFormatted: string | null;
   cards: CardType[];
 }
 

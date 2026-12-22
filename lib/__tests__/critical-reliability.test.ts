@@ -108,7 +108,7 @@ describe("critical client reliability fixes", () => {
   it("keeps the reading counter in sync after its initial count-up animation", () => {
     const source = read("components/ReadingCounter.tsx");
     expect(source).toContain("if (hasAnimated.current) {\n      setDisplayCount(count);");
-    expect(source).toContain("typeof data?.count === \"number\"");
+    expect(source).toContain("data?.available !== false && validCount(data?.count)");
   });
 
   it("caps learning progress at 100% and ignores supplemental module flags", () => {

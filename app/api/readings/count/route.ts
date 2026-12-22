@@ -11,9 +11,24 @@ export async function OPTIONS() {
 export async function GET() {
   try {
     const count = await getReadingCount();
-    
+
+    if (count === null) {
+      return new Response(
+        JSON.stringify({ available: false, count: null, formatted: null }),
+        {
+          status: 503,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "private, no-cache, no-store",
+            ...corsHeaders,
+          },
+        },
+      );
+    }
+
     return new Response(
       JSON.stringify({
+        available: true,
         count,
         formatted: formatReadingCount(count),
       }),
@@ -24,20 +39,19 @@ export async function GET() {
           "Cache-Control": "private, no-cache, no-store",
           ...corsHeaders,
         },
-      }
+      },
     );
-  } catch (err) {
-    console.error("Reading count unavailable, returning 0:", err);
+  } catch {
     return new Response(
-      JSON.stringify({ count: 0, formatted: "0" }),
+      JSON.stringify({ available: false, count: null, formatted: null }),
       {
-        status: 200,
+        status: 503,
         headers: {
           "Content-Type": "application/json",
           "Cache-Control": "private, no-cache, no-store",
           ...corsHeaders,
         },
-      }
+      },
     );
   }
 }

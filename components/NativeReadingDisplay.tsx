@@ -158,9 +158,11 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   useEffect(() => {
     if (!reading || !completionId || completionReported) return;
     setCompletionReported(true);
-    void reportCompletion(completionId);
+    void reportCompletion(completionId, {
+      analytics: { spreadId, cardCount: drawnCards.length },
+    });
     trackEvent("native_reading_viewed", { spreadId });
-  }, [reading, completionId, completionReported, spreadId]);
+  }, [reading, completionId, completionReported, spreadId, drawnCards.length]);
 
   if (isPending) {
     return (

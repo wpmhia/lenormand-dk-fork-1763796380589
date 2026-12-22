@@ -56,11 +56,11 @@ export async function POST(request: Request) {
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   } catch {
-    // Redis is configured but failing: report a temporary failure so the client retries later
-    // instead of writing a per-instance fallback that could diverge between servers.
+    // The authoritative Redis total is missing or unavailable. Never create or display a
+    // process-local fallback: tell the client this is temporary so it can retry safely.
     return new Response(JSON.stringify({ error: "Could not record the spread." }), {
       status: 503,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...corsHeaders },
     });
   }
 }

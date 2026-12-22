@@ -53,18 +53,6 @@ export function ClassicAnalysisView({ analysis }: { analysis: ClassicAnalysis })
   );
 }
 
-function shouldTrackCompletion(completionId: string): boolean {
-  if (typeof sessionStorage === "undefined") return true;
-  const key = `reading_completed_tracked:${completionId}`;
-  try {
-    if (sessionStorage.getItem(key)) return false;
-    sessionStorage.setItem(key, "1");
-  } catch {
-    return true;
-  }
-  return true;
-}
-
 export function ClassicAnalysisWithInterpretation({
   analysis,
   onInterpret,
@@ -83,11 +71,10 @@ export function ClassicAnalysisWithInterpretation({
   const cardCount = analysis.cards.length;
   const spreadId = analysis.spreadId;
   useEffect(() => {
-    if (!completionId || shouldTrackCompletion(completionId)) {
-      trackEvent("reading_completed", { spreadId, cardCount });
-    }
     if (!countCompletion || !completionId) return;
-    void reportCompletion(completionId);
+    void reportCompletion(completionId, {
+      analytics: { spreadId, cardCount },
+    });
   }, [spreadId, cardCount, countCompletion, completionId]);
 
   return (

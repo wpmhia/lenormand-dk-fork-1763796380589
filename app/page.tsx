@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const count = await getReadingCount();
-  const initialFormatted = formatReadingCount(count);
+  const initialFormatted = count === null ? null : formatReadingCount(count);
   const cards = getCards();
 
   return <HomeClient initialCount={count} initialFormatted={initialFormatted} cards={cards} />;

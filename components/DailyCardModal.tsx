@@ -15,7 +15,13 @@ import {
   drawRandomCardId,
   getTodayDateString,
 } from "@/lib/daily-card";
+import { reportCompletion } from "@/lib/spread-completion";
 import { Card as CardType } from "@/lib/types";
+
+function createCompletionId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
 
 interface DailyCardModalProps {
   open: boolean;
@@ -36,6 +42,8 @@ export function DailyCardModal({
   const drawTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawResolveRef = useRef<(() => void) | null>(null);
   const drawTokenRef = useRef<symbol | null>(null);
+  const completionIdRef = useRef<string | null>(null);
+  const completionReportedRef = useRef(false);
 
   const cancelPendingDraw = () => {
     if (drawTimeoutRef.current) clearTimeout(drawTimeoutRef.current);
@@ -54,6 +62,8 @@ export function DailyCardModal({
       // Closing mid-"drawing" cancels the pending draw so the day is not marked drawn unseen
       cancelPendingDraw();
       setDailyReading(null);
+      completionIdRef.current = null;
+      completionReportedRef.current = false;
       return;
     }
 
@@ -69,6 +79,8 @@ export function DailyCardModal({
 
     setViewState("draw");
     setCard(null);
+    completionIdRef.current = null;
+    completionReportedRef.current = false;
   }, [open, cards]);
 
   // Generate the local reading for whichever card is on screen, including a cached card
@@ -94,6 +106,18 @@ export function DailyCardModal({
       cancelled = true;
     };
   }, [open, viewState, card, dailyReading?.cardId]);
+
+  // A newly drawn daily card is one completed new spread. Reopening the cached card of the day
+  // leaves completionIdRef empty, so refreshes and revisits are never counted again.
+  useEffect(() => {
+    if (!open || viewState !== "result" || !card) return;
+    const completionId = completionIdRef.current;
+    if (!completionId || completionReportedRef.current) return;
+    completionReportedRef.current = true;
+    void reportCompletion(completionId, {
+      analytics: { spreadId: "daily-card", cardCount: 1 },
+    });
+  }, [open, viewState, card]);
 
   const handleDraw = async () => {
     // Ignore a second tap while the current draw is pending.
@@ -123,6 +147,8 @@ export function DailyCardModal({
 
     drawTokenRef.current = null;
     setDailyReading(null);
+    completionIdRef.current = createCompletionId();
+    completionReportedRef.current = false;
     setCard(drawnCard);
     setDailyCardCache(cardId);
     setViewState("result");

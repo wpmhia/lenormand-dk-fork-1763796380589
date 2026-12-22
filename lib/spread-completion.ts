@@ -1,11 +1,13 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
+
 /**
- * Reports one completed spread to the public counter. The id is a random value generated when the
- * spread is displayed for the first time; the question, cards and other spread contents are never
- * sent. Success is only recorded once the server confirms the count, and a network failure allows
- * later retries - a fresh visit simply posts the same id again, and the server-side marker keeps
- * the total from growing.
+ * Reports one completed spread to the public counter and the existing self-hosted Umami
+ * integration. The id is a random value generated when the spread is first created; the question,
+ * cards and every other spread detail never travel. Success is only recorded once the server
+ * confirms the count, and a network failure allows later retries - a fresh visit simply posts the
+ * same id again, and the server-side marker keeps the total from growing.
  */
 
 /** When set, the completion was confirmed and must never be sent again in this browser session. */
@@ -13,8 +15,17 @@ function successKey(id: string): string {
   return `spread_counted:${id}`;
 }
 
+function analyticsKey(id: string): string {
+  return `reading_completed_tracked:${id}`;
+}
+
 /** Guard so the same id is not posted twice at the same moment by two mounted panels. */
 const inFlight = new Set<string>();
+
+export interface SpreadCompletionAnalytics {
+  spreadId: string;
+  cardCount: number;
+}
 
 export interface SpreadCompletionDeps {
   fetchImpl?: typeof fetch;
@@ -23,6 +34,24 @@ export interface SpreadCompletionDeps {
   sleep?: (ms: number) => Promise<void>;
   /** Maximum attempts per report, including the first one. */
   maxAttempts?: number;
+  /** Coarse analytics metadata only: never a question, card list or reading text. */
+  analytics?: SpreadCompletionAnalytics;
+}
+
+function readMarker(storage: Pick<Storage, "getItem">, key: string): string | null {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeMarker(storage: Pick<Storage, "setItem">, key: string): void {
+  try {
+    storage.setItem(key, "1");
+  } catch {
+    // Storage may be blocked; the server-side completion marker still prevents double counts.
+  }
 }
 
 export async function reportCompletion(id: string, deps: SpreadCompletionDeps = {}): Promise<void> {
@@ -33,25 +62,19 @@ export async function reportCompletion(id: string, deps: SpreadCompletionDeps = 
   const key = successKey(id);
 
   if (!storage) return;
-  const readMarker = () => {
-    try {
-      return storage.getItem(key);
-    } catch {
-      return null;
-    }
-  };
-  const writeMarker = () => {
-    try {
-      storage.setItem(key, "1");
-    } catch {
-      // Storage may be blocked; the server-side completion marker still prevents double counts.
-    }
-  };
-  if (readMarker()) return;
+  if (readMarker(storage, key)) return;
   if (inFlight.has(id)) return;
   inFlight.add(id);
 
   try {
+    if (deps.analytics && !readMarker(storage, analyticsKey(id))) {
+      writeMarker(storage, analyticsKey(id));
+      trackEvent("reading_completed", {
+        spreadId: deps.analytics.spreadId,
+        cardCount: deps.analytics.cardCount,
+      });
+    }
+
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (attempt > 0) {
         try {
@@ -67,7 +90,7 @@ export async function reportCompletion(id: string, deps: SpreadCompletionDeps = 
           body: JSON.stringify({ id }),
         });
         if (response.ok) {
-          writeMarker();
+          writeMarker(storage, key);
           return;
         }
         // A rejected request means the client was wrong and will not be retried. A server-side
