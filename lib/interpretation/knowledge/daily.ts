@@ -1,39 +1,9 @@
-/** One authored line per daily card: what the day's tone is, beyond the general verdict. */
-export const DAILY_TEXTS: Record<string, string> = {
-  "daily.1": "Expect news or a visit to colour the day, and let movement set the pace rather than waiting.",
-  "daily.2": "A small, friendly opening is somewhere in the day; it rewards saying yes quickly.",
-  "daily.3": "The day leans toward distance and movement: plans involving travel or trade fare well.",
-  "daily.4": "Home and family set the tone; the steadiest part of the day is the part spent there.",
-  "daily.5": "A slow, constructive day. What you put steady effort into now keeps paying for a long time.",
-  "daily.6": "Some of the day stays foggy: postpone the judgement that needs clear facts.",
-  "daily.7": "The day winds: expect at least one detour, and read it as redirection rather than loss.",
-  "daily.8": "A quiet, low-energy day suits rest and letting a tired matter lie fallow.",
-  "daily.9": "Something pleasant lands in this day: a kind word, an invitation, or simply good timing.",
-  "daily.10": "The day has an edge: one decision is better made cleanly than dragged out.",
-  "daily.11": "Friction is around today; choosing the argument worth having beats winning the one that is not.",
-  "daily.12": "Talk fills the day, some of it nervous; two honest conversations beat ten restless ones.",
-  "daily.13": "The day carries something new and small; treat it lightly and it grows.",
-  "daily.14": "Work watches the day: stay sharp about who wants what, and let your own competence answer.",
-  "daily.15": "Strength is available today; use it for someone else and it multiplies.",
-  "daily.16": "Aim high today: the day favours the long view over the quick fix.",
-  "daily.17": "Something shifts today, however slightly; the day is more about the new heading than the speed.",
-  "daily.18": "Loyalty shows itself today; the friend who shows up is worth more than the plan that changes.",
-  "daily.19": "The day runs through institutions and formality; patience with process buys progress.",
-  "daily.20": "Company brightens the day: community, however small, is where today's luck sits.",
-  "daily.21": "The day has a mountain in it: pick the one thing worth climbing and let the rest wait.",
-  "daily.22": "The day offers a fork; either road is walkable, but pick it deliberately rather than drifting.",
-  "daily.23": "Something small erodes today; a leak noticed this morning saves the afternoon.",
-  "daily.24": "Feeling leads the day; warmth given today returns in kind.",
-  "daily.25": "Promises made or repeated today have weight; keep the circle small and the word good.",
-  "daily.26": "The day keeps one thing back; what is learned quietly today pays later.",
-  "daily.27": "Paperwork or written word moves the day; a message today does more than a reminder tomorrow.",
-  "daily.28": "A man shapes the day's tone, whatever the situation; meet him where he stands.",
-  "daily.29": "A woman shapes the day's tone, whatever the situation; meet her where she stands.",
-  "daily.30": "Calm is the day's best company; maturity outlasts the small frictions.",
-  "daily.31": "The day shines on effort: what is attempted today tends to come off.",
-  "daily.32": "Feelings run deep today; honour the mood and the recognition that comes with it.",
-  "daily.33": "Something that was stuck opens today: the key fits a door you already walked past.",
-  "daily.34": "Flow favours the day: money, trade or simple abundance moves in the afternoon.",
-  "daily.35": "The day holds steady; what you anchor now stays put through the week.",
-  "daily.36": "The day carries a weight; carry it willingly and it lightens, drag it and it grows.",
-};
+import { DAILY_CARD_CONTENT } from "../../daily-card-content";
+
+/** Derived from the single authoritative daily-card content source. */
+export const DAILY_TEXTS: Record<string, string> = Object.fromEntries(
+  Object.values(DAILY_CARD_CONTENT).map((entry) => [
+    `daily.${entry.id}`,
+    entry.interpretation,
+  ]),
+);

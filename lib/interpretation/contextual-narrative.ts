@@ -15,6 +15,7 @@ export { rankSignificatorNeighbours };
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
 import type { QuestionPart } from "./question-parts";
+import { getDailyCardContent } from "../daily-card-content";
 
 type Aggregation = ReturnType<typeof import("./engine").aggregateEvidence>;
 
@@ -1944,6 +1945,41 @@ export function buildContextualNarrative(input: ContextualNarrativeInput): Conte
         ? "love"
         : null;
   const domain = meaningDomain(subjectDomain);
+  if (input.spreadId === "daily-card") {
+    const daily = getDailyCardContent(input.cardIds[0] ?? 0);
+    if (daily) {
+      const answer = `${daily.headline} ${daily.interpretation}`;
+      const sections: Section[] = [
+        {
+          id: "daily",
+          title: daily.title,
+          paragraphs: [daily.headline, daily.interpretation],
+          keys: ["daily.headline", "daily.interpretation"],
+        },
+        {
+          id: "daily-focus",
+          title: "Your focus today",
+          paragraphs: [daily.focus],
+          keys: ["daily.focus"],
+        },
+      ];
+      const reading = [
+        daily.title,
+        daily.headline,
+        daily.interpretation,
+        "Your focus today",
+        daily.focus,
+      ].join("\n\n");
+      return {
+        answer,
+        reading,
+        sections,
+        wordCount: reading.split(/\s+/).filter(Boolean).length,
+        missing: [],
+        technical: buildTechnicalDetails(input, domain),
+      };
+    }
+  }
   const frame = input.plan.frame;
   const answer = buildAnswer(input, domain, frame);
   const sections =

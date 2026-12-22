@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, lazy, Suspense, useMemo } from "react";
+import { useState, lazy, Suspense, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CardImage } from "@/components/CardImage";
@@ -15,6 +15,7 @@ import { ReadingTypeCard } from "@/components/ReadingTypeCard";
 import { AstrodroidBanner } from "@/components/AstrodroidBanner";
 import { Card as CardType } from "@/lib/types";
 import { getCardFaceUrl } from "@/lib/card-assets";
+import { getDailyCardCache } from "@/lib/daily-card";
 import {
   ArrowRight,
   Heart,
@@ -132,6 +133,10 @@ export function HomeClient({
   cards: initialCards,
 }: HomeClientProps) {
   const [showDailyCard, setShowDailyCard] = useState(false);
+  const [hasDrawnDailyCard, setHasDrawnDailyCard] = useState(false);
+  useEffect(() => {
+    setHasDrawnDailyCard(Boolean(getDailyCardCache()?.drawn));
+  }, [showDailyCard]);
   const previewCards = useMemo(() => {
     const featuredIds = [29, 24, 6, 31, 32, 16];
     const featured = featuredIds
@@ -230,13 +235,12 @@ export function HomeClient({
                     </Link>
                   </Button>
                   <Button
-                    variant="ghost"
-                    size="sm"
+                    type="button"
+                    variant="outline"
                     onClick={() => setShowDailyCard(true)}
-                    className="h-11 gap-2 rounded-full px-4 text-sm font-normal text-muted-foreground hover:text-foreground"
+                    className="h-12 rounded-full border-primary/35 bg-card/35 px-5 text-sm font-normal text-foreground/90 shadow-none hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
                   >
-                    <Heart className="h-3.5 w-3.5" aria-hidden="true" />
-                    Daily card
+                    {hasDrawnDailyCard ? "View today's card" : "Draw today's card"}
                   </Button>
                 </div>
 

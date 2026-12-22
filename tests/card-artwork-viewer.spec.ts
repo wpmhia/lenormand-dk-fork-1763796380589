@@ -92,10 +92,10 @@ test("card library artwork opens the shared lightbox while its detail link still
 
 test("daily card artwork opens the reusable lightbox", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Daily card" }).first().click();
+  await page.getByRole("button", { name: "Draw today's card" }).first().click();
   const dailyDialog = page.getByRole("dialog");
   await expect(dailyDialog).toBeVisible();
-  await dailyDialog.getByRole("button", { name: "Draw your daily card" }).click();
+  await dailyDialog.getByRole("button", { name: "Reveal my card" }).click();
   const enlarge = dailyDialog.getByRole("button", { name: /Enlarge .* card artwork/ });
   await expect(enlarge).toBeVisible({ timeout: 5000 });
   await enlarge.click();

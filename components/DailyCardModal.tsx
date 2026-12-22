@@ -1,15 +1,21 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { CardImage } from "@/components/CardImage";
 import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { CardBack } from "@/components/CardBack";
 import { getCardFaceUrl } from "@/lib/card-assets";
-import Link from "next/link";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { getDailyCardContent } from "@/lib/daily-card-content";
 import {
   getDailyCardCache,
   setDailyCardCache,
@@ -18,6 +24,7 @@ import {
 } from "@/lib/daily-card";
 import { reportCompletion } from "@/lib/spread-completion";
 import { Card as CardType } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 function createCompletionId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
@@ -84,8 +91,8 @@ export function DailyCardModal({
     completionReportedRef.current = false;
   }, [open, cards]);
 
-  // Generate the local reading for whichever card is on screen, including a cached card
-  // reopened later the same day.
+  // Keep the native daily-card path aligned with the shared daily content source for
+  // whichever card is on screen, including a cached card reopened later the same day.
   useEffect(() => {
     if (!open || viewState !== "result" || !card) return;
     if (dailyReading?.cardId === card.id) return;
@@ -161,106 +168,179 @@ export function DailyCardModal({
 
   if (!open) return null;
 
+  const content = card ? getDailyCardContent(card.id) : null;
+
   const renderDrawState = () => (
-    <div className="space-y-6 p-8 text-center">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">
-          {getTodayDateString()}
-        </p>
-        <h3 className="mt-1 font-display text-2xl font-medium text-foreground">
-          Your daily card
-        </h3>
-      </div>
+    <div className="px-6 py-8 text-center sm:px-8 sm:py-10">
+      <p className="text-[0.64rem] font-medium uppercase tracking-[0.28em] text-primary/80">
+        Your daily card
+      </p>
+      <DialogTitle className="mt-2 font-display text-3xl font-medium leading-tight text-foreground">
+        A card for today
+      </DialogTitle>
+      <DialogDescription className="mt-1.5 text-xs text-muted-foreground">
+        {getTodayDateString()}
+      </DialogDescription>
 
       <button
+        type="button"
         onClick={handleDraw}
-        className="focus-ring deck-stack relative mx-auto block rounded-lg transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
+        className="focus-ring deck-stack relative mx-auto my-7 block rounded-xl transition-transform duration-300 hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.98]"
         aria-label="Draw your daily card"
       >
         <CardBack
-          className="w-[140px] rounded-lg shadow-2xl shadow-primary/20"
+          className="w-[138px] rounded-xl shadow-[0_22px_42px_-18px_rgba(0,0,0,0.9)]"
           decorative
         />
       </button>
 
-      <p className="text-xs text-muted-foreground">Tap the deck to draw</p>
+      <Button
+        type="button"
+        onClick={handleDraw}
+        size="lg"
+        className="h-12 w-full max-w-[240px] rounded-full text-sm font-medium"
+        data-testid="daily-card-reveal"
+      >
+        Reveal my card
+      </Button>
+      <p className="mx-auto mt-3 max-w-[18rem] text-xs leading-5 text-muted-foreground">
+        One card for the day. It stays with you in this browser until tomorrow.
+      </p>
     </div>
   );
 
   const renderDrawingState = () => (
-    <div className="flex items-center justify-center p-16">
-      <div className="space-y-4 text-center">
-        <div className="relative">
-          <CardBack className="mx-auto w-[140px] animate-pulse rounded-lg" decorative />
-        </div>
-        <p className="animate-pulse text-sm text-muted-foreground">
-          Drawing…
-        </p>
+    <div className="flex flex-col items-center justify-center gap-5 px-6 py-14 text-center">
+      <DialogTitle className="sr-only">Revealing your daily card</DialogTitle>
+      <DialogDescription className="sr-only">
+        Turning over today&apos;s card.
+      </DialogDescription>
+      <div className="relative">
+        <CardBack className="mx-auto w-[138px] rounded-xl shadow-[0_22px_42px_-18px_rgba(0,0,0,0.9)] motion-safe:animate-pulse" decorative />
       </div>
+      <p className="font-display text-lg text-foreground/85" role="status" aria-live="polite">
+        Turning the card…
+      </p>
     </div>
   );
 
   const renderResultState = () => {
     if (!card) return null;
+    const fallbackReading =
+      dailyReading && dailyReading.cardId === card.id
+        ? dailyReading.reading || dailyReading.answer
+        : "";
 
     return (
-      <div className="space-y-4 p-5 sm:p-6">
-        <div className="text-center">
-          <p className="text-xs font-medium text-muted-foreground">
-            {getTodayDateString()}
-          </p>
-        </div>
-
-        <CardArtworkButton
-          card={card}
-          cards={[card]}
-          className="card-reveal relative mx-auto block w-32 rounded-md sm:w-40"
-        >
-          <div className="relative aspect-[2/3] overflow-hidden rounded-md shadow-elevation-3 shadow-primary/10">
-            <CardImage
-              src={getCardFaceUrl(card.id)}
-              alt={`${card.name} Lenormand card, number ${card.id}`}
-              fill
-              className="object-contain"
-              sizes="(max-width: 640px) 128px, 160px"
-              priority
-            />
+      <div className="p-5 sm:p-7 md:p-8" data-testid="daily-card-result">
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,168px)_minmax(0,1fr)] sm:gap-7 md:grid-cols-[minmax(0,188px)_minmax(0,1fr)] md:gap-8">
+          <div className="flex flex-col items-center">
+            <div className="daily-card-turn w-full max-w-[164px] sm:max-w-[176px] md:max-w-[190px]">
+              <CardArtworkButton
+                card={card}
+                cards={[card]}
+                className="relative block w-full rounded-lg"
+                ariaLabel={`Enlarge ${card.name} card artwork`}
+              >
+                <div className="relative aspect-[2/3] overflow-hidden rounded-lg border border-primary/25 bg-midnight shadow-[0_22px_45px_-18px_rgba(0,0,0,0.85),0_0_0_1px_hsl(var(--gold)/0.18)]">
+                  <CardImage
+                    src={getCardFaceUrl(card.id)}
+                    alt={`${card.name} Lenormand card, number ${card.id}`}
+                    fill
+                    className="object-contain"
+                    sizes="(min-width: 768px) 190px, (min-width: 640px) 176px, 164px"
+                    priority
+                  />
+                </div>
+              </CardArtworkButton>
+            </div>
+            <p className="mt-2 hidden text-center text-[0.62rem] uppercase tracking-[0.18em] text-muted-foreground/70 sm:block">
+              Tap the card to enlarge
+            </p>
           </div>
-        </CardArtworkButton>
 
-        <div className="text-center">
-          <h3 className="font-display text-2xl font-medium text-foreground">{card.name}</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {card.keywords.slice(0, 2).join(" · ")}
-          </p>
-        </div>
+          <div className="min-w-0 text-center sm:text-left" data-testid="daily-reading">
+            <p className="text-[0.64rem] font-medium uppercase tracking-[0.28em] text-primary/80">
+              Your daily card · {String(card.id).padStart(2, "0")}
+            </p>
+            <DialogTitle
+              className="mt-2 font-display text-[2rem] font-medium leading-none tracking-[-0.01em] text-ivory sm:text-[2.15rem]"
+              data-testid="daily-card-title"
+            >
+              {content?.title ?? `The ${card.name}`}
+            </DialogTitle>
+            <DialogDescription
+              className="mt-2 font-display text-sm italic text-primary/80"
+              data-testid="daily-card-keywords"
+            >
+              {content?.keywords.join(" · ") ?? card.keywords.slice(0, 3).join(" · ")}
+            </DialogDescription>
 
-        <p className="rr-mask text-sm leading-relaxed text-foreground/90">
-          {card.meaning?.general}
-        </p>
+            {content ? (
+              <>
+                <p
+                  className="mt-5 font-display text-[1.45rem] font-medium italic leading-snug text-foreground sm:text-[1.55rem]"
+                  data-testid="daily-card-headline"
+                >
+                  {content.headline}
+                </p>
+                <p
+                  className="mt-3 text-sm leading-7 text-foreground/85"
+                  data-testid="daily-card-interpretation"
+                >
+                  {content.interpretation}
+                </p>
+                <div
+                  className="mt-5 border-t border-primary/15 pt-4"
+                  data-testid="daily-card-focus"
+                >
+                  <h4 className="text-[0.64rem] font-medium uppercase tracking-[0.22em] text-primary/85">
+                    Your focus today
+                  </h4>
+                  <p className="mt-1.5 font-display text-lg leading-snug text-foreground/95">
+                    {content.focus}
+                  </p>
+                </div>
+              </>
+            ) : fallbackReading ? (
+              <p className="rr-mask mt-5 text-sm leading-7 text-foreground/85">
+                {fallbackReading}
+              </p>
+            ) : null}
 
-        {dailyReading && dailyReading.cardId === card.id && (
-          <div className="rr-mask space-y-1.5 border-t border-border/40 pt-3" data-testid="daily-reading">
-            <h4 className="text-xs font-medium text-primary">Today</h4>
-            <div className="text-sm leading-relaxed text-foreground/90">
-              {dailyReading.reading || dailyReading.answer}
+            <div className="mt-5 flex justify-center sm:justify-start">
+              <Link
+                href="/read/new"
+                onClick={handleClose}
+                className="focus-ring group inline-flex items-center gap-1.5 rounded-md text-sm text-primary/80 transition-colors hover:text-primary"
+                data-testid="daily-card-deeper-reading"
+              >
+                <span className="border-b border-primary/25 pb-0.5">
+                  Explore a deeper reading
+                </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
             </div>
           </div>
-        )}
-
-        <Link href="/read/new" onClick={handleClose}>
-          <Button className="h-10 w-full gap-1.5 text-sm" size="sm">
-            Full Reading
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
+        </div>
       </div>
     );
   };
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="scrollbar-themed max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-sm overflow-y-auto border-border/70 bg-card p-0 sm:max-w-md">
+      <DialogContent
+        data-testid="daily-card-dialog"
+        className={cn(
+          "scrollbar-themed daily-card-dialog max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] overflow-y-auto border-primary/20 bg-background p-0 text-foreground shadow-elevation-4",
+          viewState === "result"
+            ? "max-w-[calc(100vw-1.5rem)] sm:max-w-[min(42rem,calc(100vw-2rem))]"
+            : "max-w-[min(25rem,calc(100vw-1.5rem))] sm:max-w-[27rem]",
+        )}
+      >
         {viewState === "draw" && renderDrawState()}
         {viewState === "drawing" && renderDrawingState()}
         {viewState === "result" && renderResultState()}

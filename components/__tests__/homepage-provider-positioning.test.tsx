@@ -21,7 +21,7 @@ describe("homepage hero: understated historical identity", () => {
 
   it("offers the two calls to action and the supporting line", () => {
     expect(heroBlock).toContain("Start a reading");
-    expect(heroBlock).toContain("Daily card");
+    expect(heroBlock).toContain("Draw today's card");
     expect(heroBlock).toContain("Free to use · Private · No account required");
   });
 

@@ -177,15 +177,16 @@ export default function HowReadingsWorkPage() {
               <ul className="list-disc space-y-2 pl-6">
                 <li>A single card is drawn randomly from the 36-card deck</li>
                 <li>
-                  The app displays the card&apos;s base meaning, keywords,
-                  timing, and practical focus
+                  The app displays an authored daily interpretation, three
+                  keywords and one practical focus for the day
                 </li>
                 <li>
-                  Everything comes from the card database, not from an AI model
+                  Everything comes from the shared local daily-card content
+                  source, not from an AI model
                 </li>
                 <li>
-                  It is instant, free, and the same for everyone who draws the
-                  same card
+                  It is instant, free, and the same editorial reading is shown
+                  to everyone who draws the same card that day
                 </li>
               </ul>
             </div>
