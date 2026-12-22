@@ -12,9 +12,18 @@ import { Suspense } from "react";
 import { createSafeJsonLd } from "@/lib/sanitize";
 import { UMAMI_PRIVACY_BOOTSTRAP } from "@/lib/analytics";
 import { CARD_BACK_URL } from "@/lib/card-assets";
+import { FAVICON_REVISION } from "@/lib/favicon";
 import { Providers } from "./providers";
 
 // Self-hosted display face + system sans: the build never fetches fonts from the network.
+
+const FAVICON = {
+  ico: `/favicon.ico?v=${FAVICON_REVISION}`,
+  svg: `/favicon.svg?v=${FAVICON_REVISION}`,
+  png32: `/favicon-32x32.png?v=${FAVICON_REVISION}`,
+  png192: `/favicon-192.png?v=${FAVICON_REVISION}`,
+  png512: `/favicon-512.png?v=${FAVICON_REVISION}`,
+} as const;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
@@ -63,7 +72,7 @@ export const metadata: Metadata = {
         type: "image/webp",
       },
       {
-        url: "https://lenormand.dk/favicon-512.png",
+        url: `https://lenormand.dk${FAVICON.png512}`,
         width: 512,
         height: 512,
         alt: "Lenormand compass-rose mark",
@@ -81,28 +90,28 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { rel: "icon", url: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "icon", url: "/favicon.ico" },
+      { rel: "icon", url: FAVICON.svg, type: "image/svg+xml" },
+      { rel: "icon", url: FAVICON.ico },
       {
         rel: "icon",
-        url: "/favicon-32x32.png",
+        url: FAVICON.png32,
         sizes: "32x32",
         type: "image/png",
       },
       {
         rel: "icon",
-        url: "/favicon-192.png",
+        url: FAVICON.png192,
         sizes: "192x192",
         type: "image/png",
       },
       {
         rel: "icon",
-        url: "/favicon-512.png",
+        url: FAVICON.png512,
         sizes: "512x512",
         type: "image/png",
       },
     ],
-    apple: "/favicon-192.png",
+    apple: FAVICON.png192,
   },
   robots: {
     index: true,
@@ -194,9 +203,9 @@ export default function RootLayout({
         />
         <link rel="manifest" href="/manifest.json" />
         <link rel="preload" href={CARD_BACK_URL} as="image" type="image/webp" />
-        <link rel="apple-touch-icon" href="/favicon-192.png" />
-        <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
-        <link rel="apple-touch-icon" sizes="512x512" href="/favicon-512.png" />
+        <link rel="apple-touch-icon" href={FAVICON.png192} />
+        <link rel="apple-touch-icon" sizes="192x192" href={FAVICON.png192} />
+        <link rel="apple-touch-icon" sizes="512x512" href={FAVICON.png512} />
         <script
           id="umami-privacy-bootstrap"
           dangerouslySetInnerHTML={{ __html: UMAMI_PRIVACY_BOOTSTRAP }}

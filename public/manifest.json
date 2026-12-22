@@ -17,13 +17,13 @@
   "dir": "ltr",
   "icons": [
     {
-      "src": "/favicon-192.png",
+      "src": "/favicon-192.png?v=fd6115f8d601",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/favicon-512.png",
+      "src": "/favicon-512.png?v=fd6115f8d601",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
