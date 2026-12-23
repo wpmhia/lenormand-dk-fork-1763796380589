@@ -182,17 +182,6 @@ export const pairBankSchema = z.record(z.string().min(3), pairTextSchema);
 export const symbolicDirectionSchema = z.enum(["favourable", "mixed", "unfavourable", "unclear"]);
 export type SymbolicDirection = z.infer<typeof symbolicDirectionSchema>;
 
-/** Semantic roles preserved from the question through planning and realisation. */
-export const semanticRolesSchema = z.object({
-  actor: z.string().nullable(),
-  recipient: z.string().nullable(),
-  action: z.string().nullable(),
-  purpose: z.string().nullable(),
-  temporalContext: z.string().nullable(),
-  outcome: z.string().nullable().optional(),
-});
-export type SemanticRoles = z.infer<typeof semanticRolesSchema>;
-
 export const synthesisKindSchema = z.enum([
   "resolution",
   "obstruction",
@@ -229,7 +218,6 @@ export const planSynthesisSchema = z.object({
   direction: symbolicDirectionSchema,
   focus: z.string(),
   summary: z.string(),
-  roles: semanticRolesSchema,
   obstruction: synthesisCardSchema.nullable(),
   resolution: synthesisCardSchema.nullable(),
   mitigation: synthesisCardSchema.nullable(),
@@ -309,16 +297,6 @@ export type ActionOutcomeAssessment = z.infer<typeof actionOutcomeAssessmentSche
 export const planGuidanceSchema = z.object({
   requested: z.boolean(),
   communication: z.boolean(),
-  action: z.string().nullable(),
-  recipient: z.string().nullable(),
-  purpose: z.string().nullable(),
-  temporal: z.string().nullable(),
-  actionSupport: supportAssessmentSchema.optional(),
-  outcomeSupport: supportAssessmentSchema.optional(),
-  negated: z.boolean().optional(),
-  proposedAction: z.string().nullable().optional(),
-  desiredOutcome: z.string().nullable().optional(),
-  directive: z.boolean().optional(),
   approach: z.string(),
   basis: z.string().nullable(),
   caution: z.string().nullable(),
@@ -470,7 +448,6 @@ export const interpretationPlanSchema = z.object({
     kind: synthesisKindSchema.optional(),
     relation: z.string().nullable().optional(),
     focus: z.string().optional(),
-    roles: semanticRolesSchema.optional(),
   }),
   coverage: z.object({ selected: z.number().int().min(0), missingKeys: z.array(z.string()) }),
   synthesis: planSynthesisSchema.optional(),

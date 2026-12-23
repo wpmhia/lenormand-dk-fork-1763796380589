@@ -9,8 +9,9 @@ import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type 
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, hasEffect, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { interpretPairContext, joinNatural } from "./contextual";
 import { isTimingChoice, splitQuestionClauses } from "./question-parts";
-import { type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type SemanticRoles, type PlanSynthesis, type SynthesisCard, type PlanAnswerShape, type PlanGuidance, type SupportAssessment, type ActionOutcomeAssessment } from "./schema";
+import { type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type PlanSynthesis, type SynthesisCard, type PlanAnswerShape, type PlanGuidance, type SupportAssessment, type ActionOutcomeAssessment } from "./schema";
 
 /**
  * Contextual evidence aggregation. Direction is not decided by one winning relation and
@@ -396,6 +397,159 @@ export interface RankedGridLine {
   label: string;
 }
 
+export function relevantTripleOrder(facts: SpreadFacts, rel: RelationGraph): RelationGraph["triples"] {
+  if (facts.layout === "grid") {
+    return rankGridFindings(facts, rel).map((item) => item.triple);
+  }
+  return [...rel.triples].sort(
+    (a, b) =>
+      b.evidence.relevance * 5 +
+      b.evidence.focal * 3 -
+      (a.evidence.relevance * 5 + a.evidence.focal * 3),
+  );
+}
+
+export function isRelevantFinding(facts: SpreadFacts, triple: RelationGraph["triples"][number]): boolean {
+  return facts.layout !== "grid" || triple.evidence.focal > 0 || triple.evidence.relevance > 0;
+}
+
+export function explanationTripleFromPlan(
+  facts: SpreadFacts,
+  rel: RelationGraph,
+): RelationGraph["triples"][number] | null {
+  const ordered = relevantTripleOrder(facts, rel).filter((triple) => isRelevantFinding(facts, triple));
+  return (
+    ordered.find(
+      (triple) =>
+        triple.hasDifficulty || triple.direction === "unfavourable" || triple.direction === "mixed",
+    ) ??
+    ordered[0] ??
+    null
+  );
+}
+
+export function constructiveTripleFromPlan(
+  facts: SpreadFacts,
+  rel: RelationGraph,
+): RelationGraph["triples"][number] | null {
+  const ordered = relevantTripleOrder(facts, rel).filter((triple) => isRelevantFinding(facts, triple));
+  const constructive = ordered.filter(
+    (triple) =>
+      triple.direction === "favourable" ||
+      /triple-resolves|triple-adverse-mitigated|triple-interrupted-renewal|triple-fragile-renewal|triple-reinforces|triple-confirms/.test(
+        triple.relation,
+      ),
+  );
+  return (
+    constructive.find(
+      (triple) =>
+        triple.direction === "favourable" &&
+        (triple.hasResolution ||
+          triple.hasMitigation ||
+          /reinforces|confirms/.test(triple.relation)),
+    ) ??
+    constructive[0] ??
+    null
+  );
+}
+
+export function conciseGridFinding(triple: RelationGraph["triples"][number], domain: MeaningDomain): string {
+  const names = triple.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
+  const nouns = triple.cardIds.map((id) => contextualMeaning(id, domain).noun);
+  const [a, b, c] = nouns as [string, string, string];
+  const label = names.join("–");
+  const adverseNouns = triple.adverseAt.map((index) => nouns[index]!);
+  const personIndexes = triple.cardIds
+    .map((id, index) => ({ id, index }))
+    .filter(({ id }) => Boolean(CARD_PROFILES[id]?.person))
+    .map(({ index }) => index);
+  const personNames = personIndexes.map((index) => names[index]!);
+  const themeIndexes = triple.cardIds
+    .map((_, index) => index)
+    .filter((index) => !triple.adverseAt.includes(index) && !personIndexes.includes(index));
+  const themeNouns = themeIndexes.map((index) => nouns[index]!);
+  const personPhrase = personNames.length ? `, with ${joinNatural(personNames)} at the centre of that strain` : "";
+  const resolutionIndex = triple.resolutionAt;
+  const resolutionNoun = resolutionIndex !== null ? nouns[resolutionIndex]! : null;
+  const renewalNoun = triple.renewalAt !== null ? nouns[triple.renewalAt]! : null;
+
+  switch (triple.relation) {
+    case "triple-compounds":
+      if (adverseNouns.length && themeNouns.length) {
+        return `${label} shows ${joinNatural(themeNouns)} worn down by ${joinNatural(adverseNouns)}${personPhrase}`;
+      }
+      if (adverseNouns.length) {
+        return `${label} places ${joinNatural(adverseNouns)} at the centre of the strain${personPhrase}`;
+      }
+      return `${label} joins ${joinNatural(nouns)} without a resolving counterweight`;
+    case "triple-closure":
+      return `${label} carries ${joinNatural(themeNouns.length ? themeNouns : [a, b, c])} into closure without a reopening card`;
+    case "triple-resolves":
+      return adverseNouns.length && resolutionNoun
+        ? `${label} meets ${joinNatural(adverseNouns)} with ${resolutionNoun}, so the line opens rather than stopping at the difficulty`
+        : `${label} links ${joinNatural(nouns)} toward an opening`;
+    case "triple-interrupted-renewal":
+      return `${label} sets ${renewalNoun ?? resolutionNoun ?? b} against ${joinNatural(adverseNouns.length ? adverseNouns : [a, c])}, so the opening is real but interrupted`;
+    case "triple-fragile-renewal":
+      return `${label} sets a real opening (${renewalNoun ?? b}) against ${joinNatural(adverseNouns.length ? adverseNouns : [a, c])}, leaving it fragile rather than resolved`;
+    case "triple-adverse-mitigated":
+      return `${label} sets ${joinNatural(adverseNouns.length ? adverseNouns : [a])} against a partial counterweight, so the difficulty is softened rather than removed`;
+    case "triple-reinforces":
+    case "triple-confirms":
+      return `${label} brings ${joinNatural(nouns)} together in support of one another`;
+    default:
+      if (triple.cardIds.includes(28) && triple.cardIds.includes(29)) {
+        const others = triple.cardIds.filter((id) => id !== 28 && id !== 29).map((id) => CARD_PROFILES[id]?.name ?? "the card");
+        return `Woman and Man are linked${others.length ? ` through ${joinNatural(others)}` : ""} in this line, framing the connection between them`;
+      }
+      return `${label} links ${joinNatural(nouns)} without a settled verdict`;
+  }
+}
+
+export function constructiveFindingFromPlan(
+  facts: SpreadFacts,
+  rel: RelationGraph,
+  synthesis: PlanSynthesis | undefined,
+  domain: MeaningDomain,
+): string | null {
+  const triple = constructiveTripleFromPlan(facts, rel);
+  if (triple) return conciseGridFinding(triple, domain);
+  const constructiveEdges = [...rel.edges]
+    .filter(
+      (edge) =>
+        (facts.layout !== "grid" || edge.evidence.focal > 0 || edge.evidence.relevance > 0) &&
+        edge.direction === "favourable",
+    )
+    .sort(
+      (a, b) =>
+        b.evidence.relevance * 5 +
+        b.evidence.focal * 3 -
+        (a.evidence.relevance * 5 + a.evidence.focal * 3),
+    );
+  if (constructiveEdges[0]) {
+    const edge = constructiveEdges[0];
+    return interpretPairContext(edge.pair.cardA, edge.pair.cardB, edge.relation, domain).text;
+  }
+  const cards = [
+    synthesis?.resolution,
+    synthesis?.opportunity,
+    synthesis?.mitigation,
+    ...(synthesis?.supportive ?? []),
+  ].filter(
+    (card, index, all) =>
+      Boolean(card) &&
+      all.findIndex(
+        (other) => other?.position === card?.position && other?.cardId === card?.cardId,
+      ) === index,
+  );
+  if (cards.length) {
+    return `the constructive emphasis gathers around ${joinNatural(
+      cards.slice(0, 2).map((card) => card!.name),
+    )}.`;
+  }
+  return null;
+}
+
 export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLine[] {
   const centerPos = facts.centre?.position ?? 5;
   const significatorPositions = new Set(facts.significators.map((sig) => sig.position));
@@ -759,187 +913,6 @@ function evidenceRolesFor(
 }
 
 
-const GERUND_IRREGULAR: Record<string, string> = {
-  get: "getting", put: "putting", cut: "cutting", set: "setting", let: "letting", run: "running",
-  sit: "sitting", begin: "beginning", stop: "stopping", plan: "planning", quit: "quitting", admit: "admitting",
-  commit: "committing", write: "writing", come: "coming", give: "giving", take: "taking", make: "making",
-  leave: "leaving", have: "having", be: "being", die: "dying", lie: "lying", tie: "tying",
-  said: "saying", sent: "sending", told: "telling", gave: "giving", kept: "keeping", left: "leaving",
-  felt: "feeling", found: "finding", thought: "thinking", brought: "bringing", bought: "buying",
-  caught: "catching", taught: "teaching", wrote: "writing", spoke: "speaking", chose: "choosing",
-  paid: "paying", met: "meeting", ran: "running", began: "beginning", came: "coming", went: "going",
-  saw: "seeing", heard: "hearing", read: "reading", lost: "losing", won: "winning", sat: "sitting",
-  stood: "standing", understood: "understanding", replied: "replying", asked: "asking",
-  called: "calling", contacted: "contacting",
-};
-function gerundWord(word: string): string {
-  const lower = word.toLowerCase();
-  if (GERUND_IRREGULAR[lower]) return GERUND_IRREGULAR[lower]!;
-  if (/ing$/.test(lower)) return lower;
-  if (/ied$/.test(lower)) return `${lower.slice(0, -3)}ying`;
-  if (/ed$/.test(lower) && lower.length > 4) return `${lower.slice(0, -2)}ing`;
-  if (/ie$/.test(lower)) return `${lower.slice(0, -2)}ying`;
-  if (/[^e]e$/.test(lower)) return `${lower.slice(0, -1)}ing`;
-  if (/[^aeiou][aeiou][^aeiouwxy]$/.test(lower) && lower.length <= 4) return `${lower}${lower.slice(-1)}ing`;
-  return `${lower}ing`;
-}
-function gerundPhrase(phrase: string): string {
-  const words = phrase.trim().split(/\s+/);
-  if (!words.length) return phrase;
-  const parts = phrase.split(/\s+and\s+/i);
-  return parts
-    .map((part, partIndex) => {
-      const tokens = part.trim().split(/\s+/);
-      if (!tokens.length) return part;
-      const first = tokens[0]!.toLowerCase();
-      if (partIndex === 0) {
-        tokens[0] = gerundWord(tokens[0]!);
-      } else if (!/(?:tion|sion|cy|ty|ness|ment|ance|ence|ity|ure|ship|hood|dom)$/i.test(first)) {
-        tokens[0] = gerundWord(tokens[0]!);
-      }
-      return tokens.join(" ");
-    })
-    .join(" and ");
-}
-function purposePreposition(purpose: string): string {
-  const first = purpose.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  const verbLike = /^(?:explain|apologise|apologize|ask|tell|find|get|learn|buy|see|check|talk|speak|meet|resolve|fix|understand|confirm|discuss|request|clarify|hear|know|share|give|send|write|call|book|plan|prepare|start|stop|leave|stay|move|improve|change|help|support|protect|save|earn|pay|respond|reply|react|create|build|develop|make|achieve|gain|win|deepen|strengthen|seduce|charm|attract|impress|invite|date|kiss|touch|increase|improve|understand|assess|identify|determine|obtain|secure|prepare|handle|clarify|ensure|maintain)$/.test(first);
-  return verbLike ? "to" : "about";
-}
-function isMeaningfulPurpose(purpose: string | null | undefined): boolean {
-  if (!purpose) return false;
-  const trimmed = purpose.trim();
-  return Boolean(trimmed) && !/^(?:unknown|none|unclear|not stated|n\/a|not known)$/i.test(trimmed);
-}
-function purposeAttachment(action: string | null | undefined, purpose: string | null | undefined): string {
-  if (!isMeaningfulPurpose(purpose)) return "";
-  const cleaned = (displayAction(purpose!.trim()) ?? purpose!.trim()).replace(/^to\s+/i, "");
-  const leadingTo = /^to\s+/i.test(purpose!.trim());
-  const actionTokens = new Set((action ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2));
-  const purposeTokens = cleaned.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2);
-  const overlap = purposeTokens.filter((word) => actionTokens.has(word)).length;
-  if (purposeTokens.length > 0 && overlap / purposeTokens.length >= 0.5) return "";
-  const firstPurposeWord = cleaned.split(/\s+/)[0]?.toLowerCase() ?? "";
-  const secondPurposeWord = cleaned.split(/\s+/)[1]?.toLowerCase() ?? "";
-  const functionWordAfterVerb = /^(?:the|a|an|to|how|whether|that|my|your|our|their|his|her|what|which|when|who)$/i.test(secondPurposeWord);
-  const verbPurpose =
-    leadingTo ||
-    purposePreposition(cleaned) === "to" ||
-    /ing$/.test(firstPurposeWord) ||
-    (functionWordAfterVerb && cleaned.split(/\s+/).length > 1);
-  if (verbPurpose) return ` with the goal of ${gerundPhrase(cleaned)}`;
-  if (/^(?:the|a|an|my|your|our|their|his|her|this|that|these|those)\b/i.test(cleaned)) {
-    return ` about ${cleaned}`;
-  }
-  return ` with the goal of ${cleaned}`;
-}
-function stripTemporalActionPhrase(action: string | null | undefined, temporalContext: string | null, conditional: boolean): string | null {
-  if (!action) return null;
-  if (!temporalContext || conditional) return action;
-  const eventCore = temporalContext
-    .replace(/^(?:before|after|during|following|since|until)\s+/i, "")
-    .replace(/^(?:the|a|an)\s+/i, "")
-    .trim();
-  if (eventCore.length < 3) return action;
-  const escaped = eventCore.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const cleaned = action
-    .replace(new RegExp(`\\s+(?:(?:for|during|after|before|at|in|on|with)\\s+)?(?:the\\s+|a\\s+|an\\s+)?${escaped}\\b.*$`, "i"), "")
-    .trim();
-  return cleaned || action;
-}
-function isQuerentRole(role: string | null | undefined): boolean {
-  if (!role) return false;
-  return /^(?:you|the querent|querent|the user|user|the asker|asker|speaker|i|me)$/i.test(role.trim());
-}
-function isGenericAction(action: string): boolean {
-  return /^(?:do|be|have|happen|happens|happening|improve|change|work|go|going|feel|think|know|mean|matter|hold|look|seem|become|get)$/i.test(action.trim());
-}
-function possessiveRole(role: string | null | undefined): string | null {
-  if (!role) return null;
-  const lower = role.trim().toLowerCase();
-  if (lower === "he" || lower === "him" || lower === "his") return "his";
-  if (lower === "she" || lower === "her" || lower === "hers") return "her";
-  if (lower === "they" || lower === "them" || lower === "their") return "their";
-  return role.trim();
-}
-function displayRecipient(recipient: string | null | undefined, actor: string | null | undefined): string | null {
-  if (!recipient) return null;
-  if (isQuerentRole(recipient)) {
-    if (!actor || isQuerentRole(actor)) return null;
-    return "you";
-  }
-  return recipient.trim();
-}
-function displayAction(action: string | null | undefined): string | null {
-  if (!action) return action ?? null;
-  return action
-    .replace(/\bthe querent\b/gi, "you")
-    .replace(/\bquerent\b/gi, "you")
-    .replace(/\bthe asker\b/gi, "you")
-    .replace(/\byourself\b/gi, "you");
-}
-function attachRecipient(phrase: string, action: string, recipient: string): string {
-  if (phrase.toLowerCase().includes(recipient.toLowerCase())) return phrase;
-  if (/(?:about|of|to|for|with|at|on|toward|towards)\s*$/i.test(phrase)) return `${phrase} ${recipient}`;
-  if (/^(?:talk|speak|communicate|chat|negotiate|reason|prepare|act|decide)\b/i.test(action)) return `${phrase} with ${recipient}`;
-  if (/^(?:say|reply|respond|apologise|apologize|write|return|reach out|get in touch|react|feel about|think of|care about)\b/i.test(action)) return `${phrase} to ${recipient}`;
-  if (/^(?:send|post|mail)\b/i.test(action)) return `${phrase} to ${recipient}`;
-  if (/^(?:tell|ask|message|text|call|contact|invite|thank|remind|confront|seduce|charm|impress|attract|date|kiss|touch|help|support|visit|see|find|forgive|trust|leave|love|greet)\b/i.test(action)) return `${phrase} ${recipient}`;
-  return `${phrase} with ${recipient}`;
-}
-function roleFocusPhrase(roles: SemanticRoles, subjectPhrase: string, analysis?: QuestionAnalysis): string {
-  const rawAction = displayAction(roles.action?.trim());
-  const roleTemporal = roles.temporalContext?.trim() ?? null;
-  const temporalRelationPresent = Boolean(roleTemporal && /^(?:before|after|during|following|since|until)\b/i.test(roleTemporal));
-  const action = stripTemporalActionPhrase(
-    rawAction,
-    temporalRelationPresent ? roleTemporal : null,
-    Boolean(roleTemporal && /^(?:if|unless|whether|when)\b/i.test(roleTemporal)),
-  );
-  const feared =
-    Boolean(analysis && (analysis.assumption === "loss-feared" || analysis.assumption === "deception-suspected")) ||
-    Boolean(action && /\b(?:falling apart|fall apart|breakup|break up|divorce|cheat\w*|affair|unfaithful|betray\w*|ruin\w*|bankrupt\w*|dying|die|hurt\w*|lose|losing|lost)\b/i.test(action));
-  if (feared) return subjectPhrase;
-  if (action && /\b(?:or a|or an|written message|taking action|the move|the decision|the sale|a meeting|improvement)\b/i.test(action)) {
-    return subjectPhrase;
-  }
-  if (!roles.actor && !roles.recipient && !roles.purpose && action && !isGenericAction(action)) {
-    return subjectPhrase;
-  }
-  if (!action || isGenericAction(action)) {
-    if (roles.actor && !isQuerentRole(roles.actor) && roles.actor !== "you both" && action && /^(?:do|be|have)$/i.test(action)) {
-      return `${roles.actor} acting`;
-    }
-    if (roles.action && isQuerentRole(roles.actor) && roles.outcome && !/^(?:do|be|have)$/i.test(roles.outcome)) {
-      if (!isGenericAction(roles.outcome)) {
-        const base = gerundPhrase(roles.outcome);
-        return `${base}${purposeAttachment(action, roles.purpose)}`;
-      }
-    }
-    return subjectPhrase;
-  }
-  let phrase = gerundPhrase(action);
-  if (roles.actor && !isQuerentRole(roles.actor) && roles.actor !== "you both") {
-    const actorPrefix = possessiveRole(roles.actor) ?? roles.actor;
-    phrase = /^(?:he|she|they|him|her|them)$/i.test(roles.actor.trim()) ? `${actorPrefix} ${phrase}` : `${roles.actor} ${phrase}`;
-  }
-  const recipientLabel = displayRecipient(roles.recipient, roles.actor);
-  if (recipientLabel) {
-    if (/^(?:want|wanting|need|needing|expect|expecting)\b/i.test(gerundPhrase(action))) {
-      phrase += ` from ${recipientLabel}`;
-    } else if (/^taking action$/i.test(phrase)) {
-      phrase += ` for ${recipientLabel}`;
-    } else {
-      phrase = attachRecipient(phrase, action, recipientLabel);
-    }
-  }
-  if (roles.purpose && !isMeaningfulPurpose(roles.purpose)) {
-    // Unknown purposes are intentionally left out of the conclusion.
-  } else if (!phrase.toLowerCase().includes((roles.purpose ?? "").toLowerCase())) {
-    phrase += purposeAttachment(action, roles.purpose);
-  }
-  return phrase;
-}
 function uniqueNouns(values: string[]): string[] {
   const out: string[] = [];
   for (const value of values) {
@@ -1041,18 +1014,11 @@ function buildPlanSynthesis(
   rel: RelationGraph,
   aggregation: EvidenceAggregation,
   subjectPhrase: string,
-  roles: SemanticRoles,
   evidenceRoles: InterpretationPlan["evidenceRoles"],
   domain: MeaningDomain,
-  actionOutcome?: ActionOutcomeAssessment,
 ): PlanSynthesis {
   const primary = findPrimaryEvidence(rel, aggregation);
-  const focus =
-    actionOutcome?.directive &&
-    actionOutcome.proposedAction &&
-    actionOutcome.actionSupport !== "supported"
-      ? actionOutcome.desiredOutcome ?? subjectPhrase
-      : roleFocusPhrase(roles, subjectPhrase, analysis);
+  const focus = subjectPhrase;
   const makeCard = (ref: EvidenceRef | null, fallbackRelation: string | null): SynthesisCard | null => {
     if (!ref) return null;
     const position = ref.positions[0];
@@ -1275,7 +1241,6 @@ function buildPlanSynthesis(
     direction: aggregation.direction,
     focus,
     summary,
-    roles,
     obstruction,
     resolution,
     mitigation,
@@ -1388,291 +1353,49 @@ function buildPlanGuidance(
   facts: SpreadFacts,
   rel: RelationGraph,
   domain: MeaningDomain,
-  roles: SemanticRoles,
   synthesis: PlanSynthesis,
   subjectPhrase: string,
-  actionOutcome?: ActionOutcomeAssessment,
 ): PlanGuidance {
   const requested =
     analysis.requestedAnswerType === "guidance" ||
     analysis.requestedAnswerType === "communication-guidance";
-  const communicationSubject =
-    analysis.subject === "communication" || analysis.subjects.includes("communication");
-  const rawCommunicationAction = roles.action ?? "";
-  const actionIsCommunication = /\b(?:send|ask|tell|reply|respond|apolog\w*|contact|call|text|message|write|wait|talk|speak|meet|communicate|say|invite)\b/i.test(rawCommunicationAction);
   const communication =
     analysis.intent === "communication-guidance" ||
-    analysis.intents.includes("communication-guidance") ||
-    (analysis.intent !== "behavioral-guidance" && communicationSubject && actionIsCommunication);
-  const actorIsQuerentBase = !roles.actor || isQuerentRole(roles.actor);
-  const rawRecipient = roles.recipient?.trim() || null;
-  const recipient = displayRecipient(rawRecipient, roles.actor);
-  const rawRoleAction = displayAction((roles.action ?? "").trim()) ?? "";
-  const rawActionIsNounPhrase = /\b(?:or a|or an|written message|taking action|the move|the decision|the sale|a meeting|improvement)\b/i.test(rawRoleAction);
-  const baseAction = rawRoleAction && !rawActionIsNounPhrase && !/^(?:do|be|have|taking action)$/i.test(rawRoleAction) ? rawRoleAction : null;
-  const timeframeText = analysis.timeframe?.trim() || null;
-  const rawContextText = roles.temporalContext?.trim() || null;
-  const conditionalContext = Boolean(rawContextText && /^(?:if|unless|whether|when)\b/i.test(rawContextText));
-  const temporalRelationPresent = Boolean(
-    (timeframeText && /^(?:before|after|during|following|since|until)\b/i.test(timeframeText)) ||
-      (rawContextText && /^(?:before|after|during|following|since|until)\b/i.test(rawContextText)),
-  );
-  const action = stripTemporalActionPhrase(
-    baseAction,
-    temporalRelationPresent ? rawContextText ?? timeframeText : null,
-    conditionalContext,
-  );
-  const actionLabel = action ?? (rawRoleAction || null);
-  const contextHasRelation = Boolean(rawContextText && /^(?:after|before|during|following|since|until)\b/i.test(rawContextText));
-  const contextText = rawContextText && !conditionalContext
-    ? contextHasRelation
-      ? rawContextText
-      : `around ${rawContextText}`
-    : null;
-  const temporal = (() => {
-    if (timeframeText && contextText) {
-      const tf = timeframeText.toLowerCase();
-      const ctx = contextText.toLowerCase();
-      const ctxBare = ctx.replace(/^around\s+/, "");
-      if (tf.includes(ctxBare)) return timeframeText;
-      if (ctx.includes(tf)) return contextText;
-      if (/^(?:before|after|during|following|since|until)\b/i.test(timeframeText)) return timeframeText;
-      return `${timeframeText} ${contextText}`;
-    }
-    return timeframeText ?? contextText;
-  })();
-  const actorIsQuerent = actorIsQuerentBase;
-  const uniqueCards = (cards: (SynthesisCard | null | undefined)[]): SynthesisCard[] => {
-    const seen = new Set<string>();
-    const out: SynthesisCard[] = [];
-    for (const card of cards) {
-      if (!card) continue;
-      const key = `${card.position}:${card.cardId}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push(card);
-    }
-    return out;
-  };
-  const primaryEvidence = synthesis.evidence[0];
-  const primaryCards = uniqueCards(
-    primaryEvidence
-      ? primaryEvidence.cards.map((cardId, index) => {
-          const position = primaryEvidence.positions[index];
-          if (position === undefined) return null;
-          const placed = facts.cards.find((card) => card.position === position && card.cardId === cardId);
-          return placed ? synthesisRef(placed.cardId, placed.position, domain, synthesis.relation) : null;
-        })
-      : [],
-  );
-  const supportCards = uniqueCards([synthesis.resolution, synthesis.opportunity, synthesis.mitigation]).sort((a, b) => a.position - b.position);
-  const centre = facts.centre ? synthesisRef(facts.centre.cardId, facts.centre.position, domain, synthesis.relation) : null;
-  const constructiveCards = uniqueCards([centre, ...primaryCards, ...supportCards]);
-  const themeCard = constructiveCards.find((card) => card.position === centre?.position) ?? constructiveCards[0] ?? null;
-  const pressureFromRelations = (() => {
-    const seen = new Set<string>();
-    const out: SynthesisCard[] = [];
-    const add = (card: SynthesisCard | null | undefined) => {
-      if (!card) return;
-      const key = `${card.position}:${card.cardId}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      out.push(card);
-    };
-    add(synthesis.closure ?? synthesis.obstruction);
-    const centrePosition = centre?.position ?? null;
-    const orderedTriples = [
-      ...rel.triples.filter((triple) => centrePosition !== null && triple.positions.includes(centrePosition)),
-      ...rel.triples.filter((triple) => centrePosition === null || !triple.positions.includes(centrePosition)),
-    ];
-    for (const triple of orderedTriples) {
-      for (const index of triple.adverseAt) {
-        const placed = facts.cards.find((card) => card.position === triple.positions[index]);
-        if (placed) add(synthesisRef(placed.cardId, placed.position, domain, triple.relation));
-      }
-      if (out.length >= 2) break;
-    }
-    if (out.length < 2) {
-      for (const edge of rel.edges) {
-        const cards = [edge.pair.cardA, edge.pair.cardB];
-        cards.forEach((cardId, index) => {
-          const profile = CARD_PROFILES[cardId];
-          if (!profile || !isAdverseCard(profile)) return;
-          const position = index === 0 ? edge.pair.positionA : edge.pair.positionB;
-          const placed = facts.cards.find((card) => card.position === position);
-          if (placed) add(synthesisRef(placed.cardId, placed.position, domain, edge.relation));
-        });
-        if (out.length >= 2) break;
-      }
-    }
-    return out.slice(0, 2);
-  })();
-  const pressureNames = pressureFromRelations.map((card) => card.name);
-  const actionIncludesTemporal = Boolean(temporal && action && action.toLowerCase().includes(temporal.toLowerCase()));
-  const timeSuffix = temporal && !actionIncludesTemporal ? ` ${temporal}` : "";
-  const purposeText = roles.purpose?.trim() ?? "";
-  const purposeSuffix = purposeAttachment(action, purposeText);
-  const actionWithRecipient = (form: "base" | "gerund") => {
-    if (!action) return null;
-    const verb = form === "gerund" ? gerundPhrase(action) : action;
-    if (!recipient || action.toLowerCase().includes(recipient.toLowerCase())) return verb;
-    if (/^(?:send|post|mail)\b/i.test(action) && purposeText && !/^to\s+/i.test(purposeText) && /^(?:something|anything|it|this|that|a\s+\w+|an\s+\w+|the\s+\w+|money|cash|\w+)$/i.test(purposeText) && !/\b(?:deadline|meeting|plan|trip|job|work)\b/i.test(purposeText)) {
-      return `${verb} ${recipient} ${purposeText}`;
-    }
-    return attachRecipient(verb, action, recipient);
-  };
-  const actionWithRecipientGerund = actionWithRecipient("gerund");
-  const purposeAlreadyIncluded = Boolean(purposeText && actionWithRecipientGerund && actionWithRecipientGerund.toLowerCase().includes(purposeText.toLowerCase()));
-  const effectivePurposeSuffix = purposeAlreadyIncluded ? "" : purposeSuffix;
-  const goalGerund = action
-    ? actorIsQuerent
-      ? `${actionWithRecipientGerund ?? gerundPhrase(action)}${timeSuffix}${effectivePurposeSuffix}`
-      : `responding to ${possessiveRole(roles.actor) ?? roles.actor}'s ${action}${timeSuffix}`
-    : actionLabel
-      ? `${actionLabel}${recipient ? ` with ${recipient}` : ""}${timeSuffix}${purposeSuffix}`
-      : recipient
-        ? `approaching ${recipient}${timeSuffix}${purposeSuffix}`
-        : `handling ${subjectPhrase}${timeSuffix}${purposeSuffix}`;
-  const communicationAction = Boolean(action && /^(?:send|ask|tell|reply|respond|apolog\w*|contact|call|text|message|write|wait|talk|speak|meet|invite)/i.test(action)) ||
-    Boolean(!action && actionLabel && /\b(?:contact|message|written|call|reply|respond|tell|ask|send)\b/i.test(actionLabel));
-  const themeText = themeCard ? themeCard.noun : subjectPhrase;
-  let approach: string;
-  if (
-    actionOutcome?.directive &&
-    actionOutcome.proposedAction &&
-    actionOutcome.actionSupport === "mixed" &&
-    (synthesis.kind === "closure" || synthesis.kind === "obstruction")
-  ) {
-    const blocker = synthesis.closure ?? synthesis.obstruction;
-    const actionBase = actionWithRecipient("base") ?? action ?? actionOutcome.proposedAction;
-    const actionGerund = actionWithRecipient("gerund") ?? gerundPhrase(actionOutcome.proposedAction);
-    const pressure = blocker ? `${blocker.name} (${blocker.noun})` : `the pressure around ${subjectPhrase}`;
-    approach = actionOutcome.negated
-      ? `Take care with ${actionBase}: ${pressure} shows why forcing it could backfire; the cards are divided on whether to hold back.`
-      : `Only conditionally — ${actionGerund}${timeSuffix} meets mixed support: ${pressure} is the main pressure, so it works only if it addresses that condition rather than adding to it.`;
-  } else if (synthesis.kind === "closure") {
-    const closer = synthesis.closure ?? synthesis.obstruction;
-    approach = closer
-      ? `Hold back from ${goalGerund} for now: ${closer.name} (${closer.noun}) closes the way rather than opening it.`
-      : `Hold back from ${goalGerund} for now: the cards close the way rather than opening it.`;
-  } else if (synthesis.kind === "obstruction") {
-    const blocker = synthesis.obstruction;
-    approach = blocker
-      ? `Hold back from ${goalGerund} for now: ${blocker.name} (${blocker.noun}) stands in the way, so wait until the resistance eases.`
-      : `Hold back from ${goalGerund} for now: the spread shows more resistance than opening.`;
-  } else if (synthesis.kind === "mitigation") {
-    const blocker = synthesis.obstruction;
-    const relief = synthesis.mitigation ?? synthesis.resolution;
-    approach = blocker && relief
-      ? `Move carefully with ${goalGerund}: ${blocker.name} (${blocker.noun}) is tempered by ${relief.name} (${relief.noun}), so take it slowly rather than forcing a result.`
-      : `Move carefully with ${goalGerund}, working with ${themeText} without forcing a result.`;
-  } else if (actionOutcome?.directive && actionOutcome.proposedAction) {
-    const actionBase = actionWithRecipient("base") ?? action ?? actionOutcome.proposedAction;
-    const actionGerund = actionWithRecipient("gerund") ?? gerundPhrase(actionOutcome.proposedAction);
-    const outcomeLabel = actionOutcome.desiredOutcome ?? subjectPhrase;
-    const support = actionOutcome.actionSupport;
-    if (support === "supported") {
-      const actionIsGerund = /^[a-z]+ing\b/i.test(actionBase);
-      approach = actionOutcome.negated
-        ? `No — the cards support ${actionGerund} here, so holding back is not what they advise; keep it grounded in ${themeText}.`
-        : actionIsGerund
-          ? `Yes — ${actionBase} works here; keep ${subjectPhrase} grounded in ${themeText}.`
-          : `Yes — you can ${actionBase}${timeSuffix}; keep ${subjectPhrase} grounded in ${themeText}.`;
-    } else if (support === "contradicted") {
-      approach = actionOutcome.negated
-        ? `Yes — avoid ${actionGerund}: the cards do not support that approach, and they favour letting ${outcomeLabel} develop through ${themeText}.`
-        : `No — the cards do not support ${actionGerund}; they favour letting ${outcomeLabel} develop through ${themeText}.`;
-    } else if (support === "mixed") {
-      approach = actionOutcome.negated
-        ? `Take care with ${actionBase}: the cards are divided about that approach, while ${outcomeLabel} needs ${themeText}.`
-        : communication && !actionOutcome.negated
-          ? `Yes, with care — ${actionGerund}${timeSuffix} can work, keeping ${outcomeLabel} grounded in ${themeText} rather than forcing a result.`
-          : `Only conditionally — ${actionGerund}${timeSuffix} meets mixed support; keep ${outcomeLabel} grounded in ${themeText}.`;
-    } else if (actionOutcome.negated) {
-      approach = `Yes — do not ${actionBase}: the cards do not support forcing that approach, and they favour letting ${outcomeLabel} develop naturally through ${themeText}.`;
-    } else {
-      approach = `The cards are not settled on ${actionGerund}: ${themeText} is the stronger theme, so let ${outcomeLabel} develop through it rather than forcing the action.`;
-    }
-  } else if (communicationAction) {
-    approach = action
-      ? `Yes — ${goalGerund} can work, keeping the exchange centred on ${themeText}.`
-      : `Yes — ${goalGerund} can work in ${subjectPhrase}, keeping the exchange centred on ${themeText}.`;
-  } else if (synthesis.kind === "mixed" || synthesis.kind === "develops") {
-    approach = action
-      ? `To ${actionWithRecipient("base") ?? action}${timeSuffix}${effectivePurposeSuffix}, take a measured approach with ${themeText}.`
-      : actionLabel
-        ? `For ${actionLabel} in ${subjectPhrase}, take a measured approach with ${themeText}.`
-        : `For ${subjectPhrase}, take a measured approach with ${themeText}.`;
-  } else {
-    approach = action
-      ? `To ${actionWithRecipient("base") ?? action}${timeSuffix}${effectivePurposeSuffix}, lead with ${themeText}.`
-      : actionLabel
-        ? `For ${actionLabel} in ${subjectPhrase}, lead with ${themeText}.`
-        : `For ${subjectPhrase}, lead with ${themeText}.`;
-  }
-  const basisParts: string[] = [];
-  const primaryOthers = primaryCards.filter((card) => card.cardId !== themeCard?.cardId || card.position !== themeCard?.position);
-  if (themeCard && primaryOthers.length) {
-    const otherNouns = uniqueNouns(primaryOthers.map((card) => card.noun).filter((noun) => noun !== themeCard.noun));
-    const atCentre = themeCard.position === centre?.position;
-    basisParts.push(
-      `${themeCard.name}${atCentre ? " at the centre" : ""}, together with ${joinNaturalNames(primaryOthers.map((card) => card.name))}, emphasizes ${joinNaturalNames(otherNouns)}.`,
-    );
-  } else if (themeCard && supportCards.length > 0) {
-    const atCentre = themeCard.position === centre?.position;
-    basisParts.push(`${themeCard.name}${atCentre ? " at the centre" : ""} sets the tone for the reading.`);
-  } else if (synthesis.summary) {
-    basisParts.push(synthesis.summary);
-  }
-  const distinctSupportNames = supportCards
-    .map((card) => card.name)
-    .filter((name, index, all) => all.indexOf(name) === index && name !== themeCard?.name);
-  if (distinctSupportNames.length) {
-    basisParts.push(
-      `${joinNaturalNames(distinctSupportNames)} ${distinctSupportNames.length === 1 ? "supports" : "support"} an inviting approach.`,
-    );
-  }
-  const usedBasisCards = new Set(
-    [themeCard, ...primaryCards, ...supportCards]
-      .filter((card): card is SynthesisCard => Boolean(card))
-      .map((card) => `${card.position}:${card.cardId}`),
-  );
-  const extraSupportive = (synthesis.supportive ?? []).filter(
-    (card) => !usedBasisCards.has(`${card.position}:${card.cardId}`),
-  );
-  if (extraSupportive.length) {
-    basisParts.push(
-      `${joinNaturalNames(extraSupportive.slice(0, 3).map((card) => card.name))} add ${joinNaturalNames(uniqueNouns(extraSupportive.slice(0, 3).map((card) => card.noun)))}.`,
-    );
-  }
-  let caution: string | null = null;
-  if (pressureNames.length) {
-    const connection = recipient ? `the connection with ${recipient}` : subjectPhrase;
-    const closureFramed =
-      synthesis.kind === "closure" || Boolean(synthesis.closure && pressureNames.includes(synthesis.closure.name));
-    const pressureVerb = pressureNames.length === 1 ? "marks" : "mark";
-    caution = closureFramed
-      ? `${joinNaturalNames(pressureNames)} ${pressureVerb} where the pace can close down; avoid rushing ${connection}.`
-      : `${joinNaturalNames(pressureNames)} ${pressureVerb} the resistance; avoid forcing that point.`;
-  }
+    analysis.intents.includes("communication-guidance");
+
+  const constructiveTriple = constructiveTripleFromPlan(facts, rel);
+  const challengingTriple = explanationTripleFromPlan(facts, rel);
+  const constructive = constructiveFindingFromPlan(facts, rel, synthesis, domain);
+  const challenging =
+    challengingTriple && (challengingTriple.hasDifficulty || challengingTriple.direction !== "favourable")
+      ? conciseGridFinding(challengingTriple, domain)
+      : null;
+
+  const approach = constructive
+    ? `A constructive approach is ${constructive.replace(/\.$/, "")}. Put that into practice in concrete, everyday actions rather than waiting for the situation to change on its own.`
+    : synthesis.summary
+      ? `Work with what the spread shows around ${subjectPhrase}: ${synthesis.summary.replace(/\.$/, "")}.`
+      : `Work with what the spread shows around ${subjectPhrase} rather than forcing a result.`;
+
+  const caution = challenging
+    ? `Notice ${challenging}: that is the pattern to change, not a fixed verdict about anyone else.`
+    : synthesis.obstruction
+      ? `Watch ${synthesis.obstruction.name} (${synthesis.obstruction.noun}) so it does not steer the next step.`
+      : null;
+
   return {
     requested,
     communication,
-    action: roles.action,
-    recipient: roles.recipient?.trim() ?? null,
-    purpose: roles.purpose,
-    temporal,
-    actionSupport: actionOutcome?.actionSupport,
-    outcomeSupport: actionOutcome?.outcomeSupport,
-    negated: actionOutcome?.negated,
-    proposedAction: actionOutcome?.proposedAction ?? null,
-    desiredOutcome: actionOutcome?.desiredOutcome ?? null,
-    directive: actionOutcome?.directive,
     approach,
-    basis: basisParts.length ? basisParts.join(" ") : null,
+    basis: constructiveTriple
+      ? `Constructive combination: ${constructiveTriple.cardIds
+          .map((id) => CARD_PROFILES[id]?.name ?? "card")
+          .join("–")}`
+      : synthesis.summary ?? null,
     caution,
   };
 }
+
 function computeGridLines(facts: SpreadFacts, rel: RelationGraph): number[][] {
   const ranked = rankGridFindings(facts, rel);
   if (facts.cardCount === 9) {
@@ -1754,14 +1477,6 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         }
       : aggregateEvidence(rel);
   const units = buildUnits(input, facts, rel, analysis.understood ? subjects : [], analysis.intents);
-  const roles: SemanticRoles = {
-    actor: null,
-    recipient: null,
-    action: null,
-    purpose: null,
-    temporalContext: analysis.temporalContext ?? null,
-    outcome: null,
-  };
   const domain = cardDomain(analysis);
 
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
@@ -1859,10 +1574,8 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     rel,
     aggregation,
     subjectPhrase,
-    roles,
     evidenceRoles,
     domain,
-    actionOutcome,
   );
   const primaryEvidence = synthesis.evidence[0];
   if (primaryEvidence) {
@@ -1875,7 +1588,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     if (aligned) dominant = aligned;
   }
   const answerShape = deriveAnswerShape(analysis);
-  const guidance = buildPlanGuidance(analysis, facts, rel, domain, roles, synthesis, subjectPhrase, actionOutcome);
+  const guidance = buildPlanGuidance(analysis, facts, rel, domain, synthesis, subjectPhrase);
   const alternativeComparison =
     (analysis.alternatives?.length ?? 0) >= 2
       ? compareAlternatives(analysis.alternatives!, synthesis)
@@ -1937,7 +1650,6 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       kind: synthesis.kind,
       relation: synthesis.relation,
       focus: synthesis.focus,
-      roles,
     },
     coverage: { selected: planned.length, missingKeys: [] },
     alternativeComparison,

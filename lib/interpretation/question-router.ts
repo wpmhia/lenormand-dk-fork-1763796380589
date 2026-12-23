@@ -1,4 +1,4 @@
-import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent, type SemanticRoles } from "./schema";
+import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent } from "./schema";
 import { normalizeDomainSpelling } from "./domain-spelling";
 import { normalizeQuestionIntent, normalizeQuestionSubject, type QuestionUnderstandingHint } from "./question-understanding";
 import { extractNamedEntities, type NamedEntity } from "./entities";

@@ -9,7 +9,13 @@ import {
   joinNatural,
 } from "./contextual";
 import type { InterpretationPlan, Section, SymbolicDirection, PlanAnswerShape } from "./schema";
-import { rankGridFindings, rankSignificatorNeighbours } from "./engine";
+import {
+  conciseGridFinding,
+  constructiveFindingFromPlan,
+  explanationTripleFromPlan,
+  rankGridFindings,
+  rankSignificatorNeighbours,
+} from "./engine";
 export { rankSignificatorNeighbours };
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
@@ -84,9 +90,6 @@ function roleReference(value: string | null | undefined): string | null {
 }
 
 function semanticActorFor(plan: InterpretationPlan): string | null {
-  const roles = plan.synthesis?.roles;
-  const actor = roleReference(roles?.actor);
-  if (actor) return actor;
   if (plan.analysis.understandingSource === "rules") {
     const named = plan.analysis.entities?.find((entity) => entity.type === "person")?.text;
     return roleReference(named);
@@ -317,7 +320,6 @@ function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDo
     return [input.plan.synthesis?.summary ?? `Work with what the spread shows around ${subjectPhraseFor(input.plan, input.spreadId)}.`];
   }
   const sentences: string[] = [guidance.approach];
-  if (input.plan.synthesis?.summary) sentences.push(input.plan.synthesis.summary);
   if (guidance.caution) sentences.push(guidance.caution);
   if (input.plan.analysis.conditional) {
     const rawCondition = input.plan.analysis.temporalContext;
@@ -331,60 +333,6 @@ function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDo
   void domain;
   return sentences;
 }
-
-function conciseGridFinding(triple: RelationGraph["triples"][number], domain: MeaningDomain): string {
-  const names = triple.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
-  const nouns = triple.cardIds.map((id) => contextualMeaning(id, domain).noun);
-  const [a, b, c] = nouns as [string, string, string];
-  const label = names.join("–");
-  const adverseNouns = triple.adverseAt.map((index) => nouns[index]!);
-  const personIndexes = triple.cardIds
-    .map((id, index) => ({ id, index }))
-    .filter(({ id }) => Boolean(CARD_PROFILES[id]?.person))
-    .map(({ index }) => index);
-  const personNames = personIndexes.map((index) => names[index]!);
-  const themeIndexes = triple.cardIds
-    .map((_, index) => index)
-    .filter((index) => !triple.adverseAt.includes(index) && !personIndexes.includes(index));
-  const themeNouns = themeIndexes.map((index) => nouns[index]!);
-  const personPhrase = personNames.length ? `, with ${joinNatural(personNames)} at the centre of that strain` : "";
-  const resolutionIndex = triple.resolutionAt;
-  const resolutionNoun = resolutionIndex !== null ? nouns[resolutionIndex]! : null;
-  const renewalNoun = triple.renewalAt !== null ? nouns[triple.renewalAt]! : null;
-
-  switch (triple.relation) {
-    case "triple-compounds":
-      if (adverseNouns.length && themeNouns.length) {
-        return `${label} shows ${joinNatural(themeNouns)} worn down by ${joinNatural(adverseNouns)}${personPhrase}`;
-      }
-      if (adverseNouns.length) {
-        return `${label} places ${joinNatural(adverseNouns)} at the centre of the strain${personPhrase}`;
-      }
-      return `${label} joins ${joinNatural(nouns)} without a resolving counterweight`;
-    case "triple-closure":
-      return `${label} carries ${joinNatural(themeNouns.length ? themeNouns : [a, b, c])} into closure without a reopening card`;
-    case "triple-resolves":
-      return adverseNouns.length && resolutionNoun
-        ? `${label} meets ${joinNatural(adverseNouns)} with ${resolutionNoun}, so the line opens rather than stopping at the difficulty`
-        : `${label} links ${joinNatural(nouns)} toward an opening`;
-    case "triple-interrupted-renewal":
-      return `${label} sets ${renewalNoun ?? resolutionNoun ?? b} against ${joinNatural(adverseNouns.length ? adverseNouns : [a, c])}, so the opening is real but interrupted`;
-    case "triple-fragile-renewal":
-      return `${label} sets a real opening (${renewalNoun ?? b}) against ${joinNatural(adverseNouns.length ? adverseNouns : [a, c])}, leaving it fragile rather than resolved`;
-    case "triple-adverse-mitigated":
-      return `${label} sets ${joinNatural(adverseNouns.length ? adverseNouns : [a])} against a partial counterweight, so the difficulty is softened rather than removed`;
-    case "triple-reinforces":
-    case "triple-confirms":
-      return `${label} brings ${joinNatural(nouns)} together in support of one another`;
-    default:
-      if (triple.cardIds.includes(28) && triple.cardIds.includes(29)) {
-        const others = triple.cardIds.filter((id) => id !== 28 && id !== 29).map((id) => CARD_PROFILES[id]?.name ?? "the card");
-        return `Woman and Man are linked${others.length ? ` through ${joinNatural(others)}` : ""} in this line, framing the connection between them`;
-      }
-      return `${label} links ${joinNatural(nouns)} without a settled verdict`;
-  }
-}
-
 
 function primaryTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["triples"][number] | null {
   const { plan, rel } = input;
@@ -404,100 +352,6 @@ function primaryTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["
     if (triple) return triple;
   }
   return rel.triples[0] ?? null;
-}
-
-function relevantTripleOrder(input: ContextualNarrativeInput): RelationGraph["triples"] {
-  const { facts, rel } = input;
-  if (facts.layout === "grid") {
-    return rankGridFindings(facts, rel).map((item) => item.triple);
-  }
-  return [...rel.triples].sort(
-    (a, b) =>
-      b.evidence.relevance * 5 +
-      b.evidence.focal * 3 -
-      (a.evidence.relevance * 5 + a.evidence.focal * 3),
-  );
-}
-
-function isRelevantFinding(facts: SpreadFacts, triple: RelationGraph["triples"][number]): boolean {
-  return facts.layout !== "grid" || triple.evidence.focal > 0 || triple.evidence.relevance > 0;
-}
-
-function explanationTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["triples"][number] | null {
-  const ordered = relevantTripleOrder(input).filter((triple) => isRelevantFinding(input.facts, triple));
-  return (
-    ordered.find(
-      (triple) =>
-        triple.hasDifficulty || triple.direction === "unfavourable" || triple.direction === "mixed",
-    ) ??
-    ordered[0] ??
-    null
-  );
-}
-
-function constructiveTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["triples"][number] | null {
-  const ordered = relevantTripleOrder(input).filter((triple) => isRelevantFinding(input.facts, triple));
-  const constructive = ordered.filter(
-    (triple) =>
-      triple.direction === "favourable" ||
-      /triple-resolves|triple-adverse-mitigated|triple-interrupted-renewal|triple-fragile-renewal|triple-reinforces|triple-confirms/.test(
-        triple.relation,
-      ),
-  );
-  return (
-    constructive.find(
-      (triple) =>
-        triple.direction === "favourable" &&
-        (triple.hasResolution ||
-          triple.hasMitigation ||
-          /reinforces|confirms/.test(triple.relation)),
-    ) ??
-    constructive[0] ??
-    null
-  );
-}
-
-function constructiveFindingFromPlan(
-  input: ContextualNarrativeInput,
-  domain: MeaningDomain,
-): string | null {
-  const triple = constructiveTripleFromPlan(input);
-  if (triple) return conciseGridFinding(triple, domain);
-  const constructiveEdges = [...input.rel.edges]
-    .filter(
-      (edge) =>
-        (input.facts.layout !== "grid" || edge.evidence.focal > 0 || edge.evidence.relevance > 0) &&
-        edge.direction === "favourable",
-    )
-    .sort(
-      (a, b) =>
-        b.evidence.relevance * 5 +
-        b.evidence.focal * 3 -
-        (a.evidence.relevance * 5 + a.evidence.focal * 3),
-    );
-  if (constructiveEdges[0]) {
-    const edge = constructiveEdges[0];
-    return interpretPairContext(edge.pair.cardA, edge.pair.cardB, edge.relation, domain).text;
-  }
-  const synthesis = input.plan.synthesis;
-  const cards = [
-    synthesis?.resolution,
-    synthesis?.opportunity,
-    synthesis?.mitigation,
-    ...(synthesis?.supportive ?? []),
-  ].filter(
-    (card, index, all) =>
-      Boolean(card) &&
-      all.findIndex(
-        (other) => other?.position === card?.position && other?.cardId === card?.cardId,
-      ) === index,
-  );
-  if (cards.length) {
-    return `the constructive emphasis gathers around ${joinNatural(
-      cards.slice(0, 2).map((card) => card!.name),
-    )}.`;
-  }
-  return null;
 }
 
 function renderCompoundAnswer(
@@ -553,7 +407,7 @@ function renderCompoundAnswer(
   }
 
   if (explanationRequested || otherPersonDevelopment) {
-    const explanation = explanationTripleFromPlan(input);
+    const explanation = explanationTripleFromPlan(input.facts, input.rel);
     if (explanation) {
       sentences.push(`The cards show why: ${conciseGridFinding(explanation, domain)}.`);
     } else if (plan.synthesis?.summary) {
@@ -568,7 +422,7 @@ function renderCompoundAnswer(
   }
 
   if (solutionRequested) {
-    const constructive = constructiveFindingFromPlan(input, domain);
+    const constructive = constructiveFindingFromPlan(input.facts, input.rel, input.plan.synthesis, domain);
     if (constructive) {
       sentences.push(`What could help: ${constructive.replace(/\.$/, "")}.`);
     } else {
