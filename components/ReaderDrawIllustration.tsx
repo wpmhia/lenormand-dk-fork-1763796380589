@@ -42,7 +42,7 @@ const mobileWebpSrcSet = [
   .join(", ");
 
 export const READER_DRAW_ALT =
-  "Fictional Victorian Lenormand reader in a navy velvet dress with gold embroidery and a single-strand pearl necklace, inviting you to draw from a single deck";
+  "Élise Laurent, Victorian Lenormand reader in a navy velvet dress with gold embroidery and a single-strand pearl necklace, inviting you to draw from a single deck";
 
 export const READER_DRAW_DESKTOP_ORIGINAL_URL = resolveAssetSrc(drawDesktopOriginal);
 export const READER_DRAW_MOBILE_ORIGINAL_URL = resolveAssetSrc(drawMobileOriginal);
@@ -54,16 +54,16 @@ export function readerDrawOriginalPortrait(desktop: boolean) {
         alt: READER_DRAW_ALT,
         width: 1122,
         height: 1402,
-        title: "Lenormand reader",
-        description: "Full-resolution uncropped desktop draw illustration of the fictional Victorian Lenormand reader.",
+        title: "Élise Laurent",
+        description: "Full-resolution uncropped desktop draw illustration of Élise Laurent, the Lenormand reader.",
       }
     : {
         src: READER_DRAW_MOBILE_ORIGINAL_URL,
         alt: READER_DRAW_ALT,
         width: 1672,
         height: 941,
-        title: "Lenormand reader",
-        description: "Full-resolution uncropped landscape draw illustration of the fictional Victorian Lenormand reader.",
+        title: "Élise Laurent",
+        description: "Full-resolution uncropped landscape draw illustration of Élise Laurent, the Lenormand reader.",
       };
 }
 

@@ -20,22 +20,22 @@ export function readingPreparingOriginalPortrait(desktop: boolean) {
         alt: READING_PREPARING_ALT,
         width: 1086,
         height: 1448,
-        title: "Lenormand reader",
-        description: "Full-resolution uncropped preparation portrait of the fictional Victorian Lenormand reader.",
+        title: "Élise Laurent",
+        description: "Full-resolution uncropped preparation portrait of Élise Laurent, the Lenormand reader.",
       }
     : {
         src: READING_PREPARING_MOBILE_ORIGINAL_URL,
         alt: READING_PREPARING_ALT,
         width: 1672,
         height: 941,
-        title: "Lenormand reader",
-        description: "Full-resolution uncropped landscape preparation portrait of the fictional Victorian Lenormand reader.",
+        title: "Élise Laurent",
+        description: "Full-resolution uncropped landscape preparation portrait of Élise Laurent, the Lenormand reader.",
       };
 }
 
 export const READING_PREPARING_MESSAGE = "Preparing your reading…";
 export const READING_PREPARING_ALT =
-  "Fictional Victorian Lenormand reader with her hand resting near her chin and a single-strand pearl necklace";
+  "Élise Laurent, Lenormand reader with her hand resting near her chin and a single-strand pearl necklace";
 
 export function ReadingPreparation() {
   return (

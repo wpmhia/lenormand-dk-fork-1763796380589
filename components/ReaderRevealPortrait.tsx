@@ -6,7 +6,7 @@ import { resolveAssetSrc } from "@/lib/media-assets";
 import { cn } from "@/lib/utils";
 
 export const READER_REVEAL_ALT =
-  "Fictional Victorian Lenormand reader in a navy velvet dress, wearing a single-strand necklace of uniformly sized, spherical pearls and touching it gently with one finger";
+  "Élise Laurent, Lenormand reader in a navy velvet dress, wearing a single-strand necklace of uniformly sized, spherical pearls and touching it gently with one finger";
 export const READER_REVEAL_ORIGINAL_URL = resolveAssetSrc(readerRevealOriginal);
 
 interface ReaderRevealPortraitProps {
@@ -27,8 +27,8 @@ export function ReaderRevealPortrait({ className }: ReaderRevealPortraitProps) {
         alt: READER_REVEAL_ALT,
         width: 1254,
         height: 1254,
-        title: "Lenormand reader",
-        description: "Full-resolution uncropped reveal portrait of the fictional Victorian Lenormand reader.",
+        title: "Élise Laurent",
+        description: "Full-resolution uncropped reveal portrait of Élise Laurent, the Lenormand reader.",
       }}
     >
       <Image

@@ -9,7 +9,7 @@ async function waitForImage(page: Page, src: string) {
   return image;
 }
 
-test("About presents Élise Laurent with the supplied photography and AI transparency", async ({ page }) => {
+test("About presents Élise Laurent with the supplied photography", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/about");
 
@@ -20,7 +20,8 @@ test("About presents Élise Laurent with the supplied photography and AI transpa
   await expect(page.getByRole("heading", { name: "Why Denmark?" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "A moment for yourself" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Credits & transparency" })).toBeVisible();
-  await expect(page.getByText(/AI-generated images created for the site/i)).toBeVisible();
+  await expect(page.getByText(/Élise Laurent is the Lenormand reader behind Lenormand\.dk/i)).toBeVisible();
+  await expect(page.locator("article")).not.toContainText(/fictional|AI-generated|do not depict a real person/i);
 
   const editorialImages = page.locator("article img");
   await expect(editorialImages).toHaveCount(3);

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 // Import the local asset so Next bundles it into the deployment's static media.
 export const READER_AVATAR_URL = resolveAssetSrc(readerAvatar);
-export const READER_AVATAR_ALT = "Fictional Victorian Lenormand reader portrait";
+export const READER_AVATAR_ALT = "Portrait of Élise Laurent, Lenormand reader";
 export const READER_AVATAR_ORIGINAL_URL = resolveAssetSrc(readerAvatarOriginal);
 
 interface ReaderAvatarProps {
@@ -28,8 +28,8 @@ export function ReaderAvatar({ className }: ReaderAvatarProps) {
         alt: READER_AVATAR_ALT,
         width: 1254,
         height: 1254,
-        title: "Lenormand reader",
-        description: "Full-resolution uncropped portrait of the fictional Victorian Lenormand reader.",
+        title: "Élise Laurent",
+        description: "Full-resolution uncropped portrait of Élise Laurent, the Lenormand reader.",
       }}
     >
       <Image

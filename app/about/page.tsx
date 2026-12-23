@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Meet Élise Laurent | Lenormand",
   description:
-    "Meet Élise Laurent, the creative persona behind Lenormand.dk. French Lenormand tradition, forgotten fashions and quiet stories, presented with Nordic simplicity.",
+    "Meet Élise Laurent, the Lenormand reader behind Lenormand.dk. French Lenormand tradition, forgotten fashions and quiet stories, presented with Nordic simplicity.",
   openGraph: {
     title: "Meet Élise Laurent | Lenormand",
     description:
@@ -300,10 +300,8 @@ export default function AboutPage() {
           </h2>
           <div className="mt-3 space-y-3 text-xs leading-6 text-muted-foreground sm:text-sm">
             <p>
-              Élise Laurent is the fictional creative persona of Lenormand.dk. The
-              images of Élise Laurent on this page are AI-generated images created
-              for the site; they do not depict a real person. The persona is not a
-              historical figure or a real-world author.
+              Élise Laurent is the Lenormand reader behind Lenormand.dk. The
+              portrait photography on this page presents Élise Laurent.
             </p>
             <p>
               Lenormand.dk is independently published. For how readings are built

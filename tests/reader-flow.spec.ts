@@ -25,7 +25,7 @@ test("Ask the cards shows the attentive reader avatar beside the heading and kee
     )
     .toBe(true);
   await expect(avatarImage).toHaveAttribute("src", /lenormand-reader-ask[^/]*\.webp/);
-  await expect(avatarImage).toHaveAttribute("alt", /fictional Victorian Lenormand reader/i);
+  await expect(avatarImage).toHaveAttribute("alt", /Élise Laurent/i);
 
   const layout = await page.evaluate(() => {
     const heading = document.querySelector("h1")!.getBoundingClientRect();

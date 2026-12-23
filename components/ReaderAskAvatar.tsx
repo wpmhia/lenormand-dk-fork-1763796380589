@@ -5,7 +5,7 @@ import { ExpandablePortrait } from "@/components/ExpandablePortrait";
 import { resolveAssetSrc } from "@/lib/media-assets";
 import { cn } from "@/lib/utils";
 
-export const READER_ASK_ALT = "Fictional Victorian Lenormand reader attentively listening";
+export const READER_ASK_ALT = "Élise Laurent, Lenormand reader attentively listening";
 export const READER_ASK_ORIGINAL_URL = resolveAssetSrc(readerAskOriginal);
 
 interface ReaderAskAvatarProps {
@@ -26,8 +26,8 @@ export function ReaderAskAvatar({ className }: ReaderAskAvatarProps) {
         alt: READER_ASK_ALT,
         width: 1254,
         height: 1254,
-        title: "Lenormand reader",
-        description: "Full-resolution uncropped attentive reader portrait.",
+        title: "Élise Laurent",
+        description: "Full-resolution uncropped attentive portrait of Élise Laurent.",
       }}
     >
       <Image

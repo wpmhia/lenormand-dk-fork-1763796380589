@@ -83,9 +83,10 @@ describe("Élise Laurent editorial About page", () => {
     }
     expect(about).not.toMatch(/\b(pearl|necklace|jewellery|jewelry|hair|eyes)\b/i);
     expect(about).toContain("Credits &amp; transparency");
-    expect(about).toContain("AI-generated images");
-    expect(about).toContain("fictional creative persona");
-    expect(about).toContain("do not depict a real person");
+    expect(about).not.toContain("AI-generated");
+    expect(about).not.toContain("fictional");
+    expect(about).not.toContain("do not depict a real person");
+    expect(about).toContain("Élise Laurent is the Lenormand reader behind Lenormand.dk");
   });
 
   it("keeps detailed reading architecture on How Readings Work and preserves legal/privacy links", () => {

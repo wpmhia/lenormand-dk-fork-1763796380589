@@ -76,7 +76,7 @@ const HERO_DESKTOP_ORIGINAL_URL = resolveAssetSrc(heroDesktopOriginal);
 const HERO_MOBILE_ORIGINAL_URL = resolveAssetSrc(heroMobileOriginal);
 const HERO_MOBILE_COMPACT_ORIGINAL_URL = resolveAssetSrc(heroMobileCompactOriginal);
 const HERO_IMAGE_ALT =
-  "Fictional Victorian Lenormand reader in a navy velvet dress with a single-strand pearl necklace beside cards laid out on a table";
+  "Élise Laurent, Victorian Lenormand reader in a navy velvet dress with a single-strand pearl necklace beside cards laid out on a table";
 
 function heroOriginalPortrait() {
   const compact =
@@ -91,8 +91,8 @@ function heroOriginalPortrait() {
       alt: HERO_IMAGE_ALT,
       width: 1536,
       height: 1024,
-      title: "Lenormand reader",
-      description: "Full-resolution uncropped mobile hero portrait of the fictional Victorian Lenormand reader.",
+      title: "Élise Laurent",
+      description: "Full-resolution uncropped mobile hero portrait of Élise Laurent, the Lenormand reader.",
     };
   }
   if (mobile) {
@@ -101,8 +101,8 @@ function heroOriginalPortrait() {
       alt: HERO_IMAGE_ALT,
       width: 1086,
       height: 1448,
-      title: "Lenormand reader",
-      description: "Full-resolution uncropped tablet hero portrait of the fictional Victorian Lenormand reader.",
+      title: "Élise Laurent",
+      description: "Full-resolution uncropped tablet hero portrait of Élise Laurent, the Lenormand reader.",
     };
   }
   return {
@@ -110,8 +110,8 @@ function heroOriginalPortrait() {
     alt: HERO_IMAGE_ALT,
     width: 1672,
     height: 941,
-    title: "Lenormand reader",
-    description: "Full-resolution uncropped desktop hero portrait of the fictional Victorian Lenormand reader.",
+    title: "Élise Laurent",
+    description: "Full-resolution uncropped desktop hero portrait of Élise Laurent, the Lenormand reader.",
   };
 }
 

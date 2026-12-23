@@ -169,7 +169,8 @@ describe("Reveal portrait integration", () => {
     expect(html).toContain("lenormand-reader-reveal");
     expect(html).toContain('data-testid="reader-reveal-portrait"');
     expect(html).toContain("rounded-full");
-    expect(html).toContain("Fictional Victorian Lenormand reader");
+    expect(html).toContain("Élise Laurent");
+    expect(html).not.toMatch(/fictional/i);
     expect(html).not.toContain('src="/images/lenormand-reader-reveal.webp"');
     expect(read("components/ReaderRevealPortrait.tsx")).toContain(
       'import readerReveal from "@/assets/reader/lenormand-reader-reveal.webp"',

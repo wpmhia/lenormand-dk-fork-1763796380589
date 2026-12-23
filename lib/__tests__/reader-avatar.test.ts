@@ -14,7 +14,7 @@ globalThis.React = React;
 const root = resolve(__dirname, "../..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
-describe("official fictional Lenormand reader avatar", () => {
+describe("official Élise Laurent reader avatar", () => {
   it("uses the dedicated supplied portrait, not a homepage hero crop", async () => {
     const source = resolve(root, "assets/avatar/lenormand-reader.png");
     const publicAsset = resolve(root, "public/images/lenormand-reader-avatar.webp");
@@ -25,7 +25,8 @@ describe("official fictional Lenormand reader avatar", () => {
     );
     expect(READER_AVATAR_URL).toContain("lenormand-reader-avatar.webp");
     expect(READER_AVATAR_URL).not.toMatch(/^https?:/);
-    expect(READER_AVATAR_ALT).toMatch(/fictional/i);
+    expect(READER_AVATAR_ALT).toContain("Élise Laurent");
+    expect(READER_AVATAR_ALT).not.toMatch(/fictional/i);
     const bundledSource = resolve(root, "assets/avatar/lenormand-reader-avatar.webp");
     expect(existsSync(bundledSource)).toBe(true);
     for (const file of [publicAsset, bundledSource]) {
