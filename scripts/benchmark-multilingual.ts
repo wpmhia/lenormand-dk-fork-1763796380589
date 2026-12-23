@@ -4,7 +4,8 @@
  * cards. Writes measured tokens, latency, cost, fallback rates and semantic agreement.
  */
 import { writeFileSync, mkdirSync } from "node:fs";
-import { normalizeQuestionWithDeepSeek, readQuestionUnderstandingConfig, estimateCostUsd } from "@/lib/question-understanding-service";
+import { normalizeQuestionWithDeepSeek, readQuestionUnderstandingConfig } from "@/lib/question-understanding-service";
+import { generateResultsNarrative } from "@/lib/results-narrative-service";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import {
   CANONICAL,
@@ -34,19 +35,14 @@ function normalizeOption(value: string): string {
 }
 
 function signature(understanding: Awaited<ReturnType<typeof normalizeQuestionWithDeepSeek>>) {
-  const subjects = [...new Set(understanding.subjects.filter((item) => item !== "decisions" || understanding.subjects.length === 1))].sort();
-  const concreteSubject =
-    understanding.subject === "decisions" && understanding.subjects.some((item) => item !== "decisions")
-      ? understanding.subjects.find((item) => item !== "decisions") ?? null
-      : understanding.subject;
   return {
-    subject: concreteSubject,
-    primaryIntent: understanding.intent,
+    subject: understanding.subject,
+    intent: understanding.intent,
     alternatives: [...(understanding.alternatives ?? [])].map(normalizeOption).sort(),
     conditional: Boolean(understanding.conditional),
     temporalContext: normalizeEvent(understanding.temporalContext),
-    entities: (understanding.entities ?? []).map((entity) => entity.text).sort(),
-    uncertain: Boolean(understanding.uncertain),
+    semanticTarget: understanding.semanticTarget ?? null,
+    temporalOrientation: understanding.temporalOrientation ?? null,
   };
 }
 
@@ -86,13 +82,17 @@ async function main() {
       const question = QUESTIONS[category][language];
       const started = Date.now();
       const understanding = await normalizeQuestionWithDeepSeek({ question });
-      const latencyMs = Date.now() - started;
+      const understandingLatencyMs = Date.now() - started;
       const native = await buildNativeReading({
         spreadId: "sentence-3",
         question,
         cardIds: CARDS,
         understanding: understanding.source === "ai" ? understanding : null,
       });
+      const rewrite = understanding.source === "ai"
+        ? await generateResultsNarrative({ answer: native.answer }, { config })
+        : null;
+      const latencyMs = Date.now() - started;
       const sig = signature(understanding);
       if (!baseline && language === "English") {
         baseline = { signature: sig, answer: native.answer, reading: native.reading, native };
@@ -101,16 +101,21 @@ async function main() {
       const expectedIntent = canonical.intent;
       const semanticMatch = understanding.source === "ai" && (
         (expectedSubject === null ? sig.subject === null : sig.subject === expectedSubject) &&
-        (!expectedIntent || sig.primaryIntent === expectedIntent) &&
+        (!expectedIntent || sig.intent === expectedIntent) &&
         materialOptionMatch(understanding.alternatives ?? [], canonical.alternatives ?? []) &&
-        Boolean(understanding.conditional) === Boolean(canonical.conditional) &&
-        (canonical.uncertain ? sig.uncertain === true : true)
+        Boolean(understanding.conditional) === Boolean(canonical.conditional)
       );
       const equivalentToEnglish = Boolean(
         baseline &&
         JSON.stringify(sig) === JSON.stringify(baseline.signature) &&
         nativeOutcomeEquivalent(native, baseline.native),
       );
+      const understandingMeta = understanding.meta;
+      const rewriteMeta = rewrite?.meta;
+      const combinedProviderCalls =
+        (understandingMeta?.providerCalled ? 1 : 0) + (rewriteMeta?.providerCalled ? 1 : 0);
+      const combinedCostUsd =
+        (understandingMeta?.estimatedCostUsd ?? 0) + (rewriteMeta?.estimatedCostUsd ?? 0);
       rows.push({
         language,
         question,
@@ -119,11 +124,16 @@ async function main() {
         signature: sig,
         semanticMatch,
         equivalentToEnglish,
-        providerLatencyMs: understanding.meta?.latencyMs ?? 0,
+        providerLatencyMs: understandingLatencyMs,
         totalLatencyMs: latencyMs,
-        inputTokens: understanding.meta?.inputTokens ?? 0,
-        outputTokens: understanding.meta?.outputTokens ?? 0,
-        estimatedCostUsd: understanding.meta?.estimatedCostUsd ?? 0,
+        inputTokens: understandingMeta?.inputTokens ?? 0,
+        outputTokens: understandingMeta?.outputTokens ?? 0,
+        cachedInputTokens: understandingMeta?.cachedInputTokens ?? 0,
+        rewriteInputTokens: rewriteMeta?.inputTokens ?? 0,
+        rewriteOutputTokens: rewriteMeta?.outputTokens ?? 0,
+        rewriteCachedInputTokens: rewriteMeta?.cachedInputTokens ?? 0,
+        combinedProviderCalls,
+        combinedCostUsd,
         answerWords: native.answer.split(/\s+/).filter(Boolean).length,
         readingWords: native.wordCount,
       });
@@ -150,11 +160,14 @@ async function main() {
       averageProviderLatencyMs: Math.round(providerRows.reduce((sum, row) => sum + row.providerLatencyMs, 0) / Math.max(1, providerRows.length)),
       inputTokens: providerRows.reduce((sum, row) => sum + row.inputTokens, 0),
       outputTokens: providerRows.reduce((sum, row) => sum + row.outputTokens, 0),
-      estimatedCostUsd: providerRows.reduce((sum, row) => sum + row.estimatedCostUsd, 0),
-      estimatedCostPer10000Usd: Number((providerRows.reduce((sum, row) => sum + row.estimatedCostUsd, 0) * (10000 / Math.max(1, providerRows.length))).toFixed(4)),
-      targetCostPer10000EurMet: providerRows.reduce((sum, row) => sum + row.estimatedCostUsd, 0) * (10000 / Math.max(1, providerRows.length)) <= 1,
+      rewriteInputTokens: providerRows.reduce((sum, row) => sum + row.rewriteInputTokens, 0),
+      rewriteOutputTokens: providerRows.reduce((sum, row) => sum + row.rewriteOutputTokens, 0),
+      combinedProviderCalls: providerRows.reduce((sum, row) => sum + row.combinedProviderCalls, 0),
+      estimatedCostUsd: providerRows.reduce((sum, row) => sum + row.combinedCostUsd, 0),
+      estimatedCostPer10000Usd: Number((providerRows.reduce((sum, row) => sum + row.combinedCostUsd, 0) * (10000 / Math.max(1, providerRows.length))).toFixed(4)),
+      targetCostPer10000EurMet: providerRows.reduce((sum, row) => sum + row.combinedCostUsd, 0) * (10000 / Math.max(1, providerRows.length)) <= 1,
       validationFailures: 0,
-      note: "Measured from live provider responses; pricing uses configured per-million-token rates.",
+      note: "Measured from live provider responses for both paid calls (question understanding + Answer polish); cost uses actual provider cached/uncached/completion tokens and peak/off-peak prices.",
     },
     cases: results,
   };

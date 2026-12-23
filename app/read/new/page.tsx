@@ -20,6 +20,7 @@ import {
 import { useNativeReading } from "@/hooks/useNativeReading";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
+import { copyTextToClipboard } from "@/lib/clipboard";
 
 import {
   ReadingSetup,
@@ -230,8 +231,8 @@ function NewReadingPageContent() {
     }
   }, [step, resetNativeReading]);
 
-  // The deck selects the authoritative card order before presentation. Each card is
-  // rendered in its final spread position and revealed in place by the CSS flip.
+  // Handle virtual deck draw: the deck selects the authoritative card order before
+  // presentation. Each card is rendered in its final spread position and revealed in place.
   const handleVirtualDraw = useCallback((cards: CardType[]) => {
     if (cards.length === 0) return;
     const readingCards = cards.map((card, index) => ({
@@ -258,6 +259,52 @@ function NewReadingPageContent() {
     },
     [allCards],
   );
+
+  // Share the completed reading (including its finished Answer and Reading) so a visitor
+  // can view it without paying for question understanding or a rewrite again.
+  const handleShare = useCallback(async () => {
+    if (!nativeReading) return;
+    const analysis = nativeReading.plan.analysis;
+    const payload = {
+      t: "Lenormand Reading",
+      q: question,
+      l: selectedSpread.cards,
+      c: drawnCards.map((card) => ({ i: card.id, p: card.position })),
+      s: selectedSpread.id,
+      a: nativeReading.answer,
+      r: nativeReading.reading,
+      v: nativeReading.answerSource ?? (nativeReading.narrativeSource === "ai" ? "ai" : "native"),
+      u: {
+        normalizedQuestion: analysis.normalizedQuestion ?? question,
+        subject: analysis.subject ?? null,
+        intent: analysis.intent ?? null,
+        subjects: analysis.subjects ?? [],
+        semanticTarget: analysis.semanticTarget ?? null,
+        semanticRoles: analysis.semanticRoles ?? null,
+        negation: analysis.negation === true,
+        conditional: analysis.conditional === true,
+        modality: analysis.modality ?? null,
+        temporalOrientation: analysis.temporalOrientation ?? null,
+        temporalContext: analysis.temporalContext ?? null,
+        timeframe: analysis.timeframe ?? null,
+        alternatives: analysis.alternatives ?? [],
+        propositionDesirability: analysis.propositionDesirability ?? "neutral",
+        assumption: analysis.assumption ?? null,
+        stakes: analysis.stakes ?? null,
+      },
+    };
+    const response = await fetch("/api/readings/share", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error("Share failed");
+    const data = (await response.json()) as { encoded?: string };
+    if (!data.encoded) throw new Error("Share failed");
+    const url = `${window.location.origin}/read/shared/${encodeURIComponent(data.encoded)}`;
+    const copied = await copyTextToClipboard(url);
+    if (!copied) throw new Error("Clipboard unavailable");
+  }, [drawnCards, nativeReading, question, selectedSpread.cards, selectedSpread.id]);
 
   // Selecting a drawing method only changes the selection; it never navigates.
   const handleMethodChange = useCallback((selectedMethod: DrawingMethod) => {
@@ -398,6 +445,7 @@ function NewReadingPageContent() {
                     nativeReading?.plan.analysis ??
                     questionUnderstanding
                   }
+                  onShare={nativeReading ? handleShare : undefined}
                 />
               ) : (
                 <div className="p-4 text-center text-muted-foreground">

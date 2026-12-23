@@ -1,15 +1,13 @@
 /**
  * The single DeepSeek question-understanding service.
  *
- * DeepSeek only converts a user question into the shared structured English context. It never
- * receives cards or a reading and never writes interpretation prose. A cache, metrics and a
- * provider timeout are the only supporting infrastructure.
+ * DeepSeek converts a user question into the minimal shared question context. It never
+ * receives cards or readings and never writes interpretation prose. A bounded response cache,
+ * provider metrics (including cached-input tokens and peak/off-peak cost) and a kill switch are
+ * the only supporting infrastructure.
  */
 import { createHash } from "node:crypto";
-import {
-  callDeepSeekChat,
-  type ProviderFailureCategory,
-} from "@/lib/deepseek-provider";
+import { callDeepSeekChat, type ProviderFailureCategory } from "@/lib/deepseek-provider";
 import {
   MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS,
   QUESTION_UNDERSTANDING_PROMPT_VERSION,
@@ -25,24 +23,18 @@ export const parseQuestionNormalization = parseQuestionUnderstandingContent;
 
 export const QUESTION_MODEL_DEFAULT = "deepseek-flash";
 export const QUESTION_BASE_URL_DEFAULT = "https://api.deepseek.com";
-// Measured provider completions (production prompt/model, temperature 0):
-// simple questions 203-204 tokens; complex 29-field questions 384-417 tokens before the
-// compact-JSON prompt discipline and 300-321 tokens after it. The old 300 budget truncated
-// complex responses with finish_reason "length". 700 leaves more than 2x headroom over the
-// worst measured response without allowing runaway output.
-export const DEFAULT_QUESTION_MAX_OUTPUT_TOKENS = 700;
-export const MIN_QUESTION_OUTPUT_TOKENS = 200;
-export const MAX_QUESTION_OUTPUT_TOKENS = 1000;
+// Ordinary questions need roughly 40-70 completion tokens under the compact contract; the
+// default budget leaves headroom for complex multi-domain questions without truncation.
+export const DEFAULT_QUESTION_MAX_OUTPUT_TOKENS = 300;
+export const MIN_QUESTION_OUTPUT_TOKENS = 100;
+export const MAX_QUESTION_OUTPUT_TOKENS = 600;
 export const DEFAULT_QUESTION_TIMEOUT_MS = 12_000;
 export const MAX_QUESTION_TIMEOUT_MS = 18_000;
 
 export type QuestionFailureCategory = ProviderFailureCategory;
-
 export type QuestionFailureKind = "configuration" | "provider" | "transport" | "contract";
 
-export function questionFailureKind(
-  category: string | null | undefined,
-): QuestionFailureKind | null {
+export function questionFailureKind(category: string | null | undefined): QuestionFailureKind | null {
   if (!category) return null;
   if (category === "configuration") return "configuration";
   if (category === "network-error" || category === "timeout") return "transport";
@@ -56,9 +48,59 @@ export function questionFailureKind(
   return "provider";
 }
 
+/**
+ * Current DeepSeek Flash prices (USD per 1M tokens, peak hours). Off-peak is discounted by
+ * `offPeakMultiplier` (DeepSeek's published off-peak rate is half the peak rate).
+ * Peak: 01:00-04:00 and 06:00-10:00 UTC Monday-Friday, excluding Chinese public holidays.
+ */
 export interface QuestionPricing {
-  inputPerMillionUsd: number;
+  cacheHitInputPerMillionUsd: number;
+  cacheMissInputPerMillionUsd: number;
   outputPerMillionUsd: number;
+  offPeakMultiplier: number;
+  /** Peak cache-miss alias kept for existing reporting callers. */
+  inputPerMillionUsd: number;
+}
+
+export interface DeepSeekPeakPricing {
+  cacheHitInputPerMillionUsd: number;
+  cacheMissInputPerMillionUsd: number;
+  outputPerMillionUsd: number;
+  offPeakMultiplier: number;
+}
+
+// Chinese statutory public holidays through 2027 (UTC dates). DeepSeek treats these days as
+// off-peak in full. Weekends are already off-peak.
+const CHINESE_PUBLIC_HOLIDAYS = new Set([
+  // 2025
+  "2025-01-01", "2025-01-28", "2025-01-29", "2025-01-30", "2025-01-31", "2025-02-01",
+  "2025-02-02", "2025-02-03", "2025-02-04", "2025-04-04", "2025-04-05", "2025-04-06",
+  "2025-05-01", "2025-05-02", "2025-05-03", "2025-05-04", "2025-05-05", "2025-05-31",
+  "2025-06-01", "2025-06-02", "2025-10-01", "2025-10-02", "2025-10-03", "2025-10-04",
+  "2025-10-05", "2025-10-06", "2025-10-07", "2025-10-08",
+  // 2026
+  "2026-01-01", "2026-01-02", "2026-01-03", "2026-02-15", "2026-02-16", "2026-02-17",
+  "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-21", "2026-02-22", "2026-02-23",
+  "2026-04-04", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-02", "2026-05-03",
+  "2026-05-04", "2026-05-05", "2026-06-19", "2026-06-20", "2026-06-21", "2026-09-25",
+  "2026-09-26", "2026-09-27", "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04",
+  "2026-10-05", "2026-10-06", "2026-10-07",
+  // 2027
+  "2027-01-01", "2027-02-05", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09",
+  "2027-02-10", "2027-02-11", "2027-04-05", "2027-05-01", "2027-05-02", "2027-05-03",
+  "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-02", "2027-10-03", "2027-10-04",
+  "2027-10-05", "2027-10-06", "2027-10-07",
+]);
+
+export function isDeepSeekPeakTime(at: Date | number = Date.now()): boolean {
+  const date = at instanceof Date ? at : new Date(at);
+  if (!Number.isFinite(date.getTime())) return true;
+  const day = date.getUTCDay();
+  if (day === 0 || day === 6) return false;
+  const dateKey = date.toISOString().slice(0, 10);
+  if (CHINESE_PUBLIC_HOLIDAYS.has(dateKey)) return false;
+  const hour = date.getUTCHours() + date.getUTCMinutes() / 60;
+  return (hour >= 1 && hour < 4) || (hour >= 6 && hour < 10);
 }
 
 export interface QuestionUnderstandingConfig {
@@ -95,23 +137,28 @@ function boundedNumber(value: string | undefined, fallback: number, min: number,
   return Math.max(min, Math.min(max, parsed));
 }
 
-/**
- * Question understanding is enabled whenever a server-side key exists and the kill switch is
- * off. The app has two paid provider operations: one question-understanding call and one
- * optional narrative-rendering call. No rewriting layer exists.
- */
 export function readQuestionUnderstandingConfig(
   env: Record<string, string | undefined> = process.env,
 ): QuestionUnderstandingConfig {
   const killSwitch =
     parseBool(env.QUESTION_UNDERSTANDING_KILL_SWITCH) ||
     parseBool(env.DEEPSEEK_QUESTION_KILL_SWITCH);
-  const primaryApiKey =
-    typeof env.DEEPSEEK_API_KEY === "string" ? env.DEEPSEEK_API_KEY.trim() : "";
-  const legacyApiKey =
-    typeof env.DEEPSEEK_API === "string" ? env.DEEPSEEK_API.trim() : "";
+  const primaryApiKey = typeof env.DEEPSEEK_API_KEY === "string" ? env.DEEPSEEK_API_KEY.trim() : "";
+  const legacyApiKey = typeof env.DEEPSEEK_API === "string" ? env.DEEPSEEK_API.trim() : "";
   const apiKey = primaryApiKey || legacyApiKey;
   const enabled = !killSwitch && apiKey.length > 0;
+  const cacheHit = boundedNumber(
+    env.DEEPSEEK_CACHE_HIT_INPUT_USD_PER_MILLION,
+    0.006,
+    0,
+    1000,
+  );
+  const cacheMiss = boundedNumber(
+    env.DEEPSEEK_CACHE_MISS_INPUT_USD_PER_MILLION ?? env.DEEPSEEK_INPUT_USD_PER_MILLION,
+    0.3,
+    0,
+    1000,
+  );
   return {
     enabled,
     killSwitch,
@@ -143,20 +190,69 @@ export function readQuestionUnderstandingConfig(
     ),
     cacheMaxEntries: boundedInt(env.QUESTION_UNDERSTANDING_CACHE_MAX_ENTRIES, 400, 0, 5000),
     pricing: {
-      inputPerMillionUsd: boundedNumber(env.DEEPSEEK_INPUT_USD_PER_MILLION, 0.05, 0, 1000),
-      outputPerMillionUsd: boundedNumber(env.DEEPSEEK_OUTPUT_USD_PER_MILLION, 0.2, 0, 1000),
+      cacheHitInputPerMillionUsd: cacheHit,
+      cacheMissInputPerMillionUsd: cacheMiss,
+      outputPerMillionUsd: boundedNumber(env.DEEPSEEK_OUTPUT_USD_PER_MILLION, 1.2, 0, 1000),
+      offPeakMultiplier: boundedNumber(env.DEEPSEEK_OFF_PEAK_MULTIPLIER, 0.5, 0, 1),
+      inputPerMillionUsd: cacheMiss,
     },
   };
 }
 
+export interface TokenUsage {
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  uncachedInputTokens?: number;
+  outputTokens?: number;
+}
+
+function normalizedUsage(usage: TokenUsage): {
+  cachedInputTokens: number;
+  uncachedInputTokens: number;
+  outputTokens: number;
+} {
+  const cached = Math.max(0, usage.cachedInputTokens ?? 0);
+  const uncached = Math.max(
+    0,
+    usage.uncachedInputTokens ?? Math.max(0, (usage.inputTokens ?? cached) - cached),
+  );
+  return {
+    cachedInputTokens: cached,
+    uncachedInputTokens: uncached,
+    outputTokens: Math.max(0, usage.outputTokens ?? 0),
+  };
+}
+
+/**
+ * Cost from actual cached-input, uncached-input and completion-token usage at current
+ * DeepSeek peak/off-peak prices. Supports both the historical positional signature
+ * `(inputTokens, outputTokens, pricing, at?)` and the structured `(usage, pricing, at?)`.
+ */
 export function estimateCostUsd(
-  inputTokens: number,
-  outputTokens: number,
-  pricing: QuestionPricing,
+  inputOrUsage: number | TokenUsage,
+  outputOrPricing: number | QuestionPricing,
+  pricingOrAt?: QuestionPricing | number | Date,
+  maybeAt?: number | Date,
 ): number {
+  let usage: TokenUsage;
+  let pricing: QuestionPricing;
+  let at: number | Date;
+  if (typeof inputOrUsage === "object" && inputOrUsage !== null) {
+    usage = inputOrUsage;
+    pricing = outputOrPricing as QuestionPricing;
+    at = (pricingOrAt as number | Date | undefined) ?? Date.now();
+  } else {
+    usage = { inputTokens: inputOrUsage, outputTokens: outputOrPricing as number };
+    pricing = pricingOrAt as QuestionPricing;
+    at = maybeAt ?? Date.now();
+  }
+  const tokens = normalizedUsage(usage);
+  const peakMultiplier = isDeepSeekPeakTime(at) ? 1 : pricing.offPeakMultiplier;
   return (
-    (Math.max(0, inputTokens) * pricing.inputPerMillionUsd) / 1_000_000 +
-    (Math.max(0, outputTokens) * pricing.outputPerMillionUsd) / 1_000_000
+    (tokens.cachedInputTokens * pricing.cacheHitInputPerMillionUsd * peakMultiplier +
+      tokens.uncachedInputTokens * pricing.cacheMissInputPerMillionUsd * peakMultiplier +
+      tokens.outputTokens * pricing.outputPerMillionUsd * peakMultiplier) /
+    1_000_000
   );
 }
 
@@ -174,8 +270,11 @@ export interface QuestionMetric {
   reason?: string;
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens: number;
+  uncachedInputTokens: number;
   latencyMs: number;
   estimatedCostUsd: number;
+  peakPeriod: boolean;
   validationFailed: boolean;
   providerFailed: boolean;
   providerStatus: number | null;
@@ -195,6 +294,8 @@ export interface QuestionMetricSummary {
   failureCategories: Record<string, number>;
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens: number;
+  uncachedInputTokens: number;
   totalTokens: number;
   estimatedCostUsd: number;
   averageLatencyMs: number;
@@ -219,8 +320,11 @@ export function recordQuestionMetric(metric: QuestionMetric): void {
         reason: metric.reason,
         inputTokens: metric.inputTokens,
         outputTokens: metric.outputTokens,
+        cachedInputTokens: metric.cachedInputTokens,
+        uncachedInputTokens: metric.uncachedInputTokens,
         latencyMs: metric.latencyMs,
         estimatedCostUsd: Number(metric.estimatedCostUsd.toFixed(8)),
+        peakPeriod: metric.peakPeriod,
         validationFailed: metric.validationFailed,
         providerFailed: metric.providerFailed,
         providerStatus: metric.providerStatus,
@@ -243,13 +347,13 @@ export function getQuestionUnderstandingMetrics(): QuestionMetricSummary {
     validationFailures: metricEntries.filter((entry) => entry.validationFailed).length,
     providerFailures: metricEntries.filter((entry) => entry.providerFailed).length,
     failureCategories: metricEntries.reduce<Record<string, number>>((counts, entry) => {
-      if (entry.failureCategory) {
-        counts[entry.failureCategory] = (counts[entry.failureCategory] ?? 0) + 1;
-      }
+      if (entry.failureCategory) counts[entry.failureCategory] = (counts[entry.failureCategory] ?? 0) + 1;
       return counts;
     }, {}),
     inputTokens: metricEntries.reduce((sum, entry) => sum + entry.inputTokens, 0),
     outputTokens: metricEntries.reduce((sum, entry) => sum + entry.outputTokens, 0),
+    cachedInputTokens: metricEntries.reduce((sum, entry) => sum + entry.cachedInputTokens, 0),
+    uncachedInputTokens: metricEntries.reduce((sum, entry) => sum + entry.uncachedInputTokens, 0),
     totalTokens: metricEntries.reduce((sum, entry) => sum + entry.inputTokens + entry.outputTokens, 0),
     estimatedCostUsd: metricEntries.reduce((sum, entry) => sum + entry.estimatedCostUsd, 0),
     averageLatencyMs: metricEntries.length ? Math.round(totalLatency / metricEntries.length) : 0,
@@ -265,8 +369,6 @@ interface CacheEntry {
   value: ParsedQuestionUnderstanding;
   createdAt: number;
   model: string;
-  inputTokens: number;
-  outputTokens: number;
 }
 
 const understandingCache = new Map<string, CacheEntry>();
@@ -299,44 +401,7 @@ function resultFromValue(
   return {
     source: "ai",
     originalQuestion,
-    normalizedQuestion: value.normalizedQuestion,
-    semanticTarget: value.semanticTarget ?? null,
-    propositionText: value.propositionText ?? null,
-    propositionKind: value.propositionKind ?? null,
-    language: value.language,
-    isEnglish: value.isEnglish,
-    subject: value.subject,
-    subjects: value.subjects,
-    intent: value.intent,
-    intents: value.intents,
-    temporalContext: value.temporalContext ?? null,
-    timeframe: value.timeframe ?? null,
-    requestedAnswerType: value.requestedAnswerType ?? null,
-    temporalOrientation: value.temporalOrientation ?? null,
-    temporalAspect: value.temporalAspect ?? null,
-    referencedEvents: value.referencedEvents ?? [],
-    reportedFacts: value.reportedFacts ?? [],
-    embeddedAssumptions: value.embeddedAssumptions ?? [],
-    unresolvedAmbiguities: value.unresolvedAmbiguities ?? [],
-    missingInformation: value.missingInformation ?? [],
-    implicitSubjects: value.implicitSubjects ?? [],
-    semanticConfidence: value.semanticConfidence ?? 0,
-    uncertain: Boolean(value.uncertain),
-    negation: Boolean(value.negation),
-    negationScope: value.negationScope ?? null,
-    conditional: Boolean(value.conditional),
-    modality: value.modality ?? null,
-    stakes: value.stakes ?? null,
-    alternatives: value.alternatives ?? [],
-    entities: value.entities ?? [],
-    geographicConstraints: value.geographicConstraints ?? [],
-    assumption: value.assumption ?? null,
-    isProposition: value.isProposition ?? false,
-    propositionDesirability: value.propositionDesirability ?? "neutral",
-    propositionConcepts: value.propositionConcepts ?? [],
-    actionPhrase: value.actionPhrase ?? null,
-    actionStance: value.actionStance ?? null,
-    semanticRoles: value.semanticRoles ?? null,
+    ...value,
     cached: Boolean(options.cached),
     fallback: false,
     reason: options.reason,
@@ -345,9 +410,9 @@ function resultFromValue(
 }
 
 /**
- * Convert one user question into validated structured English context with one lightweight
- * DeepSeek call. Returns the neutral fallback (never throws) when disabled, unavailable,
- * timed out, or invalid.
+ * Convert one user question into the minimal validated context with one lightweight DeepSeek
+ * call. Returns the neutral fallback (never throws) when disabled, unavailable, timed out, or
+ * invalid; production routes surface that explicitly as a retryable error.
  */
 export async function normalizeQuestionWithDeepSeek(
   input: { question: string; originalQuestion?: string; conversationContext?: string },
@@ -375,6 +440,8 @@ export async function normalizeQuestionWithDeepSeek(
     cached?: boolean;
     inputTokens?: number;
     outputTokens?: number;
+    cachedInputTokens?: number;
+    uncachedInputTokens?: number;
     latencyMs?: number;
     cost?: number;
     validationFailed?: boolean;
@@ -383,9 +450,11 @@ export async function normalizeQuestionWithDeepSeek(
     failureCategory?: QuestionFailureCategory | null;
     finishReason?: string | null;
     issues?: string[];
+    timestamp?: number;
   }) => {
+    const timestamp = extra.timestamp ?? now();
     recordQuestionMetric({
-      timestamp: now(),
+      timestamp,
       model: config.model,
       success: Boolean(extra.success),
       fallback: !extra.success,
@@ -393,8 +462,11 @@ export async function normalizeQuestionWithDeepSeek(
       reason: extra.reason,
       inputTokens: extra.inputTokens ?? 0,
       outputTokens: extra.outputTokens ?? 0,
+      cachedInputTokens: extra.cachedInputTokens ?? 0,
+      uncachedInputTokens: extra.uncachedInputTokens ?? 0,
       latencyMs: extra.latencyMs ?? 0,
       estimatedCostUsd: extra.cost ?? 0,
+      peakPeriod: isDeepSeekPeakTime(timestamp),
       validationFailed: Boolean(extra.validationFailed),
       providerFailed: Boolean(extra.providerFailed),
       providerStatus: extra.providerStatus ?? null,
@@ -407,41 +479,44 @@ export async function normalizeQuestionWithDeepSeek(
 
   if (!question) {
     record({ reason: "empty-question" });
-    return fallback("empty-question", undefined, { model: config.model, providerCalled: false, reason: "empty-question" });
+    return fallback("empty-question", undefined, {
+      model: config.model,
+      providerCalled: false,
+      reason: "empty-question",
+    });
   }
   if (config.killSwitch) {
     record({ reason: "kill-switch", failureCategory: "configuration" });
-    return fallback("kill-switch", undefined, { model: config.model, providerCalled: false, reason: "kill-switch", failureCategory: "configuration" });
+    return fallback("kill-switch", undefined, {
+      model: config.model,
+      providerCalled: false,
+      reason: "kill-switch",
+      failureCategory: "configuration",
+    });
   }
   if (!config.enabled) {
     const reason = config.hasApiKey ? "disabled" : "missing-api-key";
     record({ reason, failureCategory: "configuration" });
-    return fallback(reason, undefined, { model: config.model, providerCalled: false, reason, failureCategory: "configuration" });
+    return fallback(reason, undefined, {
+      model: config.model,
+      providerCalled: false,
+      reason,
+      failureCategory: "configuration",
+    });
   }
 
   const system = QUESTION_UNDERSTANDING_SYSTEM_PROMPT;
-  const userLines = [
-    "ORIGINAL QUESTION (verbatim; may be any language):",
-    question,
-  ];
+  const userLines = ["QUESTION:", question];
   if (originalQuestion && originalQuestion !== question) {
-    userLines.push(
-      "",
-      "ORIGINAL QUESTION CONTEXT (for resolving follow-up references only; do not answer it):",
-      originalQuestion,
-    );
+    userLines.push("", "ORIGINAL QUESTION (resolve references only):", originalQuestion);
   }
   if (conversationContext) {
-    userLines.push(
-      "",
-      "FOLLOW-UP CONVERSATION CONTEXT (resolve pronouns and temporal references against this history; do not answer it):",
-      conversationContext,
-    );
+    userLines.push("", "FOLLOW-UP CONTEXT (resolve references only):", conversationContext);
   }
   const user = userLines.join("\n");
   const estimatedInputTokens = estimateTokens(system) + estimateTokens(user);
   const cacheKey = hashKey([
-    "question-understanding-v2",
+    "question-understanding-v3",
     QUESTION_UNDERSTANDING_PROMPT_VERSION,
     config.model,
     config.baseUrl,
@@ -451,28 +526,34 @@ export async function normalizeQuestionWithDeepSeek(
   ]);
   const cached = understandingCache.get(cacheKey);
   if (cached && config.cacheTtlMs > 0 && cached.createdAt + config.cacheTtlMs >= now()) {
-    record({
-      reason: "cache-hit",
-      success: true,
-      cached: true,
-      inputTokens: cached.inputTokens,
-      outputTokens: cached.outputTokens,
-      cost: 0,
-    });
-    return resultFromValue(question, cached.value, {
-      model: cached.model,
-      inputTokens: cached.inputTokens,
-      outputTokens: cached.outputTokens,
-      latencyMs: 0,
-      estimatedCostUsd: 0,
-      cacheHit: true,
-      providerCalled: false,
-    }, { cached: true, reason: "cache-hit" });
+    record({ reason: "cache-hit", success: true, cached: true });
+    return resultFromValue(
+      question,
+      cached.value,
+      {
+        model: cached.model,
+        inputTokens: 0,
+        outputTokens: 0,
+        cachedInputTokens: 0,
+        uncachedInputTokens: 0,
+        latencyMs: 0,
+        estimatedCostUsd: 0,
+        cacheHit: true,
+        providerCalled: false,
+      },
+      { cached: true, reason: "cache-hit" },
+    );
   }
   if (cached) understandingCache.delete(cacheKey);
 
   if (!fetchImpl) {
-    record({ reason: "fetch-unavailable", providerFailed: true, failureCategory: "configuration", inputTokens: estimatedInputTokens });
+    record({
+      reason: "fetch-unavailable",
+      providerFailed: true,
+      failureCategory: "configuration",
+      inputTokens: estimatedInputTokens,
+      uncachedInputTokens: estimatedInputTokens,
+    });
     return fallback("fetch-unavailable", undefined, {
       model: config.model,
       providerCalled: false,
@@ -499,11 +580,22 @@ export async function normalizeQuestionWithDeepSeek(
     now,
     signal: deps.signal,
   });
-  const providerStatus = providerResult.metrics.providerStatus;
-  const inputTokens = providerResult.metrics.inputTokens;
-  const outputTokens = providerResult.metrics.outputTokens;
-  const latencyMs = providerResult.metrics.latencyMs;
-  const finishReason = providerResult.metrics.finishReason;
+  const metrics = providerResult.metrics;
+  const providerStatus = metrics.providerStatus;
+  const inputTokens = metrics.inputTokens;
+  const outputTokens = metrics.outputTokens;
+  const cachedInputTokens = metrics.cachedInputTokens ?? 0;
+  const uncachedInputTokens = metrics.uncachedInputTokens ?? Math.max(0, inputTokens - cachedInputTokens);
+  const latencyMs = metrics.latencyMs;
+  const finishReason = metrics.finishReason;
+  const timestamp = now();
+  const failedCallCost = metrics.providerCalled
+    ? estimateCostUsd(
+        { inputTokens, cachedInputTokens, uncachedInputTokens, outputTokens },
+        config.pricing,
+        timestamp,
+      )
+    : 0;
   if (!providerResult.ok) {
     const reason = providerResult.reason;
     const failureCategory = providerResult.failureCategory;
@@ -511,23 +603,31 @@ export async function normalizeQuestionWithDeepSeek(
       reason,
       providerFailed: true,
       inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      uncachedInputTokens,
       latencyMs,
+      cost: failedCallCost,
       providerStatus,
       failureCategory,
+      timestamp,
     });
     return fallback(reason, undefined, {
       model: config.model,
       inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      uncachedInputTokens,
       latencyMs,
+      estimatedCostUsd: failedCallCost,
       reason,
-      providerCalled: providerResult.metrics.providerCalled,
+      providerCalled: metrics.providerCalled,
       providerStatus,
       failureCategory,
       finishReason,
     });
   }
   const content = providerResult.content;
-  const cost = estimateCostUsd(inputTokens, outputTokens, config.pricing);
   if (finishReason === "length" || finishReason === "max_tokens") {
     const issues = ["provider-truncated-response", "finish-reason-length"];
     record({
@@ -536,12 +636,15 @@ export async function normalizeQuestionWithDeepSeek(
       validationFailed: true,
       inputTokens,
       outputTokens,
+      cachedInputTokens,
+      uncachedInputTokens,
       latencyMs,
-      cost,
+      cost: failedCallCost,
       providerStatus,
       failureCategory: "output-truncated",
       finishReason,
       issues,
+      timestamp,
     });
     return fallback(
       "provider-truncated-response",
@@ -550,8 +653,10 @@ export async function normalizeQuestionWithDeepSeek(
         model: config.model,
         inputTokens,
         outputTokens,
+        cachedInputTokens,
+        uncachedInputTokens,
         latencyMs,
-        estimatedCostUsd: cost,
+        estimatedCostUsd: failedCallCost,
         reason: "provider-truncated-response",
         issues,
         providerCalled: true,
@@ -574,12 +679,15 @@ export async function normalizeQuestionWithDeepSeek(
       validationFailed: true,
       inputTokens,
       outputTokens,
+      cachedInputTokens,
+      uncachedInputTokens,
       latencyMs,
-      cost,
+      cost: failedCallCost,
       providerStatus,
       failureCategory,
       finishReason,
       issues: parsed.issues,
+      timestamp,
     });
     return fallback(
       "validation-failed",
@@ -588,8 +696,10 @@ export async function normalizeQuestionWithDeepSeek(
         model: config.model,
         inputTokens,
         outputTokens,
+        cachedInputTokens,
+        uncachedInputTokens,
         latencyMs,
-        estimatedCostUsd: cost,
+        estimatedCostUsd: failedCallCost,
         reason: "validation-failed",
         issues: parsed.issues,
         providerCalled: true,
@@ -605,8 +715,6 @@ export async function normalizeQuestionWithDeepSeek(
       value: parsed.value,
       createdAt: now(),
       model: config.model,
-      inputTokens,
-      outputTokens,
     });
     while (understandingCache.size > config.cacheMaxEntries) {
       const oldest = understandingCache.keys().next().value as string | undefined;
@@ -619,18 +727,23 @@ export async function normalizeQuestionWithDeepSeek(
     success: true,
     inputTokens,
     outputTokens,
+    cachedInputTokens,
+    uncachedInputTokens,
     latencyMs,
-    cost,
+    cost: failedCallCost,
     providerStatus,
     failureCategory: null,
     finishReason,
+    timestamp,
   });
   return resultFromValue(question, parsed.value, {
     model: config.model,
     inputTokens,
     outputTokens,
+    cachedInputTokens,
+    uncachedInputTokens,
     latencyMs,
-    estimatedCostUsd: cost,
+    estimatedCostUsd: failedCallCost,
     providerCalled: true,
     providerStatus,
     failureCategory: null,

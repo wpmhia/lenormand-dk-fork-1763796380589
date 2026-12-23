@@ -410,33 +410,33 @@ describe("review follow-up fixes", () => {
     expect(forwardLine).toContain("not a historical source claim");
   });
 
-  it("compares alternatives with per-option evidence and acknowledges indistinguishability", async () => {
+  it("renders explicit alternatives from one coherent synthesis without keyword-matching cards to options", async () => {
     const travel = await buildNativeReading({
       spreadId: "comprehensive",
       question: "Should I travel alone or with someone?",
       cardIds: [17, 21, 22, 15, 3, 18, 9, 10, 20],
     });
-    expect(travel.answer).toMatch(/For travel alone, the nearest placed evidence is/i);
-    expect(travel.answer).toMatch(/For going with someone, the nearest placed evidence is/i);
-    expect(travel.answer).toMatch(/symbolic resonance|emphasis and condition|conditional guidance/i);
-    expect(travel.answer).toMatch(/Ship|Mountain/);
-    expect(travel.answer).toMatch(/Garden|Dog/);
+    expect(travel.answer).toMatch(/travel alone/i);
+    expect(travel.answer).toMatch(/with someone/i);
+    expect(travel.answer).toMatch(/shared conditions|common situation|rather than assigning cards/i);
+    expect(travel.answer).not.toMatch(/nearest placed evidence|For travel alone, the nearest/i);
 
     const collect = await buildNativeReading({
       spreadId: "sentence-3",
       question: "Should I collect her alone or with the children?",
       cardIds: [17, 22, 4],
     });
-    expect(collect.answer).toMatch(/No placed card maps directly to collecting her alone/i);
-    expect(collect.answer).toMatch(/For going with the children, the nearest placed evidence/i);
-    expect(collect.answer).toMatch(/House|Stork/);
+    expect(collect.answer).toMatch(/collect her alone/i);
+    expect(collect.answer).toMatch(/with the children/i);
+    expect(collect.answer).not.toMatch(/No placed card maps directly/i);
 
     const tesla = await buildNativeReading({
       spreadId: "comprehensive",
       question: "Is she showing off her Tesla or is there a deeper reason?",
       cardIds: [23, 2, 26, 1, 5, 30, 27, 34, 31],
     });
-    expect(tesla.answer).toMatch(/cannot distinguish between these options|shared conditions of the decision/i);
+    expect(tesla.answer).toMatch(/Tesla/i);
+    expect(tesla.answer).toMatch(/common situation|shared conditions|rather than assigning cards/i);
   });
 
   it("preserves original detected language separately from normalized English", () => {

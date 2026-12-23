@@ -17,14 +17,12 @@ const DUTCH = "Wordt Mahican nog romantisch nu hier in Nederland?";
 const ENGLISH = "Will Mahican become romantic again now that we are here in the Netherlands?";
 
 describe("targeted semantic refinement", () => {
-  it("instructs the provider to recognise unfamiliar personal names from grammar without entity-classification noise", () => {
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toContain(DUTCH);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toContain(ENGLISH);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/known-name dictionary/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/unfamiliar/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/never mark the question uncertain or ambiguous merely because a name is unfamiliar/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/temporalOrientation is future/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/future change/i);
+  it("keeps the provider prompt language-independent without name-recognition or regression examples", () => {
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(DUTCH);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(ENGLISH);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/known-name dictionary|unfamiliar|regression example|grammar/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning, names, polarity, modality, conditions and time/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);
   });
 
   it("recognises the unfamiliar name Mahican in local grammatical extraction", () => {
@@ -97,9 +95,8 @@ describe("targeted semantic refinement", () => {
     expect(reading.answer).not.toMatch(/cannot confirm exactly who or what|who or what Mahican refers to|unrecognized|unfamiliar name|does not name/i);
   });
 
-  it("instructs the rewrite editor to preserve unfamiliar and culturally specific personal names exactly", () => {
+  it("instructs the rewrite editor to preserve personal names exactly", () => {
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/personal names/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/unfamiliar or culturally specific names/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text only/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/similar length/i);
   });

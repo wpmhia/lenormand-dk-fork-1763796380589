@@ -286,15 +286,11 @@ describe("semantic target stays distinct from life-domain context", () => {
       JSON.stringify({
         normalizedQuestion: "How does Mahican feel right now?",
         subject: "love",
-        subjects: ["love"],
         intent: "emotional",
-        intents: ["emotional", "current"],
-        entities: [{ text: "Mahican", type: "person" }],
-        uncertain: false,
       }),
     );
-    expect(missing.ok).toBe(false);
-    if (!missing.ok) expect(missing.issues).toEqual(expect.arrayContaining(["missing-semanticTarget"]));
+    expect(missing.ok).toBe(true);
+    if (missing.ok) expect(missing.value).not.toHaveProperty("semanticTarget");
 
     const invalid = parseQuestionUnderstandingContent(
       JSON.stringify({

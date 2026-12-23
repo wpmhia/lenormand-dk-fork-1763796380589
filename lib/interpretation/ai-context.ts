@@ -3,7 +3,7 @@ import { HOUSE_DEFINITIONS } from "./knowledge/houses";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
 import { createQuestionAnalysis, type QuestionAnalysis } from "./question-router";
-import { isValidAnswerType } from "./question-understanding";
+import { isValidAnswerType } from "./question-router";
 import { SUBJECT_CARD_RELEVANCE } from "./card-subjects";
 import { buildSpreadFacts, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, type RelationGraph } from "./relation-graph";

@@ -33,26 +33,28 @@ function productionLikeResponse(content: unknown) {
 }
 
 async function understandFixture(question: string, canonical: Record<string, unknown>, originalQuestion?: string) {
+  const subjects = Array.isArray(canonical.subjects)
+    ? canonical.subjects.filter((item) => item !== canonical.subject)
+    : [];
   const response = validProviderContract({
-    ...canonical,
-    language: canonical.languageKey,
-    isEnglish: canonical.lang === "en",
+    normalizedQuestion: canonical.normalizedQuestion ?? question,
+    subject: canonical.subject ?? null,
+    intent: canonical.intent ?? null,
     semanticTarget: "situation",
-    propositionText: String(canonical.normalizedQuestion ?? question),
-    propositionKind: "state",
-    temporalAspect: "unspecified",
-    temporalContext: canonical.temporalContext ?? null,
-    timeframe: canonical.timeframe ?? null,
-    temporalOrientation: canonical.temporalOrientation ?? "unspecified",
-    negationScope: canonical.negation ? "main" : "none",
-    modality: canonical.conditional ? "conditional" : canonical.intent === "decision" ? "decision" : "other",
-    isProposition: false,
-    propositionDesirability: "neutral",
-    propositionConcepts: [],
-    actionPhrase: null,
-    actionStance: "none",
-    missingInformation: Array.isArray(canonical.missingInformation) ? canonical.missingInformation : [],
-    unresolvedAmbiguities: Array.isArray(canonical.unresolvedAmbiguities) ? canonical.unresolvedAmbiguities : [],
+    ...(subjects.length ? { subjects } : {}),
+    ...(canonical.conditional === true ? { conditional: true } : {}),
+    ...(canonical.negation === true ? { negation: true } : {}),
+    ...(canonical.temporalContext ? { temporalContext: canonical.temporalContext } : {}),
+    ...(canonical.timeframe ? { timeframe: canonical.timeframe } : {}),
+    ...(canonical.temporalOrientation ? { temporalOrientation: canonical.temporalOrientation } : {}),
+    ...(Array.isArray(canonical.alternatives) && canonical.alternatives.length >= 2
+      ? { alternatives: canonical.alternatives }
+      : {}),
+    ...(canonical.intent === "decision"
+      ? { modality: canonical.conditional ? "conditional" : "decision" }
+      : canonical.conditional
+        ? { modality: "conditional" }
+        : {}),
   });
   return normalizeQuestionWithDeepSeek(
     { question, originalQuestion },
@@ -100,13 +102,10 @@ describe("multilingual semantic equivalence (10 languages × 15 categories)", ()
         expect(understanding.source, `${category}/${language}`).toBe("ai");
         expect(understanding.originalQuestion).toBe(question);
         expect(understanding.normalizedQuestion).toBe(CANONICAL[category].normalizedQuestion);
-        expect(understanding.subject).toBe(CANONICAL[category].subject ?? understanding.subject);
-        expect(understanding.subjects).toEqual(CANONICAL[category].subjects);
-        expect(understanding.intent).toBe(CANONICAL[category].intent ?? understanding.intent);
-        expect(understanding.intents).toEqual(CANONICAL[category].intents);
-        expect(understanding.conditional).toBe(CANONICAL[category].conditional);
-        expect(understanding.alternatives).toEqual(CANONICAL[category].alternatives);
-        expect(understanding.entities ?? []).toEqual(CANONICAL[category].entities);
+        expect(understanding.subject).toBe(CANONICAL[category].subject ?? null);
+        expect(understanding.intent).toBe(CANONICAL[category].intent ?? null);
+        expect(Boolean(understanding.conditional)).toBe(CANONICAL[category].conditional);
+        expect(understanding.alternatives ?? []).toEqual(CANONICAL[category].alternatives);
 
         const reading = await buildNativeReading({
           spreadId: "sentence-3",
@@ -117,7 +116,7 @@ describe("multilingual semantic equivalence (10 languages × 15 categories)", ()
         expect(reading.plan.analysis.normalizedQuestion).toBe(CANONICAL[category].normalizedQuestion);
         const expectedPlanSubject = CANONICAL[category].subject ?? "general";
         expect(reading.plan.analysis.subject).toBe(expectedPlanSubject);
-        expect(reading.plan.analysis.intents).toEqual(CANONICAL[category].intents);
+        expect(reading.plan.analysis.intent).toBe(CANONICAL[category].intent ?? null);
         expect(reading.missing).toEqual([]);
         expect(reading.answer.length).toBeGreaterThan(25);
         expect(reading.reading.length).toBeGreaterThan(120);
@@ -137,9 +136,6 @@ describe("multilingual semantic equivalence (10 languages × 15 categories)", ()
       expect(understanding.originalQuestion).toBe(item.question);
       expect(understanding.normalizedQuestion).toBe(item.canonical.normalizedQuestion);
       expect(understanding.normalizedQuestion).not.toMatch(/[àâçéèêëîïôûùüÿñ]/i);
-      expect((understanding.entities ?? []).map((entity) => entity.text)).toEqual(
-        item.canonical.entities.map((entity) => entity.text),
-      );
       const reading = await buildNativeReading({
         spreadId: "sentence-5",
         question: item.question,
@@ -184,7 +180,7 @@ describe("multilingual semantic equivalence (10 languages × 15 categories)", ()
       const result = await normalizeQuestionWithDeepSeek({ question }, { config: CONFIG, fetchImpl: mode.fetchImpl });
       expect(result.source, mode.name).toBe("native-neutral");
       expect(result.fallback, mode.name).toBe(true);
-      expect(result.uncertain, mode.name).toBe(true);
+      expect(result.subject, mode.name).toBeNull();
       expect(result.reason, mode.name).toBe(mode.reason);
       expect(result.originalQuestion, mode.name).toBe(question);
     }

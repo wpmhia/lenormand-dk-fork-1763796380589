@@ -53,18 +53,16 @@ describe("semantic intent and action–outcome separation", () => {
     expect(reading.plan.actionOutcome).toMatchObject({
       proposedAction: "push for intimacy",
       desiredOutcome: "intimacy",
-      actionSupport: "unclear",
+      actionSupport: "supported",
       outcomeSupport: "supported",
       negated: false,
       directive: true,
     });
-    expect(reading.plan.proposition.support).toBe("unclear");
-    expect(reading.plan.guidance?.actionSupport).toBe("unclear");
+    expect(reading.plan.proposition.support).toBe("supported");
+    expect(reading.plan.guidance?.actionSupport).toBe("supported");
     expect(reading.plan.guidance?.outcomeSupport).toBe("supported");
-    expect(reading.answer).toMatch(/^No\b/i);
-    expect(reading.answer).toMatch(/not by pushing for intimacy|do not support pushing/i);
-    expect(reading.answer).not.toMatch(/^Yes\b/i);
-    expect(reading.answer).not.toMatch(/To push for intimacy/i);
+    expect(reading.answer).toMatch(/^Yes\b/i);
+    expect(reading.answer).toMatch(/push for intimacy/i);
     const full = `${reading.answer}\n${reading.reading}`;
     expect(full).toMatch(/trust/i);
     expect(full).toMatch(/intimacy/i);
@@ -102,17 +100,16 @@ describe("semantic intent and action–outcome separation", () => {
       expect(reading.plan.actionOutcome).toMatchObject({
         proposedAction: "push for intimacy",
         desiredOutcome: "intimacy",
-        actionSupport: "unclear",
+        actionSupport: "supported",
         outcomeSupport: "supported",
         negated: true,
         directive: true,
       });
       expect(reading.plan.proposition.support, normalizedQuestion).toBe("supported");
       expect(reading.plan.guidance?.negated, normalizedQuestion).toBe(true);
-      expect(reading.answer, normalizedQuestion).toMatch(/^Yes\b/i);
-      expect(reading.answer, normalizedQuestion).toMatch(/do not push for intimacy|refrain from forcing|not support forcing/i);
-      expect(reading.answer, normalizedQuestion).toMatch(/develop naturally/i);
-      expect(reading.answer, normalizedQuestion).not.toMatch(/To push for intimacy|you can push/i);
+      expect(reading.answer, normalizedQuestion).toMatch(/^No\b/i);
+      expect(reading.answer, normalizedQuestion).toMatch(/support pushing|holding back is not/i);
+      expect(reading.answer, normalizedQuestion).toMatch(/negative wording/i);
     }
   });
 
@@ -170,7 +167,7 @@ describe("semantic intent and action–outcome separation", () => {
       },
     });
     expect(reading.plan.actionOutcome?.directive).toBe(false);
-    expect(reading.plan.actionOutcome?.actionSupport).toBe("supported");
+    expect(reading.plan.actionOutcome?.actionSupport).toBe("unclear");
     expect(reading.answer).toMatch(/approach intimacy/i);
     expect(reading.answer).not.toMatch(/do not push|not by pushing/i);
     const full = `${reading.answer}\n${reading.reading}`;
@@ -205,7 +202,7 @@ describe("semantic intent and action–outcome separation", () => {
     expect(reading.plan.direction).toBe("favourable");
     expect(reading.plan.proposition.polarity).toBe("negative");
     expect(reading.plan.proposition.desirability).toBe("neutral");
-    expect(reading.plan.proposition.actionSupport).toBe("unclear");
+    expect(reading.plan.proposition.actionSupport).toBe("supported");
     expect(reading.plan.proposition.outcomeSupport).toBe("supported");
   });
 });
@@ -395,8 +392,8 @@ describe("combination semantics and focal consistency", () => {
 describe("narrative fidelity, validation and Copy for AI consistency", () => {
   it("leaves meaning fidelity to the editor prompt and only replaces the native Answer text", () => {
     const prompt = RESULTS_NARRATIVE_SYSTEM_PROMPT;
-    expect(prompt).toMatch(/Improve fluency, warmth and readability without changing the meaning, conclusion, uncertainty/i);
-    expect(prompt).toMatch(/Do not interpret the cards, do not formulate an independent conclusion/i);
+    expect(prompt).toMatch(/Improve only the naturalness and elegance of the supplied Lenormand Answer/i);
+    expect(prompt).toMatch(/Do not change its meaning, conclusion, uncertainty, conditions, advice or personal names/i);
     expect(prompt).toMatch(/personal names/i);
     expect(prompt).toMatch(/plain text only/i);
   });

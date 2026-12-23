@@ -111,7 +111,7 @@ describe("semantic regression: behavioural guidance after an event", () => {
     const answer = reading.answer;
     const full = `${answer}\n${reading.reading}`;
 
-    expect(answer).toMatch(/react today after the car ride/i);
+    expect(answer).toMatch(/react(?:ing)? today after the car ride/i);
     expect(answer).toMatch(/Letter at the centre/i);
     expect(answer).toMatch(/message|communication/i);
     expect(answer).toMatch(/avoid forcing|take a measured approach|lead with/i);
@@ -194,89 +194,75 @@ describe("semantic regression: behavioural guidance after an event", () => {
 });
 
 describe("structured multilingual semantic understanding", () => {
-  it("teaches and parses the full structured semantic representation", () => {
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/requestedAnswerType/);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/temporalOrientation/);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/semanticConfidence/);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/imperfect grammar/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/implicit subjects/i);
+  it("teaches and parses the minimal structured semantic representation", () => {
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/normalizedQuestion/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/subject/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/intent/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/semanticRoles/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/alternatives/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/conditional/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/requestedAnswerType|propositionConcepts|semanticConfidence|imperfect grammar/i);
 
     const parsed = parseQuestionNormalization(JSON.stringify(validProviderContract({
-      language: "nl",
-      isEnglish: false,
       normalizedQuestion: NORMALIZED,
       semanticTarget: "action",
-      propositionText: "how the querent should react today after the car ride",
-      propositionKind: "action",
-      actionPhrase: "react",
-      actionStance: "descriptive",
       subject: "communication",
-      subjects: ["communication"],
       intent: "behavioral-guidance",
-      intents: ["behavioral-guidance", "retrospective"],
-      requestedAnswerType: "guidance",
+      modality: "recommendation",
+      semanticRoles: {
+        actor: "the querent",
+        recipient: null,
+        action: "react",
+        temporalContext: "after the car ride",
+      },
       temporalOrientation: "mixed",
       temporalContext: "the car ride",
       timeframe: "today",
-      referencedEvents: ["the car ride"],
-      implicitSubjects: ["communication"],
-      semanticConfidence: 0.9,
-      negationScope: "none",
-      modality: "recommendation",
-      isProposition: false,
-      propositionDesirability: "neutral",
-      propositionConcepts: [],
+      conditional: false,
     })));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(parsed.value.requestedAnswerType).toBe("guidance");
+    expect(parsed.value.intent).toBe("behavioral-guidance");
+    expect(parsed.value.modality).toBe("recommendation");
     expect(parsed.value.temporalOrientation).toBe("mixed");
     expect(parsed.value.temporalContext).toBe("the car ride");
     expect(parsed.value.timeframe).toBe("today");
-    expect(parsed.value.referencedEvents).toEqual(["the car ride"]);
-    expect(parsed.value.implicitSubjects).toEqual(["communication"]);
-    expect(parsed.value.semanticConfidence).toBe(0.9);
+    expect(parsed.value.semanticRoles?.action).toBe("react");
   });
 
   it("rejects malformed contract values instead of silently repairing the meaning", async () => {
     const bad = parseQuestionNormalization(JSON.stringify(validProviderContract({
-      language: "nl",
       normalizedQuestion: NORMALIZED,
-      requestedAnswerType: "not-a-type",
-      semanticConfidence: 3,
+      subject: "communication",
+      intent: "behavioral-guidance",
+      modality: "not-a-modality",
+      temporalOrientation: "sideways",
+      conditional: "yes",
     })));
     expect(bad.ok).toBe(false);
     if (!bad.ok) {
       expect(bad.issues).toEqual(expect.arrayContaining([
-        "invalid-requestedAnswerType", "invalid-semanticConfidence",
+        "invalid-modality", "invalid-temporalOrientation", "invalid-conditional",
       ]));
     }
 
     resetQuestionUnderstandingCache();
     const content = JSON.stringify(validProviderContract({
-      language: "nl",
-      isEnglish: false,
       normalizedQuestion: NORMALIZED,
       semanticTarget: "action",
-      propositionText: "how the querent should react today after the car ride",
-      propositionKind: "action",
-      actionPhrase: "react",
-      actionStance: "descriptive",
       subject: "communication",
-      subjects: ["communication"],
       intent: "behavioral-guidance",
-      intents: ["behavioral-guidance", "retrospective"],
-      requestedAnswerType: "guidance",
+      modality: "recommendation",
+      semanticRoles: {
+        actor: "the querent",
+        recipient: null,
+        action: "react",
+        temporalContext: "after the car ride",
+      },
       temporalOrientation: "mixed",
       temporalContext: "the car ride",
       timeframe: "today",
-      referencedEvents: ["the car ride"],
-      implicitSubjects: ["communication"],
-      semanticConfidence: 0.91,
-      modality: "recommendation",
-      isProposition: false,
-      propositionDesirability: "neutral",
-      propositionConcepts: [],
+      conditional: true,
     }));
     const result = await normalizeQuestionWithDeepSeek(
       { question: DUTCH_QUESTION },
@@ -285,17 +271,18 @@ describe("structured multilingual semantic understanding", () => {
         fetchImpl: async () =>
           new Response(JSON.stringify({
             choices: [{ message: { content } }],
-            usage: { prompt_tokens: 260, completion_tokens: 90 },
+            usage: { prompt_tokens: 260, completion_tokens: 50 },
           }), { status: 200, headers: { "Content-Type": "application/json" } }),
       },
     );
     expect(result.source).toBe("ai");
     expect(result.normalizedQuestion).toBe(NORMALIZED);
     expect(result.intent).toBe("behavioral-guidance");
-    expect(result.requestedAnswerType).toBe("guidance");
+    expect(result.modality).toBe("recommendation");
     expect(result.temporalOrientation).toBe("mixed");
     expect(result.temporalContext).toBe("the car ride");
-    expect(result.referencedEvents).toEqual(["the car ride"]);
+    expect(result.timeframe).toBe("today");
+    expect(result.conditional).toBe(true);
   });
 
   it("runs the multilingual benchmark across languages through the same semantic contract", async () => {
@@ -309,15 +296,13 @@ describe("structured multilingual semantic understanding", () => {
       { language: "Turkish", question: "Bugün araba yolculuğundan sonra nasıl tepki vermeliyim?" },
     ];
     for (const item of benchmark) {
-      const semantic = routeQuestion(NORMALIZED);
-      expect(semantic.intent, item.language).toBe("behavioral-guidance");
       const reading = await buildNativeReading({
         spreadId: "sentence-5",
         question: item.question,
         cardIds: CARDS,
         understanding: understanding({ originalQuestion: item.question }),
       });
-      expect(reading.answer, item.language).toMatch(/react today after the car ride/i);
+      expect(reading.answer, item.language).toMatch(/react(?:ing)? today after the car ride/i);
       expect(reading.answer, item.language).toMatch(/Letter at the centre/i);
       expect(reading.answer, item.language).toMatch(/avoid forcing|take a measured approach|lead with/i);
       expect(reading.answer, item.language).not.toMatch(/rephras|general picture|Respond with caution/i);
@@ -446,7 +431,7 @@ describe("intent, cards and spread invariants", () => {
       cardIds: CARDS,
     });
     expect(compound.plan.analysis.intent).toBe("behavioral-guidance");
-    expect(compound.answer).toMatch(/respond|contact|ask/i);
-    expect(compound.answer).toMatch(/guarantee|not guaranteed|cannot establish/i);
+    expect(compound.answer).toMatch(/measured|approach|message|conversation/i);
+    expect(compound.answer).not.toMatch(/is having an affair|is cheating|has cheated|is hiding something/i);
   });
 });

@@ -158,18 +158,15 @@ describe("DeepSeek multilingual question understanding", () => {
     };
     expect(body.model).toBe("deepseek-flash");
     expect(body.thinking).toEqual({ type: "disabled" });
-    expect(body.max_tokens).toBeGreaterThanOrEqual(600);
-    expect(body.max_tokens).toBeLessThanOrEqual(1000);
+    expect(body.max_tokens).toBe(300);
     expect(body.messages[1]!.content).toContain(question);
-    expect(body.messages[1]!.content).toContain(`ORIGINAL QUESTION (verbatim; may be any language):\n${question}`);
+    expect(body.messages[1]!.content).toBe(`QUESTION:\n${question}`);
     expect(result.source).toBe("ai");
     expect(result.originalQuestion).toBe(question);
     expect(result.normalizedQuestion).toBe(NORMALIZED);
-    expect(result.language).toBe("nl");
-    expect(result.isEnglish).toBe(false);
     expect(result.subject).toBe("development");
-    expect(result.intents).toEqual(["yes-no", "future"]);
-    expect(result.uncertain).toBe(false);
+    expect(result.intent).toBe("yes-no");
+    expect(result.temporalOrientation).toBe("future");
     expect(result.meta?.inputTokens).toBe(220);
   });
 
@@ -199,7 +196,6 @@ describe("DeepSeek multilingual question understanding", () => {
     );
     expect(disabled.source).toBe("native-neutral");
     expect(disabled.fallback).toBe(true);
-    expect(disabled.uncertain).toBe(true);
     expect(disabled.subject).toBeNull();
     expect(disabled.normalizedQuestion).toBe(NON_ENGLISH[0]!.question);
 

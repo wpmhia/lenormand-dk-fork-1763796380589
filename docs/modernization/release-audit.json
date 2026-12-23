@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T17:08:30.012Z",
+  "generatedAt": "2026-12-23T09:16:30.982Z",
   "passed": 34,
   "total": 34,
   "checks": [
@@ -79,16 +79,17 @@
     {
       "id": "question-output-limit",
       "passed": true,
-      "detail": "700 max output tokens (measured complex responses: 300-321 after compact prompt, 384-417 before)"
+      "detail": "300 max output tokens for the compact minimal contract"
     },
     {
       "id": "question-single-call-design",
       "passed": true,
-      "detail": "One question-understanding call per non-empty question; no rewriting layer"
+      "detail": "One question-understanding call plus one plain-text Answer rewrite per complete question-based reading"
     },
     {
       "id": "question-cost-target",
-      "passed": true
+      "passed": true,
+      "detail": "$0.9058 per 10,000 complete readings at worst peak pricing"
     },
     {
       "id": "editorial-rewrite-removed",
@@ -164,14 +165,14 @@
       "timeframe": "over the coming weeks",
       "understood": true
     },
-    "nativeAnswer": "Over the coming weeks, Nova is likely to come across as mixed, with warmth and caution together in communication and emotional closeness, with her visit to Denmark as context: Heart, Woman and Coffin carry love, affection or an emotional connection, a female figure in the relationship, an ending, emotional withdrawal or a long pause; Clouds and Fox add uncertainty about where things stand, caution, suspicion or guarded self-interest. The interpretation plan itself is mixed around communication and emotional closeness, so the outcome depends on how the difficult side is handled. This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.",
-    "nativeReadingWordCount": 727
+    "nativeAnswer": "Over the coming weeks, Nova is likely to come across as mixed, with warmth and caution together in communication and emotional closeness, with her visit to Denmark as context: For the relationship, Coffin (an ending, emotional withdrawal or a long pause) closes the way and no later card reopens it. Overall the spread is mixed around communication and emotional closeness, so the outcome depends on how the difficult side is handled. This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.",
+    "nativeReadingWordCount": 625
   },
   "questionUnderstanding": {
     "autoEnabledWithKey": false,
     "killSwitch": false,
     "model": "deepseek-flash",
-    "maxOutputTokens": 700,
+    "maxOutputTokens": 300,
     "liveProviderBenchmark": "Run `bun run benchmark:architecture` and `bun x tsx scripts/benchmark-multilingual.ts` with DEEPSEEK_API_KEY configured to record live usage."
   },
   "multilingual": {

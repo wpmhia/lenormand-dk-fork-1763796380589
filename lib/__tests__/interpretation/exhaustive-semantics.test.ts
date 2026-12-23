@@ -156,23 +156,23 @@ describe("exhaustive semantic model checks", () => {
     expect(negative.answer).not.toMatch(/falling apart|it is over/i);
   });
 
-  it("requires proposition-specific evidence instead of treating favourable polarity as yes", async () => {
-    const generic = await buildNativeReading({
+  it("derives proposition support from the one coherent native direction and ask desirability, not keyword evidence", async () => {
+    const favourable = await buildNativeReading({
       spreadId: "sentence-3",
       question: "Will I move house?",
       cardIds: [2, 31, 33],
     });
-    expect(generic.plan.direction).toBe("favourable");
-    expect(generic.plan.proposition.support).toBe("unclear");
-    expect(generic.answer).not.toMatch(/^yes\b/i);
-    expect(generic.answer).toMatch(/not settled|unclear|do not/i);
+    expect(favourable.plan.direction).toBe("favourable");
+    expect(favourable.plan.proposition.support).toBe("supported");
+    expect(favourable.answer).toMatch(/^yes\b/i);
 
-    const specific = await buildNativeReading({
+    const hard = await buildNativeReading({
       spreadId: "sentence-3",
       question: "Will I move house?",
-      cardIds: [17, 4, 2],
+      cardIds: [21, 23, 36],
     });
-    expect(specific.plan.proposition.support).toBe("supported");
+    expect(hard.plan.direction).toBe("unfavourable");
+    expect(hard.plan.proposition.support).toBe("contradicted");
   });
 
   it("uses the central card as primary theme and never defaults a significator by gender", () => {

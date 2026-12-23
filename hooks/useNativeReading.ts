@@ -358,18 +358,20 @@ export function useNativeReading(
         if (shouldUnderstandFollowUp && !reuseUnderstanding) {
           try {
             const originalQuestion = understanding?.normalizedQuestion ?? question;
-            const recentHistory = followUpHistory
-              .slice(-4)
-              .map((turn) => `${turn.role === "user" ? "User" : "Reading"}: ${turn.content.slice(0, 600)}`)
-              .join("\n");
-            const conversationContext = [question !== originalQuestion ? `Original question: ${question}` : null, recentHistory || null]
-              .filter(Boolean)
-              .join("\n");
+            // Only earlier user follow-up questions are relevant for resolving references;
+            // prior answers, cards, plans and readings are never resent.
+            const priorFollowUps = followUpHistory
+              .filter((turn) => turn.role === "user")
+              .slice(-3)
+              .map((turn) => turn.content.slice(0, 400));
+            const conversationContext = priorFollowUps.length
+              ? `Earlier follow-up questions:\n${priorFollowUps.join("\n")}`
+              : undefined;
             const requested = await requestQuestionUnderstanding(
               trimmed,
               controller.signal,
               originalQuestion,
-              conversationContext || undefined,
+              conversationContext,
             );
             if (requested.source !== "ai") {
               throw new Error("Question understanding unavailable");

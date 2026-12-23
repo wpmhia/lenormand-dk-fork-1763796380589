@@ -10,7 +10,7 @@ import {
 } from "./contextual";
 import type { SemanticTarget } from "./semantic-target";
 import type { InterpretationPlan, Section, SymbolicDirection, PlanAnswerShape } from "./schema";
-import { rankSignificatorNeighbours, type ClauseEvaluation } from "./engine";
+import { rankSignificatorNeighbours } from "./engine";
 export { rankSignificatorNeighbours };
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
@@ -490,98 +490,6 @@ function conciseGridFinding(triple: RelationGraph["triples"][number], domain: Me
 }
 
 
-function clauseVerdict(evaluation: ClauseEvaluation): string {
-  switch (evaluation.direction) {
-    case "favourable":
-      return "the cards lean yes";
-    case "unfavourable":
-      return "the cards lean no";
-    case "mixed":
-      return evaluation.outcomeRequested
-        ? "the cards show an easing or partial improvement, but not a complete end"
-        : "the cards give a mixed answer rather than a clear yes or no";
-    default:
-      return "the cards do not settle it either way";
-  }
-}
-
-/**
- * Multi-clause yes/no questions ("Is X? Is Y?") are answered clause by clause using the cards
- * whose native meanings and relations actually match each clause. This keeps the answer tied
- * to the actual asks instead of routing it through the action/explanation compound template.
- */
-function renderYesNoCompoundAnswer(input: ContextualNarrativeInput): string[] {
-  const evaluations = input.plan.compoundClauses ?? [];
-  const count = evaluations.length;
-  const favourable = evaluations.filter((item) => item.direction === "favourable").length;
-  const unfavourable = evaluations.filter((item) => item.direction === "unfavourable").length;
-  const mixed = evaluations.filter((item) => item.direction === "mixed").length;
-
-  const overall =
-    favourable === count
-      ? "the cards lean yes"
-      : unfavourable === count
-        ? "the cards lean no"
-        : favourable > 0 && mixed > 0
-          ? "the cards give a qualified yes with part of the question still unresolved"
-          : favourable > 0 && unfavourable > 0
-            ? "the cards give a mixed answer rather than a single yes or no"
-            : unfavourable > 0
-              ? "the cards lean no with only partial easing"
-              : "the cards show a mixed, partly open picture";
-
-  const labels = ["first point", "second point", "third point"];
-  const sentences: string[] = [`Taken together, ${overall}.`];
-
-  for (const [index, evaluation] of evaluations.entries()) {
-    const label = labels[index] ?? `point ${index + 1}`;
-    if (!evaluation.hits.length) {
-      sentences.push(
-        `On the ${label}, no single placed card maps directly to the wording, so it is read through the spread's overall emphasis (${clauseVerdict(evaluation)}).`,
-      );
-      continue;
-    }
-    if (evaluation.outcomeRequested && evaluation.conditionHits.length) {
-      const conditionHits = [...evaluation.conditionHits]
-        .sort((a, b) => b.conditionScore - a.conditionScore || Math.abs(b.lean) - Math.abs(a.lean))
-        .slice(0, 2);
-      const openings = evaluation.outcomeHits.slice(0, 2);
-      const conditionText = joinNatural(conditionHits.map((hit) => `${hit.card.name} (${hit.noun})`));
-      let detail = `On the ${label} (“${evaluation.part.text}”), ${conditionText} ${conditionHits.length > 1 ? "show" : "shows"} the condition is still active in the spread;`;
-      if (openings.length) {
-        const openingText = joinNatural(openings.map((hit) => `${hit.card.name} (${hit.noun})`));
-        detail += ` ${openingText} ${openings.length > 1 ? "offer" : "offers"} an opening, but the cards do not show the matter fully settled.`;
-      } else {
-        detail += " no placed card supplies a clear resolution yet.";
-      }
-      sentences.push(detail);
-      continue;
-    }
-    const top = [...evaluation.conditionHits, ...evaluation.outcomeHits]
-      .filter((hit, hitIndex, all) => all.findIndex((other) => other.card.position === hit.card.position) === hitIndex)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-    const evidence = joinNatural(top.map((hit) => `${hit.card.name} (${hit.noun})`));
-    sentences.push(
-      `On the ${label} (“${evaluation.part.text}”), ${evidence} ${cardPhraseForEvaluation(evaluation, top.length > 1)}.`,
-    );
-  }
-  return sentences;
-}
-
-function cardPhraseForEvaluation(evaluation: ClauseEvaluation, plural: boolean): string {
-  switch (evaluation.direction) {
-    case "favourable":
-      return plural ? "weigh toward yes on this point" : "weighs toward yes on this point";
-    case "unfavourable":
-      return plural ? "weigh against a yes on this point" : "weighs against a yes on this point";
-    case "mixed":
-      return plural ? "show a mixed, incomplete movement on this point" : "shows a mixed, incomplete movement on this point";
-    default:
-      return plural ? "leave this point unresolved" : "leaves this point unresolved";
-  }
-}
-
 function primaryTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["triples"][number] | null {
   const { plan, rel } = input;
   const candidates = [
@@ -793,11 +701,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   } else if (mode === "temporal-description") {
     sentences.push(...renderTemporalDescription(input, domain));
   } else if (mode === "compound") {
-    if (shape?.compoundYesNo) {
-      sentences.push(...renderYesNoCompoundAnswer(input));
-    } else {
-      sentences.push(...renderCompoundAnswer(input, domain));
-    }
+    sentences.push(...renderCompoundAnswer(input, domain));
   } else if (mode === "prediction") {
     const horizon = (timeframe ?? "").trim();
     const lead = horizon

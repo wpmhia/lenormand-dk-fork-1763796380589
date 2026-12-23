@@ -38,22 +38,22 @@ export function ReadingDiagnostics({
         : 0;
 
   const data = {
-    languageDetection: question ? normalizeLanguageCode(understanding?.language) ?? "und" : "und",
+    languageDetection: question ? normalizeLanguageCode("und") ?? "und" : "und",
     questionUnderstanding: {
       status: understanding?.source ?? (reading ? "native" : "pending"),
-      uncertain: understanding?.uncertain ?? false,
+      uncertain: analysis?.uncertain ?? false,
       fallback: understanding?.fallback ?? false,
       reason: understanding?.reason ?? null,
       subject: analysis?.subject ?? understanding?.subject ?? null,
-      subjects: analysis?.subjects ?? understanding?.subjects ?? [],
+      subjects: analysis?.subjects ?? (understanding?.subject ? [understanding.subject] : []),
       intent: analysis?.intent ?? understanding?.intent ?? null,
-      intents: analysis?.intents ?? understanding?.intents ?? [],
+      intents: analysis?.intents ?? (understanding?.intent ? [understanding.intent] : []),
       normalizedQuestion: understanding?.normalizedQuestion ?? null,
       negation: understanding?.negation ?? false,
       conditional: understanding?.conditional ?? false,
       stakes: understanding?.stakes ?? null,
       alternatives: understanding?.alternatives ?? [],
-      entities: understanding?.entities ?? [],
+      semanticTarget: understanding?.semanticTarget ?? null,
     },
     selectedEvidence: evidence,
     tokens: understanding?.meta

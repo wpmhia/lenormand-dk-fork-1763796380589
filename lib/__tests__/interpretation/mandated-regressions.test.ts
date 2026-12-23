@@ -282,8 +282,8 @@ describe("mandated regression: communication decision", () => {
       entities: [],
       assumption: null,
     })).ok).toBe(true);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/negative statement in background context/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/initiating contact, replying, apologising, waiting, or requesting information/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning, names, polarity, modality, conditions and time/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);
     return buildNativeReading({
       spreadId: "sentence-5",
       question: CASE_B_QUESTION,
@@ -347,9 +347,10 @@ const CASE_C_UNDERSTANDING: QuestionUnderstandingHint = {
 
 describe("mandated regression: personal perception in a nine-card Petit Tableau", () => {
   it("recognises personal perception, keeps an unnamed relationship type out of ambiguity and preserves idiomatic normalisation", async () => {
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/idiomatic standard English/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/personal perception/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/unspecified relationship type or role.*not an ambiguous person reference/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/concise English/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/subject/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/intent/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/regression example|known-name dictionary/i);
 
     const reading = await buildNativeReading({
       spreadId: "comprehensive",
@@ -750,9 +751,8 @@ describe("mandated regression: follow-up context and reference resolution", () =
   });
 
   it("instructs the understanding service to resolve follow-up references from prior context", () => {
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/ORIGINAL QUESTION CONTEXT/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/resolve personal references and demonstratives/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/do not answer the original question/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Follow-up context only resolves references/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/treat a follow-up as a new question/i);
   });
 });
 
@@ -776,7 +776,7 @@ describe("mandated regression: remaining morning defects", () => {
     expect(analysis.conditional).toBe(true);
     expect(analysis.temporalContext).toBeNull();
     expect(analysis.referencedEvents).toEqual([]);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Never record hypothetical, conditional, imagined/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/conditional/);
     expect(routeQuestion("What if he calls after the meeting?").temporalContext).toBeNull();
   });
 

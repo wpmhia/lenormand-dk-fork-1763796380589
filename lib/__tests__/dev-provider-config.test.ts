@@ -20,19 +20,19 @@ function parseEnvFile(path: string): Record<string, string> {
 }
 
 describe("DEV question-understanding provider configuration", () => {
-  it("keeps the example environment aligned with the 700-token measured default", () => {
+  it("keeps the example environment aligned with the compact 300-token default", () => {
     const example = parseEnvFile(".env.example");
-    expect(example.QUESTION_UNDERSTANDING_MAX_OUTPUT_TOKENS).toBe("700");
+    expect(example.QUESTION_UNDERSTANDING_MAX_OUTPUT_TOKENS).toBe("300");
     expect(example.QUESTION_UNDERSTANDING_KILL_SWITCH).toBe("false");
     expect(example.DEEPSEEK_THINKING).toBe("false");
-    expect(read(".env.example")).not.toMatch(/^QUESTION_UNDERSTANDING_MAX_OUTPUT_TOKENS=300$/m);
+    expect(read(".env.example")).toMatch(/^DEEPSEEK_CACHE_HIT_INPUT_USD_PER_MILLION=0.006$/m);
 
     const config = readQuestionUnderstandingConfig({
       ...example,
       DEEPSEEK_API_KEY: "test-key",
     });
     expect(config.enabled).toBe(true);
-    expect(config.maxOutputTokens).toBe(700);
+    expect(config.maxOutputTokens).toBe(300);
     expect(config.thinking).toBe("disabled");
     expect(config.model).toBe("deepseek-flash");
   });

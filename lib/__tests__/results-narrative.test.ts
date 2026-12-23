@@ -85,11 +85,11 @@ describe("DeepSeek plain-text Answer rewrite", () => {
     expect(JSON.stringify(requestBody)).not.toContain("traditionalMeaning");
     expect(JSON.stringify(requestBody)).not.toContain("selectedCombinations");
     expect(requestBody.messages[0].content).toBe(RESULTS_NARRATIVE_SYSTEM_PROMPT);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Improve fluency, warmth and readability/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/without changing the meaning, conclusion, uncertainty/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/personal names/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/naturalness and elegance/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not change its meaning, conclusion, uncertainty, conditions, advice or personal names/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text only/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/No JSON/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/JSON/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(40);
   });
 
   it("falls back cleanly on provider failure, truncation, empty output or kill switch", async () => {

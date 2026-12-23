@@ -102,7 +102,7 @@ describe("critical client reliability fixes", () => {
       QUESTION_UNDERSTANDING_MAX_OUTPUT_TOKENS: "",
       QUESTION_UNDERSTANDING_TIMEOUT_MS: "   ",
     });
-    expect(config.maxOutputTokens).toBe(700);
+    expect(config.maxOutputTokens).toBe(300);
     expect(config.timeoutMs).toBe(12_000);
   });
 

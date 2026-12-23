@@ -168,16 +168,13 @@ describe("obstruction and fragile renewal synthesis", () => {
 });
 
 describe("narrative rewrite prompt preserves meaning without local interpretation", () => {
-  it("instructs DeepSeek to edit only fluency, warmth and readability and return plain text", () => {
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/fluency, warmth and readability/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/without changing the meaning, conclusion, uncertainty/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/personal names/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not interpret the cards/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/independent conclusion/i);
+  it("instructs DeepSeek to polish only naturalness and elegance and return plain text", () => {
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/naturalness and elegance/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not change its meaning, conclusion, uncertainty, conditions, advice or personal names/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text only/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/No JSON/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/JSON/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(40);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/two or three sentences/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/warm, elegant, discreet and emotionally engaging/i);
   });
 
   it("keeps the native engine answer unchanged when the rewrite is unavailable", async () => {

@@ -9,7 +9,8 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
-import { readQuestionUnderstandingConfig, normalizeQuestionWithDeepSeek, estimateCostUsd } from "@/lib/question-understanding-service";
+import { readQuestionUnderstandingConfig, normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-service";
+import { generateResultsNarrative } from "@/lib/results-narrative-service";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import { SUBJECT_PHRASES } from "@/lib/interpretation/knowledge/answers";
 import type { SpreadId } from "@/lib/spread-definitions";
@@ -96,6 +97,15 @@ async function main() {
       cardIds: item.cardIds,
       understanding: understanding?.source === "ai" ? understanding : null,
     });
+    let rewriteCalled = false;
+    if (live && understanding?.source === "ai") {
+      const rewrite = await generateResultsNarrative({ answer: reading.answer }, { config });
+      rewriteCalled = rewrite.meta.providerCalled;
+      inputTokens += rewrite.meta.inputTokens;
+      outputTokens += rewrite.meta.outputTokens;
+      providerLatencyMs += rewrite.meta.latencyMs;
+      cost += rewrite.meta.estimatedCostUsd;
+    }
     const nativeLatencyMs = Date.now() - nativeStarted;
     const totalLatencyMs = Date.now() - started;
 
@@ -121,7 +131,7 @@ async function main() {
       spreadId: item.spreadId,
       cardCount: item.cardIds.length,
       new: {
-        providerCalls: providerCalled ? 1 : 0,
+        providerCalls: (providerCalled ? 1 : 0) + (rewriteCalled ? 1 : 0),
         inputTokens,
         outputTokens,
         providerLatencyMs,
@@ -131,7 +141,7 @@ async function main() {
         understandingSource: understanding?.source ?? "native-only",
         analysis: {
           subject: reading.plan.analysis.subject,
-          intents: reading.plan.analysis.intents,
+          intent: reading.plan.analysis.intent,
           temporalContext: reading.plan.analysis.temporalContext,
           timeframe: reading.plan.analysis.timeframe,
           alternatives: reading.plan.analysis.alternatives,
@@ -222,7 +232,7 @@ async function main() {
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     `| Old default (native + hybrid routing, editorial off) | ${s.oldDefault.totalProviderCallsFor8Cases} | ${s.oldDefault.averageLatencyMs} ms | ${s.oldDefault.averageRelevance} | ${s.oldDefault.averageTraditionalCorrectness} | ${s.oldDefault.averageNarrativePassRate} | $${s.oldDefault.costPer10000ReadingsUsd.toFixed(2)} |`,
     `| Old editorial-enabled (understanding + rewrite) | ${s.oldEditorialEnabled.totalProviderCallsFor8Cases} | ${s.oldEditorialEnabled.averageLatencyMs} ms | ${s.oldEditorialEnabled.averageRelevance} | ${s.oldEditorialEnabled.averageTraditionalCorrectness} | ${s.oldEditorialEnabled.averageNarrativePassRate} | $${s.oldEditorialEnabled.costPer10000ReadingsUsd.toFixed(2)} |`,
-    `| New simplified (one question-understanding call + native NLG) | ${s.newSimplified.totalProviderCallsFor8Cases} | ${s.newSimplified.averageLatencyMs} ms | ${s.newSimplified.averageRelevance} | ${s.newSimplified.averageTraditionalCorrectness} | ${s.newSimplified.averageNarrativePassRate} | $${s.newSimplified.costPer10000ReadingsUsd.toFixed(2)} |`,
+    `| New simplified (question understanding + Answer polish + native NLG) | ${s.newSimplified.totalProviderCallsFor8Cases} | ${s.newSimplified.averageLatencyMs} ms | ${s.newSimplified.averageRelevance} | ${s.newSimplified.averageTraditionalCorrectness} | ${s.newSimplified.averageNarrativePassRate} | $${s.newSimplified.costPer10000ReadingsUsd.toFixed(2)} |`,
     "",
     "Relevance = fraction of the structured question terms (subject phrase, temporal context, timeframe, alternatives) present in the answer. Traditional correctness = all visible card names correspond to drawn cards. Narrative pass = no banned generic prose and minimum answer/reading length.",
     "",

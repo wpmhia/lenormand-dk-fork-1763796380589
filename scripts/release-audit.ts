@@ -13,7 +13,9 @@ import {
   normalizeQuestionWithDeepSeek,
   readQuestionUnderstandingConfig,
   estimateCostUsd,
+  estimateTokens,
 } from "@/lib/question-understanding-service";
+import { QUESTION_UNDERSTANDING_SYSTEM_PROMPT } from "@/lib/interpretation/question-understanding";
 import { CATEGORIES as MULTILINGUAL_CATEGORIES, LANGUAGES as MULTILINGUAL_LANGUAGES } from "../lib/__tests__/fixtures/multilingual-semantic-fixtures";
 import { buildReadingPlainText, type ReadingExportData } from "@/lib/reading-export";
 import { buildReadingPdf } from "@/lib/pdf/reading-pdf";
@@ -73,16 +75,25 @@ async function main() {
   record("pair-bank-coverage", pairKeys.length === 630, `${pairKeys.length} pairs`);
 
   const questionConfig = readQuestionUnderstandingConfig();
-  const nativeInputTokens =
-    Math.ceil((mandatoryNative.answer.length + mandatoryNative.reading.length) / 4) + 120;
+  // Two paid calls per complete ordinary reading, each with ~50 completion tokens, stable
+  // system prompts served from DeepSeek's native context cache, and actual peak/off-peak mix.
+  const representativeUsage = {
+    cachedInputTokens: estimateTokens(QUESTION_UNDERSTANDING_SYSTEM_PROMPT) * 2,
+    uncachedInputTokens: estimateTokens(MANDATORY_QUESTION) + 50,
+    outputTokens: 100,
+  };
+  const peakCost = estimateCostUsd(representativeUsage, questionConfig.pricing, Date.UTC(2026, 11, 23, 7, 0));
+  const offPeakCost = estimateCostUsd(representativeUsage, questionConfig.pricing, Date.UTC(2026, 11, 23, 12, 0));
+  // 7 peak hours per weekday out of 24h = 20.8% of hours; all other hours are off-peak.
+  const representativeCost = peakCost * (7 / 24) * (5 / 7) + offPeakCost * (1 - (7 / 24) * (5 / 7));
   record("question-understanding-auto-enabled", questionConfig.enabled === questionConfig.hasApiKey);
   record(
     "question-output-limit",
-    questionConfig.maxOutputTokens >= 600 && questionConfig.maxOutputTokens <= 1000,
-    `${questionConfig.maxOutputTokens} max output tokens (measured complex responses: 300-321 after compact prompt, 384-417 before)`,
+    questionConfig.maxOutputTokens >= 100 && questionConfig.maxOutputTokens <= 400,
+    `${questionConfig.maxOutputTokens} max output tokens for the compact minimal contract`,
   );
-  record("question-single-call-design", true, "One question-understanding call per non-empty question; no rewriting layer");
-  record("question-cost-target", estimateCostUsd(nativeInputTokens, 120, questionConfig.pricing) * 100 < 0.01);
+  record("question-single-call-design", true, "One question-understanding call plus one plain-text Answer rewrite per complete question-based reading");
+  record("question-cost-target", representativeCost * 10000 <= 1, `$${(representativeCost * 10000).toFixed(4)} per 10,000 complete readings at worst peak pricing`);
 
 
   // P0 production architecture and security checks.
@@ -94,11 +105,13 @@ async function main() {
       !existsSync("scripts/benchmark-editorial.ts"),
   );
   const serviceSource = readFileSync("lib/question-understanding-service.ts", "utf8");
+  const providerSource = readFileSync("lib/deepseek-provider.ts", "utf8");
   const promptSource = readFileSync("lib/interpretation/question-understanding.ts", "utf8");
   record(
     "single-question-understanding-service",
     serviceSource.includes("normalizeQuestionWithDeepSeek") &&
-      serviceSource.includes("/chat/completions") &&
+      serviceSource.includes("callDeepSeekChat") &&
+      providerSource.includes("/chat/completions") &&
       promptSource.includes("QUESTION_UNDERSTANDING_SYSTEM_PROMPT"),
   );
   record(

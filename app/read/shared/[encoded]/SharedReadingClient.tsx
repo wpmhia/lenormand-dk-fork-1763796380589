@@ -64,6 +64,14 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const [nativeAttempted, setNativeAttempted] = useState(false);
   const [nativeDegradedMode, setNativeDegradedMode] = useState(false);
   const [sharedUnderstandingFailed, setSharedUnderstandingFailed] = useState(false);
+  const [storedCompletion, setStoredCompletion] = useState<{
+    answer: string;
+    reading: string;
+    answerSource?: "native" | "ai";
+    spreadId?: string;
+    understanding?: Record<string, unknown>;
+  } | null>(null);
+  const storedLoadedRef = useRef(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -95,6 +103,19 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         };
 
         setReading(reading);
+        const storedAnswer = decodedData.answer?.trim() ?? "";
+        const storedReading = decodedData.reading?.trim() ?? "";
+        if (storedAnswer || storedReading) {
+          setStoredCompletion({
+            answer: storedAnswer,
+            reading: storedReading,
+            answerSource: decodedData.answerSource,
+            spreadId: decodedData.spreadId,
+            understanding: decodedData.understanding,
+          });
+          setNativeAttempted(true);
+          setNativePending(true);
+        }
       } catch (error) {
         setError("This shared reading link is invalid or has expired.");
         setLoading(false);
@@ -106,6 +127,55 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
 
     loadData();
   }, [encoded]);
+
+  // A shared link that already carries its completed native Answer is displayed as stored.
+  // Local reconstruction is deterministic and makes no question-understanding or rewrite call.
+  useEffect(() => {
+    if (!reading || !storedCompletion || storedLoadedRef.current) return;
+    storedLoadedRef.current = true;
+    const spreadId =
+      (storedCompletion.spreadId &&
+        (["single-card", "sentence-3", "sentence-5", "comprehensive", "grand-tableau"] as string[]).includes(storedCompletion.spreadId)
+        ? (storedCompletion.spreadId as SpreadId)
+        : getSpreadIdFromLayoutType(reading.layoutType)) ?? null;
+    if (!spreadId) return;
+    let cancelled = false;
+    const question = reading.question ?? "";
+    const understanding = storedCompletion.understanding
+      ? (storedCompletion.understanding as never)
+      : createNeutralQuestionUnderstanding(question, "shared-stored");
+    executeReadingStage(
+      {
+        spreadId,
+        question,
+        cardIds: reading.cards.map((card) => card.id),
+        understanding,
+      },
+      {},
+    )
+      .then((result) => {
+        if (cancelled) return;
+        setNativeReading({
+          ...result,
+          answer: storedCompletion.answer || result.answer,
+          reading: storedCompletion.reading || result.reading,
+          narrativeSource: storedCompletion.answerSource ?? "native",
+          answerSource: storedCompletion.answerSource ?? "native",
+          explanationSource: "native-deterministic",
+          narrativeFallbackReason: null,
+        });
+        setNativeAttempted(true);
+        setNativePending(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setNativePending(false);
+        setNativeError("We couldn't display this shared reading right now.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reading, storedCompletion]);
 
   // The native interpretation runs on this device from the shared cards. Only a non-blank
   // question calls the question-understanding endpoint; cards and the reading stay local.

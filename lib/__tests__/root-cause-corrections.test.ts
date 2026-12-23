@@ -262,7 +262,7 @@ describe("mandatory multilingual regression: fear of recurrence", () => {
     const answer = reading.answer;
     const full = `${answer}\n${reading.reading}`;
     expect(reading.plan.analysis.subject).toBe("love");
-    expect(reading.plan.analysis.intents).toContain("future");
+    expect(reading.plan.analysis.temporalOrientation).toBe("future");
     expect(answer).toMatch(/fear|afraid|concern/i);
     expect(answer).toMatch(/repeat|again|recurrence/i);
     expect(answer).toMatch(/does not establish|do not establish|cannot establish/i);
@@ -297,8 +297,8 @@ describe("mandatory multilingual regression: fear of recurrence", () => {
     expect(understanding.source).toBe("ai");
     expect(understanding.normalizedQuestion).toBe(ENGLISH_MANDATORY);
     expect(understanding.originalQuestion).toBe(DUTCH_MANDATORY);
-    expect(understanding.subjects).toContain("love");
-    expect(understanding.subjects).not.toContain("communication");
+    expect(understanding.subject).toBe("love");
+    expect(understanding.subjects ?? []).not.toContain("communication");
     const reading = await buildNativeReading({
       spreadId: "comprehensive",
       question: DUTCH_MANDATORY,
@@ -306,7 +306,7 @@ describe("mandatory multilingual regression: fear of recurrence", () => {
       understanding,
     });
     expect(reading.plan.analysis.subject).toBe("love");
-    expect(reading.plan.analysis.intents).toContain("future");
+    expect(reading.plan.analysis.temporalOrientation).toBe("future");
     expect(reading.answer).toMatch(/fear|afraid|concern/i);
     expect(reading.answer).toMatch(/do(?:es)? not establish/i);
     expect(`${reading.answer}\n${reading.reading}`).not.toMatch(/\b(de|het|een|van|wordt|vreemd)\b/i);

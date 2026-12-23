@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const raw = await readBodyWithLimit(request, 4000).catch((error) => {
+    const raw = await readBodyWithLimit(request, 64_000).catch((error) => {
       if (!(error instanceof BodyTooLargeError)) throw error;
       return null;
     });

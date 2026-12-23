@@ -45,6 +45,10 @@ export interface DeepSeekUsageMetrics {
   providerStatus: number | null;
   inputTokens: number;
   outputTokens: number;
+  /** Prompt tokens billed at the provider's cache-hit input rate. */
+  cachedInputTokens: number;
+  /** Prompt tokens billed at the provider's cache-miss input rate. */
+  uncachedInputTokens: number;
   latencyMs: number;
   finishReason: string | null;
 }
@@ -107,6 +111,9 @@ interface DeepSeekPayload {
     prompt_tokens?: number;
     completion_tokens?: number;
     total_tokens?: number;
+    prompt_cache_hit_tokens?: number;
+    prompt_cache_miss_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number };
   };
 }
 
@@ -130,6 +137,8 @@ export async function callDeepSeekChat(request: DeepSeekChatRequest): Promise<De
         providerStatus: null,
         inputTokens: estimatedInputTokens,
         outputTokens: 0,
+        cachedInputTokens: 0,
+        uncachedInputTokens: estimatedInputTokens,
         latencyMs: 0,
         finishReason: null,
       },
@@ -187,6 +196,8 @@ export async function callDeepSeekChat(request: DeepSeekChatRequest): Promise<De
           providerStatus,
           inputTokens: estimatedInputTokens,
           outputTokens: 0,
+          cachedInputTokens: 0,
+          uncachedInputTokens: estimatedInputTokens,
           latencyMs,
           finishReason: null,
         },
@@ -205,6 +216,8 @@ export async function callDeepSeekChat(request: DeepSeekChatRequest): Promise<De
         providerStatus,
         inputTokens: estimatedInputTokens,
         outputTokens: 0,
+        cachedInputTokens: 0,
+        uncachedInputTokens: estimatedInputTokens,
         latencyMs,
         finishReason: null,
       },
@@ -227,6 +240,8 @@ export async function callDeepSeekChat(request: DeepSeekChatRequest): Promise<De
         providerStatus,
         inputTokens: estimatedInputTokens,
         outputTokens: 0,
+        cachedInputTokens: 0,
+        uncachedInputTokens: estimatedInputTokens,
         latencyMs: now() - started,
         finishReason: null,
       },
@@ -236,10 +251,26 @@ export async function callDeepSeekChat(request: DeepSeekChatRequest): Promise<De
   const choice = payload.choices?.[0];
   const content = typeof choice?.message?.content === "string" ? choice.message.content : null;
   const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
-  const inputTokens =
+  const reportedPromptTokens =
     typeof payload.usage?.prompt_tokens === "number" && payload.usage.prompt_tokens > 0
       ? payload.usage.prompt_tokens
       : estimatedInputTokens;
+  const reportedHit =
+    typeof payload.usage?.prompt_cache_hit_tokens === "number"
+      ? payload.usage.prompt_cache_hit_tokens
+      : typeof payload.usage?.prompt_tokens_details?.cached_tokens === "number"
+        ? payload.usage.prompt_tokens_details.cached_tokens
+        : 0;
+  const cachedInputTokens = Math.max(0, Math.min(reportedPromptTokens, reportedHit));
+  const reportedMiss = payload.usage?.prompt_cache_miss_tokens;
+  const uncachedInputTokens =
+    typeof reportedMiss === "number" && reportedMiss >= 0
+      ? reportedMiss
+      : Math.max(0, reportedPromptTokens - cachedInputTokens);
+  const inputTokens =
+    reportedPromptTokens > 0
+      ? reportedPromptTokens
+      : cachedInputTokens + uncachedInputTokens;
   const outputTokens =
     typeof payload.usage?.completion_tokens === "number" && payload.usage.completion_tokens > 0
       ? payload.usage.completion_tokens
@@ -254,6 +285,8 @@ export async function callDeepSeekChat(request: DeepSeekChatRequest): Promise<De
       providerStatus,
       inputTokens,
       outputTokens,
+      cachedInputTokens,
+      uncachedInputTokens,
       latencyMs,
       finishReason,
     },

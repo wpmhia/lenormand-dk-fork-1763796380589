@@ -9,7 +9,7 @@ import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type 
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, hasEffect, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
-import { analyzeQuestionParts, isCompoundQuestion, isFutureTemporalClause, isPresentTemporalClause, type QuestionPart } from "./question-parts";
+import { splitQuestionClauses } from "./question-parts";
 import { type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type SemanticRoles, type PlanSynthesis, type SynthesisCard, type PlanAnswerShape, type PlanGuidance, type SupportAssessment, type ActionOutcomeAssessment } from "./schema";
 
 /**
@@ -116,33 +116,34 @@ export function aggregateEvidence(rel: RelationGraph): { direction: Band; cluste
   }
 
   const uniqueClusters = [...new Map(clusters.map((cluster) => [cluster.proposition, cluster])).values()];
-  const positive = uniqueClusters.filter((cluster) => cluster.direction === "favourable").length;
-  const negative = uniqueClusters.filter((cluster) => cluster.direction === "unfavourable").length;
-  const mixed = uniqueClusters.filter((cluster) => cluster.direction === "mixed").length;
-  const mitigatedStrain = uniqueClusters.filter((cluster) => cluster.kind === "mitigation" && cluster.direction === "unfavourable").length;
+
+  // Direction is decided from distinct semantic outcome classes, never by counting
+  // overlapping combinations as independent votes. When the spread has complete sequences
+  // (three-card windows), those are the narrative units; overlapping windows and standalone
+  // neighbour pairs only refine detail and never amplify a direction by repetition.
+  const sequenceClusters = uniqueClusters.filter((cluster) => cluster.proposition.startsWith("sequence:"));
+  const directionalClusters = sequenceClusters.length ? sequenceClusters : uniqueClusters;
+  const hasResolution = directionalClusters.some(
+    (cluster) => cluster.kind === "resolved-adversity" && cluster.direction === "favourable",
+  );
+  const hasConstructive = hasResolution || directionalClusters.some(
+    (cluster) =>
+      (cluster.kind === "support" || cluster.kind === "renewal") && cluster.direction === "favourable",
+  );
+  const hasObstruction = directionalClusters.some((cluster) => cluster.direction === "unfavourable");
+  const hasMixedMitigation = directionalClusters.some(
+    (cluster) => cluster.kind === "mitigation" && cluster.direction === "mixed",
+  );
+  const hasQualified = directionalClusters.some((cluster) => cluster.kind === "qualified");
 
   let direction: Band = "unclear";
-  if (positive + negative + mixed > 0) {
-    if (mixed > 0) {
-      direction =
-        positive > negative + mixed && !(negative > 0 && mixed >= 2)
-          ? "favourable"
-          : negative > positive + mixed
-            ? "unfavourable"
-            : "mixed";
-    } else if (positive > negative) {
-      direction = "favourable";
-    } else if (negative > positive) {
-      direction = "unfavourable";
-    } else {
-      direction = "mixed";
-    }
-    // A real obstruction softened by support is mixed evidence, unless obstruction stands alone.
-    if (mitigatedStrain > 0 && positive > 0) direction = "mixed";
-  }
+  if (hasConstructive && hasObstruction) direction = "mixed";
+  else if (hasConstructive) direction = hasResolution || !hasQualified ? "favourable" : "mixed";
+  else if (hasObstruction) direction = hasMixedMitigation ? "mixed" : "unfavourable";
+  else if (hasMixedMitigation || hasQualified) direction = "mixed";
 
-  const dominant = uniqueClusters.length
-    ? [...uniqueClusters].sort((a, b) => {
+  const dominant = directionalClusters.length
+    ? [...directionalClusters].sort((a, b) => {
         const pa = evidencePriority(a);
         const pb = evidencePriority(b);
         for (let index = 0; index < pa.length; index += 1) {
@@ -500,499 +501,61 @@ function predefinedNativeAnalysis(question: string, spreadId: string): QuestionA
   });
 }
 
-// Canonical alternative and compound-clause evaluation. The NLG consumes the resulting plan
-// fields; it never selects cards, scores leans or decides directions.
-const OPTION_STOP_WORDS = new Set([
-  "a", "an", "the", "to", "of", "or", "and", "my", "your", "her", "his", "their", "our",
-  "i", "me", "we", "us", "is", "are", "be", "do", "does", "should", "would", "could", "with",
-  "for", "in", "on", "at", "from", "by", "about", "as", "it", "this", "that", "than",
-]);
-const OPTION_SYNONYMS: Record<string, string[]> = {
-  alone: ["isolation", "distance", "boundaries", "self"],
-  solo: ["isolation", "distance", "boundaries", "self"],
-  someone: ["person", "friendship", "community", "public", "social", "support"],
-  together: ["connection", "friendship", "community", "support", "couple"],
-  company: ["friendship", "community", "public", "social"],
-  children: ["child", "family", "household"],
-  child: ["child", "family", "household"],
-  family: ["family", "home", "household"],
-  money: ["money", "finance", "resources", "flow"],
-  work: ["work", "career", "employment", "job"],
-  job: ["work", "career", "employment", "job"],
-  travel: ["travel", "journey", "departure", "arrival", "trip"],
-  home: ["home", "house", "housing", "security"],
-  house: ["home", "house", "housing", "security"],
-};
-
-function optionTokens(option: string): string[] {
-  return [...new Set(option.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 1 && !OPTION_STOP_WORDS.has(word)))];
-}
-
-function optionEvidence(
-  option: string,
-  sharedTokens: Set<string>,
-  facts: SpreadFacts,
-  rel: RelationGraph,
-  domain: MeaningDomain,
-): { cards: { name: string; noun: string; lean: string }[]; matched: boolean } {
-  const tokens = optionTokens(option).filter((token) => !sharedTokens.has(token));
-  const terms = [...new Set(tokens.flatMap((token) => [token, ...(OPTION_SYNONYMS[token] ?? [])]))];
-  if (!terms.length) return { cards: [], matched: false };
-  const scored = facts.cards
-    .map((card) => {
-      const profile = CARD_PROFILES[card.cardId];
-      const meaning = contextualMeaning(card.cardId, domain);
-      if (!profile) return null;
-      const haystack = `${profile.name} ${profile.concepts.join(" ")} ${profile.subjects.join(" ")} ${meaning.noun} ${meaning.clause}`.toLowerCase();
-      const score = terms.reduce((total, term) => total + (term.length >= 3 && haystack.includes(term) ? 1 : 0), 0);
-      return score > 0 ? { card, score, meaning } : null;
-    })
-    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
-    .sort((a, b) => b.score - a.score);
-
-  return {
-    matched: scored.length > 0,
-    cards: scored.slice(0, 2).map(({ card, meaning }) => {
-      const edges = rel.edges.filter((edge) => edge.evidence.positions.includes(card.position));
-      const favourable = edges.filter((edge) => edge.direction === "favourable").length;
-      const adverse = edges.filter((edge) => edge.direction === "unfavourable").length;
-      const mixed = edges.filter((edge) => edge.direction === "mixed").length;
-      const lean = favourable > adverse && favourable >= mixed ? "leans constructive" : adverse > favourable ? "leans strained" : mixed > 0 ? "mixed" : "neutral";
-      return { name: card.name, noun: meaning.noun, lean };
-    }),
-  };
-}
-
-function compareAlternativeEvidence(
-  options: string[],
-  facts: SpreadFacts,
-  rel: RelationGraph,
-  domain: MeaningDomain,
-): string {
-  const tokenSets = options.map((option) => new Set(optionTokens(option)));
-  const shared = new Set<string>();
-  for (const token of tokenSets[0] ?? []) {
-    if (tokenSets.slice(1).every((set) => set.has(token))) shared.add(token);
-  }
-  const analysed = options.map((option) => ({ option, evidence: optionEvidence(option, shared, facts, rel, domain) }));
-  const clauses = analysed.map(({ option, evidence }) => {
-    if (!evidence.matched) return `No placed card maps directly to ${option}; the spread leaves that option less defined.`;
-    const list = evidence.cards.map((card) => `${card.name} (${card.noun}, ${card.lean})`).join(" and ");
-    return `For ${option}, the nearest placed evidence is ${list}.`;
-  });
-  const matched = analysed.filter((item) => item.evidence.matched);
-  let conclusion: string;
-  if (matched.length === 0) {
-    conclusion = "The spread therefore cannot distinguish between these options; it describes the shared conditions of the decision instead.";
-  } else if (matched.length < analysed.length) {
-    conclusion = "The spread gives a clearer symbolic echo to one option than the other, but this is a lean rather than a fixed assignment.";
-  } else {
-    const leans = analysed.map((item) => `${item.option}: ${item.evidence.cards.map((card) => card.lean).join("/")}`);
-    conclusion = `Both options have symbolic echoes (${leans.join("; ")}), so the cards distinguish them by emphasis and condition rather than by certainty.`;
-  }
-  return `${clauses.join(" ")} ${conclusion}`;
-}
-
-const CLAUSE_STOP_WORDS = new Set([
-  "a", "an", "the", "and", "or", "but", "if", "then", "than", "so", "to", "of", "for", "from",
-  "with", "without", "in", "on", "at", "by", "about", "into", "over", "under", "after", "before",
-  "during", "between", "through", "against", "within", "around", "near", "as", "is", "are", "am",
-  "was", "were", "be", "been", "being", "do", "does", "did", "will", "would", "should", "could",
-  "can", "may", "might", "must", "shall", "has", "have", "had", "i", "me", "my", "mine", "we",
-  "us", "our", "ours", "you", "your", "yours", "he", "him", "his", "she", "her", "hers", "it",
-  "its", "they", "them", "their", "theirs", "this", "that", "these", "those", "what", "which",
-  "who", "whom", "whose", "when", "where", "why", "how", "whether", "now", "today", "tomorrow",
-  "currently", "still", "yet", "already", "fully", "completely", "really", "very", "just", "only",
-  "also", "too", "not", "no", "yes", "any", "some", "all", "more", "most", "ever", "again", "once",
-  "something", "anything", "nothing", "someone", "somebody", "anyone", "everyone", "thing", "things",
-  "please", "really", "truly", "stuff", "whatever",
-]);
-
-/** General concept bridges used to align everyday question words with the card vocabulary. */
-const CLAUSE_SYNONYMS: Record<string, string[]> = {
-  commit: ["commitment", "agreement", "loyalty", "stability"],
-  committed: ["commitment", "agreement", "loyalty", "stability"],
-  commitment: ["commitment", "agreement", "loyalty", "stability"],
-  commitments: ["commitment", "agreement", "loyalty", "stability"],
-  child: ["child", "family", "household"],
-  children: ["child", "family", "household"],
-  kid: ["child", "family", "household"],
-  kids: ["child", "family", "household"],
-  doubt: ["doubt", "uncertainty", "anxiety"],
-  doubts: ["doubt", "uncertainty", "anxiety"],
-  doubtful: ["doubt", "uncertainty", "anxiety"],
-  doubtfulness: ["doubt", "uncertainty", "anxiety"],
-  worry: ["anxiety", "uncertainty", "doubt"],
-  worried: ["anxiety", "uncertainty", "doubt"],
-  anxious: ["anxiety", "uncertainty", "doubt"],
-  withdraw: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
-  withdraws: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
-  withdrew: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
-  withdrawn: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
-  withdrawal: ["withdrawal", "distance", "ending", "isolation", "boundaries"],
-  distance: ["distance", "withdrawal", "journey"],
-  distant: ["distance", "withdrawal", "journey"],
-  family: ["family", "household", "home", "child"],
-  love: ["love", "connection-emotional", "affection", "commitment"],
-  loved: ["love", "connection-emotional", "affection", "commitment"],
-  relationship: ["love", "connection-emotional", "commitment", "agreement"],
-  communication: ["communication", "conversation", "message-written", "news"],
-  communicate: ["communication", "conversation", "message-written", "news"],
-  conversation: ["conversation", "communication", "message-written"],
-  trust: ["loyalty", "trust", "commitment", "agreement"],
-  money: ["money-flow", "resources", "abundance", "gain"],
-  finance: ["money-flow", "resources", "abundance"],
-  financial: ["money-flow", "resources", "abundance"],
-  work: ["work", "employment", "career"],
-  job: ["work", "employment", "career"],
-  career: ["work", "employment", "career"],
-  home: ["home", "house", "household", "property"],
-  house: ["home", "house", "household", "property"],
-  move: ["relocation", "journey", "change"],
-  moving: ["relocation", "journey", "change"],
-  health: ["health-vitality", "vitality", "growth", "rest"],
-  illness: ["health-vitality", "rest", "growth"],
-  decision: ["choice", "alternatives", "decision", "certainty"],
-  decide: ["choice", "alternatives", "decision", "certainty"],
-  choice: ["choice", "alternatives", "decision"],
-  choose: ["choice", "alternatives", "decision"],
-  attraction: ["attraction", "desire", "affection", "intimacy", "connection-emotional", "closeness"],
-  intimacy: ["intimacy", "connection-emotional", "affection", "closeness", "desire"],
-  security: ["security", "safety", "stability", "home", "house"],
-  spontaneity: ["spontaneity", "ease", "freedom", "natural"],
-  push: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  pushing: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  pushy: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  pressed: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  pressing: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  pressure: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  pressureful: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  force: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  forcing: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  forced: ["push", "pressure", "force", "pursuit", "effort", "urgency"],
-  rush: ["rush", "urgency", "pressure", "force", "haste"],
-  rushing: ["rush", "urgency", "pressure", "force", "haste"],
-  hurrying: ["rush", "urgency", "pressure", "force", "haste"],
-  hurry: ["rush", "urgency", "pressure", "force", "haste"],
-  pursue: ["pursuit", "push", "pressure", "effort", "chase"],
-  pursuing: ["pursuit", "push", "pressure", "effort", "chase"],
-  pursuit: ["pursuit", "push", "pressure", "effort", "chase"],
-  chasing: ["pursuit", "push", "pressure", "effort", "chase"],
-  let: ["allow", "ease", "natural", "spontaneity", "patience"],
-  letting: ["allow", "ease", "natural", "spontaneity", "patience"],
-  allow: ["allow", "ease", "natural", "spontaneity", "patience"],
-  allowing: ["allow", "ease", "natural", "spontaneity", "patience"],
-  develop: ["grows", "growth", "moves", "unfold", "steady", "ease"],
-  develops: ["grows", "growth", "moves", "unfold", "steady", "ease"],
-  developing: ["grows", "growth", "moves", "unfold", "steady", "ease"],
-  development: ["grows", "growth", "moves", "unfold", "steady", "ease"],
-  naturally: ["natural", "ease", "spontaneity", "unhurried", "steady", "free"],
-  natural: ["natural", "ease", "spontaneity", "unhurried", "steady", "free"],
-  approach: ["approach", "open", "steady", "direct", "gentle"],
-  approaching: ["approach", "open", "steady", "direct", "gentle"],
-  send: ["message-written", "message", "conversation", "contact", "communicate", "news"],
-  sending: ["message-written", "message", "conversation", "contact", "communicate", "news"],
-  sent: ["message-written", "message", "conversation", "contact", "communicate", "news"],
-  message: ["message-written", "message", "conversation", "contact", "communicate", "news"],
-  text: ["message-written", "message", "conversation", "contact", "communicate", "news"],
-  reply: ["message-written", "message", "conversation", "contact", "communicate", "respond"],
-  replying: ["message-written", "message", "conversation", "contact", "communicate", "respond"],
-};
-
-const CLAUSE_OUTCOME_PATTERN = /\b(?:over|ended|finished|done|complete|completed|resolved|settled)\b/i;
-const CLAUSE_OUTCOME_CONCEPTS = ["ending", "closure", "resolution", "reopening", "opportunity"];
-
-const POSITIVE_CARD_EFFECTS: Record<string, number> = {
-  resolution: 1, reopening: 0.6, opportunity: 0.5, reinforcement: 0.5,
-  stabilisation: 0.4, continuation: 0.2,
-};
-const NEGATIVE_CARD_EFFECTS: Record<string, number> = {
-  obstruction: 0.8, closure: 0.8, escalation: 0.6, diminishment: 0.6, delay: 0.5, uncertainty: 0.5,
-};
-
-function clauseWords(text: string): string[] {
-  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-}
-
-function clauseTokens(text: string, excludedNames: Set<string>): string[] {
-  return clauseWords(text).filter(
-    (word) => word.length > 2 && !CLAUSE_STOP_WORDS.has(word) && !excludedNames.has(word),
-  );
-}
-
-function expandClauseToken(token: string): string[] {
-  const direct = CLAUSE_SYNONYMS[token];
-  if (direct) return [token, ...direct];
-  const singular = token.replace(/(?:es|s)$/i, "");
-  const singularMatch = CLAUSE_SYNONYMS[singular];
-  if (singularMatch) return [token, ...singularMatch];
-  return [token];
-}
-
-function clauseWordMatches(term: string, words: string[]): boolean {
-  if (term.length < 3) return false;
-  return words.some((word) => {
-    if (word === term) return true;
-    if (word.length < 4 || term.length < 4) return false;
-    const min = Math.min(word.length, term.length);
-    let prefix = 0;
-    while (prefix < min && word[prefix] === term[prefix]) prefix += 1;
-    return prefix >= Math.min(6, Math.max(4, Math.floor(min * 0.75)));
-  });
-}
-
-function cardClauseWords(cardId: number, domain: MeaningDomain): string[] {
-  const profile = CARD_PROFILES[cardId];
-  const meaning = contextualMeaning(cardId, domain);
-  return clauseWords(
-    [
-      profile?.name ?? "",
-      ...(profile?.concepts ?? []).map((concept) => concept.replace(/-/g, " ")),
-      ...(profile?.subjects ?? []),
-      ...(profile?.effects ?? []).map((effect) => effect.replace(/-/g, " ")),
-      meaning.noun,
-      meaning.clause,
-    ].join(" "),
-  );
-}
-
-function cardLeanScore(cardId: number): number {
-  const profile = CARD_PROFILES[cardId];
-  if (!profile) return 0;
-  let score =
-    profile.polarity === "supportive" ? 1.2 :
-    profile.polarity === "challenging" ? -1.2 :
-    profile.polarity === "mixed" ? -0.4 : 0;
-  for (const effect of profile.effects) {
-    score += POSITIVE_CARD_EFFECTS[effect] ?? 0;
-    score -= NEGATIVE_CARD_EFFECTS[effect] ?? 0;
-  }
-  return score;
-}
-
-export interface ClauseCardHit {
-  card: PlacedCard;
-  noun: string;
-  lean: number;
-  conditionScore: number;
-  outcomeScore: number;
-  score: number;
-}
-
-export interface ClauseEvaluation {
-  part: QuestionPart;
-  direction: SymbolicDirection;
-  outcomeRequested: boolean;
-  hits: ClauseCardHit[];
-  conditionHits: ClauseCardHit[];
-  outcomeHits: ClauseCardHit[];
-}
-
-function evaluateClause(part: QuestionPart, input: { facts: SpreadFacts; rel: RelationGraph; plan: InterpretationPlan }, domain: MeaningDomain): ClauseEvaluation {
-  const entityNames = new Set(
-    (input.plan.analysis.entities ?? [])
-      .flatMap((entity) => clauseWords(entity.text))
-      .filter((word) => word.length > 1),
-  );
-  const tokens = clauseTokens(part.text, entityNames);
-  const outcomeRequested = CLAUSE_OUTCOME_PATTERN.test(part.text);
-  const conditionTokens = tokens.filter((token) => !CLAUSE_OUTCOME_PATTERN.test(token));
-  const conditionTerms = [...new Set(conditionTokens.flatMap(expandClauseToken))];
-  const outcomeTerms = outcomeRequested ? CLAUSE_OUTCOME_CONCEPTS : [];
-
-  const hits: ClauseCardHit[] = [];
-  for (const card of input.facts.cards) {
-    const words = cardClauseWords(card.cardId, domain);
-    const conditionMatches = conditionTerms.filter((term) => clauseWordMatches(term, words));
-    const outcomeMatches = outcomeTerms.filter((term) => clauseWordMatches(term, words));
-    if (!conditionMatches.length && !outcomeMatches.length) continue;
-    const lean = cardLeanScore(card.cardId);
-    const conditionScore = conditionMatches.length;
-    const outcomeScore = outcomeMatches.length;
-    hits.push({
-      card,
-      noun: contextualMeaning(card.cardId, domain).noun,
-      lean,
-      conditionScore,
-      outcomeScore,
-      score: conditionScore * lean + outcomeScore * lean * 0.55 + conditionScore * 0.2 + outcomeScore * 0.15,
-    });
-  }
-
-  const conditionHits = hits.filter((hit) => hit.conditionScore > 0).sort((a, b) => b.score - a.score);
-  const outcomeHits = hits.filter((hit) => hit.outcomeScore > 0).sort((a, b) => b.score - a.score);
-  const conditionLean = conditionHits.reduce((sum, hit) => sum + hit.conditionScore * hit.lean, 0);
-  const outcomeLean = outcomeHits.reduce((sum, hit) => sum + hit.outcomeScore * hit.lean, 0);
-  const totalLean = hits.reduce((sum, hit) => sum + hit.score, 0);
-
-  let direction: SymbolicDirection;
-  if (conditionHits.length > 0) {
-    if (conditionLean >= 0.8) {
-      direction = outcomeRequested && outcomeLean < -0.2 ? "mixed" : "favourable";
-    } else if (conditionLean <= -0.6) {
-      direction = outcomeLean >= 1.0 ? "mixed" : "unfavourable";
-    } else {
-      direction = outcomeLean > 0.8 && conditionLean > -0.2 ? "favourable" : "mixed";
-    }
-  } else if (hits.length > 0) {
-    direction = totalLean >= 0.8 ? "favourable" : totalLean <= -0.6 ? "unfavourable" : "mixed";
-  } else {
-    // A clause without its own evidence is not allowed to inherit the whole spread's verdict.
-    direction = "unclear";
-  }
-
-  return { part, direction, outcomeRequested, hits, conditionHits, outcomeHits };
-}
-
-
+// Alternative choices are rendered from the provider's explicit alternatives and the same
+// native synthesis; question wording never selects cards or manufactures evidence.
 function describeAlternativeOption(option: string): string {
   const cleaned = option
     .replace(/^take\s+/i, "choosing ")
     .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
     .replace(/^stay\s+/i, "staying ")
-    .replace(/^with\s+/i, "going with ")
-    .replace(/^collect\s+/i, "collecting ")
-    .replace(/^confront\s+/i, "confronting ")
-    .replace(/^tell\s+/i, "telling ")
-    .replace(/^send\s+/i, "sending ");
+    .replace(/^with\s+/i, "going with ");
   if (/^(?:stay|leave|move|wait|ask|quit|apply|invest|text|call|contact|talk|speak|meet|change|start|end|choose|decide)$/i.test(cleaned)) {
-    if (/^(?:quit|sit|plan|stop|begin)$/i.test(cleaned)) return `${cleaned}${cleaned.slice(-1)}ing`;
-    return `${cleaned.replace(/e$/i, "")}ing`;
+    return `${cleaned.replace(/e$/i, "").replace(/^(quit|sit|plan|stop|begin)$/i, (verb) => `${verb}${verb.slice(-1)}`) }ing`;
   }
   return cleaned;
 }
 
-function invertSupport(support: SupportAssessment): SupportAssessment {
-  if (support === "supported") return "contradicted";
-  if (support === "contradicted") return "supported";
-  return support;
+function compareAlternatives(options: string[], synthesis: PlanSynthesis | undefined): string {
+  const labels = options.map(describeAlternativeOption);
+  if (labels.length < 2) return "";
+  return `The question weighs ${labels.join(" against ")}. ${synthesis?.summary ?? "The spread describes the shared conditions around this choice."} The cards speak to the common situation and conditions rather than assigning cards to either option from its wording.`;
 }
 
-function supportFromTerms(
-  terms: string[],
-  facts: SpreadFacts,
-  domain: MeaningDomain,
-  subjects: QuestionSubject[] = [],
+function supportForDirection(
+  direction: Band,
+  desirability: InterpretationPlan["proposition"]["desirability"],
 ): SupportAssessment {
-  if (!terms.length) return "unclear";
-  const expanded = [...new Set(terms.flatMap(expandClauseToken))];
-  const matched = facts.cards.filter((card) => {
-    const words = cardClauseWords(card.cardId, domain);
-    return expanded.some((term) => clauseWordMatches(term, words));
-  });
-  if (!matched.length) return "unclear";
-  let score = 0;
-  for (const card of matched) {
-    const profile = CARD_PROFILES[card.cardId];
-    if (!profile) continue;
-    if (profile.polarity === "supportive") score += 1;
-    else if (profile.polarity === "challenging") score -= 1;
-    else if (profile.polarity === "mixed") score -= 0.4;
-    else if (isAdverseCard(profile, subjects)) score -= 0.6;
-    else if (subjects.some((subject) => profile.subjects.includes(subject))) score += 0.5;
+  if (direction === "mixed") return "mixed";
+  if (direction === "unclear") return "unclear";
+  if (desirability === "undesirable") {
+    return direction === "unfavourable" ? "supported" : "contradicted";
   }
-  if (score >= 0.5) return "supported";
-  if (score <= -0.5) return "contradicted";
-  if (matched.length > 0 && score === 0) return "mixed";
-  return "mixed";
+  return direction === "favourable" ? "supported" : "contradicted";
 }
 
-function assessActionOutcome(
+function deriveActionOutcome(
   analysis: QuestionAnalysis,
-  facts: SpreadFacts,
-  domain: MeaningDomain,
-  _subjectPhrase: string,
+  direction: Band,
+  desirability: InterpretationPlan["proposition"]["desirability"],
 ): ActionOutcomeAssessment {
   const roles = analysis.semanticRoles ?? null;
-  // Only the authoritative explicit actionPhrase is a proposed action. roles.action can be a
-  // predicate frame inside a state, event or prediction question and must not become advice.
-  const proposedAction =
-    typeof analysis.actionPhrase === "string" && analysis.actionPhrase.trim()
-      ? analysis.actionPhrase.trim()
-      : null;
-  const desiredOutcome =
-    typeof roles?.outcome === "string" && roles.outcome.trim() ? roles.outcome.trim() : null;
-  const entityWords = new Set(
-    [
-      ...(analysis.entities ?? []).flatMap((entity) => clauseWords(entity.text)),
-      ...clauseWords(roles?.actor ?? ""),
-      ...clauseWords(roles?.recipient ?? ""),
-    ].filter((word) => word.length > 1),
-  );
-  const outcomeWords = new Set(clauseWords(desiredOutcome ?? ""));
-  const actionTokens = proposedAction
-    ? clauseTokens(proposedAction, new Set([...entityWords, ...outcomeWords]))
-    : [];
-  const outcomeTokens = desiredOutcome ? clauseTokens(desiredOutcome, entityWords) : [];
-  const actionSupport = proposedAction
-    ? supportFromTerms(actionTokens, facts, domain, analysis.subjects ?? [])
-    : "unclear";
-  const outcomeSupport = desiredOutcome
-    ? supportFromTerms(outcomeTokens, facts, domain, analysis.subjects ?? [])
-    : "unclear";
   const directive =
-    Boolean(proposedAction) && analysis.actionStance === "directive";
+    analysis.actionStance === "directive" ||
+    analysis.modality === "recommendation" ||
+    analysis.modality === "decision";
+  const proposedAction = directive
+    ? (roles?.action?.trim() || analysis.actionPhrase?.trim() || null)
+    : null;
+  const desiredOutcome = roles?.outcome?.trim() || null;
+  const support = supportForDirection(direction, desirability);
   return {
     proposedAction,
     desiredOutcome,
-    actionSupport,
-    outcomeSupport,
+    actionSupport: proposedAction ? support : "unclear",
+    outcomeSupport: desiredOutcome ? support : "unclear",
     negated: Boolean(analysis.negation),
-    directive,
+    directive: Boolean(proposedAction),
   };
-}
-
-function propositionSupportFor(
-  analysis: QuestionAnalysis,
-  facts: SpreadFacts,
-  rel: RelationGraph,
-  direction: Band,
-  desirability: InterpretationPlan["proposition"]["desirability"],
-): InterpretationPlan["proposition"]["support"] {
-  const fromDirection = (): InterpretationPlan["proposition"]["support"] => {
-    if (direction === "mixed") return "mixed";
-    if (direction === "unclear") return "unclear";
-    if (desirability === "undesirable") return direction === "unfavourable" ? "supported" : "contradicted";
-    return direction === "favourable" ? "supported" : "contradicted";
-  };
-  if (!analysis.isProposition) return fromDirection();
-  // Proposition support requires proposition-specific concepts. When none are supplied, the
-  // overall symbol direction is not silently promoted into a literal yes/no verdict.
-  const concepts = (analysis.propositionConcepts ?? []).filter((concept) => concept.length >= 3);
-  if (!concepts.length) return "unclear";
-  const matchingCards = facts.cards.filter((card) => {
-    const profile = CARD_PROFILES[card.cardId];
-    if (!profile) return false;
-    const words = `${profile.name} ${profile.concepts.map((concept) => concept.replace(/-/g, " ")).join(" ")} ${profile.subjects.join(" ")}`.toLowerCase();
-    return concepts.some((concept) => words.includes(concept));
-  });
-  if (!matchingCards.length) return "unclear";
-  const positions = new Set(matchingCards.map((card) => card.position));
-  const tripleDirections = rel.triples
-    .filter((triple) => triple.positions.some((position) => positions.has(position)))
-    .map((triple) => triple.direction)
-    .filter((item) => item !== "unclear");
-  const edgeDirections = rel.edges
-    .filter((edge) => edge.evidence.positions.some((position) => positions.has(position)))
-    .map((edge) => edge.direction)
-    .filter((item) => item !== "unclear");
-  const candidate = tripleDirections.length
-    ? tripleDirections
-    : edgeDirections.length
-      ? edgeDirections
-      : matchingCards.map((card) => {
-          const polarity = CARD_PROFILES[card.cardId]?.polarity;
-          return polarity === "supportive" ? "favourable" : polarity === "challenging" ? "unfavourable" : polarity === "mixed" ? "mixed" : "unclear";
-        });
-  const meaningful = candidate.filter((item) => item !== "unclear");
-  if (!meaningful.length) return "unclear";
-  if (new Set(meaningful).size > 1) return "mixed";
-  const combined = meaningful[0]!;
-  if (combined === "mixed") return "mixed";
-  if (desirability === "undesirable") {
-    return combined === "unfavourable" ? "supported" : "contradicted";
-  }
-  return combined === "favourable" ? "supported" : "contradicted";
 }
 
 function evidenceRolesFor(
@@ -1752,119 +1315,75 @@ function buildPlanSynthesis(
     evidence,
   };
 }
-function buildAnswerShape(
-  analysis: QuestionAnalysis,
-  questionParts: QuestionPart[],
-  compound: boolean,
-  compoundClauses: ClauseEvaluation[] | undefined,
-): PlanAnswerShape {
-  void compoundClauses;
+function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
   const requestedAnswerType = analysis.requestedAnswerType ?? "general";
   const intent = analysis.intent ?? "general";
   const temporalOrientation = analysis.temporalOrientation;
   const suspicion = analysis.assumption === "deception-suspected";
-  const advisory = analysis.intent === "decision" || analysis.intent === "advice" || analysis.intents.includes("decision") || analysis.intents.includes("advice");
-  const future = temporalOrientation === "future" || analysis.intents.includes("future");
-  const hasPresent = questionParts.some((part) => isPresentTemporalClause(part.text));
-  const hasFuture = questionParts.some((part) => isFutureTemporalClause(part.text));
-  const asksForAction = questionParts.some(
-    (part) => part.action || part.yesNo || part.explanationRequested || part.timingChoice || part.obstacleQuestion || part.relationshipAdvice,
-  );
-  const temporalDescription =
-    (requestedAnswerType === "interpretation" || requestedAnswerType === "general" || requestedAnswerType === "prediction") &&
-    questionParts.length >= 2 &&
-    (temporalOrientation === "mixed" || (hasPresent && hasFuture)) &&
-    hasPresent && hasFuture && !asksForAction;
-  const futurePartIndex = questionParts.findIndex((part) => isFutureTemporalClause(part.text));
-  const futurePart = futurePartIndex !== -1 ? questionParts[futurePartIndex] : null;
-  const windowMatch = futurePart?.text.match(/\b(tonight|tomorrow|later|this evening|next (?:day|week|weekend|month|year)|in the future)\b/i);
-  const temporalWindow = (analysis.timeframe ?? windowMatch?.[0] ?? null)?.toLowerCase() ?? null;
-  const primaryFutureIntent = intent === "prediction" || intent === "future";
-  const futureBehaviorQuestion = temporalOrientation === "future" && /^(?:how|what)\b[^?]*\b(?:will|going to)\b/i.test(analysis.normalizedQuestion ?? analysis.question);
-  const guidanceIntent = intent === "behavioral-guidance" || intent === "communication-guidance" || analysis.intents.includes("behavioral-guidance") || analysis.intents.includes("communication-guidance");
-  const wantsYesNo =
-    requestedAnswerType === "yes-no" ||
-    intent === "yes-no" ||
-    (requestedAnswerType === "general" && analysis.intents.includes("yes-no"));
-  const wantsPrediction =
-    requestedAnswerType === "prediction" ||
-    (requestedAnswerType === "general" &&
-      ((primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics") ||
-        (futureBehaviorQuestion && !primaryFutureIntent && !wantsYesNo && !guidanceIntent && (intent as string) !== "decision" && (intent as string) !== "comparative" && (intent as string) !== "relationship-dynamics")));
+  const advisory =
+    analysis.intent === "decision" || analysis.intent === "advice" ||
+    analysis.intents.includes("decision") || analysis.intents.includes("advice");
   const modality: PlanAnswerShape["modality"] =
     analysis.modality ??
     (analysis.conditional
       ? "conditional"
       : advisory || requestedAnswerType === "decision"
         ? "recommendation"
-        : wantsPrediction || temporalOrientation === "future"
+        : requestedAnswerType === "prediction" || temporalOrientation === "future"
           ? "prediction"
           : temporalOrientation === "present"
             ? "factual"
             : "other");
-  const possibility = modality === "possibility";
-  const recommendation = modality === "recommendation";
-  const presentState =
-    modality === "factual" &&
-    (temporalOrientation === "present" || analysis.intents.includes("current") || intent === "current");
+  const guidanceRequested = requestedAnswerType === "guidance" || requestedAnswerType === "communication-guidance";
   let mode: PlanAnswerShape["mode"];
   if (!analysis.understood) mode = "unrecognised";
-  else if (temporalDescription) mode = "temporal-description";
-  else if (compound) mode = "compound";
-  else if (requestedAnswerType === "prediction" || wantsPrediction) mode = "prediction";
-  else if (requestedAnswerType === "guidance" || requestedAnswerType === "communication-guidance") {
+  else if (
+    temporalOrientation === "mixed" &&
+    (requestedAnswerType === "interpretation" || requestedAnswerType === "general" ||
+      (requestedAnswerType === "prediction" && splitQuestionClauses(analysis.normalizedQuestion ?? analysis.question).length >= 2)) &&
+    !guidanceRequested &&
+    Boolean(analysis.timeframe || analysis.temporalContext)
+  ) mode = "temporal-description";
+  else if (requestedAnswerType === "prediction" || intent === "prediction" || intent === "future") mode = "prediction";
+  else if (guidanceRequested) {
     if (intent === "obstacles") mode = "obstacles";
     else if (intent === "opportunities") mode = "opportunities";
     else if (intent === "conditions") mode = "conditions";
     else if (intent === "action") mode = "description";
     else mode = "guidance";
-  } else if (requestedAnswerType === "yes-no" || (wantsYesNo && requestedAnswerType === "general")) mode = "yes-no";
-  else if (requestedAnswerType === "explanation" || (requestedAnswerType === "general" && intent === "explanation")) mode = "explanation";
+  } else if (requestedAnswerType === "yes-no") mode = "yes-no";
+  else if (requestedAnswerType === "explanation" || intent === "explanation") mode = "explanation";
   else if (requestedAnswerType === "decision") mode = "decision";
   else if (requestedAnswerType === "comparison") mode = "comparison";
   else if (requestedAnswerType === "timing") mode = "timing";
   else mode = "description";
-  const timingChoice = questionParts.some((part) => part.timingChoice);
-  const contactDecision = questionParts.some(
-    (part) => part.action && /\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet)\b/i.test(part.text),
-  );
-  const otherAction = questionParts.some((part) => part.action && !part.relationshipAdvice);
-  const explanationRequested = questionParts.some((part) => part.explanationRequested);
-  const otherPersonDevelopment = questionParts.some((part) => part.otherPersonDevelopment);
-  const relationshipAdvice =
-    questionParts.some((part) => part.relationshipAdvice) ||
-    (analysis.subjects.includes("love") && questionParts.some((part) => part.action));
-  const trustFramed =
-    suspicion ||
-    analysis.assumption === "deception-suspected" ||
-    /\b(?:cheat\w*|affair|betray\w*|unfaithful|wrongdoing|misconduct|trust)\b/i.test(analysis.normalizedQuestion ?? analysis.question);
   return {
     mode,
     requestedAnswerType,
     modality,
-    possibility,
-    recommendation,
-    presentState,
-    compound,
-    compoundYesNo: compound && questionParts.length > 0 && questionParts.every((part) => part.yesNo),
-    temporalDescription,
+    possibility: modality === "possibility",
+    recommendation: modality === "recommendation",
+    presentState: modality === "factual" && temporalOrientation === "present",
+    compound: false,
+    compoundYesNo: false,
+    temporalDescription: mode === "temporal-description",
     suspicion,
     fearedOutcome: analysis.assumption === "loss-feared" || (suspicion && advisory),
-    recurrence: suspicion && future && !advisory,
+    recurrence: suspicion && temporalOrientation === "future" && !advisory,
     reportedPast: temporalOrientation === "past" || intent === "event-interpretation" || intent === "retrospective",
     presentConnection:
       intent === "yes-no" &&
       analysis.semanticTarget === "person" &&
       Boolean(analysis.subject && (analysis.subject === "love" || analysis.subject === "attraction" || analysis.subject === "marriage")),
-    temporalWindow,
-    futurePartIndex: futurePartIndex === -1 ? null : futurePartIndex,
-    timingChoice,
-    contactDecision,
-    otherAction,
-    explanationRequested,
-    otherPersonDevelopment,
-    relationshipAdvice,
-    trustFramed,
+    temporalWindow: analysis.timeframe?.toLowerCase() ?? null,
+    futurePartIndex: null,
+    timingChoice: false,
+    contactDecision: false,
+    otherAction: false,
+    explanationRequested: false,
+    otherPersonDevelopment: false,
+    relationshipAdvice: false,
+    trustFramed: suspicion || analysis.assumption === "deception-suspected",
   };
 }
 function buildPlanGuidance(
@@ -2057,7 +1576,9 @@ function buildPlanGuidance(
     } else if (support === "mixed") {
       approach = actionOutcome.negated
         ? `Take care with ${actionBase}: the cards are divided about that approach, while ${outcomeLabel} needs ${themeText}.`
-        : `Only conditionally — ${actionGerund} meets mixed support; keep ${outcomeLabel} grounded in ${themeText}.`;
+        : communication && !actionOutcome.negated
+          ? `Yes, with care — ${actionGerund}${timeSuffix} can work, keeping ${outcomeLabel} grounded in ${themeText} rather than forcing a result.`
+          : `Only conditionally — ${actionGerund}${timeSuffix} meets mixed support; keep ${outcomeLabel} grounded in ${themeText}.`;
     } else if (actionOutcome.negated) {
       approach = `Yes — do not ${actionBase}: the cards do not support forcing that approach, and they favour letting ${outcomeLabel} develop naturally through ${themeText}.`;
     } else {
@@ -2274,22 +1795,12 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       : subject
         ? SUBJECT_PHRASES[subject]
         : SUBJECT_PHRASES.general;
-  const actionOutcome = assessActionOutcome(analysis, facts, domain, subjectPhrase);
   const propositionBase = {
     desirability: analysis.propositionDesirability ?? "neutral",
     polarity: (analysis.negation ? "negative" : "affirmative") as InterpretationPlan["proposition"]["polarity"],
-    support: "unclear" as InterpretationPlan["proposition"]["support"],
   };
-  let propositionSupport = propositionSupportFor(analysis, facts, rel, aggregation.direction, propositionBase.desirability);
-  if (actionOutcome.directive && actionOutcome.proposedAction) {
-    if (!actionOutcome.negated) {
-      propositionSupport = actionOutcome.actionSupport;
-    } else if (actionOutcome.actionSupport === "unclear" && actionOutcome.outcomeSupport === "supported") {
-      propositionSupport = "supported";
-    } else {
-      propositionSupport = invertSupport(actionOutcome.actionSupport);
-    }
-  }
+  const actionOutcome = deriveActionOutcome(analysis, aggregation.direction, propositionBase.desirability);
+  const propositionSupport = supportForDirection(aggregation.direction, propositionBase.desirability);
   const proposition = {
     ...propositionBase,
     support: propositionSupport as InterpretationPlan["proposition"]["support"],
@@ -2329,17 +1840,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     unresolved.push("The spread carries materially conflicting indications; both are kept in the reading.");
   }
 
-  const compoundQuestionText = analysis.normalizedQuestion ?? input.question;
-  const questionParts = analyzeQuestionParts(compoundQuestionText);
-  const compoundIs = isCompoundQuestion(compoundQuestionText) && questionParts.length >= 2;
-  const compoundClauses: ClauseEvaluation[] = [];
-  if (compoundIs) {
-    const stub = { facts, rel, plan: { analysis } } as unknown as { facts: SpreadFacts; rel: RelationGraph; plan: InterpretationPlan };
-    for (let index = 0; index < questionParts.length; index += 1) {
-      compoundClauses[index] = evaluateClause(questionParts[index]!, stub, domain);
-    }
-  }
-  const preliminarySynthesis = buildPlanSynthesis(
+  const synthesis = buildPlanSynthesis(
     analysis,
     facts,
     rel,
@@ -2350,7 +1851,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     domain,
     actionOutcome,
   );
-  const primaryEvidence = preliminarySynthesis.evidence[0];
+  const primaryEvidence = synthesis.evidence[0];
   if (primaryEvidence) {
     const aligned = planned.find(
       (combination) =>
@@ -2360,8 +1861,12 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     );
     if (aligned) dominant = aligned;
   }
-  const answerShape = buildAnswerShape(analysis, questionParts, compoundIs, compoundClauses);
-  const guidance = buildPlanGuidance(analysis, facts, rel, domain, roles, preliminarySynthesis, subjectPhrase, actionOutcome);
+  const answerShape = deriveAnswerShape(analysis);
+  const guidance = buildPlanGuidance(analysis, facts, rel, domain, roles, synthesis, subjectPhrase, actionOutcome);
+  const alternativeComparison =
+    (analysis.alternatives?.length ?? 0) >= 2
+      ? compareAlternatives(analysis.alternatives!, synthesis)
+      : null;
   const gridLines = facts.layout === "grid" ? computeGridLines(facts, rel) : undefined;
 
   const plan: InterpretationPlan = {
@@ -2434,43 +1939,20 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
           relationType: (e.positions.length >= 3 ? "sequence" : "adjacent-pair") as "sequence" | "adjacent-pair",
           description: `${e.scope}, read as ${e.relation}`,
         })) ?? [],
-      summary: preliminarySynthesis.summary,
-      kind: preliminarySynthesis.kind,
-      relation: preliminarySynthesis.relation,
-      focus: preliminarySynthesis.focus,
+      summary: synthesis.summary,
+      kind: synthesis.kind,
+      relation: synthesis.relation,
+      focus: synthesis.focus,
       roles,
     },
     coverage: { selected: planned.length, missingKeys: [] },
-    alternativeComparison: null,
-    compoundClauses,
-    synthesis: preliminarySynthesis,
+    alternativeComparison,
+    synthesis,
     answerShape,
     guidance,
-    questionParts,
+    questionParts: [],
     gridLines,
   };
-
-  if ((analysis.alternatives?.length ?? 0) >= 2) {
-    plan.alternativeComparison = compareAlternativeEvidence(
-      analysis.alternatives!.map(describeAlternativeOption),
-      facts,
-      rel,
-      domain,
-    );
-  }
-  // Refresh synthesis conclusion now that alternative comparison is attached.
-  plan.synthesis = buildPlanSynthesis(
-    analysis,
-    facts,
-    rel,
-    aggregation,
-    subjectPhrase,
-    roles,
-    evidenceRoles,
-    domain,
-    actionOutcome,
-  );
-  plan.guidance = buildPlanGuidance(analysis, facts, rel, domain, roles, plan.synthesis, subjectPhrase, actionOutcome);
 
   return { plan, facts, rel, aggregation, units };
 }

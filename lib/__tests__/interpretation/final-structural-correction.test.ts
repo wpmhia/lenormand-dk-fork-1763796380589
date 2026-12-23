@@ -94,7 +94,7 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/recipient/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/purpose/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/outcome/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/querent/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/temporalContext/i);
 
     const content = validProviderContract({
       normalizedQuestion: SEDUCE_QUESTION,
@@ -120,7 +120,12 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
     const parsed = parseQuestionUnderstandingContent(JSON.stringify(content));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(parsed.value.semanticRoles).toEqual(SEDUCE_UNDERSTANDING.semanticRoles);
+    expect(parsed.value.semanticRoles).toMatchObject({
+      actor: "the querent",
+      recipient: "Alex",
+      action: "seduce",
+      outcome: "romantic or sexual seduction",
+    });
 
     const malformed = parseQuestionUnderstandingContent(JSON.stringify({
       ...content,
@@ -135,7 +140,7 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
     expect(missingRequired.ok).toBe(false);
     if (!missingRequired.ok) {
       expect(missingRequired.issues).toEqual(expect.arrayContaining([
-        "missing-semanticTarget", "missing-isProposition", "missing-actionPhrase",
+        "missing-subject", "missing-intent",
       ]));
     }
   });
@@ -185,8 +190,13 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
       },
     );
     expect(calls).toBe(1);
-    expect(result.semanticRoles).toEqual(SEDUCE_UNDERSTANDING.semanticRoles);
-    expect(result.requestedAnswerType).toBe("guidance");
+    expect(result.semanticRoles).toMatchObject({
+      actor: "the querent",
+      recipient: "Alex",
+      action: "seduce",
+      outcome: "romantic or sexual seduction",
+    });
+    expect(result.intent).toBe("behavioral-guidance");
   });
 });
 
@@ -711,37 +721,26 @@ describe("temporal relation preservation in guidance", () => {
 });
 
 describe("production reliability and tolerant semantic contract", () => {
-  it("accepts null propositionDesirability when no proposition is asked", () => {
+  it("omits neutral or null propositionDesirability when no proposition is asked", () => {
     const nonProposition = parseQuestionUnderstandingContent(
       JSON.stringify(validProviderContract({
         normalizedQuestion: "What happens next?",
         subject: null,
-        subjects: [],
         intent: "prediction",
-        intents: ["prediction"],
-        requestedAnswerType: "prediction",
         temporalOrientation: "future",
-        temporalAspect: "unspecified",
         modality: "prediction",
-        isProposition: false,
         propositionDesirability: null,
-        propositionConcepts: [],
-        actionPhrase: null,
-        actionStance: "none",
-        temporalContext: null,
         timeframe: "next",
       })),
     );
     expect(nonProposition.ok).toBe(true);
-    if (nonProposition.ok) expect(nonProposition.value.propositionDesirability).toBe("neutral");
+    if (nonProposition.ok) expect(nonProposition.value).not.toHaveProperty("propositionDesirability");
 
-    const missingPropositionDesirability = parseQuestionUnderstandingContent(
-      JSON.stringify(validProviderContract({ isProposition: true, propositionDesirability: null })),
+    const neutral = parseQuestionUnderstandingContent(
+      JSON.stringify(validProviderContract({ propositionDesirability: "neutral" })),
     );
-    expect(missingPropositionDesirability.ok).toBe(false);
-    if (!missingPropositionDesirability.ok) {
-      expect(missingPropositionDesirability.issues).toContain("invalid-propositionDesirability");
-    }
+    expect(neutral.ok).toBe(true);
+    if (neutral.ok) expect(neutral.value).not.toHaveProperty("propositionDesirability");
   });
 
   it("rejects incomplete provider contracts instead of repairing missing semantics locally", async () => {
@@ -772,7 +771,7 @@ describe("production reliability and tolerant semantic contract", () => {
     expect(minimal.fallback).toBe(true);
     expect(minimal.reason).toBe("validation-failed");
     expect(minimal.issues).toEqual(expect.arrayContaining([
-      "missing-semanticTarget", "missing-isProposition", "invalid-requestedAnswerType", "invalid-subject",
+      "missing-intent", "invalid-subject",
     ]));
 
     resetQuestionUnderstandingCache();
@@ -788,7 +787,7 @@ describe("production reliability and tolerant semantic contract", () => {
     );
     expect(missingRoles.source).toBe("native-neutral");
     expect(missingRoles.reason).toBe("validation-failed");
-    expect(missingRoles.issues).toContain("missing-semanticRoles");
+    expect(missingRoles.issues).toEqual(expect.arrayContaining(["missing-subject", "missing-intent"]));
   });
 
   it("canonicalises scalar arrays from the provider while still rejecting unknown intent values", async () => {
@@ -834,10 +833,9 @@ describe("production reliability and tolerant semantic contract", () => {
     expect(result.source).toBe("ai");
     expect(result.subject).toBeNull();
     expect(result.intent).toBe("prediction");
-    expect(result.intents).toEqual(["prediction", "explanation"]);
-    expect(result.requestedAnswerType).toBe("guidance");
-    expect(result.actionStance).toBe("descriptive");
-    expect(result.uncertain).toBe(true);
+    expect(result.intent).toBe("prediction");
+    expect(result).not.toHaveProperty("requestedAnswerType");
+    expect(result).not.toHaveProperty("uncertain");
 
     resetQuestionUnderstandingCache();
     const invalid = await normalizeQuestionWithDeepSeek(
