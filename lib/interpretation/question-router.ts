@@ -199,30 +199,31 @@ export function resolveQuestionAnalysis(
   const hintSubject = hintSubjectRaw && hintSubjectRaw !== "general" ? hintSubjectRaw : null;
   const hintIntent = hintIntentRaw && hintIntentRaw !== "general" ? hintIntentRaw : null;
   if (options.understanding && (hintSubject || hintIntent)) {
-    const subjects = hintSubject ? [hintSubject] : [];
-    const intents = hintIntent ? [hintIntent] : [];
+    const fallback = routeQuestion(sourceQuestion);
+    const subject = hintSubject ?? fallback.subject;
+    const subjects = hintSubject ? [hintSubject] : fallback.subjects;
+    const intent = hintIntent ?? fallback.intent;
+    const intents = hintIntent ? [hintIntent] : fallback.intents;
     return createQuestionAnalysis(question, {
+      ...fallback,
       originalQuestion: options.originalQuestion ?? question,
       normalizedQuestion,
       normalizedLanguage: normalizedQuestion ? "eng" : null,
       understandingSource,
-      subject: hintSubject,
+      subject,
       subjects,
-      intent: hintIntent,
+      intent,
       intents,
-      understood: Boolean(hintSubject || hintIntent),
-      ambiguous: false,
-      uncertain: false,
+      understood: Boolean(subject || intent),
+      ambiguous: hintSubject ? false : fallback.ambiguous,
       requestedAnswerType: answerTypeFor(intents),
-      temporalOrientation: temporalOrientationFor(intents, null, null, null),
-      propositionDesirability: hintIntent === "yes-no" ? "desirable" : "neutral",
-      entities: extractNamedEntities(sourceQuestion),
-      alternatives: [],
+      temporalOrientation: temporalOrientationFor(
+        intents,
+        fallback.temporalContext,
+        fallback.timeframe,
+        fallback.assumption,
+      ),
       focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
-      stakes: hintSubject === "health" ? "medical" : null,
-      temporalContext: null,
-      timeframe: null,
-      referencedEvents: [],
     });
   }
   let routed = routeQuestion(sourceQuestion);
