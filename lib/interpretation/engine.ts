@@ -1778,7 +1778,22 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const explicitSignificator = explicitSignificatorRole
     ? facts.significators.find((sig) => sig.role === explicitSignificatorRole) ?? null
     : null;
-  const preferSignificator = input.spreadId === "grand-tableau" && facts.significator;
+  const preferredSignificator =
+    input.spreadId === "grand-tableau" && facts.significators.length > 1
+      ? (() => {
+          const ranked = rankGridFindings(facts, rel);
+          return [...facts.significators]
+            .map((sig) => ({
+              sig,
+              score: ranked
+                .filter((item) => item.triple.positions.includes(sig.position))
+                .reduce((total, item) => total + item.score, 0),
+            }))
+            .sort((a, b) => b.score - a.score || a.sig.position - b.sig.position)[0]?.sig;
+        })()
+      : facts.significator;
+  const preferSignificator =
+    input.spreadId === "grand-tableau" ? preferredSignificator : null;
   const focalSource = explicitSignificator
     ? {
         card: facts.cards[explicitSignificator.position - 1] ?? null,
