@@ -177,7 +177,7 @@ describe("semantic regression: behavioural guidance after an event", () => {
       },
     );
     expect(exported).toContain("lenormand.ai-context.v3");
-    expect(exported).toContain("Normalized question (nld): How should I react today after the car ride?");
+    expect(exported).toContain("Normalized question: How should I react today after the car ride?");
     expect(exported).toContain("Requested answer type: guidance");
     expect(exported).toContain("Temporal orientation: mixed");
     expect(exported).toContain("Referenced events: the car ride");

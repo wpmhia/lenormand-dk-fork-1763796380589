@@ -847,7 +847,7 @@ describe("mandated regression: remaining morning defects", () => {
     expect(resolved.understood).toBe(false);
     expect(resolved.subject).toBeNull();
     expect(resolved.intent).toBeNull();
-    expect(resolved.detectedLanguage).toBe("nld");
+    expect(resolved.normalizedQuestion).toBe(parsed.value.normalizedQuestion);
     expect(resolved.understandingSource).toBe("understanding-service");
   });
 
@@ -869,6 +869,6 @@ describe("mandated regression: remaining morning defects", () => {
         uncertain: false,
       },
     });
-    expect(analysis.detectedLanguage).toBe("nld");
+    expect(analysis.normalizedQuestion).toBe("What will Mahican do?");
   });
 });

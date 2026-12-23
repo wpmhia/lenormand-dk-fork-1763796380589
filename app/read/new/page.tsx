@@ -493,7 +493,6 @@ function NewReadingPageContent() {
 
               {process.env.NODE_ENV !== "production" ? (
                 <ReadingDiagnostics
-                  question={question}
                   reading={nativeReading}
                   understanding={questionUnderstanding}
                 />

@@ -38,7 +38,7 @@ const CORRECT: QuestionUnderstandingHint = {
 
 describe("simple semantic contract and fixed traditional base", () => {
   it("keeps the DeepSeek contract general and small without downstream correction fields", () => {
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v24");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v25");
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning,names,polarity,modality,conditions,time/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/sourceGloss/);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);

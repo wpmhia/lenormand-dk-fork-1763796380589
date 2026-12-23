@@ -116,7 +116,6 @@ export interface AiContext {
   questionAnalysis: {
     originalQuestion: string;
     normalizedQuestion: string | null;
-    detectedLanguage: string;
     normalizedLanguage: string | null;
     subjects: string[];
     subject: string | null;
@@ -280,7 +279,6 @@ function normalizedAnalysis(question: string, source: AnalysisSource | null): Qu
     actionStance: source?.actionStance ?? null,
     geographicConstraints: source?.geographicConstraints ?? [],
     reportedFacts: source?.reportedFacts ?? [],
-    detectedLanguage: source?.detectedLanguage ?? "unknown",
     normalizedLanguage: source?.normalizedLanguage ?? null,
     entities: (source?.entities ?? []).map((entity) => ({
       text: entity.text,
@@ -433,7 +431,6 @@ export function buildAiContext(input: AiContextInput): AiContext {
     questionAnalysis: {
       originalQuestion: analysis.originalQuestion ?? analysis.question ?? activeQuestion,
       normalizedQuestion: analysis.normalizedQuestion ?? null,
-      detectedLanguage: analysis.detectedLanguage ?? "unknown",
       normalizedLanguage: analysis.normalizedLanguage ?? (analysis.normalizedQuestion ? "eng" : null),
       subjects: analysis.subjects.map((s) => SUBJECT_LABELS[s]),
       subject: analysis.subject ? SUBJECT_LABELS[analysis.subject] : null,
@@ -561,7 +558,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(context.question);
   if (context.questionAnalysis.normalizedQuestion && context.questionAnalysis.normalizedQuestion !== context.question) {
     lines.push("");
-    lines.push(`Normalized question (${context.questionAnalysis.detectedLanguage}): ${context.questionAnalysis.normalizedQuestion}`);
+    lines.push(`Normalized question: ${context.questionAnalysis.normalizedQuestion}`);
   }
   if (context.followUpQuestion) {
     lines.push("");
@@ -633,7 +630,6 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push("## Question analysis (authoritative)");
   lines.push(`- Original question: ${context.questionAnalysis.originalQuestion}`);
   lines.push(`- Normalized question: ${context.questionAnalysis.normalizedQuestion ?? "none"}`);
-  lines.push(`- Detected language: ${context.questionAnalysis.detectedLanguage}`);
   lines.push(`- Normalized language: ${context.questionAnalysis.normalizedLanguage ?? "none (not normalized)"}`);
   lines.push(`- Subjects: ${context.questionAnalysis.subjects.join(", ") || "none recognised"}`);
   lines.push(`- Primary subject: ${context.questionAnalysis.subject ?? "none"}`);

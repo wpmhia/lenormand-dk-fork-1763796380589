@@ -79,7 +79,7 @@ describe("provider language normalisation and native boundaries", () => {
         uncertain: false,
       },
     });
-    expect(resolved.detectedLanguage).toBe("nld");
+    expect(resolved.normalizedQuestion).toBe("What will Mahican do?");
   });
 
   it("does not use local language detection or NLP.js when a question lacks understanding", async () => {
@@ -88,7 +88,6 @@ describe("provider language normalisation and native boundaries", () => {
       question: "What does the coming week hold for me?",
       cardIds: CARDS,
     });
-    expect(reading.plan.analysis.detectedLanguage).toBe("und");
     expect(reading.plan.analysis.normalizedLanguage).toBeNull();
     const narrative = readFileSync(resolve(__dirname, "../..", "lib/interpretation/narrative.ts"), "utf8");
     expect(narrative).not.toMatch(/nlu\/engine|classifyQuestion|isReliablyNonEnglishQuestion|createNeutralQuestionUnderstanding/);

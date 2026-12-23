@@ -12,7 +12,6 @@ import {
   type QuestionStakes,
   type PropositionDesirability,
 } from "./question-understanding";
-import { normalizeLanguageCode } from "./language-codes";
 import { isValidSemanticTarget, semanticTargetFromSignals, type SemanticTarget } from "./semantic-target";
 import { extractNamedEntities, type NamedEntity } from "./entities";
 export { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
@@ -76,7 +75,6 @@ export interface QuestionAnalysis {
   actionStance?: ActionStance | null;
   geographicConstraints?: string[];
   reportedFacts?: string[];
-  detectedLanguage?: string;
   normalizedLanguage?: string | null;
   entities?: NamedEntity[];
   alternatives?: string[];
@@ -201,7 +199,6 @@ export function createQuestionAnalysis(
     actionStance: null,
     geographicConstraints: [],
     reportedFacts: [],
-    detectedLanguage: "und",
     normalizedLanguage: null,
     entities: [],
     alternatives: [],
@@ -398,7 +395,6 @@ function analysisFromUnderstanding(
     actionStance,
     geographicConstraints: [],
     reportedFacts: [],
-    detectedLanguage: normalizeLanguageCode(typeof raw.language === "string" ? raw.language : undefined) ?? "und",
     normalizedLanguage: normalizedQuestion ? "eng" : null,
     entities,
     alternatives: Array.isArray(hint.alternatives)
@@ -1209,7 +1205,6 @@ export function routeQuestion(question: string): QuestionAnalysis {
         : routeIntent === "yes-no" ? "desirable" : "neutral",
     propositionConcepts: [],
     actionPhrase: null,
-    detectedLanguage: "und",
     normalizedLanguage: null,
     entities: routeEntities,
     alternatives: extractAlternatives(question),

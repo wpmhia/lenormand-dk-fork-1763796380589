@@ -144,7 +144,6 @@ describe("question understanding and authoritative analysis", () => {
   it("propagates authoritative analysis and normalized fields into the plan", () => {
     const analysis = resolveQuestionAnalysis("How does Casey feel about me?");
     expect(analysis.originalQuestion).toBe("How does Casey feel about me?");
-    expect(analysis.detectedLanguage).toBe("und");
     expect(analysis.entities).toEqual([{ text: "Casey", type: "person" }]);
     expect(analysis.understandingSource).toBe("rules");
     const plan = buildInterpretationPlan({ spreadId: "sentence-3", question: "How does Casey feel about me?", cardIds: [24, 18, 25] });
@@ -453,7 +452,6 @@ describe("review follow-up fixes", () => {
     });
     expect(analysis.originalQuestion).toBe(dutch);
     expect(analysis.normalizedQuestion).toBe("Should I be afraid that my partner will cheat again in the future?");
-    expect(analysis.detectedLanguage).not.toBe("eng");
     expect(analysis.normalizedLanguage).toBe("eng");
     expect(analysis.understandingSource).toBe("understanding-service");
   });
@@ -495,7 +493,6 @@ describe("review follow-up fixes", () => {
   it("uses correction context from the authoritative plan for a follow-up and keeps the original language separate", async () => {
     const dutch = "Moet ik bang zijn dat mijn partner weer vreemd zal gaan in de toekomst?";
     const plan = buildInterpretationPlan({ spreadId: "comprehensive", question: dutch, cardIds: [29,31,11,10,13,8,12,32,28] });
-    expect(plan.plan.analysis.detectedLanguage).not.toBe("eng");
     expect(plan.plan.analysis.normalizedLanguage).toBeNull();
   });
 });

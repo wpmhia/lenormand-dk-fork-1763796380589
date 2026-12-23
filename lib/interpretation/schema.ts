@@ -407,7 +407,6 @@ export const planAnalysisSchema = z.object({
   actionPhrase: z.string().nullable().optional(),
   geographicConstraints: z.array(z.string()).optional(),
   reportedFacts: z.array(z.string()).optional(),
-  detectedLanguage: z.string().optional(),
   normalizedLanguage: z.string().nullable().optional(),
   entities: z.array(z.object({
     text: z.string(),

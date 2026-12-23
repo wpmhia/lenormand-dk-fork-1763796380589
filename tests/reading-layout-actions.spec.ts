@@ -203,7 +203,6 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
     const diagnostics = page.getByTestId("reading-diagnostics");
     await expect(diagnostics).toBeVisible();
     await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
-    await expect(diagnostics).toContainText('"languageDetection": "und"');
     await expect(diagnostics).toContainText('"providerInvocations": 1');
   }
   expect(externalModelRequests).toBe(0);
