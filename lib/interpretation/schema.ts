@@ -389,7 +389,6 @@ export const planAnalysisSchema = z.object({
   requestedAnswerType: z.string().nullable().optional(),
   temporalOrientation: z.enum(["past", "present", "future", "mixed", "unspecified"]).nullable().optional(),
   referencedEvents: z.array(z.string()).optional(),
-  propositionDesirability: questionDesirabilitySchema.nullable().optional(),
 });
 export type PlanQuestionAnalysis = z.infer<typeof planAnalysisSchema>;
 
@@ -415,7 +414,6 @@ export const interpretationPlanSchema = z.object({
     basis: z.enum(["significator", "centre", "opening"]),
   }),
   proposition: z.object({
-    desirability: questionDesirabilitySchema,
     polarity: z.enum(["affirmative", "negative"]),
     support: supportAssessmentSchema,
     action: z.string().nullable().optional(),

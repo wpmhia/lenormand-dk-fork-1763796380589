@@ -5,9 +5,7 @@ import { extractNamedEntities, type NamedEntity } from "./entities";
 export { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
 import { isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
 
-type Modality = "factual" | "prediction" | "possibility" | "decision" | "recommendation" | "conditional" | "hypothetical" | "other";
 type TemporalOrientation = "past" | "present" | "future" | "mixed" | "unspecified";
-type PropositionDesirability = "desirable" | "undesirable" | "neutral";
 
 export type {
   QuestionSubject,
@@ -29,10 +27,6 @@ export const ANSWER_TYPES = [
 ] as const;
 export type RequestedAnswerType = (typeof ANSWER_TYPES)[number];
 
-type PropositionKind = "state" | "action" | "event" | "relationship" | "property" | "other";
-type TemporalAspect = "continuity" | "transition" | "event" | "habitual" | "unspecified";
-type NegationScope = "main" | "subordinate" | "background" | "none";
-type ActionStance = "directive" | "descriptive" | "none";
 
 export function isValidAnswerType(value: unknown): value is RequestedAnswerType {
   return typeof value === "string" && (ANSWER_TYPES as readonly string[]).includes(value);
@@ -47,7 +41,6 @@ export interface QuestionAnalysis {
   negation: boolean;
   conditional: boolean;
   assumption: string | null;
-  propositionDesirability: "desirable" | "undesirable" | "neutral";
   ambiguous: boolean;
   understood: boolean;
   stakes: "medical" | "legal" | "financial" | null;
@@ -100,14 +93,6 @@ export function extractTimeframe(question: string): string | null {
   return match ? match[0].trim().toLowerCase() : null;
 }
 
-function isSubject(value: string | null): value is QuestionSubject {
-  return Boolean(value) && (QUESTION_SUBJECTS as readonly string[]).includes(value as string);
-}
-
-function isIntent(value: string | null): value is QuestionIntent {
-  return Boolean(value) && (QUESTION_INTENTS as readonly string[]).includes(value as string);
-}
-
 const ASK_START = /^(?:should|shall|will|would|can|could|do|does|did|is|are|am|was|were|has|have|had|what|when|where|why|how|who|which|whether)\b/i;
 
 /**
@@ -153,7 +138,6 @@ export function createQuestionAnalysis(
     negation: false,
     conditional: false,
     assumption: null,
-    propositionDesirability: "neutral",
     ambiguous: false,
     understood: false,
     stakes: null,
@@ -954,10 +938,6 @@ export function routeQuestion(question: string): QuestionAnalysis {
     timeframe,
     originalQuestion: question,
     normalizedQuestion: null,
-    propositionDesirability:
-      assumption === "loss-feared" || assumption === "deception-suspected"
-        ? "undesirable"
-        : routeIntent === "yes-no" ? "desirable" : "neutral",
     normalizedLanguage: null,
     entities: routeEntities,
     alternatives: extractAlternatives(question),

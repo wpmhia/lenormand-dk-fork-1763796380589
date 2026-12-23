@@ -26,10 +26,9 @@ const REVIEW_STATUS_LABELS: Record<string, string> = {
 type AnalysisSource = Partial<
   Omit<
     QuestionAnalysis,
-    "propositionDesirability" | "requestedAnswerType" | "understandingSource" | "entities"
+    "requestedAnswerType" | "understandingSource" | "entities"
   >
 > & {
-  propositionDesirability?: QuestionAnalysis["propositionDesirability"] | null;
   requestedAnswerType?: string | null;
   understandingSource?: string;
   entities?: { text: string; type: string }[];
@@ -135,7 +134,6 @@ export interface AiContext {
     uncertain: boolean;
     requestedAnswerType: string | null;
     temporalOrientation: string | null;
-    propositionDesirability: string | null;
     referencedEvents: string[];
   };
   subjectRelevance: Record<string, number[]>;
@@ -143,7 +141,7 @@ export interface AiContext {
     direction: string;
     primaryTheme: string;
     focalCard: { position: number; cardId: number; name: string; basis: string } | null;
-    proposition: { desirability: string; polarity: string; support: string } | null;
+    proposition: { polarity: string; support: string } | null;
     evidenceRoles: { obstruction: string | null; mitigation: string | null; renewal: string | null; resolution: string | null };
     dominant: string | null;
     supporting: string[];
@@ -243,7 +241,6 @@ function normalizedAnalysis(question: string, source: AnalysisSource | null): Qu
     negation: source?.negation ?? false,
     conditional: source?.conditional ?? false,
     assumption: source?.assumption ?? null,
-    propositionDesirability: source?.propositionDesirability ?? "neutral",
     ambiguous: source?.ambiguous ?? false,
     understood: source?.understood ?? false,
     stakes: source?.stakes ?? null,
@@ -407,7 +404,6 @@ export function buildAiContext(input: AiContextInput): AiContext {
       understood: analysis.understood,
       temporalContext: analysis.temporalContext ?? null,
       timeframe: analysis.timeframe ?? null,
-      propositionDesirability: analysis.propositionDesirability ?? null,
       entities: analysis.entities ?? [],
       alternatives: analysis.alternatives ?? [],
       focus: analysis.focus ?? null,
@@ -597,7 +593,6 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Uncertain: ${context.questionAnalysis.uncertain ? "yes" : "no"}`);
   lines.push(`- Requested answer type: ${context.questionAnalysis.requestedAnswerType ?? "general"}`);
   lines.push(`- Temporal orientation: ${context.questionAnalysis.temporalOrientation ?? "unspecified"}`);
-  lines.push(`- Proposition desirability: ${context.questionAnalysis.propositionDesirability ?? "none"}`);
   lines.push(`- Referenced events: ${context.questionAnalysis.referencedEvents.join("; ") || "none"}`);
   if (context.questionAnalysis.temporalContext) lines.push(`- Temporal context: ${context.questionAnalysis.temporalContext}`);
   if (context.questionAnalysis.timeframe) lines.push(`- Timeframe: ${context.questionAnalysis.timeframe}`);
@@ -625,7 +620,7 @@ export function aiContextToMarkdown(context: AiContext): string {
     lines.push(`- Focal card: ${context.interpretation.focalCard.name} at position ${context.interpretation.focalCard.position} (${context.interpretation.focalCard.basis})`);
   }
   if (context.interpretation.proposition) {
-    lines.push(`- Proposition: ${context.interpretation.proposition.desirability}, ${context.interpretation.proposition.polarity}, ${context.interpretation.proposition.support}`);
+    lines.push(`- Proposition: ${context.interpretation.proposition.polarity}, ${context.interpretation.proposition.support}`);
   }
   lines.push(`- Dominant evidence: ${context.interpretation.dominant ?? "none"}`);
   lines.push(`- Supporting: ${context.interpretation.supporting.join("; ") || "none"}`);

@@ -624,7 +624,7 @@ function extractPlanFrame(analysis: QuestionAnalysis): InterpretationPlan["frame
   return {
     action: null,
     personName,
-    negativeOutcome: analysis.propositionDesirability === "undesirable",
+    negativeOutcome: analysis.assumption === "loss-feared" || analysis.assumption === "deception-suspected",
     actor: null,
     recipient: null,
     actionVerb: null,
@@ -681,25 +681,16 @@ function compareAlternatives(options: string[], synthesis: PlanSynthesis | undef
   return `Between ${labels[0]} and ${labels[1]}, the cards ${tone}: ${synthesis?.summary ?? "the spread describes the shared conditions around this choice."}`;
 }
 
-function supportForDirection(
-  direction: Band,
-  desirability: InterpretationPlan["proposition"]["desirability"],
-): SupportAssessment {
+function supportForDirection(direction: Band, negativeOutcome: boolean): SupportAssessment {
   if (direction === "mixed") return "mixed";
   if (direction === "unclear") return "unclear";
-  if (desirability === "undesirable") {
+  if (negativeOutcome) {
     return direction === "unfavourable" ? "supported" : "contradicted";
   }
   return direction === "favourable" ? "supported" : "contradicted";
 }
 
-function deriveActionOutcome(
-  analysis: QuestionAnalysis,
-  direction: Band,
-  desirability: InterpretationPlan["proposition"]["desirability"],
-): ActionOutcomeAssessment {
-  void direction;
-  void desirability;
+function deriveActionOutcome(analysis: QuestionAnalysis): ActionOutcomeAssessment {
   return {
     proposedAction: null,
     desiredOutcome: null,
@@ -1523,12 +1514,13 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       : subject
         ? SUBJECT_PHRASES[subject]
         : SUBJECT_PHRASES.general;
+  const negativeOutcome =
+    analysis.assumption === "loss-feared" || analysis.assumption === "deception-suspected";
   const propositionBase = {
-    desirability: analysis.propositionDesirability ?? "neutral",
     polarity: (analysis.negation ? "negative" : "affirmative") as InterpretationPlan["proposition"]["polarity"],
   };
-  const actionOutcome = deriveActionOutcome(analysis, aggregation.direction, propositionBase.desirability);
-  const propositionSupport = supportForDirection(aggregation.direction, propositionBase.desirability);
+  const actionOutcome = deriveActionOutcome(analysis);
+  const propositionSupport = supportForDirection(aggregation.direction, negativeOutcome);
   const proposition = {
     ...propositionBase,
     support: propositionSupport as InterpretationPlan["proposition"]["support"],
@@ -1622,7 +1614,6 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       requestedAnswerType: analysis.requestedAnswerType ?? null,
       temporalOrientation: analysis.temporalOrientation ?? null,
       referencedEvents: analysis.referencedEvents ?? [],
-      propositionDesirability: analysis.propositionDesirability ?? "neutral",
     },
     primaryTheme,
     frame: extractPlanFrame(analysis),

@@ -601,7 +601,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       sentences.push(...framing);
     } else {
       const support = plan.proposition.support;
-      const undesirable = plan.proposition.desirability === "undesirable";
+      const undesirable = frame.negativeOutcome;
       const adverse = synthesis?.obstruction ?? null;
       const resolving = synthesis?.resolution ?? null;
       if (analysis.negation) {
