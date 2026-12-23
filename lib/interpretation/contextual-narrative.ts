@@ -9,7 +9,7 @@ import {
   joinNatural,
 } from "./contextual";
 import type { InterpretationPlan, Section, SymbolicDirection, PlanAnswerShape } from "./schema";
-import { rankSignificatorNeighbours } from "./engine";
+import { rankGridFindings, rankSignificatorNeighbours } from "./engine";
 export { rankSignificatorNeighbours };
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
@@ -405,12 +405,105 @@ function primaryTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["
   return rel.triples[0] ?? null;
 }
 
+function relevantTripleOrder(input: ContextualNarrativeInput): RelationGraph["triples"] {
+  const { facts, rel } = input;
+  if (facts.layout === "grid") {
+    return rankGridFindings(facts, rel).map((item) => item.triple);
+  }
+  return [...rel.triples].sort(
+    (a, b) =>
+      b.evidence.relevance * 5 +
+      b.evidence.focal * 3 -
+      (a.evidence.relevance * 5 + a.evidence.focal * 3),
+  );
+}
+
+function isRelevantFinding(facts: SpreadFacts, triple: RelationGraph["triples"][number]): boolean {
+  return facts.layout !== "grid" || triple.evidence.focal > 0 || triple.evidence.relevance > 0;
+}
+
+function explanationTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["triples"][number] | null {
+  const ordered = relevantTripleOrder(input).filter((triple) => isRelevantFinding(input.facts, triple));
+  return (
+    ordered.find(
+      (triple) =>
+        triple.hasDifficulty || triple.direction === "unfavourable" || triple.direction === "mixed",
+    ) ??
+    ordered[0] ??
+    null
+  );
+}
+
+function constructiveTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["triples"][number] | null {
+  const ordered = relevantTripleOrder(input).filter((triple) => isRelevantFinding(input.facts, triple));
+  const constructive = ordered.filter(
+    (triple) =>
+      triple.direction === "favourable" ||
+      /triple-resolves|triple-adverse-mitigated|triple-interrupted-renewal|triple-fragile-renewal|triple-reinforces|triple-confirms/.test(
+        triple.relation,
+      ),
+  );
+  return (
+    constructive.find(
+      (triple) =>
+        triple.direction === "favourable" &&
+        (triple.hasResolution ||
+          triple.hasMitigation ||
+          /reinforces|confirms/.test(triple.relation)),
+    ) ??
+    constructive[0] ??
+    null
+  );
+}
+
+function constructiveFindingFromPlan(
+  input: ContextualNarrativeInput,
+  domain: MeaningDomain,
+): string | null {
+  const triple = constructiveTripleFromPlan(input);
+  if (triple) return conciseGridFinding(triple, domain);
+  const constructiveEdges = [...input.rel.edges]
+    .filter(
+      (edge) =>
+        (input.facts.layout !== "grid" || edge.evidence.focal > 0 || edge.evidence.relevance > 0) &&
+        edge.direction === "favourable",
+    )
+    .sort(
+      (a, b) =>
+        b.evidence.relevance * 5 +
+        b.evidence.focal * 3 -
+        (a.evidence.relevance * 5 + a.evidence.focal * 3),
+    );
+  if (constructiveEdges[0]) {
+    const edge = constructiveEdges[0];
+    return interpretPairContext(edge.pair.cardA, edge.pair.cardB, edge.relation, domain).text;
+  }
+  const synthesis = input.plan.synthesis;
+  const cards = [
+    synthesis?.resolution,
+    synthesis?.opportunity,
+    synthesis?.mitigation,
+    ...(synthesis?.supportive ?? []),
+  ].filter(
+    (card, index, all) =>
+      Boolean(card) &&
+      all.findIndex(
+        (other) => other?.position === card?.position && other?.cardId === card?.cardId,
+      ) === index,
+  );
+  if (cards.length) {
+    return `the constructive emphasis gathers around ${joinNatural(
+      cards.slice(0, 2).map((card) => card!.name),
+    )}.`;
+  }
+  return null;
+}
+
 function renderCompoundAnswer(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
 ): string[] {
   const { facts, plan } = input;
-  const analysis = plan.analysis;
   const shape = plan.answerShape;
   const direction = plan.direction;
   const sentences: string[] = [];
@@ -420,27 +513,33 @@ function renderCompoundAnswer(
   const otherAction = Boolean(shape?.otherAction);
   const explanationRequested = Boolean(shape?.explanationRequested);
   const otherPersonDevelopment = Boolean(shape?.otherPersonDevelopment);
-  const relationshipAdvice = Boolean(shape?.relationshipAdvice);
+  const solutionRequested = Boolean(shape?.relationshipAdvice || otherAction);
+  const questionText = plan.analysis.normalizedQuestion ?? input.question;
+  const timingMatch = questionText.match(
+    /\b(?:tonight|today|tomorrow|later|this (?:evening|morning|afternoon|night|week|weekend)|next (?:day|week|weekend|month|year))\b(?:\s+or\s+(?:tonight|today|tomorrow|later|this (?:evening|morning|afternoon|night|week|weekend)|next (?:day|week|weekend|month|year)))?/i,
+  );
+  const timingLabel = timingMatch?.[0]?.toLowerCase();
 
   if (timingChoice || contactDecision) {
+    const timingPhrase = timingLabel ? ` for ${timingLabel}` : "";
     if (direction === "favourable") {
       sentences.push(
-        "Making contact is supported by the spread; choose a calm moment.",
+        `For the contact decision, making contact is supported${timingPhrase}; choose a calm moment.`,
       );
     } else if (direction === "unfavourable") {
       sentences.push(
-        "Making contact is possible, but the spread shows strain around it; wait until you can speak calmly.",
+        `For the contact decision, making contact is possible${timingPhrase}, but the spread shows strain around it; wait until you can speak calmly.`,
       );
     } else if (direction === "mixed") {
       sentences.push(
-        "Making contact is possible with care; choose a calm moment.",
+        `For the contact decision, making contact is possible with care${timingPhrase}; choose a calm moment.`,
       );
     } else {
       sentences.push(
-        "Choose the moment when you can be calm and clear.",
+        `For the contact decision${timingPhrase}, choose the moment when you can be calm and clear.`,
       );
     }
-  } else if (otherAction) {
+  } else if (otherAction && !solutionRequested) {
     const stance =
       direction === "favourable"
         ? "the step is supported if you respond with care"
@@ -453,19 +552,29 @@ function renderCompoundAnswer(
   }
 
   if (explanationRequested || otherPersonDevelopment) {
-    const opening =
-      direction === "favourable"
-        ? "An explanation may be easier to reach than the rest of the spread suggests"
-        : direction === "unfavourable"
-          ? "An explanation looks harder to reach on this showing"
-          : direction === "mixed"
-            ? "An explanation looks harder to reach on this showing"
-            : "Whether there will be an explanation remains open";
-    sentences.push(`${opening}${top ? `: ${conciseGridFinding(top, domain)}.` : plan.synthesis?.summary ? `: ${plan.synthesis.summary}` : "."}`);
-  } else if (top) {
-    sentences.push(`${conciseGridFinding(top, domain)}.`);
-  } else if (plan.synthesis?.summary) {
-    sentences.push(plan.synthesis.summary);
+    const explanation = explanationTripleFromPlan(input);
+    if (explanation) {
+      sentences.push(`The cards show why: ${conciseGridFinding(explanation, domain)}.`);
+    } else if (plan.synthesis?.summary) {
+      sentences.push(plan.synthesis.summary);
+    }
+  } else if (!timingChoice && !contactDecision && !solutionRequested) {
+    if (top) {
+      sentences.push(`${conciseGridFinding(top, domain)}.`);
+    } else if (plan.synthesis?.summary) {
+      sentences.push(plan.synthesis.summary);
+    }
+  }
+
+  if (solutionRequested) {
+    const constructive = constructiveFindingFromPlan(input, domain);
+    if (constructive) {
+      sentences.push(`What could help: ${constructive.replace(/\.$/, "")}.`);
+    } else {
+      sentences.push(
+        "The cards do not show a clear constructive combination yet; the difficulty remains the main emphasis.",
+      );
+    }
   }
 
   const obstacleNouns = top
@@ -482,30 +591,14 @@ function renderCompoundAnswer(
       : null;
 
   if (obstacleText) {
-    sentences.push(`${contractClause(shape, top)}The main obstacle is ${obstacleText}.`.replace(/^$/, ""));
+    sentences.push(`The main obstacle is ${obstacleText}.`);
   } else {
-    sentences.push("No single card carries the main obstacle; the uncertainty itself is what makes the next step unclear.");
-  }
-
-  if (relationshipAdvice) {
-    const guidance =
-      direction === "favourable"
-        ? "build on the opening with one clear, low-pressure conversation, and let consistent openness carry it forward."
-        : direction === "unfavourable"
-          ? "avoid forcing a full answer; state one specific concern, set a calm boundary, and watch whether the other person meets you with consistent openness."
-          : direction === "mixed"
-            ? "keep the next conversation specific and low-pressure: name the worry, ask whether they are willing to talk, and let the response show whether they will meet you halfway."
-            : "let the situation settle a little before asking for more, and keep the next conversation short, specific and calm.";
-    sentences.push(`For the relationship, ${guidance}`);
+    sentences.push(
+      "No single card carries the main obstacle; the uncertainty itself is what makes the next step unclear.",
+    );
   }
 
   return sentences;
-}
-
-function contractClause(shape: PlanAnswerShape | undefined, top: RelationGraph["triples"][number] | null): string {
-  if (!shape || !top) return "";
-  if (shape.explanationRequested || shape.otherPersonDevelopment) return "That obstacle matters for contact: ";
-  return "";
 }
 
 function renderTemporalDescription(

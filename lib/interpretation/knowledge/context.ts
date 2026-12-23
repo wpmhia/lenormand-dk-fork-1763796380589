@@ -197,7 +197,7 @@ export const CARD_CONTEXT: Record<number, CardContextMap> = {
   },
   13: {
     general: { noun: "a new beginning, something small or inexperience", clause: "something starts young and needs room to grow" },
-    relationships: { noun: "a fresh start or something still young in the bond", clause: "the connection is beginning a new and unformed stage" },
+    relationships: { noun: "a fresh beginning or a new phase in the bond", clause: "the connection is entering a fresh beginning or a new phase" },
     communication: { noun: "a simple, brief or uncomplicated message", clause: "communication stays short, plain and unforced" },
     family: { noun: "a child, a new addition or a young family member", clause: "a child or a new beginning touches the family" },
     career: { noun: "a new role, junior position or fresh start at work", clause: "work begins a new and early stage" },
@@ -437,7 +437,7 @@ export const ATTRACTION_CONTEXT: Record<number, ContextualCardMeaning> = {
   10: { noun: "a sharp spark, sudden boundary or decisive turn-on", clause: "desire arrives abruptly or is clarified by a clean cut" },
   11: { noun: "intense passion, physical friction or charged repetition", clause: "magnetic tension and recurring heat run through the attraction" },
   12: { noun: "nervous excitement, flirty talk and lively anticipation", clause: "conversation and nervous energy heighten the pull" },
-  13: { noun: "playful curiosity, fresh inexperience or a tentative new desire", clause: "attraction begins lightly and needs room to explore safely" },
+  13: { noun: "playful curiosity, a fresh spark or a tentative new desire", clause: "attraction begins lightly and opens a new phase" },
   14: { noun: "strategic flirting, self-interest or a guarded temptation", clause: "desire is playful but calculating and keeps part of itself back" },
   15: { noun: "confident presence, protective strength and physical appetite", clause: "warmth, strength and embodied confidence draw the other closer" },
   16: { noun: "fantasy, imagination and an idealized dream of desire", clause: "the mind and imagination ignite a longing for something more" },

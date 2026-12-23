@@ -9,7 +9,7 @@ import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type 
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, hasEffect, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
 import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
-import { splitQuestionClauses } from "./question-parts";
+import { isTimingChoice, splitQuestionClauses } from "./question-parts";
 import { type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type SemanticRoles, type PlanSynthesis, type SynthesisCard, type PlanAnswerShape, type PlanGuidance, type SupportAssessment, type ActionOutcomeAssessment } from "./schema";
 
 /**
@@ -286,7 +286,6 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
 
   if (facts.spreadId === "grand-tableau") {
     const sigPositions = facts.significators.map((s) => s.position);
-    const primarySigPosition = facts.significator?.position ?? null;
     const anchors = new Set<number>(sigPositions);
     const relevantPositions = facts.cards.filter((c) => relevantCards.has(c.cardId)).map((c) => c.position);
     for (const position of relevantPositions.slice(0, 6)) anchors.add(position);
@@ -297,14 +296,13 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
     for (const anchor of anchors) {
       const anchorCard = facts.cards[anchor - 1];
       const isSig = sigPositions.includes(anchor);
-      const isPrimarySig = anchor === primarySigPosition;
       const neighbours = rel.edges.filter((edge) => edge.evidence.positions.includes(anchor));
       for (const edge of neighbours) {
         pairUnits.push({ key: `pair.${edge.evidence.positions.join("-")}.${pairKey(edge.pair.cardA, edge.pair.cardB)}`, cardIds: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", relation: edge.relation, role: edge.relation === "contradiction" || edge.relation === "escalation" ? "tension" : isSig ? "core" : "movement", evidence: { cards: edge.evidence.cardIds, positions: edge.evidence.positions, relationType: "adjacent-pair", description: `the neighbouring pair at positions ${edge.evidence.positions.join(" and ")}, read as ${edge.relation}` }, weight: relationWeight(edge.evidence) });
       }
       for (const [kind, weight] of [
-        ["row", isPrimarySig ? 12 : isSig ? 9 : 6],
-        ["column", isPrimarySig ? 9 : isSig ? 7 : 5],
+        ["row", isSig ? 10 : 6],
+        ["column", isSig ? 8 : 5],
       ] as const) {
         const windows = rel.triples.filter((triple) => {
           if (!triple.positions.includes(anchor)) return false;
@@ -313,7 +311,8 @@ function buildUnits(input: EngineInput, facts: SpreadFacts, rel: RelationGraph, 
         });
         for (const window of windows.slice(0, 2)) {
           const prefix = kind === "row" ? `${anchorCard.name}'s line: ` : `${anchorCard.name}'s column: `;
-          tripleUnits.push({ key: `triple.${window.positions.join("-")}.${window.relation}`, cardIds: window.cardIds, positions: window.positions, relationType: "sequence", relation: window.relation, role: isSig && kind === "row" ? "core" : "movement", text: prefix + tripleText(window, window.cardIds), evidence: { cards: window.cardIds, positions: window.positions, relationType: "sequence", description: `the ${kind} through position ${anchor}, positions ${window.positions.join("-")}` }, weight: weight + window.evidence.relevance * 0.5 + (window.hasDifficulty && window.hasResolution ? 0.5 : 0) });
+          const sharedSigHits = window.positions.filter((position) => sigPositions.includes(position)).length;
+          tripleUnits.push({ key: `triple.${window.positions.join("-")}.${window.relation}`, cardIds: window.cardIds, positions: window.positions, relationType: "sequence", relation: window.relation, role: isSig && kind === "row" ? "core" : "movement", text: prefix + tripleText(window, window.cardIds), evidence: { cards: window.cardIds, positions: window.positions, relationType: "sequence", description: `the ${kind} through position ${anchor}, positions ${window.positions.join("-")}` }, weight: weight + (sharedSigHits >= 2 ? 4 : 0) + window.evidence.relevance * 0.5 + (window.hasDifficulty && window.hasResolution ? 0.5 : 0) });
         }
       }
     }
@@ -399,7 +398,6 @@ export interface RankedGridLine {
 
 export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLine[] {
   const centerPos = facts.centre?.position ?? 5;
-  const primarySigPosition = facts.significator?.position ?? null;
   const significatorPositions = new Set(facts.significators.map((sig) => sig.position));
   const axisPositions = new Set(facts.centreAxis.map((card) => card.position));
   const conventionPositions = new Set(facts.centreConvention.map((card) => card.position));
@@ -421,7 +419,6 @@ export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): Ranked
       const axisHits = triple.positions.filter((position) => axisPositions.has(position)).length;
       const conventionHits = triple.positions.filter((position) => conventionPositions.has(position)).length;
       const sigHits = triple.positions.filter((position) => significatorPositions.has(position)).length;
-      const primarySigHit = primarySigPosition !== null && triple.positions.includes(primarySigPosition);
       const strength = relationStrength(triple.relation, triple.direction);
       const semanticTension = triple.hasDifficulty && (triple.hasResolution || triple.hasMitigation) ? 2 : 0;
       const score =
@@ -431,8 +428,8 @@ export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): Ranked
         semanticTension +
         axisHits * 2 +
         conventionHits +
-        sigHits +
-        (primarySigHit ? 5 : 0) +
+        sigHits * 2 +
+        (sigHits >= 2 ? 4 : 0) +
         (triple.positions.includes(centerPos) ? 1 : 0);
       const label = group?.label ?? `Positions ${triple.positions.join("-")}`;
       return { score, triple, group, label };
@@ -1298,6 +1295,34 @@ function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
   const advisory =
     analysis.intent === "decision" || analysis.intent === "advice" ||
     analysis.intents.includes("decision") || analysis.intents.includes("advice");
+  const clauses = splitQuestionClauses(analysis.normalizedQuestion ?? analysis.question);
+  const explanationRequested =
+    clauses.some(
+      (clause) =>
+        /^(?:why|how come|what caused|what made)\b/i.test(clause) ||
+        /\b(?:explain|explanation)\b/i.test(clause),
+    ) ||
+    intent === "explanation";
+  const solutionRequested = clauses.some((clause) =>
+    /\b(?:what|how)\b[^?]*\b(?:could|can|would|should|might|will)\b[^?]*\b(?:help|support|improve|grow|change|repair|save|strengthen|deepen|make|work|do|fix|handle)\b/i.test(clause),
+  );
+  const relationshipAdvice =
+    solutionRequested &&
+    (analysis.subject === "love" ||
+      analysis.subject === "marriage" ||
+      analysis.subject === "attraction" ||
+      analysis.subject === "friendship" ||
+      analysis.subjects.some((subject) => subject === "love" || subject === "marriage" || subject === "attraction" || subject === "friendship"));
+  const timingChoice = clauses.some((clause) => isTimingChoice(clause));
+  const contactDecision = clauses.some(
+    (clause) =>
+      /\b(?:contact|call|message|text|send|reach out|talk|speak|write|wait|meet)\b/i.test(clause) &&
+      /\b(?:should|when|what|how|can|could|would)\b/i.test(clause),
+  );
+  const otherAction = solutionRequested && !relationshipAdvice;
+  const compound =
+    clauses.length >= 2 &&
+    (explanationRequested || solutionRequested || timingChoice || contactDecision || otherAction);
   const modality: PlanAnswerShape["modality"] =
     (analysis.conditional
       ? "conditional"
@@ -1318,6 +1343,7 @@ function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
     !guidanceRequested &&
     Boolean(analysis.timeframe || analysis.temporalContext)
   ) mode = "temporal-description";
+  else if (compound) mode = "compound";
   else if (requestedAnswerType === "prediction" || intent === "prediction" || intent === "future") mode = "prediction";
   else if (guidanceRequested) {
     if (intent === "obstacles") mode = "obstacles";
@@ -1338,8 +1364,8 @@ function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
     possibility: false,
     recommendation: modality === "recommendation",
     presentState: modality === "factual" && temporalOrientation === "present",
-    compound: false,
-    compoundYesNo: false,
+    compound,
+    compoundYesNo: compound && clauses.length > 0 && clauses.every((clause) => /^(?:will|is|are|does|do|has|have|can|could|should)\b/i.test(clause)),
     temporalDescription: mode === "temporal-description",
     suspicion,
     fearedOutcome: analysis.assumption === "loss-feared" || (suspicion && advisory),
@@ -1348,12 +1374,12 @@ function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
     presentConnection: false,
     temporalWindow: analysis.timeframe?.toLowerCase() ?? null,
     futurePartIndex: null,
-    timingChoice: false,
-    contactDecision: false,
-    otherAction: false,
-    explanationRequested: false,
+    timingChoice,
+    contactDecision,
+    otherAction,
+    explanationRequested,
     otherPersonDevelopment: false,
-    relationshipAdvice: false,
+    relationshipAdvice,
     trustFramed: suspicion || analysis.assumption === "deception-suspected",
   };
 }

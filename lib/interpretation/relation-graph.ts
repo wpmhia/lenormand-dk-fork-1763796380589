@@ -151,15 +151,17 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   const conventionPositions = new Set(facts.centreConvention.map((card) => card.position));
   const centrePos = facts.centre?.position ?? Math.ceil(facts.cardCount / 2);
   const significatorPositions = new Set(facts.significators.map((s) => s.position));
-  const primarySignificatorPosition = facts.significator?.position ?? null;
   const isRelevant = (cardId: number) => relevantCards.has(cardId) || isCardRelevantToSubjects(cardId, subjects);
   const significatorFocal = (position: number) =>
-    primarySignificatorPosition === position ? 2.5 : significatorPositions.has(position) ? 1.5 : 0;
+    significatorPositions.has(position) ? 2 : 0;
 
   const edges: ClassifiedEdge[] = facts.pairs.map((pair) => {
     const relation = classifyPairRelation(pair.cardA, pair.cardB, subjects);
     const direction = band(relation);
+    const bothSignificators =
+      significatorPositions.has(pair.positionA) && significatorPositions.has(pair.positionB);
     const focal =
+      (bothSignificators ? 3 : 0) +
       (centrePositions.has(pair.positionA) || centrePositions.has(pair.positionB) ? 1 : 0) +
       Math.max(significatorFocal(pair.positionA), significatorFocal(pair.positionB)) +
       (conventionPositions.has(pair.positionA) || conventionPositions.has(pair.positionB) ? 0.5 : 0);
@@ -180,15 +182,14 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
     const classification = classifyTriple(triple.cardIds, subjects);
     const throughCentre = triple.positions.some((p) => centrePositions.has(p));
     const throughConvention = triple.positions.some((p) => conventionPositions.has(p));
-    const throughSignificator = triple.positions.some((p) => significatorPositions.has(p));
-    const throughPrimarySignificator = primarySignificatorPosition !== null && triple.positions.includes(primarySignificatorPosition);
+    const sigHits = triple.positions.filter((p) => significatorPositions.has(p)).length;
     const evidence: RelationEvidence = {
       cardIds: triple.cardIds,
       positions: triple.positions,
       scope: `positions ${triple.positions.join("-")}`,
       relation: classification.relation,
       direction: classification.direction,
-      focal: throughPrimarySignificator ? 2.5 : throughCentre ? 2 : throughSignificator ? 1.5 : throughConvention ? 1 : 0,
+      focal: sigHits >= 2 ? 3 : sigHits === 1 ? 2 : throughCentre ? 1.5 : throughConvention ? 0.75 : 0,
       relevance: triple.cardIds.filter((id) => isRelevant(id)).length,
     };
     return { ...triple, label: `positions ${triple.positions.join("-")}`, ...classification, evidence };
