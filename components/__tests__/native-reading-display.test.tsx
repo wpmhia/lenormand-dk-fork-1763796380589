@@ -154,4 +154,23 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).toContain("The follow-up answer.");
     expect(html).toContain("And later?");
   });
+  it("hides the internal native answer while answer formulation is pending", () => {
+    const html = render({ isPending: true, reading: READING });
+    expect(html).toContain('data-testid="reading-preparing"');
+    expect(html).not.toContain("The cards favour the project.");
+    expect(html).not.toContain('data-testid="native-answer"');
+  });
+
+  it("uses the shared preparation state while a follow-up is pending and never shows a stale follow-up answer", () => {
+    const html = render({
+      reading: READING,
+      followUpPending: true,
+      followUpReading: { ...READING, answer: "Old follow-up answer." },
+      followUpHistory: [{ role: "user", content: "And later?" }],
+    });
+    expect(html).toContain('data-testid="follow-up-preparing"');
+    expect(html).toContain('data-testid="reading-preparing"');
+    expect(html).not.toContain("Old follow-up answer.");
+  });
+
 });

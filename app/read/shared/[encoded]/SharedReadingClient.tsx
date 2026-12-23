@@ -25,7 +25,6 @@ import {
 } from "@/lib/interpretation/question-understanding";
 import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
 import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
-import { ReadingPreparation } from "@/components/ReadingPreparation";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import type { SpreadId } from "@/lib/spread-definitions";
 
@@ -161,10 +160,9 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
       );
       if (!isActive()) return;
       const displayed = traditional ? applyTraditionalReadingFallback(result) : result;
-      // Render the native Answer and extended explanation immediately; AI answer formulation
-      // only upgrades the short Answer afterwards when it succeeds.
+      // The plan is available immediately for the in-place card reveal; the final Answer
+      // and extended explanation are revealed together once answer formulation settles.
       setNativeReading(displayed);
-      setNativePending(false);
       if (questionText && !traditional) {
         try {
           const finalized = await finalizeReadingWithNarrative(
@@ -305,13 +303,11 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
             </Card>
           )}
 
-          {nativePending && <ReadingPreparation />}
-
-          {nativeReading && (
+          {(nativePending || nativeReading) && (
             <div className="mt-6">
               <NativeReadingDisplay
                 reading={nativeReading}
-                isPending={false}
+                isPending={nativePending}
                 error={null}
                 degradedMode={nativeDegradedMode}
                 onRetry={() => startSharedReading()}

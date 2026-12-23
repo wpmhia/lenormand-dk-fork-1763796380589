@@ -3,7 +3,7 @@
 import { useEffect, useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, ChevronDown, Loader2 } from "lucide-react";
+import { AlertCircle, ChevronDown } from "lucide-react";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { trackEvent } from "@/lib/analytics";
 import { reportCompletion } from "@/lib/spread-completion";
@@ -96,7 +96,6 @@ function FollowUpBlock({
             disabled={followUpPending || !draft.trim()}
             className="h-11 shrink-0 rounded-full px-5"
           >
-            {followUpPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
             Ask
           </Button>
         </div>
@@ -122,8 +121,12 @@ function FollowUpBlock({
             ))}
           </ul>
         )}
-        {followUpReading && (
-          <div className="rr-mask mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
+        {followUpPending ? (
+          <div className="mt-3" data-testid="follow-up-preparing">
+            <ReadingPreparation />
+          </div>
+        ) : followUpReading ? (
+          <div className="rr-mask reading-crossfade-in mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
             <p className="text-xs font-medium text-primary">Follow-up answer</p>
             <div className="reading-copy text-sm leading-relaxed text-foreground">
               <ReadingMarkdown>{followUpReading.answer}</ReadingMarkdown>
@@ -132,7 +135,7 @@ function FollowUpBlock({
               <ReadingMarkdown>{followUpReading.reading}</ReadingMarkdown>
             </div>
           </div>
-        )}
+        ) : null}
       </details>
     </div>
   );
@@ -162,13 +165,14 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   const [completionReported, setCompletionReported] = useState(false);
 
   useEffect(() => {
+    if (isPending) return;
     if (!reading || !completionId || completionReported) return;
     setCompletionReported(true);
     void reportCompletion(completionId, {
       analytics: { spreadId, cardCount: drawnCards.length },
     });
     trackEvent("native_reading_viewed", { spreadId });
-  }, [reading, completionId, completionReported, spreadId, drawnCards.length]);
+  }, [reading, isPending, completionId, completionReported, spreadId, drawnCards.length]);
 
   if (isPending) {
     return <ReadingPreparation />;

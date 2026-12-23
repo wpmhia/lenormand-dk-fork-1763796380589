@@ -226,10 +226,10 @@ export function useNativeReading(
         const nativeDisplay = degradedMode
           ? applyTraditionalReadingFallback(nativeResult)
           : nativeResult;
-        // Show the complete native reading immediately; answer formulation never gates it.
+        // The plan is available immediately so the spread can reveal in place, while the
+        // native Answer stays internal until answer formulation settles.
         setReading(nativeDisplay);
         setErrorStage(null);
-        setIsPending(false);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
         if (shouldUnderstand && !degradedMode) {
           try {
@@ -251,6 +251,7 @@ export function useNativeReading(
             );
             if (cancelled || runId !== runIdRef.current) return;
             setReading(finalized.reading);
+            setIsPending(false);
           } catch (answerError) {
             if (cancelled || runId !== runIdRef.current || isAbortError(answerError)) return;
             setReading({
@@ -260,7 +261,10 @@ export function useNativeReading(
               explanationSource: "native-deterministic",
               narrativeFallbackReason: "answer-formulation-failed",
             });
+            setIsPending(false);
           }
+        } else {
+          setIsPending(false);
         }
       } catch (nativeError) {
         if (cancelled || runId !== runIdRef.current || isAbortError(nativeError)) return;

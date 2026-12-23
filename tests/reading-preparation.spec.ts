@@ -140,3 +140,68 @@ test("preparation respects reduced-motion preferences", async ({ page }) => {
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("reading-preparing")).toHaveCount(0);
 });
+
+test("keeps the internal native answer hidden while answer formulation is pending, then reveals the final answer with the deterministic explanation", async ({ page }) => {
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(STRUCTURED) });
+  });
+  let narrativeRequests = 0;
+  await page.route("**/api/readings/narrative", async (route) => {
+    narrativeRequests += 1;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ answer: "Formulated answer from DeepSeek." }),
+    });
+  });
+
+  await page.goto("/read/new");
+  await page.getByLabel("Your Question").fill(QUESTION);
+  await page.getByRole("radio", { name: "My own cards" }).click();
+  await page.getByRole("button", { name: "Enter My Cards", exact: true }).click();
+  await page.getByLabel("Enter your cards").fill("36, 32, 26, 6, 21");
+  await page.getByRole("button", { name: "Start Reading", exact: true }).click();
+
+  await expect(page.getByTestId("card-reveal").first()).toBeVisible();
+  await expect(page.getByTestId("reading-preparing")).toBeVisible();
+  await expect(page.getByTestId("native-answer")).toHaveCount(0);
+  await page.waitForTimeout(250);
+  expect(narrativeRequests).toBe(1);
+  await expect(page.getByTestId("reading-preparing")).toBeVisible();
+  await expect(page.getByTestId("native-answer")).toHaveCount(0);
+  await expect(page.getByTestId("native-reading-body")).toHaveCount(0);
+
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("native-answer")).toContainText("Formulated answer from DeepSeek.");
+  await expect(page.getByTestId("native-reading-body")).toBeVisible();
+  await expect(page.getByTestId("reading-preparing")).toHaveCount(0);
+  const completed = page.getByTestId("native-reading");
+  await expect(completed).toBeVisible();
+  await expect(completed).toHaveClass(/reading-crossfade-in/);
+});
+
+test("reveals the native fallback answer with the deterministic explanation when answer formulation fails", async ({ page }) => {
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(STRUCTURED) });
+  });
+  await page.route("**/api/readings/narrative", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "unavailable" }) });
+  });
+
+  await page.goto("/read/new");
+  await page.getByLabel("Your Question").fill(QUESTION);
+  await page.getByRole("radio", { name: "My own cards" }).click();
+  await page.getByRole("button", { name: "Enter My Cards", exact: true }).click();
+  await page.getByLabel("Enter your cards").fill("36, 32, 26, 6, 21");
+  await page.getByRole("button", { name: "Start Reading", exact: true }).click();
+
+  await expect(page.getByTestId("card-reveal").first()).toBeVisible();
+  await expect(page.getByTestId("reading-preparing")).toBeVisible();
+  await expect(page.getByTestId("native-answer")).toHaveCount(0);
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("native-answer")).not.toContainText("Formulated answer from DeepSeek.");
+  await expect(page.getByTestId("native-reading-body")).toBeVisible();
+  await expect(page.getByTestId("reading-preparing")).toHaveCount(0);
+});
