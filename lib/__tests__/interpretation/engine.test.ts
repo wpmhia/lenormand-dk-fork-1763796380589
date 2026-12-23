@@ -58,6 +58,38 @@ describe("native engine: obstruction, resolution and direction", () => {
     }
   });
 
+  it("builds materially different, card-specific answers for the regression spreads", async () => {
+    const question = "Will Mahican and I live together in the Netherlands as a family with the children?";
+    const understanding = {
+      normalizedQuestion: question,
+      subject: "family" as const,
+      intent: "prediction" as const,
+      source: "ai" as const,
+    };
+    const first = await buildNativeReading({
+      spreadId: "comprehensive",
+      question,
+      cardIds: [27, 29, 1, 8, 11, 2, 35, 4, 18],
+      understanding,
+    });
+    const second = await buildNativeReading({
+      spreadId: "comprehensive",
+      question,
+      cardIds: [10, 28, 3, 21, 30, 34, 26, 7, 1],
+      understanding,
+    });
+    expect(first.answer).not.toBe(second.answer);
+    expect(first.answer).toContain("Anchor");
+    expect(first.answer).toContain("Whip");
+    expect(second.answer).toContain("Ship");
+    expect(second.answer).toContain("Snake");
+    expect(first.answer).not.toContain("Ship");
+    expect(second.answer).not.toContain("Anchor");
+    for (const answer of [first.answer, second.answer]) {
+      expect(answer).not.toMatch(/come across as|warm but cautious|emotional stance|focusSubject/i);
+    }
+  });
+
   it("handles an unrecognised question without inventing a subject", async () => {
     const reading = await buildNativeReading({ spreadId: "sentence-3", question: "How is the weather on Mars?", cardIds: [2, 31, 33] });
     expect(reading.plan.analysis.understood).toBe(false);

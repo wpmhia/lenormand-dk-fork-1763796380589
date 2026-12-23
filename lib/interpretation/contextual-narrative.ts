@@ -7,7 +7,7 @@ import {
   interpretTripleContext,
   joinNatural,
 } from "./contextual";
-import type { InterpretationPlan, Section, SymbolicDirection, PlanAnswerShape } from "./schema";
+import type { InterpretationPlan, Section, PlanAnswerShape } from "./schema";
 import {
   conciseGridFinding,
   constructiveFindingFromPlan,
@@ -15,7 +15,7 @@ import {
   rankSignificatorNeighbours,
 } from "./engine";
 export { rankSignificatorNeighbours };
-import type { PlacedCard, SpreadFacts } from "./structured-facts";
+import type { SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
 import { getDailyCardContent } from "../daily-card-content";
 
@@ -58,46 +58,9 @@ function naturalEventPhrase(context: string | null | undefined, fallback = "what
   return trimmed;
 }
 
-function sectionCardsPhrase(cards: PlacedCard[], domain: MeaningDomain): string {
-  return joinNatural(cards.map((card) => `${card.name} (${contextualMeaning(card.cardId, domain).noun})`));
-}
-
 /** Short natural theme used in concise answers, avoiding parenthetical card glosses. */
 function conciseTheme(cardIds: number[], domain: MeaningDomain): string {
   return cardIds.map((id) => contextualMeaning(id, domain).noun).join(", ");
-}
-
-function explicitSignificatorRole(plan: InterpretationPlan, role: "anima" | "animus"): string | null {
-  const actor = plan.frame.actor ?? null;
-  if (!actor) return null;
-  const lower = actor.toLowerCase();
-  if (role === "animus" && /(?:\bman\b|\bhe\b|\bhim\b|husband|boyfriend|father|son|brother)/i.test(lower)) return actor;
-  if (role === "anima" && /(?:\bwoman\b|\bshe\b|\bher\b|wife|girlfriend|mother|daughter|sister)/i.test(lower)) return actor;
-  return null;
-}
-
-
-
-function roleReference(value: string | null | undefined): string | null {
-  const trimmed = value?.trim();
-  if (!trimmed) return null;
-  const lower = trimmed.toLowerCase();
-  if (lower === "me" || lower === "i" || lower === "the querent" || lower === "querent") return "you";
-  if (lower === "us" || lower === "we") return "you both";
-  return trimmed;
-}
-
-function semanticActorFor(plan: InterpretationPlan): string | null {
-  if (plan.analysis.understandingSource === "rules") {
-    const named = plan.analysis.entities?.find((entity) => entity.type === "person")?.text;
-    return roleReference(named);
-  }
-  return null;
-}
-
-function possessiveFor(reference: string): string {
-  if (reference === "you" || reference === "you both") return "your";
-  return reference.endsWith("s") ? `${reference}'` : `${reference}'s`;
 }
 
 function questionTextFor(plan: InterpretationPlan, fallbackQuestion = ""): string {
@@ -150,23 +113,13 @@ function describeAlternativeOption(option: string): string {
 }
 
 function alternativeAnswer(
-  direction: SymbolicDirection,
   options: string[],
   summary: string | null,
   beat: string,
 ): string[] {
   const [first, second] = options;
   if (!first || !second) return [];
-  const conclusion = summary ?? beat;
-  const lead =
-    direction === "favourable"
-      ? `In this decision, the cards lean toward ${first} rather than ${second}: ${conclusion}.`
-      : direction === "unfavourable"
-        ? `In this decision, the cards lean away from ${first} toward ${second}: ${conclusion}.`
-        : direction === "mixed"
-          ? `In this decision, the cards leave ${first} versus ${second} conditional: ${conclusion}.`
-          : `In this decision, the cards do not settle ${first} versus ${second}: ${conclusion}.`;
-  return [lead];
+  return [`Between ${first} and ${second}: ${summary ?? beat}.`];
 }
 
 function withoutCardGlosses(text: string): string {
@@ -181,10 +134,6 @@ function cardFromRole(facts: SpreadFacts, evidence: { positions: number[]; cards
     facts.cards.find((card) => evidence.cards.includes(card.cardId)) ??
     null
   );
-}
-
-function hasResolutionEvidence(plan: InterpretationPlan): boolean {
-  return Boolean(plan.evidenceRoles.resolution);
 }
 
 function adverseCard(facts: SpreadFacts, plan: InterpretationPlan) {
@@ -254,177 +203,80 @@ function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): str
 
 function renderPlannedQualification(
   input: ContextualNarrativeInput,
-  domain: MeaningDomain,
   shape: PlanAnswerShape,
 ): string[] | null {
-  const { facts, plan, spreadId } = input;
+  const { plan } = input;
   const analysis = plan.analysis;
-  const subjectPhrase = questionPhraseFor(plan);
-  const direction = plan.direction;
-  const centre = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
-  const centreMeaning = contextualMeaning(centre.cardId, domain);
-  const synthesis = plan.synthesis;
-  const summary = answerSummary(synthesis?.summary)?.replace(/\.$/, "");
-  const evidenceClause = synthesis?.obstruction
-    ? `${synthesis.obstruction.name} (${synthesis.obstruction.noun}) marks where the strain gathers`
-    : "the centre card carries the main emphasis";
-  const tone =
-    direction === "favourable"
-      ? "warmer and more open than closed"
-      : direction === "unfavourable"
-        ? "guarded, strained or hard to read right now"
-        : direction === "mixed"
-          ? "mixed: some openness alongside real reserve"
-          : "unsettled and not yet clear";
-
-  if (shape.suspicion && analysis.temporalOrientation !== "future") {
+  const summary = answerSummary(plan.synthesis?.summary)?.replace(/\.$/, "");
+  if (!summary) return null;
+  if (shape.suspicion && analysis.temporalOrientation === "future") {
     return [
-      `The cards speak to the present quality of trust and openness behind this concern: ${summary ?? `at this point ${centre.name} brings ${centreMeaning.noun} to the centre, and the overall tone is ${tone}`}.`,
+      analysis.intents.includes("decision")
+        ? `The cards address the fear of recurrence behind this decision: ${summary}.`
+        : `The cards show the repeating pattern to watch here: ${summary}.`,
     ];
   }
-  if (shape.suspicion && analysis.temporalOrientation === "future") {
-    const conclusion = summary ?? `${centre.name} brings ${centreMeaning.noun} to the centre, with ${evidenceClause}`;
-    if (analysis.intents.includes("decision")) {
-      return [`The cards address the fear of recurrence behind this decision: ${conclusion}.`];
-    }
-    return [`The cards show the repeating pattern to watch here: ${conclusion}.`];
+  if (shape.suspicion) {
+    return [`The cards speak to the trust and openness behind this concern: ${summary}.`];
   }
   return null;
 }
 
-
 function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDomain): string[] {
   const guidance = input.plan.guidance;
-  if (!guidance) {
-    return [answerSummary(input.plan.synthesis?.summary) ?? "Work with what the cards show in this spread."];
-  }
+  if (!guidance) return [answerSummary(input.plan.synthesis?.summary)?.replace(/\.$/, "") ?? spreadBeat(input, domain)];
   const sentences: string[] = [guidance.approach];
   if (guidance.caution) sentences.push(guidance.caution);
   if (input.plan.analysis.conditional) {
-    const rawCondition = input.plan.analysis.temporalContext;
-    const condition = rawCondition?.trim();
+    const condition = input.plan.analysis.temporalContext?.trim();
     if (condition) {
       sentences.push(
         `This guidance applies ${/^(?:if|unless|whether|when)\b/i.test(condition) ? condition : `if ${condition}`}.`,
       );
     }
   }
-  void domain;
   return sentences;
 }
-
-function primaryTripleFromPlan(input: ContextualNarrativeInput): RelationGraph["triples"][number] | null {
-  const { plan, rel } = input;
-  const candidates = [
-    ...plan.combinations,
-    ...plan.supporting,
-    ...plan.contradicting,
-    ...plan.secondary,
-  ];
-  for (const candidate of candidates) {
-    if (candidate.positions.length !== 3) continue;
-    const triple = rel.triples.find(
-      (item) =>
-        item.positions.length === 3 &&
-        item.positions.every((position, index) => position === candidate.positions[index]),
-    );
-    if (triple) return triple;
-  }
-  return rel.triples[0] ?? null;
-}
-
 function renderCompoundAnswer(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
 ): string[] {
   const { facts, plan } = input;
   const shape = plan.answerShape;
-  const direction = plan.direction;
+  const synthesis = plan.synthesis;
+  const base = answerSummary(synthesis?.summary)?.replace(/\.$/, "") ?? spreadBeat(input, domain);
   const sentences: string[] = [];
-  const top = primaryTripleFromPlan(input);
-  const timingChoice = Boolean(shape?.timingChoice);
-  const contactDecision = Boolean(shape?.contactDecision);
-  const otherAction = Boolean(shape?.otherAction);
-  const explanationRequested = Boolean(shape?.explanationRequested);
-  const otherPersonDevelopment = Boolean(shape?.otherPersonDevelopment);
-  const solutionRequested = Boolean(shape?.relationshipAdvice || otherAction);
   const questionText = plan.analysis.normalizedQuestion ?? input.question;
   const timingMatch = questionText.match(
     /\b(?:tonight|today|tomorrow|later|this (?:evening|morning|afternoon|night|week|weekend)|next (?:day|week|weekend|month|year))\b(?:\s+or\s+(?:tonight|today|tomorrow|later|this (?:evening|morning|afternoon|night|week|weekend)|next (?:day|week|weekend|month|year)))?/i,
   );
   const timingLabel = timingMatch?.[0]?.toLowerCase();
-  const base = answerSummary(plan.synthesis?.summary)?.replace(/\.$/, "") ?? null;
 
-  if (timingChoice || contactDecision) {
-    const timingPhrase = timingLabel ? ` for ${timingLabel}` : "";
-    if (direction === "favourable") {
-      sentences.push(`Contact is supported${timingPhrase}: ${base ?? "the cards allow a direct approach"}.`);
-    } else if (direction === "unfavourable") {
-      sentences.push(`Contact meets resistance${timingPhrase}, so it should not be forced: ${base ?? "wait for a calmer opening"}.`);
-    } else if (direction === "mixed") {
-      sentences.push(`Contact is possible${timingPhrase} but conditional: ${base ?? "the cards show both an opening and strain"}.`);
-    } else {
-      sentences.push(`Contact timing is unsettled${timingPhrase}: ${base ?? "the cards do not show a clear moment"}.`);
-    }
-  } else if (otherAction && !solutionRequested) {
-    const stance =
-      direction === "favourable"
-        ? "the step is supported if you respond with care"
-        : direction === "unfavourable"
-          ? "the step meets resistance and should not be forced"
-          : direction === "mixed"
-            ? "the step is possible but conditional on how the other person responds"
-            : "the spread shows no settled timing or outcome for the step";
-    sentences.push(`For the step you are weighing, ${stance}: ${base ?? "the cards describe the conditions rather than a guarantee"}.`);
+  if (shape?.timingChoice || shape?.contactDecision) {
+    sentences.push(timingLabel ? `For ${timingLabel}: ${base}.` : `${base}.`);
+  } else {
+    sentences.push(`${base}.`);
   }
 
-  if (explanationRequested || otherPersonDevelopment) {
-    const explanation = explanationTripleFromPlan(input.facts, input.rel);
-    if (base && facts.layout === "grid") {
-      sentences.push(`The cards show why: ${base}.`);
-    } else if (explanation) {
-      sentences.push(`The cards show why: ${conciseGridFinding(explanation, domain)}.`);
-    } else if (base) {
-      sentences.push(`${base}.`);
-    }
-  } else if (!timingChoice && !contactDecision && !solutionRequested) {
-    if (base && facts.layout === "grid") {
-      sentences.push(`${base}.`);
-    } else if (top) {
-      sentences.push(`${conciseGridFinding(top, domain)}.`);
-    } else if (base) {
-      sentences.push(`${base}.`);
+  if (shape?.explanationRequested || shape?.otherPersonDevelopment) {
+    const explanation = explanationTripleFromPlan(facts, input.rel);
+    if (explanation) {
+      const text = conciseGridFinding(explanation, domain).replace(/\.$/, "");
+      if (!base.toLowerCase().includes(text.toLowerCase())) sentences.push(`${text}.`);
     }
   }
 
-  if (solutionRequested) {
-    const constructive = constructiveFindingFromPlan(input.facts, input.rel, input.plan.synthesis, domain);
+  if (shape?.relationshipAdvice || shape?.otherAction) {
+    const constructive = constructiveFindingFromPlan(facts, input.rel, synthesis, domain);
     if (constructive) {
-      sentences.push(`What could help: ${constructive.replace(/\.$/, "")}.`);
-    } else {
-      sentences.push(
-        "The cards do not show a clear constructive combination yet; the difficulty remains the main emphasis.",
-      );
+      const help = constructive.replace(/\.$/, "");
+      if (!base.toLowerCase().includes(help.toLowerCase())) sentences.push(`What could help: ${help}.`);
     }
   }
 
-  const obstacleNouns = top
-    ? top.adverseAt.map((index) => contextualMeaning(top.cardIds[index]!, domain).noun)
-    : [];
-  const fallbackAdverse = plan.synthesis?.obstruction ?? null;
-  const obstructionCard = fallbackAdverse
-    ? facts.cards.find((card) => card.position === fallbackAdverse.position) ?? null
-    : adverseCard(facts, plan);
-  const obstacleText = obstacleNouns.length
-    ? joinNatural(obstacleNouns)
-    : obstructionCard
-      ? contextualMeaning(obstructionCard.cardId, domain).noun
-      : null;
-
-  if (obstacleText && !(base && facts.layout === "grid")) {
-    sentences.push(`The main obstacle is ${obstacleText}.`);
+  if (synthesis?.obstruction && !base.toLowerCase().includes(synthesis.obstruction.name.toLowerCase())) {
+    sentences.push(`The obstacle is ${synthesis.obstruction.name} (${synthesis.obstruction.noun}).`);
   }
-
   return sentences;
 }
 
@@ -448,9 +300,8 @@ function renderTemporalDescription(
   const laterNames = joinNatural(
     (laterCards.length ? laterCards : facts.cards.slice(-1)).map((card) => card.name),
   );
-  const personName = semanticActorFor(plan);
   sentences.push(
-    `Now ${presentNames} shape the present for ${personName ?? "the present situation"}: ${presentPhrase}; toward ${window}, ${laterNames} turn the line toward ${laterPhrase}.`,
+    `Now ${presentNames} shape the present: ${presentPhrase}; toward ${window}, ${laterNames} turn the line toward ${laterPhrase}.`,
   );
 
   const obstruction = plan.synthesis?.obstruction ?? null;
@@ -470,30 +321,33 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   const shape = plan.answerShape;
   const mode = shape?.mode ?? (analysis.understood ? "description" : "unrecognised");
   const questionPhrase = questionPhraseFor(plan, question);
-  const direction = plan.direction;
   const temporalContext = analysis.temporalContext ?? null;
   const timeframe = analysis.timeframe ?? null;
   const intent = analysis.intent ?? "general";
   const keyCard = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
   const keyMeaning = contextualMeaning(keyCard.cardId, domain);
   const closing = facts.cards[facts.cardCount - 1]!;
-  const action = frame.action ? ` in relation to ${frame.action}` : "";
   const beat = spreadBeat(input, domain);
   const synthesis = plan.synthesis;
   const summary = synthesis?.summary ? answerSummary(synthesis.summary)?.replace(/\.$/, "") ?? null : null;
   const base = summary ?? beat;
   const sentences: string[] = [];
-  const cardRef = (card: { name: string; noun: string } | null | undefined): string | null =>
-    card ? `${card.name} (${card.noun})` : null;
+  const add = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const sentence = /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+    if (!sentences.some((existing) => existing.toLowerCase() === sentence.toLowerCase())) sentences.push(sentence);
+  };
   const opening = synthesis?.resolution ?? synthesis?.opportunity ?? synthesis?.supportive?.[0] ?? null;
   const obstacle = synthesis?.obstruction ?? synthesis?.closure ?? null;
 
   if (mode === "unrecognised") {
-    sentences.push(`${base}. Rephrasing the question more concretely will sharpen the reading.`);
+    add(base);
+    add("Rephrasing the question more concretely will sharpen the reading");
   } else if (mode === "temporal-description") {
-    sentences.push(...renderTemporalDescription(input, domain));
+    renderTemporalDescription(input, domain).forEach(add);
   } else if (mode === "compound") {
-    sentences.push(...renderCompoundAnswer(input, domain));
+    renderCompoundAnswer(input, domain).forEach(add);
   } else if (mode === "prediction") {
     const horizon = (timeframe ?? "").trim();
     const lead = horizon
@@ -501,159 +355,123 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       : analysis.temporalOrientation === "future"
         ? "In the period ahead"
         : "Looking ahead";
-    const personName = semanticActorFor(plan) ?? frame.personName ?? null;
-    const actor = personName && personName !== "you" && personName !== "you both" ? personName : null;
-    const explicitRole =
-      facts.significator ? explicitSignificatorRole(plan, facts.significator.role) : null;
-    const subjectLead = actor || explicitRole ? `for ${actor ?? explicitRole}, ` : "";
+    const inlineBase = `${base.charAt(0).toLowerCase()}${base.slice(1)}`;
     const temporalNote =
-      temporalContext &&
-      !questionPhrase.toLowerCase().includes(temporalContext.toLowerCase())
+      temporalContext && !inlineBase.toLowerCase().includes(temporalContext.toLowerCase())
         ? `, with ${temporalContext} as context`
         : "";
-    const inlineBase = `${base.charAt(0).toLowerCase()}${base.slice(1)}`;
-    sentences.push(`${lead}, ${subjectLead}${inlineBase}${temporalNote}.`);
+    add(`${lead}, ${inlineBase}${temporalNote}`);
   } else if (mode === "guidance") {
-    sentences.push(...renderGuidanceAnswer(input, domain));
+    renderGuidanceAnswer(input, domain).forEach(add);
   } else if (mode === "yes-no") {
-    const framing = shape ? renderPlannedQualification(input, domain, shape) : null;
+    const framing = shape ? renderPlannedQualification(input, shape) : null;
     const possibility = Boolean(shape?.possibility);
     const support = plan.proposition.support;
     if (possibility) {
-      sentences.push(
+      add(
         support === "supported"
-          ? `Yes — it is possible: ${base}.`
+          ? `Yes — it is possible: ${base}`
           : support === "contradicted"
-            ? `It looks unlikely as things stand: ${base}.`
+            ? `It looks unlikely as things stand: ${base}`
             : support === "mixed"
-              ? `It is possible but conditional: ${base}.`
-              : `The cards leave this open: ${base}.`,
+              ? `It is possible but conditional: ${base}`
+              : `The cards leave this open: ${base}`,
       );
     } else if (framing) {
-      sentences.push(...framing);
+      framing.forEach(add);
     } else if (analysis.negation) {
-      sentences.push(
+      add(
         support === "supported"
-          ? `Yes — the cards carry the point beyond the negation: ${base}.`
+          ? `Yes — the cards carry the point beyond the negation: ${base}`
           : support === "contradicted"
-            ? `No — the difficulty you are negating still has weight: ${base}.`
+            ? `No — the difficulty you are negating still has weight: ${base}`
             : support === "mixed"
-              ? `The cards answer the negation conditionally: ${base}.`
-              : `The cards do not settle the negated form: ${base}.`,
+              ? `The cards answer the negation conditionally: ${base}`
+              : `The cards do not settle the negated form: ${base}`,
       );
     } else if (frame.negativeOutcome) {
-      sentences.push(
+      add(
         support === "contradicted"
-          ? `No — the cards do not show the feared outcome taking hold: ${base}.`
+          ? `No — the cards do not show the feared outcome taking hold: ${base}`
           : support === "supported"
-            ? `The cards do show the feared strain you asked about: ${base}.`
+            ? `The cards do show the feared strain you asked about: ${base}`
             : support === "mixed"
-              ? `The cards show real strain alongside real room for movement: ${base}.`
-              : `The cards do not confirm the feared outcome: ${base}.`,
+              ? `The cards show real strain alongside real room for movement: ${base}`
+              : `The cards do not confirm the feared outcome: ${base}`,
       );
     } else if (support === "supported") {
-      sentences.push(
-        obstacle && opening && obstacle.cardId !== opening.cardId
-          ? `Yes — the opening is real and the difficulty is workable: ${base}.`
-          : `Yes: ${base}.`,
-      );
+      add(`Yes: ${base}`);
     } else if (support === "contradicted") {
-      sentences.push(`No, not as the spread stands: ${base}.`);
+      add(`No, not as the spread stands: ${base}`);
     } else if (support === "mixed") {
-      sentences.push(
-        opening && obstacle
-          ? `The cards give a conditional answer: ${base}.`
-          : `The cards give a mixed answer: ${base}.`,
-      );
+      add(`The cards give a conditional answer: ${base}`);
     } else {
-      sentences.push(`The cards leave this open: ${base}.`);
+      add(`The cards leave this open: ${base}`);
     }
   } else if (mode === "obstacles") {
     const primaryObstacle = obstacle ?? adverseCard(facts, plan) ?? keyCard;
     const obstacleMeaning = contextualMeaning(primaryObstacle.cardId, domain);
     const wayOut = opening ?? resolvingCard(facts, plan) ?? closing;
     const wayMeaning = contextualMeaning(wayOut.cardId, domain);
-    sentences.push(
-      `The obstacle is ${cardRef({ name: primaryObstacle.name, noun: obstacleMeaning.noun })}, while ${wayOut.name} (${wayMeaning.noun}) is the opening beside it: ${base}.`,
+    add(
+      `The obstacle is ${primaryObstacle.name} (${obstacleMeaning.noun}), with ${wayOut.name} (${wayMeaning.noun}) as the opening: ${base}`,
     );
   } else if (mode === "opportunities") {
     const opportunity = opening ?? resolvingCard(facts, plan) ?? keyCard;
     const opportunityMeaning = contextualMeaning(opportunity.cardId, domain);
-    sentences.push(
-      `The opening gathers around ${opportunity.name} (${opportunityMeaning.noun}): ${base}.`,
-    );
+    add(`The opening gathers around ${opportunity.name} (${opportunityMeaning.noun}): ${base}`);
   } else if (mode === "conditions") {
     const block = obstacle ?? adverseCard(facts, plan) ?? keyCard;
     const blockMeaning = contextualMeaning(block.cardId, domain);
     const wayOut = opening ?? resolvingCard(facts, plan) ?? keyCard;
     const wayMeaning = contextualMeaning(wayOut.cardId, domain);
-    sentences.push(
-      `Change depends on meeting ${block.name} (${blockMeaning.noun}) and actively using ${wayOut.name} (${wayMeaning.noun}): ${base}.`,
+    add(
+      `Change depends on meeting ${block.name} (${blockMeaning.noun}) and actively using ${wayOut.name} (${wayMeaning.noun}): ${base}`,
     );
   } else if (mode === "explanation") {
     const normalizedLead = (analysis.normalizedQuestion ?? "").replace(/[?.!]+$/g, "").trim();
     const lead = /^(?:what|why|how|who|where|when)\b/i.test(normalizedLead)
       ? normalizedLead
       : `What shapes ${questionPhrase}`;
-    sentences.push(`${capitalized(lead)}: ${base}.`);
+    add(`${capitalized(lead)}: ${base}`);
   } else if (mode === "decision" || mode === "comparison") {
     const alternatives = analysis.alternatives ?? [];
     if (alternatives.length >= 2) {
-      const options = alternatives.map(describeAlternativeOption);
-      sentences.push(...alternativeAnswer(direction, options, summary, beat));
+      alternativeAnswer(alternatives.map(describeAlternativeOption), summary, beat).forEach(add);
     } else if (mode === "comparison" || intent === "comparative") {
       const openingCard = synthesis?.resolution ?? resolvingCard(facts, plan) ?? keyCard;
       const openingMeaning = contextualMeaning(openingCard.cardId, domain);
       const tensionCard = synthesis?.obstruction ?? adverseCard(facts, plan) ?? keyCard;
       const tensionMeaning = contextualMeaning(tensionCard.cardId, domain);
-      sentences.push(
-        `Comparing the options for ${questionPhrase}, ${openingCard.name} (${openingMeaning.noun}) sets the opening against ${tensionCard.name} (${tensionMeaning.noun}): ${base}.`,
+      add(
+        `Comparing the options, ${openingCard.name} (${openingMeaning.noun}) sets the opening against ${tensionCard.name} (${tensionMeaning.noun}): ${base}`,
       );
     } else {
-      sentences.push(`For this decision: ${base}.`);
+      add(`For this decision: ${base}`);
     }
   } else if (mode === "timing") {
     const tempo = CARD_PROFILES[keyCard.cardId]?.tempo ?? "moderate";
     const pace = tempo === "fast" ? "fast" : tempo === "slow" ? "slow" : "steady";
-    sentences.push(`The pace is ${pace}, with ${keyCard.name} (${keyMeaning.noun}) carrying the tempo: ${base}.`);
+    add(`The pace is ${pace}, with ${keyCard.name} (${keyMeaning.noun}) carrying the tempo: ${base}`);
   } else if (mode === "description") {
     if ((analysis.alternatives?.length ?? 0) >= 2) {
-      const options = analysis.alternatives!.map(describeAlternativeOption);
-      sentences.push(...alternativeAnswer(direction, options, summary, beat));
-      sentences.push(`Whichever option is chosen, ${keyCard.name} (${keyMeaning.noun}) marks the condition to watch.`);
-    } else if (intent === "relationship-dynamics") {
-      const friction = synthesis?.obstruction ?? keyCard;
-      const frictionMeaning = contextualMeaning(friction.cardId, domain);
-      sentences.push(
-        `The dynamics are these: ${base}. The strain gathers around ${friction.name} (${frictionMeaning.noun}).`,
-      );
+      alternativeAnswer(analysis.alternatives!.map(describeAlternativeOption), summary, beat).forEach(add);
+      add(`Whichever option is chosen, ${keyCard.name} (${keyMeaning.noun}) marks the condition to watch`);
     } else if (intent === "event-interpretation" || intent === "retrospective") {
       const context = analysis.temporalContext ?? analysis.referencedEvents?.[0] ?? null;
-      const weight = synthesis?.obstruction ?? keyCard;
+      const weight = obstacle ?? keyCard;
       const weightMeaning = contextualMeaning(weight.cardId, domain);
-      sentences.push(
-        `${context ? `${context} carries` : "That event carries"} ${weightMeaning.noun} through ${weight.name}, while ${base}.`,
-      );
-    } else if (intent === "current") {
-      sentences.push(`At present, ${base}.`);
-    } else if (intent === "emotional") {
-      const focalName = semanticActorFor(plan);
-      sentences.push(
-        `${focalName ? `${possessiveFor(focalName)} emotional stance` : "The emotional current"}: ${base}.`,
-      );
-    } else if (intent === "intentions") {
-      sentences.push(`The cards show these intentions: ${base}.`);
+      add(`${context ? `${context} carries` : "That event carries"} ${weightMeaning.noun} through ${weight.name}, while ${base}`);
     } else if (intent === "advice") {
-      const advice = plan.guidance?.approach?.replace(/\.$/, "") ?? base;
+      const advice = plan.guidance?.approach?.replace(/\.$/, "");
       const caution = plan.guidance?.caution?.replace(/\.$/, "");
-      sentences.push(`The guidance is: ${advice}${caution ? `. ${caution}` : ""}.`);
-    } else if (intent === "action") {
-      sentences.push(`For the step you are considering${action}: ${base}.`);
+      add(advice ?? base);
+      if (caution) add(caution);
     } else {
-      sentences.push(`${base}.`);
+      add(base);
     }
   } else {
-    sentences.push(`${base}.`);
+    add(base);
   }
 
   if (
@@ -679,7 +497,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       ) ?? rel.triples[0];
     if (centralTriple) {
       const centralText = interpretTripleContext(centralTriple.cardIds, centralTriple, domain).text;
-      if (!sentences.some((sentence) => sentence.includes(centralText))) sentences.push(centralText);
+      if (!sentences.some((sentence) => sentence.includes(centralText))) add(centralText);
       const mitigation = closingMitigationForLine(input, domain);
       if (
         mitigation &&
@@ -689,15 +507,13 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
             sentence.includes(facts.cards[facts.cardCount - 1]!.name),
         )
       ) {
-        sentences.push(mitigation);
+        add(mitigation);
       }
     }
   }
 
   if (facts.cardCount === 1) {
-    sentences.push(
-      `${keyCard.name} is the whole spread in a one-card draw, so its emphasis on ${keyMeaning.noun} is the point the reading returns to.`,
-    );
+    add(`${keyCard.name} is the whole spread in a one-card draw, so its emphasis on ${keyMeaning.noun} is the point the reading returns to`);
   }
   if (input.originalQuestion) {
     sentences.unshift(
@@ -707,24 +523,10 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
 
   return sentences.join(" ");
 }
-
-function recognitionSuffix(direction: SymbolicDirection): string {
-  if (direction === "favourable") return ", and the spread leans toward taking it with care";
-  if (direction === "unfavourable") return ", and the spread shows resistance rather than an open door";
-  if (direction === "mixed") return ", and the result depends on how the obstacle is handled";
-  return ", and the spread shows a situation still in motion";
-}
-
-function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame): string | null {
-  const parts: string[] = [];
-  if (plan.analysis.temporalContext) {
-    const contextPhrase = naturalEventPhrase(plan.analysis.temporalContext, "the earlier event");
-    parts.push(`The reading takes ${contextPhrase} as its context.`);
-  }
-  if (plan.analysis.assumption && !frame.personName) {
-    // Assumption handling is in the answer; no need to repeat it here.
-  }
-  return parts.length ? parts.join(" ") : null;
+function frameParagraph(plan: InterpretationPlan): string | null {
+  if (!plan.analysis.temporalContext) return null;
+  const contextPhrase = naturalEventPhrase(plan.analysis.temporalContext, "the earlier event");
+  return `The reading takes ${contextPhrase} as its context.`;
 }
 
 function section(id: string, title: string, paragraphs: string[], keys: string[]): Section {
@@ -734,7 +536,6 @@ function section(id: string, title: string, paragraphs: string[], keys: string[]
 function singleSections(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
-  frame: QuestionFrame,
 ): Section[] {
   const { facts, plan, spreadId } = input;
   const card = facts.cards[0]!;
@@ -769,7 +570,7 @@ function singleSections(
     ? `Keep the day's emphasis on ${meaning.noun} in view.`
     : `The card's emphasis on ${meaning.noun} is the point to carry into ${subjectPhrase}.`;
 
-  const frameText = frameParagraph(plan, frame);
+  const frameText = frameParagraph(plan);
   const paragraphs = [overview, detail];
   if (frameText) paragraphs.splice(1, 0, frameText);
   return [
@@ -780,9 +581,8 @@ function singleSections(
 function lineSections(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
-  frame: QuestionFrame,
 ): Section[] {
-  const { facts, rel, aggregation, plan, cardIds } = input;
+  const { facts, rel, plan, cardIds } = input;
   const subjectPhrase = questionPhraseFor(plan);
   const count = facts.cards.length;
   const opening = facts.cards[0]!;
@@ -800,12 +600,11 @@ function lineSections(
     ],
     seed,
   );
-  const lineActor = semanticActorFor(plan);
   const overviewParts = [
     overviewOpen,
-    `Read as one connected line for ${subjectPhrase}${lineActor ? ` (${lineActor})` : ""}, with ${centre.name} holding the centre.`,
+    `Read as one connected line for ${subjectPhrase}, with ${centre.name} holding the centre.`,
   ];
-  const frameText = frameParagraph(plan, frame);
+  const frameText = frameParagraph(plan);
   if (frameText) overviewParts.push(frameText);
 
   const lineConnectors = [
@@ -914,11 +713,8 @@ function lineSections(
 }
 
 
-function describeSignificatorFrame(
-  input: ContextualNarrativeInput,
-  centre: PlacedCard,
-): string | null {
-  const { facts, plan } = input;
+function describeSignificatorFrame(input: ContextualNarrativeInput): string | null {
+  const { facts } = input;
   if (!facts.significators.length) return null;
   const roleLabel = (role: "anima" | "animus") => (role === "anima" ? "Woman" : "Man");
   if (facts.significators.length >= 2) {
@@ -930,18 +726,12 @@ function describeSignificatorFrame(
     return `${joinNatural(sigs.map((item) => `${item.label === item.card.name ? item.label : `${item.label} (${item.card.name})`} at position ${item.sig.position}`))} frame the reading.`;
   }
   const sig = facts.significators[0]!;
-  const label = roleLabel(sig.role);
-  const explicit = explicitSignificatorRole(plan, sig.role);
-  if (explicit) {
-    return `${label} sits at position ${sig.position} as ${explicit}; the lines around it describe how that person comes across in the situation.`;
-  }
-  return `${label} sits at position ${sig.position} as the person card; the lines around it show how that person comes across.`;
+  return `${roleLabel(sig.role)} sits at position ${sig.position} as the person card.`;
 }
 
 function gridSections(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
-  frame: QuestionFrame,
 ): Section[] {
   const { facts, rel, plan } = input;
   const questionPhrase = questionPhraseFor(plan);
@@ -953,9 +743,9 @@ function gridSections(
     `This ${isPetit ? "nine-card tableau" : "Grand Tableau"} is read against ${questionPhrase}.`,
     `${centre.name} (${centreMeaning.noun}) holds the centre, where ${centreMeaning.clause}.`,
   ];
-  const significatorFrame = describeSignificatorFrame(input, centre);
+  const significatorFrame = describeSignificatorFrame(input);
   if (significatorFrame) overviewParts.push(significatorFrame);
-  const frameText = frameParagraph(plan, frame);
+  const frameText = frameParagraph(plan);
   if (frameText) overviewParts.push(frameText);
 
   const selectedLines = (plan.gridLines ?? [])
@@ -1115,14 +905,13 @@ export function buildContextualNarrative(input: ContextualNarrativeInput): Conte
       };
     }
   }
-  const frame = input.plan.frame;
-  const answer = buildAnswer(input, domain, frame);
+  const answer = buildAnswer(input, domain, input.plan.frame);
   const sections =
     input.facts.layout === "single"
-      ? singleSections(input, domain, frame)
+      ? singleSections(input, domain)
       : input.facts.layout === "line"
-        ? lineSections(input, domain, frame)
-        : gridSections(input, domain, frame);
+        ? lineSections(input, domain)
+        : gridSections(input, domain);
   const reading = sections
     .map((item) => item.paragraphs.join("\n\n"))
     .filter(Boolean)

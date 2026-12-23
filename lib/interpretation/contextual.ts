@@ -503,10 +503,6 @@ export function interpretTripleContext(
   };
 }
 
-function resolveTheme(adverseNouns: string[], fallback: string): string {
-  return adverseNouns.length ? joinNatural(adverseNouns) : fallback;
-}
-
 export function capitalized(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

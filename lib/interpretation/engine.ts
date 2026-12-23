@@ -674,16 +674,9 @@ function describeAlternativeOption(option: string): string {
 
 function compareAlternatives(options: string[], synthesis: PlanSynthesis | undefined): string {
   const labels = options.map(describeAlternativeOption);
-  if (labels.length < 2) return "";
-  const tone =
-    synthesis?.direction === "favourable"
-      ? "lean constructive"
-      : synthesis?.direction === "unfavourable"
-        ? "show real strain"
-        : synthesis?.direction === "mixed"
-          ? "carry both constructive and obstructive evidence"
-          : "stay open";
-  return `Between ${labels[0]} and ${labels[1]}, the cards ${tone}: ${synthesis?.summary ?? "the spread describes the shared conditions around this choice."}`;
+  if (labels.length < 2 || !synthesis?.summary) return "";
+  const summary = synthesis.summary.replace(/^For the question ".*?",\s*/iu, "").trim().replace(/\.$/, "");
+  return `Between ${labels[0]} and ${labels[1]}: ${summary}.`;
 }
 
 function supportForDirection(direction: Band, negativeOutcome: boolean): SupportAssessment {
@@ -909,22 +902,6 @@ function evidenceRolesFor(
 }
 
 
-function uniqueNouns(values: string[]): string[] {
-  const out: string[] = [];
-  for (const value of values) {
-    const trimmed = value.trim();
-    if (!trimmed) continue;
-    if (out.some((item) => item.toLowerCase() === trimmed.toLowerCase())) continue;
-    out.push(trimmed);
-  }
-  return out;
-}
-function joinNaturalNames(values: string[]): string {
-  if (values.length === 0) return "";
-  if (values.length === 1) return values[0]!;
-  if (values.length === 2) return `${values[0]} and ${values[1]}`;
-  return `${values.slice(0, -1).join(", ")} and ${values[values.length - 1]}`;
-}
 function cardDomain(analysis: QuestionAnalysis): MeaningDomain {
   const subject = analysis.subject && analysis.subject !== "general" ? analysis.subject : null;
   return meaningDomain(subject ?? (analysis.intent === "emotional" ? "love" : null));
@@ -1413,7 +1390,6 @@ function buildPlanGuidance(
   rel: RelationGraph,
   domain: MeaningDomain,
   synthesis: PlanSynthesis,
-  subjectPhrase: string,
 ): PlanGuidance {
   const requested =
     analysis.requestedAnswerType === "guidance" ||
@@ -1422,10 +1398,6 @@ function buildPlanGuidance(
     analysis.intent === "communication-guidance" ||
     analysis.intents.includes("communication-guidance");
 
-  const rawQuestion = (analysis.normalizedQuestion ?? analysis.question ?? "").trim();
-  const focusRef = rawQuestion
-    ? `the question "${rawQuestion.replace(/[?.!]+$/, "")}"`
-    : subjectPhrase;
   const constructiveTriple = constructiveTripleFromPlan(facts, rel);
   const challengingTriple = explanationTripleFromPlan(facts, rel);
   const constructive = constructiveFindingFromPlan(facts, rel, synthesis, domain);
@@ -1433,18 +1405,16 @@ function buildPlanGuidance(
     challengingTriple && (challengingTriple.hasDifficulty || challengingTriple.direction !== "favourable")
       ? conciseGridFinding(challengingTriple, domain)
       : null;
+  const guidanceSummary = synthesis.summary.replace(/^For the question ".*?",\s*/iu, "").trim().replace(/\.$/, "");
 
-  const guidanceSummary = synthesis.summary.replace(/^For the question ".*?",\s*/iu, "").trim();
   const approach = constructive
-    ? `A constructive approach is ${constructive.replace(/\.$/, "")}. Put that into practice in concrete, everyday actions rather than waiting for the situation to change on its own.`
-    : guidanceSummary
-      ? `Work with what the cards show: ${guidanceSummary.replace(/\.$/, "")}.`
-      : "Work with what the cards show rather than forcing a result.";
+    ? `A constructive approach is ${constructive.replace(/\.$/, "")}.`
+    : `Work with what the cards show: ${guidanceSummary}.`;
 
   const caution = challenging
-    ? `Notice ${challenging}: that is the pattern to change, not a fixed verdict about anyone else.`
+    ? `Notice ${challenging}.`
     : synthesis.obstruction
-      ? `Watch ${synthesis.obstruction.name} (${synthesis.obstruction.noun}) so it does not steer the next step.`
+      ? `Watch ${synthesis.obstruction.name} (${synthesis.obstruction.noun}).`
       : null;
 
   return {
@@ -1455,11 +1425,10 @@ function buildPlanGuidance(
       ? `Constructive combination: ${constructiveTriple.cardIds
           .map((id) => CARD_PROFILES[id]?.name ?? "card")
           .join("–")}`
-      : synthesis.summary ?? null,
+      : synthesis.summary,
     caution,
   };
 }
-
 function computeGridLines(facts: SpreadFacts, rel: RelationGraph): number[][] {
   const ranked = rankGridFindings(facts, rel);
   const columns = facts.columns ?? 9;
@@ -1645,7 +1614,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     if (aligned) dominant = aligned;
   }
   const answerShape = deriveAnswerShape(analysis);
-  const guidance = buildPlanGuidance(analysis, facts, rel, domain, synthesis, questionContext);
+  const guidance = buildPlanGuidance(analysis, facts, rel, domain, synthesis);
   const alternativeComparison =
     (analysis.alternatives?.length ?? 0) >= 2
       ? compareAlternatives(analysis.alternatives!, synthesis)
