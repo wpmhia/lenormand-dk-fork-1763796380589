@@ -62,10 +62,10 @@ export async function finalizeReadingWithNarrative(
     signal: options.signal,
   });
   if (!active()) throwIfAborted(options.signal);
-  if (attempt.narrative) {
+  if (attempt.narrative && attempt.narrative.answer.trim()) {
     return { reading: applyResultsNarrative(native, attempt.narrative), fallbackReason: null };
   }
-  const fallbackReason = attempt.fallbackReason ?? "rewrite-unavailable";
+  const fallbackReason = attempt.narrative ? "empty-response" : attempt.fallbackReason ?? "rewrite-unavailable";
   return {
     reading: {
       ...native,

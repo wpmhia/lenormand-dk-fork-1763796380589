@@ -74,9 +74,26 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const storedLoadedRef = useRef(false);
 
   useEffect(() => {
+    storedLoadedRef.current = false;
+    sharedRunIdRef.current += 1;
+    sharedAbortRef.current?.abort();
+    sharedAbortRef.current = null;
+    setReading(null);
+    setError(null);
+    setLoading(true);
+    setStoredCompletion(null);
+    setNativeReading(null);
+    setNativeAttempted(false);
+    setNativePending(false);
+    setNativeError(null);
+    setNativeDegradedMode(false);
+    setSharedUnderstandingFailed(false);
+
+    let cancelled = false;
     const loadData = async () => {
       try {
         const decodedData = await decodeReadingFromUrl(encoded);
+        if (cancelled) return;
 
         if (
           !decodedData ||
@@ -117,15 +134,19 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
           setNativePending(true);
         }
       } catch (error) {
+        if (cancelled) return;
         setError("This shared reading link is invalid or has expired.");
         setLoading(false);
         return;
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [encoded]);
 
   // A shared link that already carries its completed native Answer is displayed as stored.

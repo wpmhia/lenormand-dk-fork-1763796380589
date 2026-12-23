@@ -188,10 +188,15 @@ function NewReadingPageContent() {
     setLoadingCards(false);
   }, [cards]);
 
-  // Handle reset parameter
+  // Handle reset parameter. Clearing the remembered value when the URL is clean ensures
+  // the same ?reset=true link works again on later navigations in the same session.
   useEffect(() => {
     const resetParam = searchParams.get("reset");
-    if (resetParam && resetParam !== lastResetParam) {
+    if (!resetParam) {
+      if (lastResetParam !== null) setLastResetParam(null);
+      return;
+    }
+    if (resetParam !== lastResetParam) {
       setLastResetParam(resetParam);
       performReset(false);
     }
@@ -445,7 +450,7 @@ function NewReadingPageContent() {
                     nativeReading?.plan.analysis ??
                     questionUnderstanding
                   }
-                  onShare={nativeReading ? handleShare : undefined}
+                  onShare={nativeReading && !nativePending ? handleShare : undefined}
                 />
               ) : (
                 <div className="p-4 text-center text-muted-foreground">

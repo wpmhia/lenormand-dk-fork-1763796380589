@@ -92,7 +92,8 @@ export function applyResultsNarrative(
   reading: NativeReading,
   narrative: { answer: string },
 ): NativeReading {
-  const answer = narrative.answer.trim() || reading.answer;
+  const answer = narrative.answer.trim();
+  if (!answer) return reading;
   const wordCount = `${answer} ${reading.reading}`.split(/\s+/).filter(Boolean).length;
   return {
     ...reading,

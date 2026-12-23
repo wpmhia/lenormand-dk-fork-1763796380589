@@ -338,7 +338,14 @@ export function canonicalizeQuestionUnderstandingRecord(
     next.modality = modalityAliases[next.modality];
   }
   if (Array.isArray(next.subjects)) {
-    next.subjects = [...new Set(next.subjects.filter((item) => typeof item === "string" && item !== "general"))];
+    next.subjects = [
+      ...new Set(
+        next.subjects
+          .filter((item): item is string => typeof item === "string")
+          .map((item) => item.trim().toLowerCase())
+          .filter((item) => item && item !== "general"),
+      ),
+    ];
   }
   return next;
 }
