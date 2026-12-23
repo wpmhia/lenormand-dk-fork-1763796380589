@@ -88,7 +88,9 @@ const SUBJECT_CONCEPT_RELEVANCE: Partial<Record<QuestionSubject, string[]>> = {
   ],
   family: [
     "home", "household", "family", "child", "loyalty", "support", "growth", "person-child",
-    "person-female", "person-male", "conflict", "repetition", "burden",
+    "person-female", "person-male", "conflict", "repetition", "burden", "commitment", "agreement",
+    "stability", "security", "choice", "alternatives", "direction", "opportunity", "relief",
+    "beginning", "doubt", "uncertainty",
   ],
   friendship: ["loyalty", "support", "friendship", "gathering", "community", "public", "conflict", "repetition"],
   career: [

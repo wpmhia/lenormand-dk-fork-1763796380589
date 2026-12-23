@@ -185,7 +185,15 @@ export function resolveQuestionAnalysis(
   if (options.understanding && (hintSubject || hintIntent)) {
     const fallback = routeQuestion(sourceQuestion);
     const subject = hintSubject ?? fallback.subject;
-    const subjects = hintSubject ? [hintSubject] : fallback.subjects;
+    const routedSubjects =
+      fallback.subjects.length > 0
+        ? fallback.subjects
+        : fallback.subject
+          ? [fallback.subject]
+          : [];
+    const subjects = hintSubject
+      ? [hintSubject, ...routedSubjects.filter((item) => item !== hintSubject)]
+      : routedSubjects;
     const intent = hintIntent ?? fallback.intent;
     const intents = hintIntent ? [hintIntent] : fallback.intents;
     return createQuestionAnalysis(question, {

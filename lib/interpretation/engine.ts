@@ -391,7 +391,6 @@ export interface PlanResult {
 const KNOWS_STORY_KEY = (story: string): boolean => `answer.story.${story}` in STORY_TEXTS;
 
 export interface RankedGridLine {
-  score: number;
   triple: RelationGraph["triples"][number];
   group: SpreadFacts["groups"][number] | null;
   label: string;
@@ -552,13 +551,23 @@ export function constructiveFindingFromPlan(
 
 export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLine[] {
   const centerPos = facts.centre?.position ?? 5;
-  const significatorPositions = new Set(facts.significators.map((sig) => sig.position));
-  const axisPositions = new Set(facts.centreAxis.map((card) => card.position));
-  const conventionPositions = new Set(facts.centreConvention.map((card) => card.position));
-  const relationStrength = (relation: string, direction: string): number => {
-    if (direction === "unclear") return 0;
-    if (["triple-resolves", "triple-closure", "triple-interrupted-renewal", "triple-fragile-renewal", "triple-compounds", "triple-blocked"].includes(relation)) return 3;
-    return 2;
+  const relationBearing = (triple: RelationGraph["triples"][number]): number => {
+    if (triple.direction === "unclear") return 0;
+    if (
+      [
+        "triple-resolves",
+        "triple-confirms",
+        "triple-reinforces",
+        "triple-closure",
+        "triple-compounds",
+        "triple-interrupted-renewal",
+        "triple-fragile-renewal",
+        "triple-adverse-mitigated",
+      ].includes(triple.relation)
+    ) {
+      return 2;
+    }
+    return 1;
   };
 
   return rel.triples
@@ -570,25 +579,21 @@ export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): Ranked
             item.positions.length === triple.positions.length &&
             item.positions.every((position, index) => position === triple.positions[index]),
         ) ?? null;
-      const axisHits = triple.positions.filter((position) => axisPositions.has(position)).length;
-      const conventionHits = triple.positions.filter((position) => conventionPositions.has(position)).length;
-      const sigHits = triple.positions.filter((position) => significatorPositions.has(position)).length;
-      const strength = relationStrength(triple.relation, triple.direction);
-      const semanticTension = triple.hasDifficulty && (triple.hasResolution || triple.hasMitigation) ? 2 : 0;
-      const score =
-        triple.evidence.relevance * 5 +
-        triple.evidence.focal * 3 +
-        strength * 2 +
-        semanticTension +
-        axisHits * 2 +
-        conventionHits +
-        sigHits * 2 +
-        (sigHits >= 2 ? 4 : 0) +
-        (triple.positions.includes(centerPos) ? 1 : 0);
       const label = group?.label ?? `Positions ${triple.positions.join("-")}`;
-      return { score, triple, group, label };
+      return { triple, group, label };
     })
-    .sort((a, b) => b.score - a.score || a.triple.positions[0]! - b.triple.positions[0]!);
+    .sort((a, b) => {
+      const relevance = b.triple.evidence.relevance - a.triple.evidence.relevance;
+      if (relevance !== 0) return relevance;
+      const focal = b.triple.evidence.focal - a.triple.evidence.focal;
+      if (focal !== 0) return focal;
+      const bearing = relationBearing(b.triple) - relationBearing(a.triple);
+      if (bearing !== 0) return bearing;
+      const centerA = a.triple.positions.includes(centerPos) ? 1 : 0;
+      const centerB = b.triple.positions.includes(centerPos) ? 1 : 0;
+      if (centerB !== centerA) return centerB - centerA;
+      return a.triple.positions[0]! - b.triple.positions[0]!;
+    });
 }
 
 export function rankSignificatorNeighbours(
@@ -1009,7 +1014,11 @@ function buildPlanSynthesis(
   domain: MeaningDomain,
 ): PlanSynthesis {
   const primary = findPrimaryEvidence(rel, aggregation);
-  const focus = subjectPhrase;
+  const rawQuestion = (analysis.normalizedQuestion ?? analysis.question ?? "").trim();
+  const focus = rawQuestion || subjectPhrase;
+  const focusRef = rawQuestion
+    ? `the question "${rawQuestion.replace(/[?.!]+$/, "")}"`
+    : focus;
   const makeCard = (ref: EvidenceRef | null, fallbackRelation: string | null): SynthesisCard | null => {
     if (!ref) return null;
     const position = ref.positions[0];
@@ -1097,7 +1106,7 @@ function buildPlanSynthesis(
     kind = aggregation.direction === "favourable" ? "support" : aggregation.direction === "unfavourable" ? "obstruction" : aggregation.direction === "mixed" ? "mixed" : "develops";
   }
   const ref = (card: SynthesisCard) => `${card.name} (${card.noun})`;
-  const evidence = aggregation.dominant?.evidence.map((item) => ({
+  let evidence = aggregation.dominant?.evidence.map((item) => ({
     cards: item.cardIds,
     positions: item.positions,
     relationType: (item.positions.length >= 3 ? "sequence" : "adjacent-pair") as "sequence" | "adjacent-pair",
@@ -1107,7 +1116,7 @@ function buildPlanSynthesis(
   switch (kind) {
     case "resolution":
       if (obstruction && resolution && obstruction.cardId !== resolution.cardId && dominantRelation && /clarity-after-doubt/.test(dominantRelation)) {
-        summary = `For ${focus}, ${ref(obstruction)} clears into ${ref(resolution)}, so doubt gives way to clarity.`;
+        summary = `For ${focusRef}, ${ref(obstruction)} clears into ${ref(resolution)}, so doubt gives way to clarity.`;
       } else {
         const bridge = mitigation && mitigation.cardId !== obstruction?.cardId && mitigation.cardId !== resolution?.cardId
           ? mitigation
@@ -1118,23 +1127,23 @@ function buildPlanSynthesis(
         );
         summary = obstruction && resolution && obstruction.cardId !== resolution.cardId
           ? ordered && bridge && inPrimary(bridge) && obstruction.position < bridge.position && bridge.position < resolution.position
-            ? `For ${focus}, ${ref(obstruction)} meets ${ref(bridge)} before ${ref(resolution)} opens the way, so the difficulty is met rather than final.`
+            ? `For ${focusRef}, ${ref(obstruction)} meets ${ref(bridge)} before ${ref(resolution)} opens the way, so the difficulty is met rather than final.`
             : ordered
-              ? `For ${focus}, ${ref(obstruction)} gives way to ${ref(resolution)}, so the difficulty is met rather than final.`
-              : `For ${focus}, ${ref(resolution)} opens a way through.`
+              ? `For ${focusRef}, ${ref(obstruction)} gives way to ${ref(resolution)}, so the difficulty is met rather than final.`
+              : `For ${focusRef}, ${ref(resolution)} opens a way through.`
           : resolution
-            ? `For ${focus}, ${ref(resolution)} opens a way through.`
-            : `For ${focus}, the line carries a constructive movement without a settled obstacle.`;
+            ? `For ${focusRef}, ${ref(resolution)} opens a way through.`
+            : `For ${focusRef}, the line carries a constructive movement without a settled obstacle.`;
       }
       break;
     case "closure":
       summary = closure && obstruction && closure.cardId !== obstruction.cardId && primary?.positions.includes(closure.position) && primary?.positions.includes(obstruction.position) && closure.position > obstruction.position
-        ? `For ${focus}, the line closes on ${ref(closure)} after ${ref(obstruction)}, so the outcome is shut off for now rather than resolved.`
+        ? `For ${focusRef}, the line closes on ${ref(closure)} after ${ref(obstruction)}, so the outcome is shut off for now rather than resolved.`
         : closure
-          ? `For ${focus}, ${ref(closure)} closes the way and no later card reopens it.`
+          ? `For ${focusRef}, ${ref(closure)} closes the way and no later card reopens it.`
           : obstruction
-            ? `For ${focus}, ${ref(obstruction)} closes the way and no later card reopens it.`
-            : `For ${focus}, the line closes without a reopening card.`;
+            ? `For ${focusRef}, ${ref(obstruction)} closes the way and no later card reopens it.`
+            : `For ${focusRef}, the line closes without a reopening card.`;
       break;
     case "obstruction": {
       const pressureCards = (primary?.cardIds ?? [])
@@ -1150,37 +1159,37 @@ function buildPlanSynthesis(
       if (obstruction && dominantRelation && /compound|escalation/.test(dominantRelation)) {
         const other = pressureCards.find((card) => card.cardId !== obstruction.cardId) ?? null;
         summary = other
-          ? `For ${focus}, ${ref(obstruction)} and ${ref(other)} compound the pressure, and no resolving card intervenes.`
-          : `For ${focus}, ${ref(obstruction)} compounds the pressure with no resolving card in the line.`;
+          ? `For ${focusRef}, ${ref(obstruction)} and ${ref(other)} compound the pressure, and no resolving card intervenes.`
+          : `For ${focusRef}, ${ref(obstruction)} compounds the pressure with no resolving card in the line.`;
       } else if (obstruction && dominantRelation && /diminish/.test(dominantRelation)) {
         const other = pressureCards.find((card) => card.cardId !== obstruction.cardId) ?? null;
         summary = other
-          ? `For ${focus}, ${ref(obstruction)} and ${ref(other)} wear the matter down, and no resolving card reverses it.`
-          : `For ${focus}, ${ref(obstruction)} wears the matter down with no resolving card in the line.`;
+          ? `For ${focusRef}, ${ref(obstruction)} and ${ref(other)} wear the matter down, and no resolving card reverses it.`
+          : `For ${focusRef}, ${ref(obstruction)} wears the matter down with no resolving card in the line.`;
       } else {
         summary = obstruction
-          ? `For ${focus}, ${ref(obstruction)} stands in the way and no resolving card lifts it in this spread.`
-          : `For ${focus}, the heavy cards outweigh the help, so the outcome is blocked for now.`;
+          ? `For ${focusRef}, ${ref(obstruction)} stands in the way and no resolving card lifts it in this spread.`
+          : `For ${focusRef}, the heavy cards outweigh the help, so the outcome is blocked for now.`;
       }
       break;
     }
     case "mitigation":
       if (obstruction && resolution && obstruction.cardId !== resolution.cardId && dominantRelation && /resolution-blocked/.test(dominantRelation)) {
-        summary = `For ${focus}, ${ref(resolution)} opens a way forward, but ${ref(obstruction)} blocks it for now.`;
+        summary = `For ${focusRef}, ${ref(resolution)} opens a way forward, but ${ref(obstruction)} blocks it for now.`;
       } else if (obstruction && mitigation && obstruction.cardId !== mitigation.cardId && dominantRelation && /interrupted|fragile/.test(dominantRelation)) {
-        summary = `For ${focus}, ${ref(mitigation)} is a real opening, but ${ref(obstruction)} keeps it interrupted and fragile rather than resolved.`;
+        summary = `For ${focusRef}, ${ref(mitigation)} is a real opening, but ${ref(obstruction)} keeps it interrupted and fragile rather than resolved.`;
       } else if (obstruction && mitigation && obstruction.cardId !== mitigation.cardId) {
-        summary = `For ${focus}, ${ref(obstruction)} is softened by ${ref(mitigation)}, so the difficulty meets a partial counterweight and is softened rather than fully resolved.`;
+        summary = `For ${focusRef}, ${ref(obstruction)} is softened by ${ref(mitigation)}, so the difficulty meets a partial counterweight and is softened rather than fully resolved.`;
       } else if (obstruction) {
-        summary = `For ${focus}, ${ref(obstruction)} is real but softened by surrounding support rather than fully resolved.`;
+        summary = `For ${focusRef}, ${ref(obstruction)} is real but softened by surrounding support rather than fully resolved.`;
       } else {
-        summary = `For ${focus}, the strain is softened by a partial counterweight rather than fully resolved.`;
+        summary = `For ${focusRef}, the strain is softened by a partial counterweight rather than fully resolved.`;
       }
       break;
     case "opportunity":
       summary = opportunity
-        ? `For ${focus}, ${ref(opportunity)} opens an opportunity; the opening is real rather than a closed outcome.`
-        : `For ${focus}, the opening is present without a settled outcome yet.`;
+        ? `For ${focusRef}, ${ref(opportunity)} opens an opportunity; the opening is real rather than a closed outcome.`
+        : `For ${focusRef}, the opening is present without a settled outcome yet.`;
       break;
     case "support": {
       const primaryCards = (primary?.cardIds ?? []).map((id, index) =>
@@ -1188,42 +1197,101 @@ function buildPlanSynthesis(
       );
       const cards = primaryCards.length ? primaryCards.slice(0, 3) : supportive.slice(0, 3);
       if (cards.length >= 2 && dominantRelation && /opportunity-firming/.test(dominantRelation)) {
-        summary = `For ${focus}, ${ref(cards[0]!)} opens an opportunity and ${ref(cards[1]!)} firms it, so the opening grows steadier.`;
+        summary = `For ${focusRef}, ${ref(cards[0]!)} opens an opportunity and ${ref(cards[1]!)} firms it, so the opening grows steadier.`;
       } else if (cards.length >= 2 && dominantRelation && /reinforce|confirms|reinforces/.test(dominantRelation)) {
-        summary = `For ${focus}, ${ref(cards[0]!)} and ${ref(cards[1]!)} reinforce one another, making the constructive evidence consistent.`;
+        summary = `For ${focusRef}, ${ref(cards[0]!)} and ${ref(cards[1]!)} reinforce one another, making the constructive evidence consistent.`;
       } else if (cards.length >= 2 && dominantRelation && /persons-meet/.test(dominantRelation)) {
-        summary = `For ${focus}, ${cards[0]!.name} and ${cards[1]!.name} meet directly, framing the connection without a private verdict.`;
+        summary = `For ${focusRef}, ${cards[0]!.name} and ${cards[1]!.name} meet directly, framing the connection without a private verdict.`;
       } else {
         summary = cards.length
-          ? `For ${focus}, ${cards.map(ref).join(", ")} ${cards.length === 1 ? "supports" : "support"} the direction without opposing weight.`
-          : `For ${focus}, the spread leans constructive.`;
+          ? `For ${focusRef}, ${cards.map(ref).join(", ")} ${cards.length === 1 ? "supports" : "support"} the direction without opposing weight.`
+          : `For ${focusRef}, the spread leans constructive.`;
       }
       break;
     }
     case "mixed": {
       const opening = resolution ?? opportunity ?? supportive[0] ?? null;
       const pressure = obstruction ?? closure ?? null;
-      if (pressure && opening && pressure.cardId !== opening.cardId && dominantRelation && /contradiction/.test(dominantRelation)) {
-        summary = `For ${focus}, ${ref(opening)} and ${ref(pressure)} pull in different directions, and neither cancels the other.`;
-      } else if (pressure && opening && pressure.cardId !== opening.cardId) {
-        summary = `For ${focus}, ${ref(opening)} and ${ref(pressure)} both appear, so the outcome stays conditional rather than settled.`;
+      if (pressure && opening && pressure.cardId !== opening.cardId) {
+        summary = `For ${focusRef}, ${ref(opening)} is the real opportunity, while ${ref(pressure)} is the actual obstacle in the way; both are present, so the outcome stays conditional rather than settled.`;
+      } else if (opening) {
+        summary = `For ${focusRef}, ${ref(opening)} is a real opportunity, but the spread also carries obstruction around it, so the opening stays conditional.`;
       } else if (pressure) {
-        summary = `For ${focus}, ${ref(pressure)} leaves the outcome qualified rather than settled.`;
+        summary = `For ${focusRef}, ${ref(pressure)} is the actual obstacle, and no clear opening currently outweighs it.`;
       } else {
-        summary = `For ${focus}, the cards hold an opening and a difficulty together without a settled verdict.`;
+        summary = `For ${focusRef}, the cards show movement without a clear opening or obstacle yet.`;
       }
       break;
     }
     case "single": {
       const card = facts.cards[0]!;
-      summary = `For ${focus}, ${card.name} brings ${contextualMeaning(card.cardId, domain).noun} as the central emphasis.`;
+      summary = `For ${focusRef}, ${card.name} brings ${contextualMeaning(card.cardId, domain).noun} as the central emphasis.`;
       break;
     }
     default: {
       const cards = (primary?.cardIds ?? facts.cards.slice(0, 3).map((c) => c.cardId)).slice(0, 3).map((id, index) => synthesisRef(id, primary?.positions[index] ?? facts.cards[index]?.position ?? index + 1, domain, dominantRelation));
       summary = cards.length
-        ? `For ${focus}, ${cards.map(ref).join(", ")} show ${cards.map((card) => card.noun).join(", ")} still developing without a settled outcome.`
-        : `For ${focus}, the cards show a process still in motion.`;
+        ? `For ${focusRef}, ${cards.map(ref).join(", ")} show ${cards.map((card) => card.noun).join(", ")} still developing without a settled outcome.`
+        : `For ${focusRef}, the cards show a process still in motion.`;
+    }
+  }
+
+  if (facts.layout === "grid" && facts.cardCount >= 9) {
+    const rankedLines = rankGridFindings(facts, rel)
+      .map((item) => item.triple)
+      .filter((triple) => triple.evidence.relevance > 0 || triple.evidence.focal > 0)
+      .filter(
+        (triple, index, all) =>
+          all.findIndex((other) => other.positions.join("-") === triple.positions.join("-")) === index,
+      );
+    if (rankedLines.length) {
+      const lineText = (triple: RelationGraph["triples"][number]) => conciseGridFinding(triple, domain);
+      const constructive =
+        rankedLines.find((triple) => triple.relation === "triple-resolves") ??
+        rankedLines.find((triple) => triple.direction === "favourable");
+      const obstructed =
+        rankedLines.find((triple) => triple.direction === "unfavourable") ??
+        rankedLines.find((triple) => triple.direction === "mixed" && triple.hasDifficulty);
+      const mixedLine = rankedLines.find((triple) => triple.direction === "mixed");
+      const displayed = rankedLines.slice(0, 4);
+
+      if (aggregation.direction === "mixed" && constructive && obstructed && constructive !== obstructed) {
+        const pressureIndexes = obstructed.adverseAt.length ? obstructed.adverseAt : [0];
+        const pressureLabel = pressureIndexes
+          .map((index) => {
+            const cardId = obstructed.cardIds[index]!;
+            const name = CARD_PROFILES[cardId]?.name ?? "the card";
+            const noun = contextualMeaning(cardId, domain).noun;
+            return `${name} (${noun})`;
+          })
+          .join(", ");
+        summary = `For ${focusRef}, the connected lines hold an opportunity and an obstacle together: ${lineText(constructive)}. Alongside it, ${lineText(obstructed)}. The opening is real, but it stays conditional while ${pressureLabel} remains active in the spread.`;
+      } else if (aggregation.direction === "mixed" && mixedLine) {
+        const other = displayed.find((triple) => triple !== mixedLine);
+        const pressureIndexes = mixedLine.adverseAt.length ? mixedLine.adverseAt : [0];
+        const pressureLabel = pressureIndexes
+          .map((index) => {
+            const cardId = mixedLine.cardIds[index]!;
+            const name = CARD_PROFILES[cardId]?.name ?? "the card";
+            const noun = contextualMeaning(cardId, domain).noun;
+            return `${name} (${noun})`;
+          })
+          .join(", ");
+        summary = `For ${focusRef}, the connected lines are mixed: ${lineText(mixedLine)}${other ? `; alongside it, ${lineText(other)}` : ""}. The opening is real, while ${pressureLabel} keeps the outcome qualified.`;
+      } else if (aggregation.direction === "favourable" && constructive) {
+        summary = `For ${focusRef}, the connected lines lean constructive: ${displayed.slice(0, 2).map(lineText).join("; ")}.`;
+      } else if (aggregation.direction === "unfavourable" && obstructed) {
+        summary = `For ${focusRef}, the connected lines carry real obstruction: ${displayed.slice(0, 2).map(lineText).join("; ")}.`;
+      } else if (displayed.length) {
+        summary = `For ${focusRef}, the connected lines show the situation developing: ${displayed.slice(0, 2).map(lineText).join("; ")}.`;
+      }
+
+      evidence = displayed.map((triple) => ({
+        cards: triple.cardIds,
+        positions: triple.positions,
+        relationType: "sequence" as const,
+        description: `positions ${triple.positions.join("-")}, read as ${triple.relation}`,
+      }));
     }
   }
   return {
@@ -1354,6 +1422,10 @@ function buildPlanGuidance(
     analysis.intent === "communication-guidance" ||
     analysis.intents.includes("communication-guidance");
 
+  const rawQuestion = (analysis.normalizedQuestion ?? analysis.question ?? "").trim();
+  const focusRef = rawQuestion
+    ? `the question "${rawQuestion.replace(/[?.!]+$/, "")}"`
+    : subjectPhrase;
   const constructiveTriple = constructiveTripleFromPlan(facts, rel);
   const challengingTriple = explanationTripleFromPlan(facts, rel);
   const constructive = constructiveFindingFromPlan(facts, rel, synthesis, domain);
@@ -1362,11 +1434,12 @@ function buildPlanGuidance(
       ? conciseGridFinding(challengingTriple, domain)
       : null;
 
+  const guidanceSummary = synthesis.summary.replace(/^For the question ".*?",\s*/iu, "").trim();
   const approach = constructive
     ? `A constructive approach is ${constructive.replace(/\.$/, "")}. Put that into practice in concrete, everyday actions rather than waiting for the situation to change on its own.`
-    : synthesis.summary
-      ? `Work with what the spread shows around ${subjectPhrase}: ${synthesis.summary.replace(/\.$/, "")}.`
-      : `Work with what the spread shows around ${subjectPhrase} rather than forcing a result.`;
+    : guidanceSummary
+      ? `Work with what the cards show: ${guidanceSummary.replace(/\.$/, "")}.`
+      : "Work with what the cards show rather than forcing a result.";
 
   const caution = challenging
     ? `Notice ${challenging}: that is the pattern to change, not a fixed verdict about anyone else.`
@@ -1389,51 +1462,44 @@ function buildPlanGuidance(
 
 function computeGridLines(facts: SpreadFacts, rel: RelationGraph): number[][] {
   const ranked = rankGridFindings(facts, rel);
-  if (facts.cardCount === 9) {
-    const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
-    const chosen: RankedGridLine[] = [];
-    const add = (item: RankedGridLine | undefined) => {
-      if (!item) return;
-      if (chosen.some((entry) => entry.triple.positions.join("-") === item.triple.positions.join("-"))) return;
-      chosen.push(item);
-    };
-    add(ranked.find((item) => item.triple.positions.includes(centre.position)));
-    const priority = (triple: RelationGraph["triples"][number]): number => {
-      let score = triple.direction === "unclear" ? 0 : 2;
-      if (triple.relation === "triple-closure") score += 3;
-      else if (["triple-resolves", "triple-fragile-renewal", "triple-interrupted-renewal", "triple-compounds", "triple-blocked"].includes(triple.relation)) score += 2;
-      return score;
-    };
-    const byPriority = [...ranked].sort((a, b) => priority(b.triple) - priority(a.triple) || b.score - a.score);
-    for (const item of byPriority) {
-      if (chosen.length >= 4) break;
-      add(item);
-    }
-    const covered = new Set(chosen.flatMap((item) => item.triple.positions));
-    for (const item of byPriority) {
-      if (chosen.length >= 6) break;
-      if (item.triple.positions.some((position) => !covered.has(position))) {
-        add(item);
-        item.triple.positions.forEach((position) => covered.add(position));
-      }
-    }
-    return chosen.map((item) => [...item.triple.positions]);
-  }
   const columns = facts.columns ?? 9;
+  const lineOf = (positions: number[]): string | null => {
+    const [p0, p1, p2] = positions;
+    if (p0 === undefined || p1 === undefined || p2 === undefined) return null;
+    const diff = p1 - p0;
+    const row = diff === 1 && p2 - p1 === 1 && Math.floor((p0 - 1) / columns) === Math.floor((p1 - 1) / columns);
+    const column = diff === columns && p2 - p1 === columns;
+    return row ? `row:${Math.floor((p0 - 1) / columns)}` : column ? `column:${(p0 - 1) % columns}` : null;
+  };
+  const relevant = ranked.filter(
+    (item) => item.triple.evidence.relevance > 0 || item.triple.evidence.focal > 0,
+  );
+  const pool = relevant.length ? relevant : ranked;
+  const selected: RankedGridLine[] = [];
   const used = new Set<string>();
-  const selected: number[][] = [];
-  for (const item of ranked) {
-    if (selected.length >= 4) break;
-    const [p0, p1, p2] = item.triple.positions;
-    const diff = p1! - p0!;
-    const row = diff === 1 && p2! - p1! === 1 && Math.floor((p0! - 1) / columns) === Math.floor((p1! - 1) / columns);
-    const column = diff === columns && p2! - p1! === columns;
-    const line = row ? `row:${Math.floor((p0! - 1) / columns)}` : column ? `column:${(p0! - 1) % columns}` : null;
-    if (!line || used.has(line)) continue;
+  const limit = facts.cardCount === 9 ? 6 : 8;
+
+  const add = (item: RankedGridLine | undefined): boolean => {
+    if (!item) return false;
+    const line = lineOf(item.triple.positions);
+    if (!line || used.has(line)) return false;
+    if (selected.some((entry) => entry.triple.positions.join("-") === item.triple.positions.join("-"))) {
+      return false;
+    }
     used.add(line);
-    selected.push([...item.triple.positions]);
+    selected.push(item);
+    return true;
+  };
+
+  const centrePosition = facts.centre?.position;
+  if (centrePosition !== undefined) {
+    add(pool.find((item) => item.triple.positions.includes(centrePosition)));
   }
-  return selected;
+  for (const item of pool) {
+    if (selected.length >= limit) break;
+    add(item);
+  }
+  return selected.map((item) => [...item.triple.positions]);
 }
 
 export function buildInterpretationPlan(input: EngineInput): PlanResult {
@@ -1508,12 +1574,11 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     concept: CARD_PROFILES[focalCard.cardId]?.concepts[0] ?? "general",
     label: CARD_PROFILES[focalCard.cardId]?.name ?? "The cards",
   };
-  const subjectPhrase =
-    input.spreadId === "daily-card"
+  const questionContext =
+    (analysis.normalizedQuestion ?? analysis.question ?? "").trim() ||
+    (input.spreadId === "daily-card"
       ? SUBJECT_PHRASES.daily
-      : subject
-        ? SUBJECT_PHRASES[subject]
-        : SUBJECT_PHRASES.general;
+      : SUBJECT_PHRASES.general);
   const negativeOutcome =
     analysis.assumption === "loss-feared" || analysis.assumption === "deception-suspected";
   const propositionBase = {
@@ -1565,7 +1630,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     facts,
     rel,
     aggregation,
-    subjectPhrase,
+    questionContext,
     evidenceRoles,
     domain,
   );
@@ -1580,7 +1645,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     if (aligned) dominant = aligned;
   }
   const answerShape = deriveAnswerShape(analysis);
-  const guidance = buildPlanGuidance(analysis, facts, rel, domain, synthesis, subjectPhrase);
+  const guidance = buildPlanGuidance(analysis, facts, rel, domain, synthesis, questionContext);
   const alternativeComparison =
     (analysis.alternatives?.length ?? 0) >= 2
       ? compareAlternatives(analysis.alternatives!, synthesis)
