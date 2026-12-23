@@ -31,13 +31,13 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v26";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v27";
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = 300;
 export const QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE =
   "Question understanding is temporarily unavailable. Please try again.";
 
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT =
-  "Rewrite this question in clear English, preserving its meaning. Return only the question.";
+  "Translate the question into natural English, preserving its meaning, tense and intent. Return only the question.";
 
 export function createNeutralQuestionUnderstanding(
   question: string,

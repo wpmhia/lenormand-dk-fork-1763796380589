@@ -20,9 +20,9 @@ describe("targeted semantic refinement", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(ENGLISH);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/known-name dictionary|unfamiliar|regression example|grammar/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toBe(
-      "Rewrite this question in clear English, preserving its meaning. Return only the question.",
+      "Translate the question into natural English, preserving its meaning, tense and intent. Return only the question.",
     );
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/JSON|subject|intent|semanticRoles/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/JSON|semanticRoles|subject/i);
   });
 
   it("recognises the unfamiliar name Mahican in local grammatical extraction", () => {
