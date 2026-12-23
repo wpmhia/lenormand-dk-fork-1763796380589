@@ -329,6 +329,14 @@ export const REFERENCE_CORPUS: ReferenceCase[] = [
     semanticTarget: "person",
     temporalOrientation: "present",
     negation: true,
+    semanticRoles: {
+      actor: null,
+      recipient: "the querent",
+      action: "be about",
+      purpose: null,
+      temporalContext: null,
+      outcome: null,
+    },
   },
   {
     id: "job-comparison",

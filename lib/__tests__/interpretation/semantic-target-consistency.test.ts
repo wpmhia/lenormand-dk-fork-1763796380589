@@ -37,7 +37,16 @@ describe("semantic target stays distinct from life-domain context", () => {
       spreadId: "sentence-5",
       question: "Hoe voelt Mahican zich nou?",
       cardIds: CARDS,
-      understanding: hint("How does Mahican feel right now?", "state"),
+      understanding: hint("How does Mahican feel right now?", "state", {
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: null,
+          action: "feel",
+          purpose: null,
+          temporalContext: null,
+          outcome: null,
+        },
+      }),
     });
     expect(reading.plan.analysis.semanticTarget).toBe("state");
     expect(reading.answer).toMatch(/Mahican/i);
@@ -112,6 +121,164 @@ describe("semantic target stays distinct from life-domain context", () => {
     expect(reading.plan.analysis.semanticTarget).toBe("action");
     expect(reading.answer).toMatch(/intention|willingness|open direction/i);
     expect(reading.answer).not.toMatch(/toward you|stance toward you/i);
+  });
+
+  it("uses neutral wording instead of falling back to the named person when roles are missing", async () => {
+    const noRoles = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "How does Mahican feel about me today?",
+      cardIds: CARDS,
+      understanding: hint("How does Mahican feel about me today?", "person"),
+    });
+    expect(noRoles.answer).not.toMatch(/Mahican's feelings toward Mahican|stance toward Mahican|toward you/i);
+    expect(noRoles.reading).not.toMatch(/Mahican's feelings toward Mahican|toward Mahican/i);
+    expect(noRoles.reading).toMatch(/the relationship and the feelings in question/i);
+
+    const recipientMissing = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "How does Mahican feel about me today?",
+      cardIds: CARDS,
+      understanding: hint("How does Mahican feel about me today?", "person", {
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: null,
+          action: "feel about",
+          purpose: null,
+          temporalContext: "today",
+          outcome: null,
+        },
+      }),
+    });
+    expect(recipientMissing.answer).not.toMatch(/toward you|toward Mahican/i);
+    expect(recipientMissing.reading).toMatch(/Mahican's feelings(?! toward)/i);
+    expect(recipientMissing.reading).not.toMatch(/toward Mahican/i);
+  });
+
+  it("uses a different named actor and recipient instead of the first named person", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "How does Mahican feel about Alex today?",
+      cardIds: CARDS,
+      understanding: hint("How does Mahican feel about Alex today?", "person", {
+        entities: [
+          { text: "Mahican", type: "person" },
+          { text: "Alex", type: "person" },
+        ],
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: "Alex",
+          action: "feel about",
+          purpose: null,
+          temporalContext: "today",
+          outcome: null,
+        },
+      }),
+    });
+    expect(reading.answer).toMatch(/Mahican.*Alex/i);
+    expect(reading.reading).toMatch(/Mahican's feelings toward Alex/i);
+    expect(reading.reading).not.toMatch(/feelings toward Mahican/i);
+  });
+
+  it("honours reversed semantic roles even when the entity list is unchanged", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "How does Alex feel about Mahican today?",
+      cardIds: CARDS,
+      understanding: hint("How does Alex feel about Mahican today?", "person", {
+        entities: [
+          { text: "Mahican", type: "person" },
+          { text: "Alex", type: "person" },
+        ],
+        semanticRoles: {
+          actor: "Alex",
+          recipient: "Mahican",
+          action: "feel about",
+          purpose: null,
+          temporalContext: "today",
+          outcome: null,
+        },
+      }),
+    });
+    expect(reading.answer).toMatch(/Alex.*Mahican/i);
+    expect(reading.reading).toMatch(/Alex's feelings toward Mahican/i);
+    expect(reading.reading).not.toMatch(/Mahican's feelings toward Alex/i);
+
+    const querentActor = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "How do I feel about Mahican today?",
+      cardIds: CARDS,
+      understanding: hint("How do I feel about Mahican today?", "person", {
+        semanticRoles: {
+          actor: "the querent",
+          recipient: "Mahican",
+          action: "feel about",
+          purpose: null,
+          temporalContext: "today",
+          outcome: null,
+        },
+      }),
+    });
+    expect(querentActor.reading).toMatch(/your feelings toward Mahican/i);
+    expect(querentActor.reading).not.toMatch(/Mahican's feelings toward you/i);
+  });
+
+  it("keeps a general emotional state free of a recipient even when one is supplied", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "How does Mahican feel right now?",
+      cardIds: CARDS,
+      understanding: hint("How does Mahican feel right now?", "state", {
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: "Alex",
+          action: "feel",
+          purpose: null,
+          temporalContext: null,
+          outcome: null,
+        },
+      }),
+    });
+    expect(reading.reading).toMatch(/Mahican's emotional state/i);
+    expect(reading.reading).not.toMatch(/toward Alex|toward you/i);
+    expect(reading.answer).toMatch(/Mahican/i);
+    expect(reading.answer).toMatch(/emotional state/i);
+  });
+
+  it("gives equivalent multilingual questions the same subject and recipient rendering", async () => {
+    const dutch = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "Hoe voelt Mahican zich vandaag over mij?",
+      cardIds: CARDS,
+      understanding: hint("How does Mahican feel about me today?", "person", {
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: "the querent",
+          action: "feel about",
+          purpose: null,
+          temporalContext: "today",
+          outcome: null,
+        },
+      }),
+    });
+    const english = await buildNativeReading({
+      spreadId: "sentence-5",
+      question: "How does Mahican feel about me today?",
+      cardIds: CARDS,
+      understanding: hint("How does Mahican feel about me today?", "person", {
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: "the querent",
+          action: "feel about",
+          purpose: null,
+          temporalContext: "today",
+          outcome: null,
+        },
+      }),
+    });
+    expect(dutch.reading).toMatch(/Mahican's feelings toward you/i);
+    expect(dutch.reading).not.toMatch(/toward Mahican/i);
+    expect(dutch.answer).not.toMatch(/toward Mahican/i);
+    expect(dutch.answer).toBe(english.answer);
   });
 
   it("does not infer a missing semantic target and rejects an invalid explicit target", () => {
