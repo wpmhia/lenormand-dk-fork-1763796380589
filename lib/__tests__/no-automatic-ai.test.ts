@@ -22,8 +22,9 @@ function allSources(dir: string, base = ""): string[] {
 }
 
 /**
- * Architecture guard: DeepSeek only understands the question on the server. The native engine
- * and NLG never call a provider, and the editorial rewrite layer is gone.
+ * Architecture guard: DeepSeek only understands the question and may polish the completed
+ * native Answer as plain text on the server. The native engine and NLG never call a provider,
+ * and the obsolete full-reading editorial rewrite layer is gone.
  */
 describe("single server-side question-understanding boundary", () => {
   const sources = [
@@ -55,7 +56,7 @@ describe("single server-side question-understanding boundary", () => {
     expect(read("app/api/readings/question-understanding/route.ts")).toMatch(/runtime = "nodejs"/);
   });
 
-  it("removes the obsolete editorial rewrite stack", () => {
+  it("removes the obsolete full-reading editorial rewrite stack", () => {
     expect(existsSync(resolve(root, "lib/editorial"))).toBe(false);
     expect(existsSync(resolve(root, "app/api/readings/editorial"))).toBe(false);
     expect(existsSync(resolve(root, "hooks/useEditorialReading.ts"))).toBe(false);

@@ -7,7 +7,7 @@ import {
 } from "@/lib/interpretation/question-understanding";
 import { extractNamedEntities } from "@/lib/interpretation/entities";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
-import { validateResultsNarrative, RESULTS_NARRATIVE_SYSTEM_PROMPT } from "@/lib/interpretation/results-narrative";
+import { RESULTS_NARRATIVE_SYSTEM_PROMPT } from "@/lib/interpretation/results-narrative";
 import { validProviderContract } from "./helpers/provider-contract";
 
 const root = resolve(__dirname, "../..");
@@ -97,14 +97,11 @@ describe("targeted semantic refinement", () => {
     expect(reading.answer).not.toMatch(/cannot confirm exactly who or what|who or what Mahican refers to|unrecognized|unfamiliar name|does not name/i);
   });
 
-  it("guides narrative naming and concise answers without brittle keyword rejection", () => {
+  it("instructs the rewrite editor to preserve unfamiliar and culturally specific personal names exactly", () => {
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/personal names/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/unfamiliar or culturally specific names/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/two or three sentences/i);
-    const accepted = validateResultsNarrative({
-      answer: "The reading cannot confirm exactly who or what Mahican refers to. The cards show warmth.",
-      reading: "The cards describe warmth, openness and a slow change in how Mahican shows affection toward you.",
-    });
-    expect(accepted.ok).toBe(true);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text only/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/similar length/i);
   });
 });
 

@@ -1,35 +1,8 @@
-import type { InterpretationPlan } from "@/lib/interpretation/schema";
-import type { SpreadId } from "@/lib/spread-definitions";
-import {
-  validateResultsNarrative,
-  type NarrativeValidationContext,
-  type ResultsNarrative,
-} from "@/lib/interpretation/results-narrative";
+import type { ResultsNarrative } from "@/lib/interpretation/results-narrative";
 
 export interface ResultsNarrativeRequest {
-  spreadId: SpreadId;
-  question: string;
-  cardIds: number[];
-  significatorPreference?: "woman" | "man" | "both";
-  analysis?: InterpretationPlan["analysis"] | null;
-  plan: InterpretationPlan;
+  answer: string;
   signal?: AbortSignal;
-}
-
-function validationContext(input: ResultsNarrativeRequest): NarrativeValidationContext {
-  return {
-    drawnCardIds: input.cardIds,
-    direction: input.plan.direction,
-    support: input.plan.proposition?.support,
-    assumption: input.plan.analysis?.assumption ?? null,
-    uncertain: Boolean(input.plan.analysis?.uncertain || input.plan.analysis?.ambiguous),
-    synthesisKind: input.plan.synthesis?.kind ?? null,
-    actionSupport: input.plan.actionOutcome?.actionSupport ?? null,
-    actionNegated: Boolean(input.plan.actionOutcome?.negated),
-    directive: Boolean(input.plan.actionOutcome?.directive),
-    analysis: input.plan.analysis ?? null,
-    proposition: input.plan.proposition ?? null,
-  };
 }
 
 export interface ResultsNarrativeAttempt {
@@ -46,16 +19,6 @@ interface InFlightNarrative {
 const MAX_IN_FLIGHT_ENTRIES = 24;
 const inFlightByKey = new Map<string, InFlightNarrative>();
 
-function buildRequestKey(input: ResultsNarrativeRequest): string {
-  return JSON.stringify([
-    input.spreadId,
-    input.question,
-    input.cardIds,
-    input.significatorPreference ?? "both",
-    input.plan,
-  ]);
-}
-
 function abortError(): DOMException {
   return new DOMException("Aborted", "AbortError");
 }
@@ -65,7 +28,7 @@ function subscribe(
   entry: InFlightNarrative,
   signal?: AbortSignal,
 ): Promise<ResultsNarrativeAttempt> {
-  const token = Symbol("narrative-subscriber");
+  const token = Symbol("rewrite-subscriber");
   entry.subscribers.add(token);
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -108,64 +71,27 @@ function subscribe(
   });
 }
 
-async function requestNarrativeOnce(
-  input: ResultsNarrativeRequest,
+async function requestRewriteOnce(
+  answer: string,
   signal: AbortSignal,
 ): Promise<ResultsNarrativeAttempt> {
   try {
     const response = await fetch("/api/readings/narrative", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
       cache: "no-store",
       signal,
-      body: JSON.stringify({
-        spreadId: input.spreadId,
-        question: input.question,
-        cardIds: input.cardIds,
-        significatorPreference: input.significatorPreference ?? "both",
-        analysis: input.plan.analysis ?? input.analysis ?? null,
-        plan: input.plan,
-      }),
+      body: answer,
     });
-    if (!response.ok) {
-      let reason: string | null = null;
-      try {
-        const errorBody: unknown = await response.json();
-        if (errorBody && typeof errorBody === "object" && !Array.isArray(errorBody)) {
-          const reasonValue = (errorBody as Record<string, unknown>).reason;
-          if (typeof reasonValue === "string" && reasonValue.trim()) {
-            reason = reasonValue.trim().slice(0, 80);
-          }
-        }
-      } catch {
-        // Ignore malformed error bodies.
-      }
-      return { narrative: null, fallbackReason: reason ?? `http-${response.status}` };
-    }
-    let data: unknown;
-    try {
-      data = await response.json();
-    } catch {
-      return { narrative: null, fallbackReason: "invalid-response" };
-    }
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
-      return { narrative: null, fallbackReason: "invalid-response" };
-    }
-    const record = data as Record<string, unknown>;
-    if (record.fallback === true || record.source === "native-fallback") {
-      return { narrative: null, fallbackReason: "provider-fallback" };
-    }
-    const validated = validateResultsNarrative(
-      { answer: record.answer },
-      validationContext(input),
-    );
-    if (!validated.ok) return { narrative: null, fallbackReason: "validation-failed" };
-    return { narrative: validated.value, fallbackReason: null };
+    if (!response.ok) return { narrative: null, fallbackReason: `http-${response.status}` };
+    const rewritten = (await response.text()).trim();
+    if (!rewritten) return { narrative: null, fallbackReason: "empty-response" };
+    return { narrative: { answer: rewritten }, fallbackReason: null };
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      return { narrative: null, fallbackReason: "aborted" };
-    }
-    if (error instanceof Error && error.name === "AbortError") {
+    if (
+      (error instanceof DOMException && error.name === "AbortError") ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
       return { narrative: null, fallbackReason: "aborted" };
     }
     return { narrative: null, fallbackReason: "network-failure" };
@@ -173,22 +99,20 @@ async function requestNarrativeOnce(
 }
 
 /**
- * Request the optional DeepSeek narrative realization of the authoritative native reading.
- * Identical simultaneous requests share one paid call; cancellation aborts the shared call
- * only when no caller still needs it. The caller keeps the native reading on any failure.
+ * Rewrite the completed native Answer into more fluent plain text. Identical simultaneous
+ * requests share one call; cancellation aborts it only when no caller still needs it.
+ * The caller keeps the native Answer on any failure.
  */
 export async function requestResultsNarrativeAttempt(
   input: ResultsNarrativeRequest,
 ): Promise<ResultsNarrativeAttempt> {
-  if (input.signal?.aborted) {
-    return { narrative: null, fallbackReason: "aborted" };
-  }
-  const key = buildRequestKey(input);
+  if (input.signal?.aborted) return { narrative: null, fallbackReason: "aborted" };
+  const key = input.answer;
   let entry = inFlightByKey.get(key);
   if (!entry) {
     const controller = new AbortController();
     let created: InFlightNarrative | null = null;
-    const promise = requestNarrativeOnce(input, controller.signal).finally(() => {
+    const promise = requestRewriteOnce(input.answer, controller.signal).finally(() => {
       if (created && inFlightByKey.get(key) === created) inFlightByKey.delete(key);
     });
     void promise.catch(() => undefined);

@@ -154,7 +154,7 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).toContain("The follow-up answer.");
     expect(html).toContain("And later?");
   });
-  it("hides the internal native answer while answer formulation is pending", () => {
+  it("hides the internal native answer while a text rewrite is pending", () => {
     const html = render({ isPending: true, reading: READING });
     expect(html).toContain('data-testid="reading-preparing"');
     expect(html).not.toContain("The cards favour the project.");

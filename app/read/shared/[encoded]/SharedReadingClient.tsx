@@ -161,19 +161,12 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
       if (!isActive()) return;
       const displayed = traditional ? applyTraditionalReadingFallback(result) : result;
       // The plan is available immediately for the in-place card reveal; the final Answer
-      // and extended explanation are revealed together once answer formulation settles.
+      // and extended explanation are revealed together once the text rewrite settles.
       setNativeReading(displayed);
       if (questionText && !traditional) {
         try {
           const finalized = await finalizeReadingWithNarrative(
             result,
-            {
-              spreadId,
-              question: readingQuestion,
-              cardIds,
-              analysis: result.plan.analysis,
-              plan: result.plan,
-            },
             requestResultsNarrativeAttempt,
             { signal: controller.signal, isActive },
           );
@@ -186,7 +179,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
             narrativeSource: "native",
             answerSource: "native",
             explanationSource: "native-deterministic",
-            narrativeFallbackReason: "answer-formulation-failed",
+            narrativeFallbackReason: "answer-rewrite-failed",
           });
         }
       }

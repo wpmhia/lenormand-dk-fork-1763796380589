@@ -227,7 +227,7 @@ export function useNativeReading(
           ? applyTraditionalReadingFallback(nativeResult)
           : nativeResult;
         // The plan is available immediately so the spread can reveal in place, while the
-        // native Answer stays internal until answer formulation settles.
+        // native Answer stays internal until the text rewrite settles.
         setReading(nativeDisplay);
         setErrorStage(null);
         trackEvent("native_reading_generated", { spreadId: selectedSpreadId, cardCount: cardIds.length });
@@ -235,14 +235,6 @@ export function useNativeReading(
           try {
             const finalized = await finalizeReadingWithNarrative(
               nativeResult,
-              {
-                spreadId: selectedSpreadId,
-                question,
-                cardIds,
-                significatorPreference,
-                analysis: nativeResult.plan.analysis,
-                plan: nativeResult.plan,
-              },
               requestResultsNarrativeAttempt,
               {
                 signal: narrativeController.signal,
@@ -259,7 +251,7 @@ export function useNativeReading(
               narrativeSource: "native",
               answerSource: "native",
               explanationSource: "native-deterministic",
-              narrativeFallbackReason: "answer-formulation-failed",
+              narrativeFallbackReason: "answer-rewrite-failed",
             });
             setIsPending(false);
           }
@@ -434,14 +426,6 @@ export function useNativeReading(
           if (shouldUnderstandFollowUp) {
             const finalized = await finalizeReadingWithNarrative(
               nativeResult,
-              {
-                spreadId: selectedSpreadId,
-                question: trimmed,
-                cardIds,
-                significatorPreference,
-                analysis: nativeResult.plan.analysis,
-                plan: nativeResult.plan,
-              },
               requestResultsNarrativeAttempt,
               {
                 signal: controller.signal,

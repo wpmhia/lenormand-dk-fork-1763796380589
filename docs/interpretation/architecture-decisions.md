@@ -4,17 +4,20 @@ Status: current. Date: 2026-12-14; updated 2026-12-20 for the single DeepSeek qu
 
 ## Context
 
-The application has three separated responsibilities:
+The application has four separated responsibilities:
 
 - **Question understanding:** one server-side DeepSeek Flash call normalises any non-empty user
   question into validated structured English context. For real questions this is the sole
   question-understanding layer; there is no local NLP classifier or fallback interpretation.
 - **Card interpretation:** the native deterministic Lenormand engine interprets the drawn cards,
   geometry, combinations and question context on the device.
-- **Answer realisation:** the native NLG produces the English answer and reading.
+- **Answer realisation:** the native NLG produces the complete English Answer and extended Reading.
+- **Optional Answer polish:** DeepSeek rewrites only the completed native Answer as plain text to
+  improve fluency, warmth and readability without changing meaning, conclusion, uncertainty or
+  personal names.
 
-The earlier editorial rewrite layer has been removed. Cards, readings and drawn-card geometry are
-never sent to the provider. Blank questions and daily cards stay entirely native.
+Cards, readings, question text, plans and drawn-card geometry are never sent to the rewriting
+call. Blank questions and daily cards stay entirely native.
 
 ## Current pipeline
 
@@ -28,6 +31,7 @@ Any-language question
   → relation graph, aggregation and whole-spread narrative plan
   → discourse planning + natural-language realisation
   → Answer / Your reading / Reading details
+  → optional plain-text rewrite of the short Answer only (native Answer retained on failure)
 ```
 
 Blank questions and the fixed daily-card prompt skip the provider and go directly to the native
@@ -57,6 +61,9 @@ Key modules:
 - `lib/interpretation/engine.ts`: geometry facts, relation graph, evidence aggregation and
   interpretation plan. Both rule facts and the final plan consume the same effective analysis.
 - `lib/interpretation/narrative.ts`: public `buildNativeReading` / `buildFollowUpReading` API.
+- `lib/results-narrative-service.ts` + `app/api/readings/narrative/route.ts`: rewrite only the
+  completed native Answer as plain text; no question, cards, plan, JSON response contract or
+  semantic validator.
 - `hooks/useNativeReading.ts`: caches question understanding by question and spread so card,
   significator and manual-focus changes reuse the same understanding without another API call.
 
@@ -85,14 +92,17 @@ Key modules:
    question is ambiguous or unrelated, the reading stays general, preserves the question and
    offers an optional concrete refinement instead of refusing ordinary questions.
 7. **Privacy and constraints.** Only the question-understanding endpoint sends the question (and
-   optional follow-up context) to DeepSeek; cards and readings stay local. No editorial rewrite
-   layer exists, no AI SDK is imported, and no local question-understanding model is bundled.
+   optional follow-up context) to DeepSeek. The Answer-rewrite endpoint sends only the completed
+   native Answer as plain text; cards, plans, extended readings and the question stay local.
+   No AI SDK is imported and no local question-understanding model is bundled.
 
 ## Rejected alternatives
 
 - A local NLP.js fallback for question understanding: removed; provider failure is now an
   explicit retryable error and the native engine is not asked to guess a foreign question.
-- The earlier editorial rewrite layer: removed; the native engine and NLG own the final reading.
+- The earlier full-reading rewrite and interpretation brief: removed; only plain-text fluency
+  polishing of the completed native Answer remains, and the native engine and NLG own every claim and
+  the final reading.
 - Local language detectors and language-specific keyword dictionaries: removed in favour of
   provider-reported language normalised to ISO-639-3.
 - Generic grammar generators / random text substitution: rejected; they add grammar risk and

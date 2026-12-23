@@ -141,7 +141,7 @@ test("preparation respects reduced-motion preferences", async ({ page }) => {
   await expect(page.getByTestId("reading-preparing")).toHaveCount(0);
 });
 
-test("keeps the internal native answer hidden while answer formulation is pending, then reveals the final answer with the deterministic explanation", async ({ page }) => {
+test("keeps the internal native answer hidden while a plain-text rewrite is pending, then reveals the rewritten answer with the deterministic explanation", async ({ page }) => {
   await page.route("**/api/readings/question-understanding", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(STRUCTURED) });
   });
@@ -151,8 +151,8 @@ test("keeps the internal native answer hidden while answer formulation is pendin
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.fulfill({
       status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ answer: "Formulated answer from DeepSeek." }),
+      contentType: "text/plain; charset=utf-8",
+      body: "Formulated answer from DeepSeek.",
     });
   });
 
@@ -181,13 +181,13 @@ test("keeps the internal native answer hidden while answer formulation is pendin
   await expect(completed).toHaveClass(/reading-crossfade-in/);
 });
 
-test("reveals the native fallback answer with the deterministic explanation when answer formulation fails", async ({ page }) => {
+test("reveals the native fallback answer with the deterministic explanation when the rewrite fails", async ({ page }) => {
   await page.route("**/api/readings/question-understanding", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(STRUCTURED) });
   });
   await page.route("**/api/readings/narrative", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "unavailable" }) });
+    await route.fulfill({ status: 503, contentType: "text/plain; charset=utf-8", body: "Rewrite unavailable." });
   });
 
   await page.goto("/read/new");

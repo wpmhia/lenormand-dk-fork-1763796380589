@@ -82,7 +82,7 @@ describe("premium reading preparation state", () => {
     expect(shared).not.toContain("ReadingPreparation");
     expect(shared).not.toContain("AIThinkingIndicator");
   });
-  it("keeps the internally available native answer hidden until answer formulation settles", () => {
+  it("keeps the internally available native answer hidden until a plain-text rewrite settles", () => {
     const hook = read("hooks/useNativeReading.ts");
     const start = hook.indexOf("const nativeDisplay = degradedMode");
     const end = hook.indexOf("} catch (nativeError)", start);

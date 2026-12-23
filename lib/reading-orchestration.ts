@@ -47,7 +47,6 @@ export async function executeReadingStage(
 
 export async function finalizeReadingWithNarrative(
   native: NativeReading,
-  request: Omit<ResultsNarrativeRequest, "signal">,
   requester: typeof requestResultsNarrativeAttempt = requestResultsNarrativeAttempt,
   options: { signal?: AbortSignal; isActive?: () => boolean } = {},
 ): Promise<{ reading: NativeReading; fallbackReason: string | null }> {
@@ -59,14 +58,14 @@ export async function finalizeReadingWithNarrative(
     throw error;
   }
   const attempt: ResultsNarrativeAttempt = await requester({
-    ...request,
+    answer: native.answer,
     signal: options.signal,
   });
   if (!active()) throwIfAborted(options.signal);
   if (attempt.narrative) {
     return { reading: applyResultsNarrative(native, attempt.narrative), fallbackReason: null };
   }
-  const fallbackReason = attempt.fallbackReason ?? "narrative-unavailable";
+  const fallbackReason = attempt.fallbackReason ?? "rewrite-unavailable";
   return {
     reading: {
       ...native,
@@ -76,7 +75,7 @@ export async function finalizeReadingWithNarrative(
       narrativeFallbackReason: fallbackReason,
       technical: [
         ...native.technical,
-        `Native Answer retained (DeepSeek answer formulation fallback: ${fallbackReason}); extended explanation remains native deterministic.`,
+        `Native Answer retained (DeepSeek text rewrite fallback: ${fallbackReason}); extended explanation remains native deterministic.`,
       ],
     },
     fallbackReason,

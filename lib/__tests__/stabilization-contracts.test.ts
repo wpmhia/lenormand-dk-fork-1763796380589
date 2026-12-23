@@ -11,11 +11,7 @@ import {
   buildSpreadFacts,
   type SpreadFacts,
 } from "@/lib/interpretation/structured-facts";
-import {
-  resultsNarrativeBriefSchema,
-  buildResultsNarrativeBrief,
-  generateResultsNarrative,
-} from "@/lib/results-narrative-service";
+import { generateResultsNarrative } from "@/lib/results-narrative-service";
 import { requestQuestionUnderstanding, resetQuestionUnderstandingClientCache } from "@/lib/question-understanding-client";
 import { requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
 import {
@@ -88,7 +84,7 @@ describe("phase 2: complete interpretation plan contract", () => {
     }
   });
 
-  it("preserves proposition fields in the validated narrative brief", async () => {
+  it("sends only the completed native Answer to the rewriting service", async () => {
     const reading = await buildNativeReading({
       spreadId: "sentence-3",
       question: "Should I send a message to Alex?",
@@ -103,15 +99,27 @@ describe("phase 2: complete interpretation plan contract", () => {
         actionStance: "directive",
       },
     });
-    const brief = resultsNarrativeBriefSchema.parse(buildResultsNarrativeBrief({
-      spreadId: "sentence-3",
-      question: "Should I send a message to Alex?",
-      cardIds: [27, 6, 21],
-      plan: reading.plan,
-    }));
-    expect(brief.question.isProposition).toBe(true);
-    expect(brief.question.propositionDesirability).toBe("desirable");
-    expect(brief.question.propositionConcepts).toContain("message");
+    expect(reading.plan.analysis.isProposition).toBe(true);
+    let requestBody: any = null;
+    const result = await generateResultsNarrative(
+      { answer: reading.answer },
+      {
+        config: { apiKey: "test-key", baseUrl: "https://api.deepseek.com", model: "deepseek-flash", enabled: true, killSwitch: false, hasApiKey: true, timeoutMs: 1000, thinking: "disabled" } as never,
+        fetchImpl: async (_url, init) => {
+          requestBody = JSON.parse(String(init?.body));
+          return new Response(JSON.stringify({
+            choices: [{ message: { content: "A clearer rewrite of the same native Answer." }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 80, completion_tokens: 30 },
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        },
+      },
+    );
+    expect(result.answer).toBe("A clearer rewrite of the same native Answer.");
+    expect(requestBody.messages).toHaveLength(2);
+    expect(requestBody.messages[1].content).toBe(reading.answer);
+    expect(requestBody.messages[1].content).not.toContain("Should I send");
+    expect(requestBody.messages[1].content).not.toContain("AUTHORITATIVE BRIEF");
+    expect(requestBody.messages[1].content).not.toContain("interpretationPlan");
   });
 });
 
@@ -257,7 +265,7 @@ describe("phase 5: deduplicated and cancellable orchestration", () => {
     expect(capturedSignal?.aborted).toBe(true);
   });
 
-  it("deduplicates simultaneous narrative requests and validates at the shared layer", async () => {
+  it("deduplicates simultaneous rewrite requests by native Answer text", async () => {
     const native = await buildNativeReading({
       spreadId: "sentence-3",
       question: "How should I communicate with Alex?",
@@ -265,38 +273,35 @@ describe("phase 5: deduplicated and cancellable orchestration", () => {
       understanding: UNDERSTANDING,
     });
     let calls = 0;
-    vi.stubGlobal("fetch", vi.fn(async () => {
+    let sentBody = "";
+    vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
       calls += 1;
-      return new Response(JSON.stringify({
-        source: "ai",
-        answer: "Keep the next message short and clear.",
-        reading: "Letter at the centre points to a written message, while Clouds and Mountain describe uncertainty and delay.",
-      }), { status: 200, headers: { "Content-Type": "application/json" } });
+      sentBody = String(init?.body);
+      return new Response("Keep the next message short and clear.", { status: 200, headers: { "Content-Type": "text/plain" } });
     }));
-    const request = {
-      spreadId: "sentence-3" as const,
-      question: "How should I communicate with Alex?",
-      cardIds: [27, 6, 21],
-      plan: native.plan,
-    };
+    const request = { answer: native.answer };
     const [a, b] = await Promise.all([
       requestResultsNarrativeAttempt(request),
       requestResultsNarrativeAttempt(request),
     ]);
     expect(calls).toBe(1);
-    expect(a.narrative).toEqual(b.narrative);
+    expect(sentBody).toBe(native.answer);
+    expect(a.narrative).toEqual({ answer: "Keep the next message short and clear." });
+    expect(b.narrative).toEqual(a.narrative);
 
     const fallback = await finalizeReadingWithNarrative(
       native,
-      { ...request },
-      async () => ({ narrative: null, fallbackReason: "validation-failed" }),
+      async (input) => {
+        expect(input).toEqual({ answer: native.answer, signal: undefined });
+        return { narrative: null, fallbackReason: "empty-response" };
+      },
     );
-    expect(fallback.fallbackReason).toBe("validation-failed");
+    expect(fallback.fallbackReason).toBe("empty-response");
     expect(fallback.reading.narrativeSource).toBe("native");
-    expect(fallback.reading.narrativeFallbackReason).toBe("validation-failed");
+    expect(fallback.reading.narrativeFallbackReason).toBe("empty-response");
   });
 
-  it("throws an abort error instead of applying a cancelled narrative result", async () => {
+  it("throws an abort error instead of applying a cancelled rewrite result", async () => {
     const native = await buildNativeReading({
       spreadId: "sentence-3",
       question: "How should I communicate with Alex?",
@@ -306,16 +311,10 @@ describe("phase 5: deduplicated and cancellable orchestration", () => {
     const controller = new AbortController();
     const pending = finalizeReadingWithNarrative(
       native,
-      {
-        spreadId: "sentence-3",
-        question: "How should I communicate with Alex?",
-        cardIds: [27, 6, 21],
-        plan: native.plan,
-      },
       async () => {
         controller.abort();
         return {
-          narrative: { answer: "Stale answer that must never display.", reading: "Stale reading text that must never display." },
+          narrative: { answer: "Stale rewritten answer that must never display." },
           fallbackReason: null,
         };
       },
@@ -334,7 +333,7 @@ describe("phase 5: deduplicated and cancellable orchestration", () => {
   });
 });
 
-describe("phase 6: narrative API hardening", () => {
+describe("phase 6: rewrite API hardening", () => {
   beforeEach(() => {
     vi.stubEnv("DEEPSEEK_API_KEY", "test-key");
     vi.stubEnv("QUESTION_UNDERSTANDING_KILL_SWITCH", "false");
@@ -344,75 +343,48 @@ describe("phase 6: narrative API hardening", () => {
     vi.unstubAllGlobals();
   });
 
-  it("rejects forged, incomplete or inconsistent requests before provider invocation", async () => {
+  it("rejects an empty or oversized native Answer before provider invocation", async () => {
     const { POST } = await import("@/app/api/readings/narrative/route");
-    const native = await buildNativeReading({
-      spreadId: "sentence-3",
-      question: "How should I communicate with Alex?",
-      cardIds: [27, 6, 21],
-      understanding: UNDERSTANDING,
-    });
     let providerCalls = 0;
     vi.stubGlobal("fetch", vi.fn(async () => {
       providerCalls += 1;
-      return new Response(JSON.stringify({
-        choices: [{ message: { content: JSON.stringify({ answer: "Clear answer here.", reading: "Clear reading text here with enough words." }) }, finish_reason: "stop" }],
-        usage: { prompt_tokens: 100, completion_tokens: 40 },
-      }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return new Response("unused", { status: 200 });
     }));
-    const post = (body: unknown) => POST(new Request("https://lenormand.dk/api/readings/narrative", {
+    const post = (body: string, ip: string) => POST(new Request("https://lenormand.dk/api/readings/narrative", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-forwarded-for": `203.0.113.${Math.floor(Math.random() * 200) + 1}` },
-      body: JSON.stringify(body),
+      headers: { "Content-Type": "text/plain", "x-forwarded-for": ip },
+      body,
     }));
-    const base = {
-      spreadId: "sentence-3",
-      question: "How should I communicate with Alex?",
-      cardIds: [27, 6, 21],
-      plan: native.plan,
-    };
-    expect((await post({ ...base, spreadId: "unknown-spread" })).status).toBe(400);
-    expect((await post({ ...base, cardIds: [27, 6] })).status).toBe(400);
-    expect((await post({ ...base, cardIds: [27, 6, 27] })).status).toBe(400);
-    expect((await post({ ...base, cardIds: [27, 6, 22] })).status).toBe(400);
-    expect((await post({ ...base, spreadId: "sentence-5" })).status).toBe(400);
-    expect((await post({ ...base, plan: { ...native.plan, question: "Different?" } })).status).toBe(400);
+    expect((await post("   ", "203.0.113.251")).status).toBe(400);
+    expect((await post("a".repeat(20_000), "203.0.113.252")).status).toBe(413);
     expect(providerCalls).toBe(0);
   });
 
-  it("accepts a validated plan and returns a provider narrative", async () => {
+  it("sends only the native Answer to DeepSeek and returns plain rewritten text", async () => {
     const { POST } = await import("@/app/api/readings/narrative/route");
-    const native = await buildNativeReading({
-      spreadId: "sentence-3",
-      question: "How should I communicate with Alex?",
-      cardIds: [27, 6, 21],
-      understanding: UNDERSTANDING,
-    });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
-      choices: [{
-        message: {
-          content: JSON.stringify({
-            answer: "Keep the next message short, direct and patient.",
-            reading: "Letter at the centre points to a written message, while Clouds and Mountain describe uncertainty and delay around the exchange. Keep the conversation clear and let the picture settle before you commit to a firm plan.",
-          }),
-        },
-        finish_reason: "stop",
-      }],
-      usage: { prompt_tokens: 300, completion_tokens: 70 },
-    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    const nativeAnswer = "Keep the next message short, direct and patient.";
+    let providerRequest: any = null;
+    vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
+      providerRequest = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({
+        choices: [{
+          message: { content: "Keep your next message short, direct and patient." },
+          finish_reason: "stop",
+        }],
+        usage: { prompt_tokens: 60, completion_tokens: 20 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
     const response = await POST(new Request("https://lenormand.dk/api/readings/narrative", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-forwarded-for": "203.0.113.210" },
-      body: JSON.stringify({
-        spreadId: "sentence-3",
-        question: "How should I communicate with Alex?",
-        cardIds: [27, 6, 21],
-        plan: native.plan,
-      }),
+      headers: { "Content-Type": "text/plain", "x-forwarded-for": "203.0.113.210" },
+      body: nativeAnswer,
     }));
     expect(response.status).toBe(200);
-    const data = await response.json() as { source: string; answer: string; reading: string };
-    expect(data.source).toBe("ai");
-    expect(data.answer).toContain("short");
+    expect(response.headers.get("content-type")).toContain("text/plain");
+    await expect(response.text()).resolves.toBe("Keep your next message short, direct and patient.");
+    expect(providerRequest.messages).toHaveLength(2);
+    expect(providerRequest.messages[1].content).toBe(nativeAnswer);
+    expect(JSON.stringify(providerRequest)).not.toContain("interpretationPlan");
+    expect(JSON.stringify(providerRequest)).not.toContain("cardIds");
   });
 });

@@ -4,13 +4,13 @@ export const maxDuration = 20;
 
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { getClientIP, rateLimit, readBodyWithLimit, BodyTooLargeError } from "@/lib/rate-limit";
-import { interpretationPlanSchema } from "@/lib/interpretation/schema";
-import {
-  narrativeRequestEnvelopeSchema,
-  validateNarrativePlanConsistency,
-  validateNarrativeRequestShape,
-} from "@/lib/interpretation/narrative-request";
 import { generateResultsNarrative } from "@/lib/results-narrative-service";
+
+const TEXT_HEADERS = {
+  "Content-Type": "text/plain; charset=utf-8",
+  "Cache-Control": "private, no-store",
+  ...corsHeaders,
+};
 
 export async function OPTIONS() {
   return handleCorsPreflight();
@@ -20,134 +20,40 @@ export async function POST(request: Request) {
   try {
     const limited = await rateLimit(getClientIP(request), 30, "results-narrative");
     if (!limited.success) {
-      return new Response(JSON.stringify({ error: "Too many requests.", retryable: true }), {
-        status: 429,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
+      return new Response("Too many requests.", { status: 429, headers: TEXT_HEADERS });
     }
 
-    let body: unknown;
+    let answer = "";
     try {
-      body = JSON.parse(await readBodyWithLimit(request, 250_000));
+      answer = (await readBodyWithLimit(request, 16_000)).trim();
     } catch (error) {
       return new Response(
-        JSON.stringify({ error: error instanceof BodyTooLargeError ? error.message : "Invalid JSON body" }),
-        {
-          status: error instanceof BodyTooLargeError ? 413 : 400,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        },
+        error instanceof BodyTooLargeError ? "Answer too large." : "Invalid request body.",
+        { status: error instanceof BodyTooLargeError ? 413 : 400, headers: TEXT_HEADERS },
       );
     }
-    const parsedRequest = narrativeRequestEnvelopeSchema.safeParse(body);
-    if (!parsedRequest.success) {
-      return new Response(JSON.stringify({ error: "Invalid narrative request." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-    const shapeIssues = validateNarrativeRequestShape(parsedRequest.data);
-    if (shapeIssues.length) {
-      return new Response(JSON.stringify({ error: "Invalid narrative request." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-    const parsedPlan = interpretationPlanSchema.safeParse(parsedRequest.data.plan);
-    if (!parsedPlan.success) {
-      return new Response(JSON.stringify({ error: "Invalid interpretation plan." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-    const consistencyIssues = validateNarrativePlanConsistency(parsedPlan.data, parsedRequest.data);
-    if (consistencyIssues.length) {
-      console.error("[results-narrative] rejected inconsistent plan", {
-        stage: "request-validation",
-        issues: consistencyIssues.slice(0, 12),
-      });
-      return new Response(JSON.stringify({ error: "Invalid interpretation plan." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
+    if (!answer) {
+      return new Response("Missing native Answer.", { status: 400, headers: TEXT_HEADERS });
     }
 
-    const result = await generateResultsNarrative(
-      {
-        spreadId: parsedRequest.data.spreadId,
-        question: parsedRequest.data.question,
-        cardIds: parsedRequest.data.cardIds,
-        significatorPreference: parsedRequest.data.significatorPreference,
-        analysis: parsedPlan.data.analysis,
-        plan: parsedPlan.data,
-      },
-      { signal: request.signal },
-    );
-
+    const result = await generateResultsNarrative({ answer }, { signal: request.signal });
     if (result.source !== "ai" || !result.answer) {
-      console.error("[results-narrative] generation failed", {
-        stage: "narrative",
-        failureKind: "narrative",
+      console.error("[results-narrative] rewrite failed", {
+        stage: "rewrite",
         reason: result.reason ?? "unknown",
-        failureCategory: result.meta?.failureCategory ?? null,
-        issues: result.issues ?? [],
-        providerStatus: result.meta?.providerStatus ?? null,
-        finishReason: result.meta?.finishReason ?? null,
-        providerCalled: Boolean(result.meta?.providerCalled),
-        model: result.meta?.model ?? null,
-        latencyMs: result.meta?.latencyMs ?? null,
+        failureCategory: result.meta.failureCategory,
+        model: result.meta.model,
+        latencyMs: result.meta.latencyMs,
       });
-      return new Response(
-        JSON.stringify({
-          error: "Narrative generation unavailable.",
-          retryable: true,
-          source: result.source,
-          fallback: true,
-          reason: result.reason ?? "narrative-unavailable",
-          failureCategory: result.meta?.failureCategory ?? null,
-          providerCalled: Boolean(result.meta?.providerCalled),
-          providerStatus: result.meta?.providerStatus ?? null,
-          finishReason: result.meta?.finishReason ?? null,
-          model: result.meta?.model ?? null,
-          issues: result.issues ?? [],
-        }),
-        {
-        status: 503,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "private, no-store",
-          ...corsHeaders,
-        },
-      });
+      return new Response("Rewrite unavailable.", { status: 503, headers: TEXT_HEADERS });
     }
 
-    return new Response(
-      JSON.stringify({
-        source: "ai",
-        answer: result.answer,
-        meta: result.meta,
-      }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "private, no-store",
-          ...corsHeaders,
-        },
-      },
-    );
+    return new Response(result.answer, { status: 200, headers: TEXT_HEADERS });
   } catch (error) {
     console.error("[results-narrative] route exception", {
-      stage: "narrative",
-      failureKind: "narrative",
+      stage: "rewrite",
       errorName: error instanceof Error ? error.name : "unknown",
-      message: (error instanceof Error ? error.message : String(error)).slice(0, 240),
     });
-    return new Response(
-      JSON.stringify({ error: "Narrative generation unavailable.", retryable: true, reason: "route-exception" }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      },
-    );
+    return new Response("Rewrite unavailable.", { status: 500, headers: TEXT_HEADERS });
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { classifyTriple, isAdverseCard } from "@/lib/interpretation/engine-relations";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
-import { validateResultsNarrative, RESULTS_NARRATIVE_SYSTEM_PROMPT } from "@/lib/interpretation/results-narrative";
+import { RESULTS_NARRATIVE_SYSTEM_PROMPT } from "@/lib/interpretation/results-narrative";
 import type { QuestionUnderstandingHint } from "@/lib/interpretation/question-understanding";
 
 const POSSIBILITY_HINT: QuestionUnderstandingHint = {
@@ -167,57 +167,27 @@ describe("obstruction and fragile renewal synthesis", () => {
   });
 });
 
-describe("narrative voice and contradiction validation", () => {
-  const context = {
-    support: "mixed" as const,
-    direction: "mixed" as const,
-    analysis: POSSIBILITY_HINT as never,
-  };
-
-  it("describes a warm, discreet, non-mechanical narrative voice and modality fidelity", () => {
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/warm, elegant, discreet and emotionally engaging/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/avoid repetitive paragraphs, mechanical card definitions/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/possibility question asks whether something can happen/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/never turn an unsettled or unclear possibility into a flat negative/i);
+describe("narrative rewrite prompt preserves meaning without local interpretation", () => {
+  it("instructs DeepSeek to edit only fluency, warmth and readability and return plain text", () => {
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/fluency, warmth and readability/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/without changing the meaning, conclusion, uncertainty/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/personal names/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not interpret the cards/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/independent conclusion/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text only/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/No JSON/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/two or three sentences/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/warm, elegant, discreet and emotionally engaging/i);
   });
 
-  it("keeps essential certainty and factual-claim checks without brittle possibility or role regexes", () => {
-    const overreach = validateResultsNarrative(
-      { answer: "It will definitely work out. The cards show a clear yes.", reading: "The spread is mixed, with an opening and a difficulty held together in the situation you asked about." },
-      context,
-    );
-    expect(overreach.ok).toBe(false);
-    if (!overreach.ok) {
-      expect(overreach.issues).toContain("unsupported-certainty");
-      expect(overreach.issues).not.toContain("overstates-unsettled-proposition");
-    }
-    const negativePossibility = validateResultsNarrative(
-      { answer: "No, it cannot happen. The cards show resistance.", reading: "The spread shows an opening and a difficulty together, so the outcome remains open rather than settled." },
-      { support: "unclear", direction: "unclear", analysis: POSSIBILITY_HINT as never },
-    );
-    expect(negativePossibility.ok).toBe(true);
-  });
-
-  it("rejects unsupported factual claims but trusts natural role phrasing", () => {
-    const factual = validateResultsNarrative(
-      { answer: "She is definitely lying to you. The cards show mistrust.", reading: "The spread describes guardedness and a need for open conversation without proving any private act." },
-      { support: "unclear", direction: "unclear" },
-    );
-    expect(factual.ok).toBe(false);
-    if (!factual.ok) expect(factual.issues).toContain("unsupported-factual-claim");
-
-    const roles = validateResultsNarrative(
-      { answer: "Alex told you the truth. The cards describe a careful conversation.", reading: "The spread describes a direct exchange and a measured approach to the question you asked." },
-      {
-        support: "mixed",
-        direction: "mixed",
-        analysis: {
-          ...POSSIBILITY_HINT,
-          modality: "recommendation",
-          semanticRoles: { actor: "the querent", recipient: "Alex", action: "tell Alex", purpose: null, temporalContext: null, outcome: null },
-        } as never,
-      },
-    );
-    expect(roles.ok).toBe(true);
+  it("keeps the native engine answer unchanged when the rewrite is unavailable", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "Could my relationship improve?",
+      cardIds: [1, 3, 5],
+      understanding: POSSIBILITY_HINT,
+    });
+    expect(reading.answer).toMatch(/open|possible/i);
+    expect(reading.answer).not.toMatch(/^no\b/i);
   });
 });
