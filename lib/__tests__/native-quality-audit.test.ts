@@ -96,7 +96,7 @@ describe("question understanding and authoritative analysis", () => {
     expect(reading.answer).toMatch(/collecting her alone/i);
     expect(reading.answer).toMatch(/going with the children/i);
     expect(reading.answer).not.toMatch(/simple yes or no/i);
-    expect(reading.answer).toMatch(/does not assign fixed cards to either option|conditional guidance/i);
+    expect(reading.answer).toMatch(/lean toward|conditional|tendency/i);
   });
 
   it("preserves follow-up context only when originalQuestion is supplied", async () => {
@@ -344,7 +344,7 @@ describe("mandatory regression corpus invariants", () => {
     expect(travel.plan.analysis.alternatives?.length).toBe(2);
     expect(travel.answer).toMatch(/travel alone/i);
     expect(travel.answer).toMatch(/going with someone/i);
-    expect(travel.answer).toMatch(/does not assign fixed cards to either option|common conditions/i);
+    expect(travel.answer).toMatch(/In this decision|tendency|conditional/i);
 
     const tesla = await buildNativeReading({
       spreadId: "comprehensive",
@@ -418,7 +418,7 @@ describe("review follow-up fixes", () => {
     });
     expect(travel.answer).toMatch(/travel alone/i);
     expect(travel.answer).toMatch(/with someone/i);
-    expect(travel.answer).toMatch(/common conditions|shared conditions|common situation|does not assign fixed cards/i);
+    expect(travel.answer).toMatch(/In this decision|tendency|conditional/i);
     expect(travel.answer).not.toMatch(/nearest placed evidence|For travel alone, the nearest/i);
 
     const collect = await buildNativeReading({
@@ -436,7 +436,7 @@ describe("review follow-up fixes", () => {
       cardIds: [23, 2, 26, 1, 5, 30, 27, 34, 31],
     });
     expect(tesla.answer).toMatch(/Tesla/i);
-    expect(tesla.answer).toMatch(/common conditions|shared conditions|does not assign fixed cards/i);
+    expect(tesla.answer).toMatch(/private motive|either explanation|In this decision|symbolic/i);
   });
 
   it("preserves original detected language separately from normalized English", () => {

@@ -109,7 +109,7 @@ describe("semantic intent and action–outcome separation", () => {
       expect(reading.plan.guidance?.negated, normalizedQuestion).toBe(true);
       expect(reading.answer, normalizedQuestion).toMatch(/^No\b/i);
       expect(reading.answer, normalizedQuestion).toMatch(/support pushing|holding back is not/i);
-      expect(reading.answer, normalizedQuestion).toMatch(/negative wording/i);
+      expect(reading.answer, normalizedQuestion).not.toMatch(/framed around something not happening/i);
     }
   });
 

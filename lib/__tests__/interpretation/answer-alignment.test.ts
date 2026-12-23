@@ -161,3 +161,35 @@ describe("epistemic qualification selection", () => {
     expect(past.intent).toBe("event-interpretation");
   });
 });
+
+describe("decision alternatives: direct synthesis without methodology filler", () => {
+  it("answers a family-or-different-path alternative directly and interprets combinations rather than keywords", async () => {
+    const question = "Kiest Mahican voor mij en haar gezin of wil ze echt een andere weg inslaan?";
+    const reading = await buildNativeReading({
+      spreadId: "sentence-5",
+      question,
+      cardIds: [10, 21, 31, 27, 17],
+      understanding: {
+        ...UNDERSTANDING,
+        originalQuestion: question,
+        normalizedQuestion:
+          "Will Mahican choose me and her family, or does she really want to take a different path?",
+        subject: "love",
+        subjects: ["love", "family"],
+        intent: "decision",
+        intents: ["decision", "comparative"],
+        requestedAnswerType: "decision",
+        alternatives: ["choose me and her family", "take a different path"],
+        propositionDesirability: "desirable",
+        modality: "decision",
+      },
+    });
+    const firstSentence = reading.answer.split(/(?<=[.!?])\s+/)[0] ?? "";
+    expect(firstSentence).toMatch(/lean toward choosing me and her family rather than choosing a different path/i);
+    expect(reading.answer).toMatch(/difficulty is met rather than final/i);
+    expect(reading.answer).not.toMatch(/does not assign|question weighs|common conditions|shared conditions/i);
+    expect(reading.reading).toMatch(/Scythe meets Mountain before Sun/i);
+    expect(reading.reading).toMatch(/Stork completes the line/i);
+    expect(reading.reading).not.toMatch(/read through both cards together|Mirrored across the centre/i);
+  });
+});

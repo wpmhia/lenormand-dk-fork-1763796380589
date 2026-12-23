@@ -530,7 +530,7 @@ function compareAlternatives(options: string[], synthesis: PlanSynthesis | undef
         : synthesis?.direction === "mixed"
           ? "carry both constructive and obstructive evidence"
           : "stay open";
-  return `The question weighs ${labels.join(" against ")}. The cards ${tone}: ${synthesis?.summary ?? "the spread describes the shared conditions around this choice."} The spread does not assign fixed cards to either option from its wording; it describes the common conditions.`;
+  return `Between ${labels[0]} and ${labels[1]}, the cards ${tone}: ${synthesis?.summary ?? "the spread describes the shared conditions around this choice."}`;
 }
 
 function supportForDirection(
@@ -1203,8 +1203,13 @@ function buildPlanSynthesis(
       if (obstruction && resolution && obstruction.cardId !== resolution.cardId && dominantRelation && /clarity-after-doubt/.test(dominantRelation)) {
         summary = `For ${focus}, ${ref(obstruction)} clears into ${ref(resolution)}, so doubt gives way to clarity.`;
       } else {
+        const bridge = mitigation && mitigation.cardId !== obstruction?.cardId && mitigation.cardId !== resolution?.cardId
+          ? mitigation
+          : null;
         summary = obstruction && resolution && obstruction.cardId !== resolution.cardId
-          ? `For ${focus}, ${ref(obstruction)} gives way to ${ref(resolution)}, so the difficulty is met rather than final.`
+          ? bridge
+            ? `For ${focus}, ${ref(obstruction)} meets ${ref(bridge)} before ${ref(resolution)} opens the way, so the difficulty is met rather than final.`
+            : `For ${focus}, ${ref(obstruction)} gives way to ${ref(resolution)}, so the difficulty is met rather than final.`
           : resolution
             ? `For ${focus}, ${ref(resolution)} opens a way through.`
             : `For ${focus}, the line carries a constructive movement without a settled obstacle.`;

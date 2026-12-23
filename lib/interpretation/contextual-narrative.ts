@@ -194,6 +194,66 @@ function directionPhrase(direction: SymbolicDirection): string {
   }
 }
 
+function describeAlternativeOption(option: string): string {
+  const cleaned = option
+    .replace(/^take\s+/i, "choosing ")
+    .replace(/^choose\s+/i, "choosing ")
+    .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
+    .replace(/^stay\s+/i, "staying ")
+    .replace(/^leave\s+/i, "leaving ")
+    .replace(/^move\s+/i, "moving ")
+    .replace(/^go\s+/i, "going ")
+    .replace(/^with\s+/i, "going with ")
+    .replace(/^collect\s+/i, "collecting ")
+    .replace(/^confront\s+/i, "confronting ")
+    .replace(/^tell\s+/i, "telling ")
+    .replace(/^send\s+/i, "sending ");
+  if (/^(?:stay|leave|move|wait|ask|quit|apply|invest|text|call|contact|talk|speak|meet|change|start|end|choose|decide)$/i.test(cleaned)) {
+    return `${cleaned.replace(/e$/i, "").replace(/^(quit|sit|plan|stop|begin)$/i, (verb) => `${verb}${verb.slice(-1)}`) }ing`;
+  }
+  return cleaned;
+}
+
+function alternativeAnswer(
+  direction: SymbolicDirection,
+  options: string[],
+  summary: string | null,
+  beat: string,
+  explanatory: boolean,
+): string[] {
+  const [first, second] = options;
+  if (!first || !second) return [];
+  const conclusion = summary ?? beat;
+  const lead =
+    direction === "favourable"
+      ? `In this decision, the cards lean toward ${first} rather than ${second}: ${conclusion}.`
+      : direction === "unfavourable"
+        ? `In this decision, the cards lean away from ${first} toward ${second}: ${conclusion}.`
+        : direction === "mixed"
+          ? `In this decision, the cards leave ${first} versus ${second} conditional: ${conclusion}.`
+          : `In this decision, the cards do not settle ${first} versus ${second}: ${conclusion}.`;
+  const sentences = [lead];
+  if (explanatory) {
+    sentences.push(
+      "The cards do not establish another person's private motive; they show which explanation the line supports symbolically.",
+    );
+  }
+  if (direction === "mixed" || direction === "unfavourable") {
+    sentences.push(
+      direction === "mixed"
+        ? "The line carries both a constructive opening and a real obstacle, so the choice stays conditional rather than fixed."
+        : "The line carries real strain, so the choice stays conditional rather than fixed.",
+    );
+  } else if (!explanatory) {
+    sentences.push("That is the strongest tendency in the line, not a guaranteed decision.");
+  }
+  return sentences;
+}
+
+function withoutCardGlosses(text: string): string {
+  return text.replace(/\s*\([^)]*\)/g, "");
+}
+
 function cardFromRole(facts: SpreadFacts, evidence: { positions: number[]; cards: number[] } | null | undefined) {
   if (!evidence) return null;
   const position = evidence.positions[0];
@@ -253,11 +313,6 @@ function qualificationSentences(
     );
   }
 
-  if (analysis.negation) {
-    sentences.push(
-      "The question is framed around something not happening; the cards are read for the underlying situation rather than turned into a literal repetition of the negative wording.",
-    );
-  }
   if (analysis.conditional) {
     sentences.push(
       "Because the question depends on something else happening first, the cards describe the conditions that path would meet rather than promising that the condition itself will occur.",
@@ -904,36 +959,9 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   } else if (mode === "decision" || mode === "comparison") {
     const alternatives = analysis.alternatives ?? [];
     if (alternatives.length >= 2) {
-      const describeOption = (option: string): string => {
-        const cleaned = option
-          .replace(/^take\s+/i, "choosing ")
-          .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
-          .replace(/^stay\s+/i, "staying ")
-          .replace(/^with\s+/i, "going with ")
-          .replace(/^collect\s+/i, "collecting ")
-          .replace(/^confront\s+/i, "confronting ")
-          .replace(/^tell\s+/i, "telling ")
-          .replace(/^send\s+/i, "sending ");
-        return /^(?:stay|leave|move|wait|ask|quit|apply|invest|text|call|contact|talk|speak|meet|change|start|end|choose|decide)$/i.test(cleaned)
-          ? cleaned.replace(/e$/i, "").replace(/^(quit|sit|plan|stop|begin)$/i, (verb) => `${verb}${verb.slice(-1)}`) + "ing"
-          : cleaned;
-      };
-      const options = alternatives.map(describeOption);
+      const options = alternatives.map(describeAlternativeOption);
       const explanatory = analysis.intents.includes("explanation") || intent === "explanation";
-      if (plan.alternativeComparison) {
-        sentences.push(plan.alternativeComparison);
-        if (explanatory) {
-          sentences.push("The cards do not establish another person's private motive or confirm either explanation.");
-        }
-      } else if (explanatory) {
-        sentences.push(
-          `The question contrasts ${options[0]} with ${options[1]}; around ${subjectPhrase}, the spread ${directionPhrase(direction)}: ${summary ?? beat}.`,
-        );
-      } else {
-        sentences.push(
-          `The question weighs ${options[0]} against ${options[1]} in the decision around ${subjectPhrase}: ${summary ?? beat}.`,
-        );
-      }
+      sentences.push(...alternativeAnswer(direction, options, summary, beat, explanatory));
     } else if (mode === "comparison" || intent === "comparative") {
       const opening = synthesis?.resolution ?? resolvingCard(facts, plan) ?? keyCard;
       const openingMeaning = contextualMeaning(opening.cardId, domain);
@@ -972,23 +1000,12 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     );
   } else if (mode === "description") {
     if ((analysis.alternatives?.length ?? 0) >= 2) {
-      const describeOption = (option: string): string => {
-        const cleaned = option
-          .replace(/^take\s+/i, "choosing ")
-          .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
-          .replace(/^stay\s+/i, "staying ")
-          .replace(/^with\s+/i, "going with ");
-        return /^(?:stay|leave|move|wait|ask|quit|apply|invest|text|call|contact|talk|speak|meet|change|start|end|choose|decide)$/i.test(cleaned)
-          ? cleaned.replace(/e$/i, "").replace(/^(quit|sit|plan|stop|begin)$/i, (verb) => `${verb}${verb.slice(-1)}`) + "ing"
-          : cleaned;
-      };
-      const options = analysis.alternatives!.map(describeOption);
+      const options = analysis.alternatives!.map(describeAlternativeOption);
       sentences.push(
-        `The question weighs ${options[0]} against ${options[1]} in the decision around ${subjectPhrase}. The spread does not assign fixed cards to either option, so the comparison is symbolic resonance rather than a forced verdict.`,
+        ...alternativeAnswer(direction, options, summary, beat, false),
       );
-      if (plan.alternativeComparison) sentences.push(plan.alternativeComparison);
       sentences.push(
-        `Whichever option is chosen, the condition to watch is ${keyCard.name} (${keyMeaning.noun}); treat the cards as conditional guidance, not a guaranteed outcome.`,
+        `Whichever option is chosen, the condition to watch is ${keyCard.name} (${keyMeaning.noun}).`,
       );
     } else if (intent === "relationship-dynamics") {
       const tone =
@@ -1225,13 +1242,6 @@ function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame): string 
   } else if (plan.analysis.ambiguous) {
     parts.push("Because the question leaves its referent open, the reading stays with the card picture rather than guessing at it.");
   }
-  if (plan.analysis.subjects.length > 1) {
-    const labels = plan.analysis.subjects
-      .slice(0, 2)
-      .map((subject) => SUBJECT_PHRASES[subject])
-      .join(" and ");
-    parts.push(`The question joins ${labels}, and the reading keeps both in view.`);
-  }
   if (plan.analysis.temporalContext) {
     const contextPhrase = naturalEventPhrase(plan.analysis.temporalContext, "the earlier event");
     parts.push(
@@ -1390,104 +1400,48 @@ function lineSections(
   }
 
   const planSynthesis = plan.synthesis;
-  const adverse = planSynthesis?.obstruction ?? adverseCard(facts, plan);
-  const resolving = planSynthesis?.resolution ?? resolvingCard(facts, plan);
-  const supportivePositions = new Set((planSynthesis?.supportive ?? []).map((card) => card.position));
-  const supportiveCards = facts.cards.filter((card) => supportivePositions.has(card.position));
   const synthesisParts: string[] = [];
-  synthesisParts.push(
-    `Taken as a whole, the line ${directionPhrase(plan.direction)}.`,
-  );
-  if (adverse) {
-    const laterPositions = new Set((planSynthesis?.laterSupport ?? []).map((card) => card.position));
-    const laterSupport = facts.cards.filter((card) => card.position > adverse.position && laterPositions.has(card.position));
-    const earlierSupport = facts.cards.filter(
-      (card) => card.position < adverse.position && supportivePositions.has(card.position),
+  if (planSynthesis?.summary) {
+    const conclusion = withoutCardGlosses(planSynthesis.summary.replace(/\.$/, ""));
+    synthesisParts.push(
+      `Taken as a whole, ${conclusion.charAt(0).toLowerCase()}${conclusion.slice(1)}.`,
     );
-    if (laterSupport.length) {
-      const pluralAdverse = /^(?:Birds|Clouds|Crossroads|Mice|Stars)$/.test(adverse.name);
-      const partial = !hasResolutionEvidence(plan);
+  } else {
+    synthesisParts.push(`Taken as a whole, the line ${directionPhrase(plan.direction)}.`);
+  }
+  synthesisParts.push(
+    `${closing.name} completes the line, leaving ${closingMeaning.noun} in the final position.`,
+  );
+  const synthesisObstruction = planSynthesis?.obstruction ?? null;
+  const laterSupport = planSynthesis?.laterSupport ?? [];
+  if (synthesisObstruction && laterSupport.length && plan.direction !== "favourable") {
+    const supportNames = [
+      ...new Set(
+        laterSupport
+          .map((card) => card.name)
+          .filter((name) => name !== synthesisObstruction.name),
+      ),
+    ];
+    if (supportNames.length) {
       synthesisParts.push(
-        partial
-          ? `${adverse.name} (${contextualMeaning(adverse.cardId, domain).noun}) ${pluralAdverse ? "mark" : "marks"} a strain, but ${sectionCardsPhrase(laterSupport, domain)} ${laterSupport.length > 1 ? "come" : "comes"} later as a partial counterweight, so the strain is softened rather than fully resolved.`
-          : `${adverse.name} (${contextualMeaning(adverse.cardId, domain).noun}) ${pluralAdverse ? "mark" : "marks"} a strain, but ${sectionCardsPhrase(laterSupport, domain)} ${laterSupport.length > 1 ? "come" : "comes"} later as a constructive counterweight, so the strain is mitigated rather than left as the final word.`,
-      );
-    } else if (earlierSupport.length >= 2 && plan.direction !== "unfavourable") {
-      synthesisParts.push(
-        `${adverse.name} (${contextualMeaning(adverse.cardId, domain).noun}) sits near the close, but the constructive weight of ${sectionCardsPhrase(earlierSupport.slice(0, 3), domain)} remains in the line, so this is not an overwhelmingly negative picture.`,
-      );
-    } else if (resolving && adverse.cardId !== resolving.cardId) {
-      const resolvingLine =
-        plan.direction === "favourable"
-          ? "offers a way through"
-          : plan.direction === "mixed"
-            ? "offers a counterweight without cancelling the difficulty"
-            : "offers only a partial counterweight";
-      synthesisParts.push(
-        `The pressure gathers around ${cardWithNoun(adverse.cardId, domain)}, while ${cardWithNoun(resolving.cardId, domain)} ${resolvingLine}.`,
-      );
-    } else {
-      synthesisParts.push(
-        `${adverse.name} is the heaviest note in the line, and no later card supplies a clear counterweight.`,
+        `${synthesisObstruction.name} is softened rather than fully resolved: ${joinNatural(supportNames)} ${supportNames.length === 1 ? "acts" : "act"} as a partial counterweight.`,
       );
     }
-  } else if (supportiveCards.length >= 2) {
-    synthesisParts.push(
-      `The constructive weight gathers around ${sectionCardsPhrase(supportiveCards.slice(0, 3), domain)}, so the line is carried by its supportive combinations rather than by a single mixed note.`,
-    );
-  } else if (resolving) {
-    synthesisParts.push(
-      `The line's strongest opening comes through ${cardWithNoun(resolving.cardId, domain)}.`,
-    );
-  } else {
-    synthesisParts.push(
-      `No single card carries a heavy obstructive charge; the movement comes from ${centre.name} and its neighbours.`,
-    );
-  }
-  const closingSupportive =
-    !(planSynthesis?.obstruction?.position === closing.position || planSynthesis?.closure?.position === closing.position);
-  if (!closingSupportive) {
-    synthesisParts.push(
-      `${closing.name} completes the line, leaving ${closingMeaning.noun} in the final position rather than a resolved answer.`,
-    );
-  } else if (plan.direction === "mixed" || plan.direction === "unfavourable") {
-    synthesisParts.push(
-      `${closing.name} completes the line on a constructive note (${closingMeaning.noun}), softening the earlier strain rather than cancelling it.`,
-    );
-  } else {
-    synthesisParts.push(
-      `${closing.name} completes the line, leaving ${closingMeaning.noun} in the final position.`,
-    );
-  }
-  if (aggregation.direction === "mixed") {
-    synthesisParts.push(
-      `Read together, the mixed evidence is conditional rather than fixed: the constructive combinations remain real, and ${closing.name} leaves the line on ${closingMeaning.noun} rather than a closed verdict.`,
-    );
+  } else if (plan.direction === "favourable" && planSynthesis?.kind === "support") {
+    const supportiveNames = [
+      ...new Set((planSynthesis.supportive ?? []).map((card) => card.name)),
+    ];
+    if (supportiveNames.length) {
+      synthesisParts.push(
+        `The constructive weight gathers around ${joinNatural(supportiveNames)}, so the line is carried by supportive combinations.`,
+      );
+    }
   }
   const requestedType = plan.analysis.requestedAnswerType;
   if ((requestedType === "guidance" || requestedType === "communication-guidance") && (plan.analysis.temporalContext || plan.analysis.temporalOrientation === "mixed")) {
     const rawContext = plan.analysis.temporalContext ?? plan.analysis.referencedEvents?.[0] ?? null;
     const context = naturalEventPhrase(rawContext, "the earlier event") ?? "the earlier event";
     synthesisParts.push(`The cards offer symbolic guidance for how to respond, not a factual account of ${context}.`);
-  }
-  if (count === 5) {
-    const centralTriple = rel.triples.find(
-      (triple) => triple.positions[0] === 2 && triple.positions[1] === 3 && triple.positions[2] === 4,
-    );
-    if (centralTriple) {
-      synthesisParts.push(`Read across the middle, ${conciseGridFinding(centralTriple, domain)}.`);
-    }
-    const mirrorPairs: [PlacedCard, PlacedCard][] = [
-      [facts.cards[0]!, facts.cards[4]!],
-      [facts.cards[1]!, facts.cards[3]!],
-    ];
-    const mirrorNotes = mirrorPairs.map(
-      ([left, right]) =>
-        `${left.name} (${contextualMeaning(left.cardId, domain).noun}) beside ${right.name} (${contextualMeaning(right.cardId, domain).noun})`,
-    );
-    synthesisParts.push(
-      `Mirrored across the centre, ${mirrorNotes[0]} reflect one another, and ${mirrorNotes[1]} do the same, without collapsing the two halves into a single message.`,
-    );
   }
 
   const keys = [
@@ -1671,50 +1625,21 @@ function gridSections(
   }
 
   const gridSynthesis = plan.synthesis;
-  const adverse = gridSynthesis?.obstruction ?? adverseCard(facts, plan);
-  const resolving = gridSynthesis?.resolution ?? resolvingCard(facts, plan);
-  const synthesisParts = [
-    `Taken as a whole, the tableau ${directionPhrase(plan.direction)}.`,
-  ];
-  if (adverse && resolving && adverse.cardId !== resolving.cardId) {
-    const favourableClusters = aggregation.clusters.filter((cluster) => cluster.direction === "favourable").length;
-    const resolvingLine =
-      plan.direction === "favourable" || favourableClusters >= 2
-        ? "supplies a counterweight alongside the constructive lines"
-        : plan.direction === "mixed"
-          ? "supplies a counterweight without cancelling the difficulty"
-          : "supplies only a partial counterweight";
+  const synthesisParts: string[] = [];
+  if (gridSynthesis?.summary) {
+    const conclusion = withoutCardGlosses(gridSynthesis.summary.replace(/\.$/, ""));
     synthesisParts.push(
-      `The heavier current gathers around ${cardWithNoun(adverse.cardId, domain)}, while ${cardWithNoun(resolving.cardId, domain)} ${resolvingLine}.`,
+      `Taken as a whole, ${conclusion.charAt(0).toLowerCase()}${conclusion.slice(1)}.`,
     );
-  } else if (adverse) {
-    const supportivePositions = new Set((gridSynthesis?.supportive ?? []).map((card) => card.position));
-    const supportiveCards = facts.cards.filter((card) => supportivePositions.has(card.position));
-    if (supportiveCards.length >= 2 && plan.direction !== "unfavourable") {
-      synthesisParts.push(
-        `Although ${cardWithNoun(adverse.cardId, domain)} carries strain, ${sectionCardsPhrase(supportiveCards.slice(0, 3), domain)} give the spread substantial constructive weight, so the difficult note does not dominate the tableau.`,
-      );
-    } else {
-      synthesisParts.push(
-        `The heavier current gathers around ${cardWithNoun(adverse.cardId, domain)}, and the surrounding lines show whether it eases.`,
-      );
-    }
-  } else if (resolving) {
-    synthesisParts.push(
-      `The clearest opening comes through ${cardWithNoun(resolving.cardId, domain)}.`,
-    );
+  } else {
+    synthesisParts.push(`Taken as a whole, the tableau ${directionPhrase(plan.direction)}.`);
   }
-  synthesisParts.push(
-    gridSynthesis?.summary
-      ? `Across the tableau, ${centre.name} (${centreMeaning.noun}) is the recurring reference. ${gridSynthesis.summary}`
-      : `Across the tableau, ${centre.name} (${centreMeaning.noun}) is the recurring reference for ${subjectPhrase}.`,
-  );
+  synthesisParts.push(`Across the tableau, ${centre.name} (${centreMeaning.noun}) is the recurring reference.`);
   if (plan.answerShape?.suspicion && analysis.temporalOrientation === "future") {
     synthesisParts.push(
       "Read against the question, the lines describe a tendency to watch rather than a guaranteed repetition of a past pattern.",
     );
   }
-
 
   const sections: Section[] = [
     section("overview", isPetit ? "The tableau as a whole" : "The Grand Tableau as a whole", [overviewParts.join(" ")], ["grid.overview"]),

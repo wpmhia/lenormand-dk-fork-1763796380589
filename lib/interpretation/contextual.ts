@@ -82,7 +82,7 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   ],
   "resolution-blocked": [
     ({ A, B, a, b }) => `${A} brings ${a}, but ${B} follows with ${b}. An opening is real in the spread, yet the difficulty after it keeps the way through out of reach for now.`,
-    ({ A, B, a, b }) => `The sequence opens with ${a} from ${A}, then meets ${b} in ${B}. What could have unlocked the situation is held back by what comes next.`,
+    ({ A, B, a, b }) => `The sequence opens with ${a} from ${A}, then ${B} brings ${b} into the picture. What could have unlocked the situation is held back by the ${b} in ${B}.`,
   ],
   "closure-threat": [
     ({ A, B, a, b }) => `${A} brings ${a}, and ${B} brings ${b} after it. The earlier movement is cut across before it can settle into an opening.`,
@@ -145,7 +145,7 @@ const PAIR_FRAMES: Record<string, PairFrame[]> = {
   ],
   modification: [
     ({ A, B, a, b }) => `${A} brings ${a}, while ${B} adds ${b}; the two themes meet as one qualified movement rather than as separate messages.`,
-    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} turns that toward ${b}, so the combination has to be read through both cards together.`,
+    ({ A, B, a, b }) => `${A} brings ${a}, and ${B} shifts the emphasis toward ${b}.`,
     ({ A, B, a, b }) => `${A} sets out ${a}, and ${B} adds ${b}; the second theme gives the first a different practical slant.`,
   ],
 };
