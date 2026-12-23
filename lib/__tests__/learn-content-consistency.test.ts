@@ -153,7 +153,7 @@ describe("Learn routes, metadata and assets", () => {
     expect(landing).toContain("Learn the Art of");
     expect(landing).toContain("Élise Laurent");
     expect(landing).not.toContain("lenormand-hero-desktop");
-    expect(landing).toMatch(/fictional editorial guide/i);
+    expect(landing).not.toContain("fictional editorial guide");
     expect(landing).not.toMatch(/PhD|professor|certified|years of experience/i);
     expect(landing).toContain("Continue learning");
     expect(landing).toContain("Explore the deck");

@@ -159,9 +159,6 @@ export default function LearnPage() {
                   />
                 </picture>
               </div>
-              <figcaption className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground/80 lg:text-right">
-                Élise Laurent is Lenormand.dk&apos;s fictional editorial guide.
-              </figcaption>
             </figure>
           </div>
         </div>
