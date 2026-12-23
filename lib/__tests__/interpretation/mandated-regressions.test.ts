@@ -187,7 +187,7 @@ describe("mandated regression: current and future situation", () => {
     expect(reading.answer).toMatch(/companionship|loyalty/i);
     expect(reading.answer).toMatch(/House/);
     expect(reading.answer).toMatch(/Dog/);
-    expect(reading.answer).toMatch(/symbolic|not a factual report/i);
+    expect(reading.answer).not.toMatch(/symbolic|not a factual report/i);
     expect(text).not.toMatch(/explanation is not guaranteed|guarantee an explanation|prove wrongdoing/i);
     expect(text).not.toMatch(/taking action/i);
     expect(text).not.toMatch(/no later card supplies a clear counterweight/i);
@@ -390,7 +390,7 @@ describe("mandated regression: personal perception in a nine-card Petit Tableau"
     }
     expect(text).not.toMatch(/Man \(Man\)|Woman \(Woman\)/);
     expect(text).not.toMatch(/rephras|question refers to something it does not name|does not name a subject/i);
-    expect(reading.reading).toMatch(/person card;.*symbolically without fixing an identity/i);
+    expect(reading.reading).toMatch(/person card;.*comes across/i);
   });
 
   it("resolves a person-card role when the question explicitly supports it", async () => {
@@ -494,7 +494,7 @@ describe("mandated regression: interrupted communication explanation", () => {
     expect(text).toMatch(/Moon.*Lily|Lily/i);
     expect(text).toMatch(/calm|composure/i);
     expect(text).toMatch(/soften|not.*final|rather than making it final/i);
-    expect(answer).toMatch(/symbolic/i);
+    expect(answer).not.toMatch(/symbolic/i);
     expect(answer).not.toMatch(/\b(?:rejection|separation|infidelity|unfaithful|affair|breakup|break-up|divorce|cheating)\b/i);
     expect(text).not.toMatch(/question is framed around something not happening|That pattern is the thread/i);
     expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(6);

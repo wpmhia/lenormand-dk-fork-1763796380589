@@ -711,7 +711,8 @@ describe("temporal relation preservation in guidance", () => {
       }),
     });
     expect(conditional.answer).not.toMatch(/around if they offer it|after if they offer it/i);
-    expect(conditional.answer).toMatch(/Because the question depends on something else happening first/i);
+    expect(conditional.answer).toMatch(/if they offer it/i);
+    expect(conditional.answer).not.toMatch(/Because the question depends on something else happening first/i);
   });
 });
 

@@ -71,7 +71,7 @@ describe("final narrative and methodology audit", () => {
     expect(answer).toMatch(/tonight|tomorrow/i);
     expect(answer).toMatch(/obstacle|strain|obstructive/i);
     expect(answer).toMatch(/relationship/i);
-    expect(answer).toMatch(/do not establish another person's private motive|cannot establish/i);
+    expect(answer).not.toMatch(/cannot establish|do not establish/i);
     expect(answer).not.toMatch(/prove wrongdoing/i);
     expect(answer).toMatch(/common situation|conditions|decision/i);
     expect(answer.split(/(?<=[.!?])\s+/).filter(Boolean).length).toBeLessThanOrEqual(6);

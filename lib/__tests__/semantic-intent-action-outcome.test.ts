@@ -393,7 +393,7 @@ describe("narrative fidelity, validation and Copy for AI consistency", () => {
   it("leaves meaning fidelity to the editor prompt and only replaces the native Answer text", () => {
     const prompt = RESULTS_NARRATIVE_SYSTEM_PROMPT;
     expect(prompt).toMatch(/Rewrite the supplied answer in natural, warm and elegant English/i);
-    expect(prompt).toMatch(/Preserve its meaning, names, conclusion, uncertainty and factual boundaries/i);
+    expect(prompt).toMatch(/Preserve its meaning, names, conclusion and natural uncertainty/i);
     expect(prompt).toMatch(/Do not add information or reinterpret it/i);
     expect(prompt).toMatch(/plain text/i);
   });

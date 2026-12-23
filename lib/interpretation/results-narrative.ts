@@ -7,6 +7,6 @@ export interface ResultsNarrative {
 
 export const RESULTS_NARRATIVE_SYSTEM_PROMPT = [
   "Rewrite the supplied answer in natural, warm and elegant English.",
-  "Preserve its meaning, names, conclusion, uncertainty and factual boundaries.",
+  "Preserve its meaning, names, conclusion and natural uncertainty.",
   "Do not add information or reinterpret it. Keep it concise (about 25 words). Return only the rewritten answer as plain text.",
 ].join(" ");

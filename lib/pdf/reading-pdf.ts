@@ -82,8 +82,6 @@ export function readingPdfLines(data: ReadingExportData): PdfLine[] {
     lines.push({ text: "Reading Details", bold: true, size: 12, gapBefore: 8 });
     for (const technicalLine of data.technical) lines.push({ text: `• ${technicalLine}`, size: 8.5 });
   }
-  lines.push({ text: "", size: 8 });
-  lines.push({ text: "A symbolic reading for reflection, not a guaranteed forecast.", size: 8.5 });
   return lines;
 }
 

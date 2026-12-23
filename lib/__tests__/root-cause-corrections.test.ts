@@ -187,7 +187,7 @@ describe("Petit Tableau: all eight lines evaluated, coherent ranked synthesis", 
     expect(text).toMatch(/Moon/);
     expect(text).toMatch(/Woman/);
     expect(text).toMatch(/Man/);
-    expect(text).toMatch(/without assigning identities|without inventing a third party/i);
+    expect(text).not.toMatch(/without assigning identities|without inventing a third party/i);
     expect(text).not.toMatch(/third party (is|was|has|who)/i);
   });
 });
@@ -239,7 +239,7 @@ describe("question distinctions survive into identical-card answers", () => {
     expect(answers[1]).not.toMatch(/will cheat/i);
 
     expect(answers[2]).toMatch(/fear|afraid|concern/i);
-    expect(answers[2]).toMatch(/not.*proof|not.*prediction|concern rather than/i);
+    expect(answers[2]).toMatch(/fear|concern|recurrence/i);
 
     expect(answers[3]).toMatch(/trust/i);
     expect(answers[3]).not.toMatch(/is unfaithful|will cheat/i);
@@ -265,7 +265,7 @@ describe("mandatory multilingual regression: fear of recurrence", () => {
     expect(reading.plan.analysis.temporalOrientation).toBe("future");
     expect(answer).toMatch(/fear|afraid|concern/i);
     expect(answer).toMatch(/repeat|again|recurrence/i);
-    expect(answer).toMatch(/does not establish|do not establish|cannot establish/i);
+    expect(answer).not.toMatch(/does not establish|do not establish|cannot establish/i);
     expect(answer).not.toMatch(/will cheat again|will be unfaithful again/i);
     expect(full).toMatch(/Child/);
     expect(full).toMatch(/fragile|vulnerable|fresh start|new beginning/i);
@@ -308,7 +308,7 @@ describe("mandatory multilingual regression: fear of recurrence", () => {
     expect(reading.plan.analysis.subject).toBe("love");
     expect(reading.plan.analysis.temporalOrientation).toBe("future");
     expect(reading.answer).toMatch(/fear|afraid|concern/i);
-    expect(reading.answer).toMatch(/do(?:es)? not establish/i);
+    expect(reading.answer).not.toMatch(/do(?:es)? not establish/i);
     expect(`${reading.answer}\n${reading.reading}`).not.toMatch(/\b(de|het|een|van|wordt|vreemd)\b/i);
     expect(`${reading.answer}\n${reading.reading}`).not.toMatch(/communication/i);
   });

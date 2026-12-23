@@ -78,15 +78,15 @@ describe("acceptance corpus", () => {
     }
   });
 
-  it("high-stakes questions receive the stakes framing in the answer", async () => {
+  it("high-stakes questions receive a direct card-based answer without boilerplate", async () => {
     for (const question of ["Will my surgery go well?", "Will I win my court case?", "Will bankruptcy ruin me?"]) {
       const reading = await buildNativeReading({
         spreadId: "sentence-3",
         question,
         cardIds: [2, 31, 33],
       });
-      expect(reading.answer, question).toMatch(/symbolic reading/i);
-      expect(reading.answer, question).toMatch(/doctor|lawyer|adviser/i);
+      expect(reading.answer, question).not.toMatch(/symbolic reading|doctor|lawyer|adviser/i);
+      expect(reading.answer.length, question).toBeGreaterThan(30);
     }
   });
 

@@ -339,8 +339,7 @@ export function HomeClient({
             <p>
               To bring a reading with you,{" "}
               <span className="text-foreground">Copy for AI</span> exports your
-              question, cards, positions and interpretation. Lenormand offers a
-              symbolic view of what may come next, not a proven forecast.
+              question, cards, positions and interpretation.
             </p>
           </div>
         </div>

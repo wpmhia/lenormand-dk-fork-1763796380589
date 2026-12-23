@@ -112,7 +112,8 @@ describe("controlled readings: the question and the cards both change the result
     const named = await reading("How does Casey feel about me?", [24, 18, 25]);
     expect(named.plan.analysis.intent).toMatch(/emotional|yes-no/);
     expect(named.answer).toMatch(/relationship|connection|feelings/i);
-    expect(named.answer).toMatch(/private thoughts|rather than confirming/i);
+    expect(named.answer).toMatch(/stance|feeling|connection/i);
+    expect(named.answer).not.toMatch(/private thoughts|rather than confirming/i);
     expect(named.reading).toMatch(/Casey/);
   });
 

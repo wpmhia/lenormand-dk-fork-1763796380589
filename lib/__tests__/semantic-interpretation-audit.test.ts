@@ -132,7 +132,7 @@ describe("semantic regression: behavioural guidance after an event", () => {
     expect(sentences.length).toBeGreaterThan(4);
     expect(new Set(sentences).size).toBe(sentences.length);
     for (const pattern of BANNED) expect(full).not.toMatch(pattern);
-    expect(reading.reading).toMatch(/symbolic guidance.*not a factual account/i);
+    expect(reading.reading).not.toMatch(/symbolic guidance.*not a factual account/i);
     for (const id of CARDS) expect(full).toContain(CARD_PROFILES[id]!.name);
     expect(reading.plan.analysis.requestedAnswerType).toBe("guidance");
     expect(reading.plan.analysis.temporalOrientation).toBe("mixed");
@@ -356,8 +356,8 @@ describe("intent, cards and spread invariants", () => {
     expect(new Set([guidance.answer, relationship.answer, retrospective.answer]).size).toBe(3);
     expect(guidance.answer).toMatch(/approach|lead|avoid|react|respond/i);
     expect(relationship.answer).toMatch(/dynamics/i);
-    expect(retrospective.answer).toMatch(/symbolically|symbolic/i);
-    expect(retrospective.answer).toMatch(/not a factual record/i);
+    expect(retrospective.answer).toMatch(/argument|event|carries|aftermath/i);
+    expect(retrospective.answer).not.toMatch(/not a factual record/i);
   });
 
   it("changes the interpretation when only the cards change", async () => {
@@ -423,7 +423,8 @@ describe("intent, cards and spread invariants", () => {
     });
     expect(assumption.plan.analysis.assumption).toBe("deception-suspected");
     expect(assumption.answer).not.toMatch(/is having an affair|is cheating|has cheated|is hiding something/i);
-    expect(assumption.answer).toMatch(/cannot establish|not treated as fact|concern/i);
+    expect(assumption.answer).toMatch(/concern|trust|openness/i);
+    expect(assumption.answer).not.toMatch(/cannot establish|not treated as fact/i);
 
     const compound = await buildNativeReading({
       spreadId: "sentence-5",

@@ -74,7 +74,7 @@ describe("semantic target stays distinct from life-domain context", () => {
     });
     expect(reading.plan.analysis.semanticTarget).toBe("person");
     expect(reading.answer).toMatch(/toward you/i);
-    expect(reading.answer).toMatch(/not a report of private thoughts/i);
+    expect(reading.answer).not.toMatch(/not a report of private thoughts/i);
   });
 
   it("distinguishes feelings about an event from feelings toward a person", async () => {

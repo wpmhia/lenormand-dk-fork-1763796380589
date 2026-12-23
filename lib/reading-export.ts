@@ -37,8 +37,6 @@ export function buildReadingPlainText(
     lines.push("Reading Details");
     for (const line of data.technical) lines.push(`- ${line}`);
   }
-  lines.push("");
-  lines.push("A symbolic reading for reflection, not a guaranteed forecast.");
   return lines.join("\n");
 }
 

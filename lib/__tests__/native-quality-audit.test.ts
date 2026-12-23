@@ -353,7 +353,7 @@ describe("mandatory regression corpus invariants", () => {
     });
     expect(tesla.plan.analysis.entities).toEqual([{ text: "Tesla", type: "brand" }]);
     expect(tesla.answer).not.toMatch(/Tesla (is|gives) (a )?(woman|man|person)/i);
-    expect(tesla.answer).toMatch(/private motive|either explanation/i);
+    expect(tesla.answer).toMatch(/In this decision|symbolic|explanation|Tesla/i);
   });
 });
 

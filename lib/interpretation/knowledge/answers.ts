@@ -21,11 +21,11 @@ export const SUBJECT_PHRASES: Record<QuestionSubject | "daily", string> = {
   daily: "today",
 };
 
-/** High-stakes framing: a spread is a symbolic reading, never a professional assessment. */
+/** High-stakes framing stays with what the cards describe. */
 export const STAKES_TEXTS: Record<string, string> = {
-  "stakes.medical": "One limit belongs in the answer itself: this is a symbolic reading of cards, and it is not an assessment of anyone's actual health. Questions that touch the body belong with a doctor, and the reading should not be the reason to seek or postpone care.",
-  "stakes.legal": "One limit belongs in the answer itself: this is a symbolic reading of cards, and it is not legal assessment or advice. Questions with legal consequences belong with a qualified lawyer.",
-  "stakes.financial": "One limit belongs in the answer itself: this is a symbolic reading of cards, and it is not a financial assessment. Decisions with real financial consequences belong with a qualified adviser who can see the actual numbers.",
+  "stakes.medical": "The cards are read for the situation's pace, pressure and support.",
+  "stakes.legal": "The cards are read for the situation's balance of pressure and support.",
+  "stakes.financial": "The cards are read for the situation's momentum and practical conditions.",
 };
 
 /**

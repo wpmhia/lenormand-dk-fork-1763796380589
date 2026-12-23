@@ -219,7 +219,6 @@ function alternativeAnswer(
   options: string[],
   summary: string | null,
   beat: string,
-  explanatory: boolean,
 ): string[] {
   const [first, second] = options;
   if (!first || !second) return [];
@@ -233,19 +232,12 @@ function alternativeAnswer(
           ? `In this decision, the cards leave ${first} versus ${second} conditional: ${conclusion}.`
           : `In this decision, the cards do not settle ${first} versus ${second}: ${conclusion}.`;
   const sentences = [lead];
-  if (explanatory) {
-    sentences.push(
-      "The cards do not establish another person's private motive; they show which explanation the line supports symbolically.",
-    );
-  }
   if (direction === "mixed" || direction === "unfavourable") {
     sentences.push(
       direction === "mixed"
-        ? "The line carries both a constructive opening and a real obstacle, so the choice stays conditional rather than fixed."
-        : "The line carries real strain, so the choice stays conditional rather than fixed.",
+        ? "The line carries both a constructive opening and a real obstacle, so the choice stays conditional."
+        : "The line carries real strain, so the choice stays conditional.",
     );
-  } else if (!explanatory) {
-    sentences.push("That is the strongest tendency in the line, not a guaranteed decision.");
   }
   return sentences;
 }
@@ -293,76 +285,6 @@ function closingMitigationForLine(
   const previousMeaning = contextualMeaning(previous.cardId, domain);
   const closingMeaning = contextualMeaning(closing.cardId, domain);
   return `${previous.name} (${previousMeaning.noun}) is met by ${closing.name} (${closingMeaning.noun}) as a partial counterweight: the difficulty is softened rather than fully resolved.`;
-}
-
-function qualificationSentences(
-  plan: InterpretationPlan,
-  question: string,
-  shape: PlanAnswerShape | undefined,
-): string[] {
-  const analysis = plan.analysis;
-  const sentences: string[] = [];
-
-  if (!analysis.understood) {
-    sentences.push(
-      "The wording does not give a reliable subject or actionable intent, so the cards are read as a symbolic picture; rephrasing it more concretely would sharpen the answer, but the drawn cards remain fully valid.",
-    );
-  } else if (analysis.ambiguous) {
-    sentences.push(
-      "The question refers to something it does not name, so the reading stays with the situation the cards describe and does not guess at the missing reference.",
-    );
-  }
-
-  if (analysis.conditional) {
-    sentences.push(
-      "Because the question depends on something else happening first, the cards describe the conditions that path would meet rather than promising that the condition itself will occur.",
-    );
-  }
-  if (analysis.assumption === "deception-suspected") {
-    sentences.push(
-      "The cards describe trust, openness and guardedness in the relationship; they cannot establish what anyone has privately done, and the question's suspicion is not treated as fact.",
-    );
-  } else if (analysis.assumption === "loss-feared") {
-    sentences.push(
-      "The question anticipates a loss; the cards are read for what they actually show rather than confirming the feared ending in advance.",
-    );
-  } else if (analysis.assumption === "reconciliation-hoped") {
-    sentences.push(
-      "The question looks toward a reunion; the cards show whether an opening is present without promising that a return will happen.",
-    );
-  } else if (analysis.assumption === "success-assumed") {
-    sentences.push(
-      "The question assumes a certain result; the reading stays with what the spread itself carries rather than confirming that assumption first.",
-    );
-  }
-
-  const stakes = analysis.stakes ?? null;
-  if (stakes === "medical" || analysis.subject === "health") {
-    sentences.push(
-      "This is a symbolic reading, not a medical assessment; it cannot establish a medical condition or promise recovery, and health concerns belong with a doctor.",
-    );
-  } else if (stakes === "legal") {
-    sentences.push(
-      "This is a symbolic reading of the situation, not legal advice; questions with legal consequences belong with a qualified lawyer.",
-    );
-  } else if (stakes === "financial") {
-    sentences.push(
-      "This is a symbolic reading, not a financial assessment; decisions with real financial consequences belong with a qualified adviser.",
-    );
-  }
-
-  if (shape?.fearedOutcome) {
-    sentences.push(
-      "The fear in the question is treated as concern to be understood, not as proof that the feared outcome has already taken place.",
-    );
-  }
-  if (shape?.reportedPast) {
-    sentences.push(
-      "Because the question refers to something that has already happened, the cards describe its present effect rather than establishing facts beyond what you already know.",
-    );
-  }
-  void question;
-  return sentences;
 }
 
 function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): string {
@@ -429,47 +351,34 @@ function renderPlannedQualification(
 
   if (shape.suspicion && analysis.temporalOrientation !== "future") {
     return [
-      `The cards cannot establish a hidden fact about another person; they speak to the present quality of trust and openness in ${subjectPhrase}.`,
-      synthesis?.summary ?? `At this point ${centre.name} brings ${centreMeaning.noun} to the centre, and the overall tone around ${subjectPhrase} is ${tone}.`,
-      "The suspicion in the question is treated as a concern about trust, not as a fact the spread is asked to confirm.",
+      `The cards speak to the present quality of trust and openness behind that concern in ${subjectPhrase}: ${synthesis?.summary ?? `at this point ${centre.name} brings ${centreMeaning.noun} to the centre, and the overall tone is ${tone}`}.`,
     ];
   }
   if (shape.suspicion && analysis.temporalOrientation === "future") {
-    if (shape.fearedOutcome) {
-      return [
-        "The fear in the question is read as concern rather than a prediction the cards are obliged to confirm.",
-        synthesis?.summary ?? `${centre.name} carries ${centreMeaning.noun} at the centre, and ${evidenceClause}.`,
-        "The cards describe a tendency in the situation, not proof that the feared pattern will repeat or that another person will act in a particular way.",
-      ];
+    const conclusion = synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun} to the centre, with ${evidenceClause}`;
+    if (analysis.intents.includes("decision")) {
+      return [`The cards address the fear of recurrence behind that decision around ${subjectPhrase}: ${conclusion}.`];
     }
-    return [
-      "The concern in the question is read as a tendency rather than proof that a past pattern will repeat.",
-      synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun} to the centre, with ${evidenceClause}.`,
-      "The cards do not establish that the feared pattern will recur; they show pressure to watch rather than a guaranteed repetition.",
-    ];
+    return [`The cards show the repeating pattern to watch around ${subjectPhrase}: ${conclusion}.`];
   }
   if (shape.presentConnection) {
     if (direction === "favourable") {
       return [
         `The cards suggest warmer, affectionate feeling is still present around ${subjectPhrase}: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-        "They describe the quality of the bond rather than confirming another person's private thoughts.",
       ];
     }
     if (direction === "unfavourable") {
       return [
         `The cards show ${subjectPhrase} under strain, with warmth harder to reach right now: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-        "They describe the emotional current in the connection rather than establishing what another person privately feels.",
       ];
     }
     if (direction === "mixed") {
       return [
         `Warmth and reserve both appear around ${subjectPhrase}: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-        "The cards describe mixed feeling rather than a settled verdict on another person's private thoughts.",
       ];
     }
     return [
       `The cards show feeling still in motion around ${subjectPhrase}: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-      "They describe the quality of the bond rather than confirming what another person privately thinks.",
     ];
   }
   return null;
@@ -484,6 +393,15 @@ function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDo
   const sentences: string[] = [guidance.approach];
   if (input.plan.synthesis?.summary) sentences.push(input.plan.synthesis.summary);
   if (guidance.caution) sentences.push(guidance.caution);
+  if (input.plan.analysis.conditional) {
+    const rawCondition = input.plan.analysis.semanticRoles?.temporalContext ?? input.plan.analysis.temporalContext;
+    const condition = rawCondition?.trim();
+    if (condition) {
+      sentences.push(
+        `This guidance applies ${/^(?:if|unless|whether|when)\b/i.test(condition) ? condition : `if ${condition}`}.`,
+      );
+    }
+  }
   void domain;
   return sentences;
 }
@@ -535,7 +453,7 @@ function conciseGridFinding(triple: RelationGraph["triples"][number], domain: Me
     default:
       if (triple.cardIds.includes(28) && triple.cardIds.includes(29)) {
         const others = triple.cardIds.filter((id) => id !== 28 && id !== 29).map((id) => CARD_PROFILES[id]?.name ?? "the card");
-        return `Woman and Man are linked${others.length ? ` through ${joinNatural(others)}` : ""} in this line, framing the connection without inventing a third party`;
+        return `Woman and Man are linked${others.length ? ` through ${joinNatural(others)}` : ""} in this line, framing the connection between them`;
       }
       return `${label} links ${joinNatural(nouns)} without a settled verdict`;
   }
@@ -582,19 +500,19 @@ function renderCompoundAnswer(
   if (timingChoice || contactDecision) {
     if (direction === "favourable") {
       sentences.push(
-        "Making contact is supported by the spread, but the cards do not prescribe a specific time; choose a calm moment rather than treating either option as favoured.",
+        "Making contact is supported by the spread; choose a calm moment.",
       );
     } else if (direction === "unfavourable") {
       sentences.push(
-        "Making contact is possible, but the spread shows strain around it, so do not treat either option as specially favoured; wait until you can speak calmly.",
+        "Making contact is possible, but the spread shows strain around it; wait until you can speak calmly.",
       );
     } else if (direction === "mixed") {
       sentences.push(
-        "Making contact is possible with care, but the cards do not prescribe a specific time; choose a calm moment rather than treating either option as favoured.",
+        "Making contact is possible with care; choose a calm moment.",
       );
     } else {
       sentences.push(
-        "The cards do not prescribe a specific time for contact; choose the moment when you can be calm and clear.",
+        "Choose the moment when you can be calm and clear.",
       );
     }
   } else if (otherAction) {
@@ -612,11 +530,11 @@ function renderCompoundAnswer(
   if (explanationRequested || otherPersonDevelopment) {
     const opening =
       direction === "favourable"
-        ? "An explanation may be easier to reach than the rest of the spread suggests, but it is not guaranteed"
+        ? "An explanation may be easier to reach than the rest of the spread suggests"
         : direction === "unfavourable"
-          ? "An explanation is not guaranteed on this showing"
+          ? "An explanation looks harder to reach on this showing"
           : direction === "mixed"
-            ? "An explanation is not guaranteed on this showing"
+            ? "An explanation looks harder to reach on this showing"
             : "Whether there will be an explanation remains open";
     sentences.push(`${opening}${top ? `: ${conciseGridFinding(top, domain)}.` : plan.synthesis?.summary ? `: ${plan.synthesis.summary}` : "."}`);
   } else if (top) {
@@ -654,21 +572,6 @@ function renderCompoundAnswer(
             ? "keep the next conversation specific and low-pressure: name the worry, ask whether they are willing to talk, and let the response show whether they will meet you halfway."
             : "let the situation settle a little before asking for more, and keep the next conversation short, specific and calm.";
     sentences.push(`For the relationship, ${guidance}`);
-  }
-
-  if (explanationRequested || otherPersonDevelopment) {
-    const trustFramed = Boolean(shape?.trustFramed);
-    const horizon =
-      analysis.temporalOrientation === "future"
-        ? "future development"
-        : analysis.temporalOrientation === "past"
-          ? "present effect"
-          : "present dynamic";
-    sentences.push(
-      trustFramed
-        ? `The cards cannot establish what happened or guarantee an explanation, and an explanation would not by itself prove wrongdoing. They describe the ${horizon} rather than a fixed record.`
-        : `The cards describe the ${horizon}; they cannot establish facts beyond the spread or guarantee another person's explanation.`,
-    );
   }
 
   return sentences;
@@ -714,9 +617,6 @@ function renderTemporalDescription(
       `${obstruction.name} brings ${conciseTheme([obstruction.cardId], domain)} into the mix, but ${joinNatural(laterSupport.map((card) => card.name))} later soften it through ${laterSupportThemes}, so the difficulty is tempered rather than dominant.`,
     );
   }
-  sentences.push(
-    `The cards describe a symbolic pattern around ${subjectPhrase}, not a factual report of anyone's exact whereabouts or private actions.`,
-  );
   return sentences;
 }
 
@@ -750,6 +650,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
             ? "The cards still hold an opening and a difficulty together"
             : "The cards still show a process in motion";
     sentences.push(`${generalDirection} for ${subjectPhrase}: ${summary ?? beat}.`);
+    sentences.push("Rephrasing the question more concretely will sharpen the reading.");
   } else if (mode === "temporal-description") {
     sentences.push(...renderTemporalDescription(input, domain));
   } else if (mode === "compound") {
@@ -810,7 +711,6 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     } else if (direction === "unfavourable" || direction === "mixed") {
       sentences.splice(1);
     }
-    sentences.push("Symbolic forecast, not a guarantee.");
   } else if (mode === "guidance") {
     sentences.push(...renderGuidanceAnswer(input, domain));
   } else if (mode === "yes-no") {
@@ -825,11 +725,11 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         );
       } else if (support === "supported") {
         sentences.push(
-          `Yes — it is possible. ${base} The cards show a real opening, though possibility is not the same as a guaranteed outcome.`,
+          `Yes — it is possible. ${base} The cards show a real opening.`,
         );
       } else if (support === "contradicted") {
         sentences.push(
-          `It looks unlikely as things stand, though not impossible in principle: ${base}. The cards show resistance around ${subjectPhrase} rather than a fixed impossibility.`,
+          `It looks unlikely as things stand: ${base}. The cards show resistance around ${subjectPhrase}.`,
         );
       } else if (support === "mixed") {
         sentences.push(
@@ -837,7 +737,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         );
       } else {
         sentences.push(
-          `The cards leave this open rather than closed: ${base}. They do not turn an unsettled possibility into a definite no.`,
+          `The cards leave this open: ${base}.`,
         );
       }
     } else if (framing) {
@@ -857,7 +757,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
                 ? "both an opening and a difficulty"
                 : "a process without a settled answer";
         sentences.push(
-          `${pick(["The wording turns on something not happening, so the cards are read for the underlying situation", "Because the question is framed negatively, the reading looks at what the cards actually show"], seed)} around ${subjectPhrase}: ${leaning.toLowerCase()}, with ${(summary ?? beat).charAt(0).toLowerCase()}${(summary ?? beat).slice(1)}.`,
+          `Around ${subjectPhrase}, the cards show ${leaning.toLowerCase()}: ${summary ?? beat}.`,
         );
       } else if (frame.negativeOutcome) {
         if (support === "contradicted") {
@@ -866,15 +766,15 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
           );
         } else if (support === "supported") {
           sentences.push(
-            `The cards carry a heavy tone around ${subjectPhrase}, which reflects the strain you are asking about: ${summary ?? beat}. This describes pressure and difficulty rather than confirming a fixed event.`,
+            `The cards carry a heavy tone around ${subjectPhrase}, which reflects the strain you are asking about: ${summary ?? beat}.`,
           );
         } else if (support === "mixed") {
           sentences.push(
-            `Real strain sits alongside real room for movement around ${subjectPhrase}: ${summary ?? beat}. The cards show pressure worth taking seriously without turning it into a fixed outcome.`,
+            `Real strain sits alongside real room for movement around ${subjectPhrase}: ${summary ?? beat}.`,
           );
         } else {
           sentences.push(
-            `The cards do not confirm the feared outcome around ${subjectPhrase}: ${summary ?? beat}. The spread shows a situation still in motion rather than a fixed result.`,
+            `The cards do not confirm the feared outcome around ${subjectPhrase}: ${summary ?? beat}. The spread shows a situation still in motion.`,
           );
         }
       } else if (["emotional", "intentions"].some((value) => analysis.intents.includes(value as never))) {
@@ -892,11 +792,11 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       } else if (support === "supported") {
         if (undesirable) {
           sentences.push(
-            `The cards lean toward the difficult reading you asked about, without turning it into a fixed outcome: ${summary ?? beat}. The emphasis is on pressure and risk rather than a guaranteed result.`,
+            `The cards lean toward the difficult reading you asked about: ${summary ?? beat}. The emphasis is on pressure and risk.`,
           );
         } else if (analysis.negation === false && adverse && resolving && adverse.cardId !== resolving.cardId) {
           sentences.push(
-            `Yes — through the difficulty rather than around it: ${summary ?? beat}. A way through, not a fixed outcome.`,
+            `Yes — there is a way through the difficulty: ${summary ?? beat}.`,
           );
         } else {
           sentences.push(
@@ -919,7 +819,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         );
       } else {
         sentences.push(
-          `The answer is not settled as a straight yes or no for ${subjectPhrase}: ${summary ?? beat}. The outcome is still forming rather than fixed.`,
+          `The answer is still forming around ${subjectPhrase}: ${summary ?? beat}.`,
         );
       }
     }
@@ -955,54 +855,61 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     const lead = /^(?:what|why|how|who|where|when)\b/i.test(normalizedLead)
       ? normalizedLead
       : `What shapes ${subjectPhrase}`;
-    sentences.push(`${capitalized(lead)}: ${summary ?? beat}. This is a symbolic reading of the likely reason, not a factual account of what happened.`);
+    sentences.push(`${capitalized(lead)}: ${summary ?? beat}.`);
   } else if (mode === "decision" || mode === "comparison") {
     const alternatives = analysis.alternatives ?? [];
     if (alternatives.length >= 2) {
       const options = alternatives.map(describeAlternativeOption);
-      const explanatory = analysis.intents.includes("explanation") || intent === "explanation";
-      sentences.push(...alternativeAnswer(direction, options, summary, beat, explanatory));
+      sentences.push(...alternativeAnswer(direction, options, summary, beat));
     } else if (mode === "comparison" || intent === "comparative") {
       const opening = synthesis?.resolution ?? resolvingCard(facts, plan) ?? keyCard;
       const openingMeaning = contextualMeaning(opening.cardId, domain);
       const tension = synthesis?.obstruction ?? adverseCard(facts, plan) ?? keyCard;
       const tensionMeaning = contextualMeaning(tension.cardId, domain);
       sentences.push(
-        `Comparing the options around ${subjectPhrase}, the construction in the spread runs through ${opening.name} (${openingMeaning.noun}) against ${tension.name} (${tensionMeaning.noun}); weigh which condition you can actually work with rather than treating either side as guaranteed.`,
+        `Comparing the options around ${subjectPhrase}, the construction in the spread runs through ${opening.name} (${openingMeaning.noun}) against ${tension.name} (${tensionMeaning.noun}); weigh which condition you can actually work with.`,
       );
     } else {
-      const choice =
-        direction === "favourable"
-          ? "one route carries the stronger opening, though the cards ask for a deliberate choice"
-          : direction === "unfavourable"
-            ? "neither route is free of difficulty, and the clearer option is the one that avoids adding pressure"
-            : direction === "mixed"
-              ? "the alternatives carry different kinds of cost, and the choice turns on which condition you can act on"
-              : "the options are not yet distinct enough to choose by symbolism alone";
-      sentences.push(`For the decision about ${subjectPhrase}, ${choice}: ${summary ?? beat}.`);
-      if (analysis.intents.includes("future") || analysis.temporalOrientation === "future") {
+      if (analysis.assumption === "deception-suspected" && analysis.temporalOrientation === "future") {
         sentences.push(
-          "The concern behind the decision is read as a future tendency: the cards do not establish that a feared pattern will recur or that the outcome is fixed.",
+          `The cards address the fear of recurrence behind this decision around ${subjectPhrase}: ${summary ?? beat}.`,
         );
+      } else {
+        const choice =
+          direction === "favourable"
+            ? "one route carries the stronger opening, though the cards ask for a deliberate choice"
+            : direction === "unfavourable"
+              ? "neither route is free of difficulty, and the clearer option is the one that avoids adding pressure"
+              : direction === "mixed"
+                ? "the alternatives carry different kinds of cost, and the choice turns on which condition you can act on"
+                : "the options are not yet distinct enough to choose by symbolism alone";
+        if (analysis.intents.includes("future") || analysis.temporalOrientation === "future") {
+          sentences.push(
+            `The cards read the concern behind this decision as a future tendency, including whether the pattern repeats: ${summary ?? beat}.`,
+          );
+        } else {
+          sentences.push(`For the decision about ${subjectPhrase}, ${choice}: ${summary ?? beat}.`);
+        }
       }
+
     }
   } else if (mode === "timing") {
     const tempo = CARD_PROFILES[keyCard.cardId]?.tempo ?? "moderate";
     const pace =
       tempo === "fast"
-        ? "quickly, though the cards do not give a date"
+        ? "quickly"
         : tempo === "slow"
-          ? "slowly, through a patient process rather than an abrupt date"
-          : "at a steady pace, without a fixed date";
+          ? "slowly, through a patient process"
+          : "at a steady pace";
     const paceDetail = summary ?? beat;
     sentences.push(
-      `The cards describe pace rather than a calendar date: ${subjectPhrase} is moving ${pace}, and ${paceDetail.charAt(0).toLowerCase()}${paceDetail.slice(1)}.`,
+      `The cards show pace: ${subjectPhrase} is moving ${pace}, and ${paceDetail.charAt(0).toLowerCase()}${paceDetail.slice(1)}.`,
     );
   } else if (mode === "description") {
     if ((analysis.alternatives?.length ?? 0) >= 2) {
       const options = analysis.alternatives!.map(describeAlternativeOption);
       sentences.push(
-        ...alternativeAnswer(direction, options, summary, beat, false),
+        ...alternativeAnswer(direction, options, summary, beat),
       );
       sentences.push(
         `Whichever option is chosen, the condition to watch is ${keyCard.name} (${keyMeaning.noun}).`,
@@ -1019,14 +926,14 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       const friction = synthesis?.obstruction ?? keyCard;
       const frictionMeaning = contextualMeaning(friction.cardId, domain);
       sentences.push(
-        `The dynamics around ${subjectPhrase} show ${tone}: ${summary ?? beat}. Where the strain gathers around ${friction.name}, it carries ${frictionMeaning.noun}, so the bond depends on how that theme is met rather than on assuming how either person privately feels.`,
+        `The dynamics around ${subjectPhrase} show ${tone}: ${summary ?? beat}. Where the strain gathers around ${friction.name}, it carries ${frictionMeaning.noun}, so the bond depends on how that theme is met.`,
       );
     } else if (intent === "event-interpretation" || intent === "retrospective") {
       const context = analysis.temporalContext ?? analysis.referencedEvents?.[0] ?? null;
       const weight = synthesis?.obstruction ?? keyCard;
       const weightMeaning = contextualMeaning(weight.cardId, domain);
       sentences.push(
-        `${context ? `Read symbolically, ${context} carries` : "Read symbolically, that event carries"} ${weightMeaning.noun} through ${weight.name}, while ${summary ?? beat}. The cards describe its significance and aftermath, not a factual record of what happened.`,
+        `${context ? `${context} carries` : "That event carries"} ${weightMeaning.noun} through ${weight.name}, while ${summary ?? beat}.`,
       );
     } else if (intent === "current") {
       sentences.push(
@@ -1061,7 +968,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
             ? `${explicitRole}'s overall emotional state`
             : "The overall emotional state in question";
         sentences.push(
-          `${subjectLabel} comes across as ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+          `${subjectLabel} comes across as ${tone}: ${summary ?? beat}.`,
         );
       } else if (target === "event") {
         const event = targetReference ?? analysis.temporalContext ?? analysis.referencedEvents?.[0] ?? "the event";
@@ -1071,38 +978,38 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
             ? `${explicitRole}'s response`
             : "the emotional response";
         sentences.push(
-          `Regarding ${event}, ${owner} comes across as ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+          `Regarding ${event}, ${owner} comes across as ${tone}: ${summary ?? beat}.`,
         );
       } else if (target === "relationship") {
         const owner = focalName
           ? `${focalName}'s satisfaction with ${subjectPhrase}`
           : `Satisfaction in ${subjectPhrase}`;
         sentences.push(
-          `${owner} comes across as ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+          `${owner} comes across as ${tone}: ${summary ?? beat}.`,
         );
       } else if (target === "action") {
         const owner = focalName ? `${focalName}'s wishes or intentions` : "The intended direction";
         sentences.push(
-          `${owner} ${focalName ? "come" : "comes"} across as ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+          `${owner} ${focalName ? "come" : "comes"} across as ${tone}: ${summary ?? beat}.`,
         );
       } else if (target === "person" && focalName) {
         if (explicitRole === focalName) {
           sentences.push(
-            `In the connection, ${focalName} comes across as ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+            `In the connection, ${focalName} comes across as ${tone}: ${summary ?? beat}.`,
           );
         } else {
           const toward = targetReference ? ` toward ${targetReference}` : "";
           sentences.push(
-            `In the connection, ${possessiveFor(focalName)} stance${toward} comes across as ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+            `In the connection, ${possessiveFor(focalName)} stance${toward} comes across as ${tone}: ${summary ?? beat}.`,
           );
         }
       } else if (target === "person" && explicitRole) {
         sentences.push(
-          `In the connection, ${explicitRole} comes across as ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+          `In the connection, ${explicitRole} comes across as ${tone}: ${summary ?? beat}.`,
         );
       } else {
         sentences.push(
-          `The emotional current around ${subjectPhrase} carries ${tone}, not a report of private thoughts: ${summary ?? beat}.`,
+          `The emotional current around ${subjectPhrase} carries ${tone}: ${summary ?? beat}.`,
         );
       }
     } else if (intent === "intentions") {
@@ -1115,7 +1022,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
               ? "mixed signals and competing pulls"
               : "intention that is not yet legible";
       sentences.push(
-        `The spread shows ${tone} around ${subjectPhrase}: ${summary ?? beat}. It cannot establish someone's private intentions as fact.`,
+        `The spread shows ${tone} around ${subjectPhrase}: ${summary ?? beat}.`,
       );
     } else if (intent === "advice") {
       const guidance =
@@ -1187,32 +1094,6 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       `${keyCard.name} is the whole spread in a one-card draw, so its emphasis on ${keyMeaning.noun} is the point the reading returns to.`,
     );
   }
-  const qualifications = qualificationSentences(plan, question, shape);
-  if (mode === "compound") {
-    const alreadyCoversPast = /cannot establish what happened|cannot establish|do not establish/i.test(sentences.join(" "));
-    sentences.push(
-      ...qualifications.filter(
-        (sentence) => !(alreadyCoversPast && /Because the question refers to something that has already happened/i.test(sentence)),
-      ),
-    );
-  } else if (mode === "guidance") {
-    sentences.push(
-      ...qualifications.filter(
-        (sentence) => !/Because the question refers to something that has already happened/i.test(sentence),
-      ),
-    );
-  } else if (intent === "explanation") {
-    sentences.push(
-      ...qualifications.filter(
-        (sentence) =>
-          !/framed around something not happening/i.test(sentence) &&
-          !/Because the question refers to something that has already happened/i.test(sentence),
-      ),
-    );
-  } else {
-    sentences.push(...qualifications);
-  }
-
   if (input.originalQuestion) {
     sentences.unshift(
       "The same cards are read from this new angle; no new cards are drawn and the positions stay fixed.",
@@ -1237,11 +1118,6 @@ function cardWithNoun(cardId: number, domain: MeaningDomain): string {
 
 function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame): string | null {
   const parts: string[] = [];
-  if (!plan.analysis.understood) {
-    parts.push("The wording leaves the subject unspecified, so the reading stays with the symbolic picture without guessing the context.");
-  } else if (plan.analysis.ambiguous) {
-    parts.push("Because the question leaves its referent open, the reading stays with the card picture rather than guessing at it.");
-  }
   if (plan.analysis.temporalContext) {
     const contextPhrase = naturalEventPhrase(plan.analysis.temporalContext, "the earlier event");
     parts.push(
@@ -1437,12 +1313,6 @@ function lineSections(
       );
     }
   }
-  const requestedType = plan.analysis.requestedAnswerType;
-  if ((requestedType === "guidance" || requestedType === "communication-guidance") && (plan.analysis.temporalContext || plan.analysis.temporalOrientation === "mixed")) {
-    const rawContext = plan.analysis.temporalContext ?? plan.analysis.referencedEvents?.[0] ?? null;
-    const context = naturalEventPhrase(rawContext, "the earlier event") ?? "the earlier event";
-    synthesisParts.push(`The cards offer symbolic guidance for how to respond, not a factual account of ${context}.`);
-  }
 
   const keys = [
     "line.overview",
@@ -1480,7 +1350,7 @@ function describeSignificatorFrame(
         ? `share the ${sharedGroup.label.toLowerCase()} through ${centre.name} at the centre`
         : `share the ${sharedGroup.label.toLowerCase()}`
       : `sit at positions ${positions.join(" and ")}`;
-    return `${joinNatural(sigs.map((item) => `${item.label === item.card.name ? item.label : `${item.label} (${item.card.name})`} at position ${item.sig.position}`))} ${groupPhrase}; the placement frames the connection between the people in the question without assigning identities or inventing a third party.`;
+    return `${joinNatural(sigs.map((item) => `${item.label === item.card.name ? item.label : `${item.label} (${item.card.name})`} at position ${item.sig.position}`))} ${groupPhrase}; the placement frames the connection between the people in the question.`;
   }
   const sig = facts.significators[0]!;
   const label = roleLabel(sig.role);
@@ -1488,19 +1358,19 @@ function describeSignificatorFrame(
   if (explicit) {
     return `${label} sits at position ${sig.position} as ${explicit}; the lines around it describe how that person comes across in the situation.`;
   }
-  return `${label} sits at position ${sig.position} as the person card; the lines around it show how that person comes across symbolically without fixing an identity or inventing a third party.`;
+  return `${label} sits at position ${sig.position} as the person card; the lines around it show how that person comes across.`;
 }
 
 function houseSentence(house: RelationGraph["houses"][number], domain: MeaningDomain): string {
   const meaning = contextualMeaning(house.cardId, domain);
   const relation =
     house.affinity === "aligned"
-      ? "the card's theme shares the language of this area of life without that being a favourable verdict"
+      ? "the card's theme shares the language of this area of life"
       : house.affinity === "tension"
         ? "the card's theme works against what this area of life represents"
         : house.affinity === "person"
-          ? "the person belongs to the affairs of this house without that fixing their role"
-          : "the card passes through this house without being reshaped by it";
+          ? "the person belongs to the affairs of this house"
+          : "the card passes through this house";
   const variants = [
     `${house.cardName} sits at position ${house.position} in the house of ${house.houseTheme}, where ${meaning.noun} meets that area of life: ${relation}.`,
     `In the house of ${house.houseTheme} at position ${house.position}, ${house.cardName} brings ${meaning.noun}; there ${relation}.`,
@@ -1635,11 +1505,6 @@ function gridSections(
     synthesisParts.push(`Taken as a whole, the tableau ${directionPhrase(plan.direction)}.`);
   }
   synthesisParts.push(`Across the tableau, ${centre.name} (${centreMeaning.noun}) is the recurring reference.`);
-  if (plan.answerShape?.suspicion && analysis.temporalOrientation === "future") {
-    synthesisParts.push(
-      "Read against the question, the lines describe a tendency to watch rather than a guaranteed repetition of a past pattern.",
-    );
-  }
 
   const sections: Section[] = [
     section("overview", isPetit ? "The tableau as a whole" : "The Grand Tableau as a whole", [overviewParts.join(" ")], ["grid.overview"]),

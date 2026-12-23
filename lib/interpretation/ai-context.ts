@@ -522,13 +522,12 @@ export function buildAiContext(input: AiContextInput): AiContext {
     nativeReading: displayedReading,
     instructions: [
       "Read the cards as one connected story, prioritising the valid geometric relationships and triples listed above; do not invent relationships that are not listed.",
-      "Answer the actual semantic intent and requested answer type. For behavioural or communication guidance, translate the evidence into practical, conditional conduct; for retrospective or event questions, distinguish symbolic interpretation from factual verification.",
+      "Answer the actual semantic intent and requested answer type. For behavioural or communication guidance, translate the evidence into practical, conditional conduct; for retrospective or event questions, read the event's significance and aftermath.",
       "Every interpretive claim must trace to the drawn cards and their stated positions.",
       "The question determines relevance and context, never the answer: do not adopt the question's assumptions as facts.",
       "Card meanings and pair meanings are quoted from the app's knowledge base. Traditional meanings are compared against documented sources; combination readings marked original-contextual are the app's own contextual readings, not historical doctrine.",
       "Follow the attached interpretation plan's direction, dominant evidence, supporting and contradicting themes. Do not contradict the recorded plan or claim more certainty than the evidence supports.",
-      "Never establish another person's undisclosed intentions, infidelity, deception, location, a medical or psychological diagnosis, or a guaranteed future event. Symbolic possibilities are not established facts.",
-      "State the answer directly, then the reading. Do not invent timing dates or guarantee outcomes.",
+      "State the answer directly, then the reading.",
     ],
   };
   return context;
