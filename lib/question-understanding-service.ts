@@ -481,7 +481,6 @@ export async function normalizeQuestionWithDeepSeek(
     });
   }
 
-  const started = now();
   const maxOutputTokens = Math.min(config.maxOutputTokens, MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS);
   const providerResult = await callDeepSeekChat({
     config: {

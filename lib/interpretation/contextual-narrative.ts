@@ -1,7 +1,7 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { SUBJECT_PHRASES } from "./knowledge/answers";
-import { HOUSE_DEFINITIONS, HOUSE_THEMES } from "./knowledge/houses";
+import { HOUSE_THEMES } from "./knowledge/houses";
 import {
   capitalized,
   interpretPairContext,
@@ -14,7 +14,6 @@ import { rankSignificatorNeighbours, type ClauseEvaluation } from "./engine";
 export { rankSignificatorNeighbours };
 import type { PlacedCard, SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
-import type { QuestionPart } from "./question-parts";
 import { getDailyCardContent } from "../daily-card-content";
 
 type Aggregation = ReturnType<typeof import("./engine").aggregateEvidence>;
@@ -122,11 +121,7 @@ function semanticTargetReferenceFor(plan: InterpretationPlan): string | null {
   return null;
 }
 
-function subjectPhraseFor(
-  plan: InterpretationPlan,
-  spreadId: string,
-  question = "",
-): string {
+function subjectPhraseFor(plan: InterpretationPlan, spreadId: string): string {
   if (spreadId === "daily-card") return SUBJECT_PHRASES.daily;
   const subject = plan.analysis.subject;
   if (
@@ -358,9 +353,9 @@ function renderPlannedQualification(
   domain: MeaningDomain,
   shape: PlanAnswerShape,
 ): string[] | null {
-  const { facts, plan, question, spreadId } = input;
+  const { facts, plan, spreadId } = input;
   const analysis = plan.analysis;
-  const subjectPhrase = subjectPhraseFor(plan, spreadId, question);
+  const subjectPhrase = subjectPhraseFor(plan, spreadId);
   const direction = plan.direction;
   const centre = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
   const centreMeaning = contextualMeaning(centre.cardId, domain);
@@ -429,7 +424,7 @@ function renderPlannedQualification(
 function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDomain): string[] {
   const guidance = input.plan.guidance;
   if (!guidance) {
-    return [input.plan.synthesis?.summary ?? `Work with what the spread shows around ${subjectPhraseFor(input.plan, input.spreadId, input.question)}.`];
+    return [input.plan.synthesis?.summary ?? `Work with what the spread shows around ${subjectPhraseFor(input.plan, input.spreadId)}.`];
   }
   const sentences: string[] = [guidance.approach];
   if (guidance.basis) sentences.push(guidance.basis);
@@ -444,10 +439,8 @@ function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDo
 function conciseGridFinding(triple: RelationGraph["triples"][number], domain: MeaningDomain): string {
   const names = triple.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
   const nouns = triple.cardIds.map((id) => contextualMeaning(id, domain).noun);
-  const [A, B, C] = names as [string, string, string];
   const [a, b, c] = nouns as [string, string, string];
   const label = names.join("–");
-  const adverseNames = triple.adverseAt.map((index) => names[index]!);
   const adverseNouns = triple.adverseAt.map((index) => nouns[index]!);
   const personIndexes = triple.cardIds
     .map((id, index) => ({ id, index }))
@@ -457,7 +450,6 @@ function conciseGridFinding(triple: RelationGraph["triples"][number], domain: Me
   const themeIndexes = triple.cardIds
     .map((_, index) => index)
     .filter((index) => !triple.adverseAt.includes(index) && !personIndexes.includes(index));
-  const themeNames = themeIndexes.map((index) => names[index]!);
   const themeNouns = themeIndexes.map((index) => nouns[index]!);
   const personPhrase = personNames.length ? `, with ${joinNatural(personNames)} at the centre of that strain` : "";
   const resolutionIndex = triple.resolutionAt;
@@ -497,13 +489,6 @@ function conciseGridFinding(triple: RelationGraph["triples"][number], domain: Me
   }
 }
 
-function communicationTripleLine(triple: RelationGraph["triples"][number]): string {
-  const names = triple.cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
-  if (triple.direction === "favourable" && !triple.hasDifficulty) {
-    return `${names.join("–")} gives the conversation a constructive opening, so a simple, direct message is more likely to help than a long confrontation.`;
-  }
-  return `${names.join("–")} links communication to the same strain, so words help most when they stay simple and unhurried.`;
-}
 
 function clauseVerdict(evaluation: ClauseEvaluation): string {
   switch (evaluation.direction) {
@@ -525,11 +510,7 @@ function clauseVerdict(evaluation: ClauseEvaluation): string {
  * whose native meanings and relations actually match each clause. This keeps the answer tied
  * to the actual asks instead of routing it through the action/explanation compound template.
  */
-function renderYesNoCompoundAnswer(
-  input: ContextualNarrativeInput,
-  domain: MeaningDomain,
-  parts: QuestionPart[],
-): string[] {
+function renderYesNoCompoundAnswer(input: ContextualNarrativeInput): string[] {
   const evaluations = input.plan.compoundClauses ?? [];
   const count = evaluations.length;
   const favourable = evaluations.filter((item) => item.direction === "favourable").length;
@@ -745,7 +726,7 @@ function renderTemporalDescription(
 ): string[] {
   const { facts, plan } = input;
   const analysis = plan.analysis;
-  const subjectPhrase = subjectPhraseFor(plan, input.spreadId, input.question);
+  const subjectPhrase = subjectPhraseFor(plan, input.spreadId);
   const centrePosition = facts.centre?.position ?? Math.ceil(facts.cards.length / 2);
   const presentCards = facts.cards.filter((card) => card.position <= centrePosition);
   const laterCards = facts.cards.filter((card) => card.position > centrePosition);
@@ -784,7 +765,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   const analysis = plan.analysis;
   const shape = plan.answerShape;
   const mode = shape?.mode ?? (analysis.understood ? "description" : "unrecognised");
-  const subjectPhrase = subjectPhraseFor(plan, spreadId, question);
+  const subjectPhrase = subjectPhraseFor(plan, spreadId);
   const direction = plan.direction;
   const temporalContext = analysis.temporalContext ?? null;
   const timeframe = analysis.timeframe ?? null;
@@ -792,7 +773,6 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
   const keyCard = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
   const keyMeaning = contextualMeaning(keyCard.cardId, domain);
   const closing = facts.cards[facts.cardCount - 1]!;
-  const closingMeaning = contextualMeaning(closing.cardId, domain);
   const action = frame.action ? ` in relation to ${frame.action}` : "";
   const beat = spreadBeat(input, domain);
   const synthesis = plan.synthesis;
@@ -814,7 +794,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     sentences.push(...renderTemporalDescription(input, domain));
   } else if (mode === "compound") {
     if (shape?.compoundYesNo) {
-      sentences.push(...renderYesNoCompoundAnswer(input, domain, plan.questionParts ?? []));
+      sentences.push(...renderYesNoCompoundAnswer(input));
     } else {
       sentences.push(...renderCompoundAnswer(input, domain));
     }
@@ -1024,7 +1004,6 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       `Change around ${subjectPhrase}${conditionFocus} depends on meeting what ${block.name} brings (${blockMeaning.noun}) and actively using what ${opening.name} offers (${openingMeaning.noun}). Without that condition, the spread ${directionPhrase(direction)}.`,
     );
   } else if (mode === "explanation") {
-    const focus = frame.action ?? subjectPhrase;
     const cardThemes = facts.cards.map(
       (card) => `${card.name} (${contextualMeaning(card.cardId, domain).noun})`,
     );
@@ -1372,7 +1351,7 @@ function cardWithNoun(cardId: number, domain: MeaningDomain): string {
   return `${name} (${meaning.noun})`;
 }
 
-function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame, domain: MeaningDomain, question = ""): string | null {
+function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame): string | null {
   const parts: string[] = [];
   if (!plan.analysis.understood) {
     parts.push("The wording leaves the subject unspecified, so the reading stays with the symbolic picture without guessing the context.");
@@ -1395,7 +1374,6 @@ function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame, domain: 
   if (plan.analysis.assumption && !frame.personName) {
     // Assumption handling is in the answer; no need to repeat it here.
   }
-  void domain;
   return parts.length ? parts.join(" ") : null;
 }
 
@@ -1412,7 +1390,7 @@ function singleSections(
   const card = facts.cards[0]!;
   const meaning = contextualMeaning(card.cardId, domain);
   const isDaily = spreadId === "daily-card";
-  const subjectPhrase = subjectPhraseFor(plan, spreadId, input.question);
+  const subjectPhrase = subjectPhraseFor(plan, spreadId);
   const seed = `${input.question}|${card.cardId}|${domain}`;
   const opening = isDaily
     ? pick(
@@ -1445,7 +1423,7 @@ function singleSections(
       : `The card's emphasis on ${meaning.noun} is the point to carry into the situation.`,
   ].join(" ");
 
-  const frameText = frameParagraph(plan, frame, domain, input.question);
+  const frameText = frameParagraph(plan, frame);
   const paragraphs = [overview, detail];
   if (frameText) paragraphs.splice(1, 0, frameText);
   return [
@@ -1459,7 +1437,7 @@ function lineSections(
   frame: QuestionFrame,
 ): Section[] {
   const { facts, rel, aggregation, plan, cardIds } = input;
-  const subjectPhrase = subjectPhraseFor(plan, input.spreadId, input.question);
+  const subjectPhrase = subjectPhraseFor(plan, input.spreadId);
   const count = facts.cards.length;
   const opening = facts.cards[0]!;
   const centreIndex = Math.floor(count / 2);
@@ -1483,7 +1461,7 @@ function lineSections(
     overviewOpen,
     `Read as one connected line around ${subjectPhrase}, ${centre.name} at the centre gives the response its core theme of ${centreMeaning.noun}, and the line ${directionPhrase(plan.direction)}.`,
   ];
-  const frameText = frameParagraph(plan, frame, domain, input.question);
+  const frameText = frameParagraph(plan, frame);
   if (frameText) overviewParts.push(frameText);
 
   const lineConnectors = [
@@ -1684,7 +1662,6 @@ function describeSignificatorFrame(
     return `${joinNatural(sigs.map((item) => `${item.label === item.card.name ? item.label : `${item.label} (${item.card.name})`} at position ${item.sig.position}`))} ${groupPhrase}; the placement frames the connection between the people in the question without assigning identities or inventing a third party.`;
   }
   const sig = facts.significators[0]!;
-  const card = facts.cards[sig.position - 1]!;
   const label = roleLabel(sig.role);
   const explicit = explicitSignificatorRole(plan, sig.role);
   if (explicit) {
@@ -1718,7 +1695,7 @@ function gridSections(
 ): Section[] {
   const { facts, rel, aggregation, plan } = input;
   const analysis = plan.analysis;
-  const subjectPhrase = subjectPhraseFor(plan, input.spreadId, input.question);
+  const subjectPhrase = subjectPhraseFor(plan, input.spreadId);
   const isPetit = facts.cardCount === 9;
   const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
   const centreMeaning = contextualMeaning(centre.cardId, domain);
@@ -1753,7 +1730,7 @@ function gridSections(
   const significatorFrame = describeSignificatorFrame(input, centre);
   if (significatorFrame) overviewParts.push(significatorFrame);
   overviewParts.push(`Read in relation to ${subjectPhrase}, the spread ${directionPhrase(plan.direction)}.`);
-  const frameText = frameParagraph(plan, frame, domain, input.question);
+  const frameText = frameParagraph(plan, frame);
   if (frameText) overviewParts.push(frameText);
 
   const selectedLines = (plan.gridLines ?? [])
@@ -1895,7 +1872,7 @@ function buildTechnicalDetails(
   input: ContextualNarrativeInput,
   domain: MeaningDomain,
 ): string[] {
-  const { facts, plan, rel, aggregation } = input;
+  const { facts, plan, aggregation } = input;
   const lines: string[] = [];
   lines.push(`Spread: ${plan.spreadId} (${facts.cardCount} cards)`);
   if (plan.analysis.temporalContext) lines.push(`Temporal context: ${plan.analysis.temporalContext}`);

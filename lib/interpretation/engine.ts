@@ -1,17 +1,16 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { resolveQuestionAnalysis, type QuestionAnalysis } from "./question-router";
+import { createQuestionAnalysis, resolveQuestionAnalysis, type QuestionAnalysis } from "./question-router";
 import { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
 import type { QuestionUnderstandingHint } from "./question-understanding";
-import { SUBJECT_PHRASES, STAKES_TEXTS, STORY_TEXTS } from "./knowledge/answers";
+import { SUBJECT_PHRASES, STORY_TEXTS } from "./knowledge/answers";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { buildSpreadFacts, pairKey, type PlacedCard, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph, type RelationEvidence } from "./relation-graph";
 import { classifyPairRelation, classifyTriple, isAdverseCard, isRenewalCard, isResolvingCard, hasEffect, tripleText, RELATION_PRIORITY } from "./engine-relations";
 import { matchingPattern, genericPatternKey, type PatternDefinition } from "./knowledge/patterns";
-import { extractNamedEntities } from "./entities";
 import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { analyzeQuestionParts, isCompoundQuestion, isFutureTemporalClause, isPresentTemporalClause, type QuestionPart } from "./question-parts";
-import { SUBJECT_LABELS, INTENT_LABELS, type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type CardProfile, type SemanticRoles, type PlanSynthesis, type SynthesisCard, type PlanAnswerShape, type PlanGuidance, type SupportAssessment, type ActionOutcomeAssessment } from "./schema";
+import { type QuestionSubject, type QuestionIntent, type PlannedCombination, type InterpretationPlan, type SymbolicDirection, type EvidenceRef, type SemanticRoles, type PlanSynthesis, type SynthesisCard, type PlanAnswerShape, type PlanGuidance, type SupportAssessment, type ActionOutcomeAssessment } from "./schema";
 
 /**
  * Contextual evidence aggregation. Direction is not decided by one winning relation and
@@ -28,14 +27,6 @@ function relationWeight(evidence: RelationEvidence): number {
   return decisiveness * (1 + evidence.focal) * (1 + evidence.relevance);
 }
 
-function toEvidenceRef(evidence: RelationEvidence): EvidenceRef {
-  return {
-    cards: evidence.cardIds,
-    positions: evidence.positions,
-    relationType: evidence.positions.length >= 3 ? "sequence" : "adjacent-pair",
-    description: `${evidence.scope}, read as ${evidence.relation}`,
-  };
-}
 
 interface EvidenceCluster {
   id: string;
@@ -199,7 +190,6 @@ interface EngineInput {
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
   originalQuestion?: string;
-  originalUnderstanding?: QuestionUnderstandingHint | null;
   /** Manual focus chosen by the reader when automatic recognition could not classify. */
   focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
   /** English-normalised understanding from the understanding service or a neutral fallback for non-English input. */
@@ -398,7 +388,6 @@ export interface PlanResult {
 }
 
 const KNOWS_STORY_KEY = (story: string): boolean => `answer.story.${story}` in STORY_TEXTS;
-const KNOWS_DAILY_KEY = (cardId: number): boolean => cardId >= 1 && cardId <= 36;
 
 export interface RankedGridLine {
   score: number;
@@ -407,7 +396,7 @@ export interface RankedGridLine {
   label: string;
 }
 
-export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph, subjects: QuestionSubject[] = []): RankedGridLine[] {
+export function rankGridFindings(facts: SpreadFacts, rel: RelationGraph): RankedGridLine[] {
   const centerPos = facts.centre?.position ?? 5;
   const primarySigPosition = facts.significator?.position ?? null;
   const significatorPositions = new Set(facts.significators.map((sig) => sig.position));
@@ -495,52 +484,20 @@ function extractPlanFrame(analysis: QuestionAnalysis): InterpretationPlan["frame
 
 function predefinedNativeAnalysis(question: string, spreadId: string): QuestionAnalysis {
   const daily = spreadId === "daily-card";
-  return {
-    question,
+  return createQuestionAnalysis(question, {
     subjects: daily ? ["general"] : [],
     subject: daily ? "general" : null,
     intent: daily ? "current" : null,
     intents: daily ? ["current"] : [],
-    negation: false,
-    conditional: false,
-    assumption: null,
-    ambiguous: false,
-    isProposition: false,
-    propositionDesirability: "neutral",
-    propositionConcepts: [],
-    actionPhrase: null,
     understood: daily,
-    stakes: null,
-    temporalContext: null,
     timeframe: daily ? "today" : null,
-    originalQuestion: question,
-    normalizedQuestion: null,
     semanticTarget: "situation",
-    propositionText: null,
-    propositionKind: null,
-    temporalAspect: null,
-    modality: null,
-    negationScope: null,
-    actionStance: null,
-    geographicConstraints: [],
-    reportedFacts: [],
-    detectedLanguage: "und",
-    normalizedLanguage: null,
-    entities: [],
-    alternatives: [],
-    focus: null,
     understandingSource: "native-predefined",
     uncertain: !daily,
     requestedAnswerType: daily ? "interpretation" : "general",
     temporalOrientation: "present",
-    referencedEvents: [],
-    embeddedAssumptions: [],
-    unresolvedAmbiguities: [],
-    missingInformation: [],
-    implicitSubjects: [],
-    semanticConfidence: 0,
     semanticRoles: { actor: null, recipient: null, action: null, purpose: null, temporalContext: null, outcome: null },
-  };
+  });
 }
 
 // Canonical alternative and compound-clause evaluation. The NLG consumes the resulting plan
@@ -1522,7 +1479,6 @@ function buildPlanSynthesis(
   facts: SpreadFacts,
   rel: RelationGraph,
   aggregation: EvidenceAggregation,
-  subjects: QuestionSubject[],
   subjectPhrase: string,
   roles: SemanticRoles,
   evidenceRoles: InterpretationPlan["evidenceRoles"],
@@ -1915,7 +1871,6 @@ function buildPlanGuidance(
   analysis: QuestionAnalysis,
   facts: SpreadFacts,
   rel: RelationGraph,
-  aggregation: EvidenceAggregation,
   domain: MeaningDomain,
   roles: SemanticRoles,
   synthesis: PlanSynthesis,
@@ -1983,10 +1938,6 @@ function buildPlanGuidance(
       out.push(card);
     }
     return out;
-  };
-  const cardFromPosition = (position: number): SynthesisCard | null => {
-    const placed = facts.cards.find((card) => card.position === position);
-    return placed ? synthesisRef(placed.cardId, placed.position, domain, null) : null;
   };
   const primaryEvidence = synthesis.evidence[0];
   const primaryCards = uniqueCards(
@@ -2249,7 +2200,6 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         input.question,
         {
           originalQuestion: input.originalQuestion,
-          originalUnderstanding: input.originalUnderstanding ?? null,
           focus: input.focus,
           understanding: input.understanding ?? null,
         },
@@ -2364,10 +2314,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
           : "adverse-mitigated"
         : (dominantCluster.evidence.find((e) => RELATION_PRIORITY.indexOf(e.relation) !== -1)?.relation ?? null)
     : pickDominantRelation(rel.edges.map((edge) => edge.relation));
-  const triplePattern = units.find((unit) => unit.key.startsWith("pattern.") && !unit.key.startsWith("pattern.generic."))?.key.replace("pattern.", "") ?? null;
-  const genericKey = units.find((unit) => unit.key.startsWith("pattern.generic."))?.key ?? null;
   const storyKey = storyRelation && KNOWS_STORY_KEY(storyRelation) ? `answer.story.${storyRelation}` : "";
-  const dailyKey = input.spreadId === "daily-card" && KNOWS_DAILY_KEY(input.cardIds[0]) ? `daily.${input.cardIds[0]}` : "";
 
   const stakes = buildStakes(analysis);
   const unresolved: string[] = [];
@@ -2397,7 +2344,6 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     facts,
     rel,
     aggregation,
-    analysis.understood ? subjects : [],
     subjectPhrase,
     roles,
     evidenceRoles,
@@ -2415,7 +2361,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     if (aligned) dominant = aligned;
   }
   const answerShape = buildAnswerShape(analysis, questionParts, compoundIs, compoundClauses);
-  const guidance = buildPlanGuidance(analysis, facts, rel, aggregation, domain, roles, preliminarySynthesis, subjectPhrase, actionOutcome);
+  const guidance = buildPlanGuidance(analysis, facts, rel, domain, roles, preliminarySynthesis, subjectPhrase, actionOutcome);
   const gridLines = facts.layout === "grid" ? computeGridLines(facts, rel) : undefined;
 
   const plan: InterpretationPlan = {
@@ -2518,14 +2464,13 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
     facts,
     rel,
     aggregation,
-    analysis.understood ? subjects : [],
     subjectPhrase,
     roles,
     evidenceRoles,
     domain,
     actionOutcome,
   );
-  plan.guidance = buildPlanGuidance(analysis, facts, rel, aggregation, domain, roles, plan.synthesis, subjectPhrase, actionOutcome);
+  plan.guidance = buildPlanGuidance(analysis, facts, rel, domain, roles, plan.synthesis, subjectPhrase, actionOutcome);
 
   return { plan, facts, rel, aggregation, units };
 }

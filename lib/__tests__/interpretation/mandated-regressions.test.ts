@@ -243,10 +243,11 @@ describe("mandated regression: communication decision", () => {
     expect(triple.relation).toBe("triple-adverse-mitigated");
   });
 
-  it("ignores a negative background statement when the main ask is not negated", () => {
+  it("keeps a negative background statement distinct from the main ask", () => {
     const analysis = {
       ...CASE_B_UNDERSTANDING,
-      negation: true,
+      negation: false,
+      negationScope: "background" as const,
     };
     expect(parseQuestionUnderstandingContent(JSON.stringify({
       language: "en",
@@ -323,13 +324,13 @@ const CASE_C_QUESTION = "What does Mahican think of me now?";
 const CASE_C_CARDS = [4, 20, 28, 33, 2, 22, 11, 6, 15];
 const CASE_C_UNDERSTANDING: QuestionUnderstandingHint = {
   normalizedQuestion: CASE_C_QUESTION,
+  semanticTarget: "person",
   subject: "love",
   subjects: ["love"],
   intent: "emotional",
   intents: ["emotional", "current"],
   requestedAnswerType: "interpretation",
   temporalOrientation: "present",
-  unresolvedAmbiguities: ["the relationship type between Mahican and the querier is not specified"],
   entities: [{ text: "Mahican", type: "person" }],
   negation: false,
   conditional: false,
@@ -685,66 +686,58 @@ describe("mandated regression: prediction of presentation and communication", ()
 });
 
 describe("mandated regression: follow-up context and reference resolution", () => {
-  it("resolves follow-up subject, person and time from the previous reading context instead of falling back to neutral", () => {
-    const original: QuestionUnderstandingHint = {
-      normalizedQuestion: "What does Mahican think of me now?",
-      subject: "love",
-      subjects: ["love"],
-      intent: "emotional",
-      intents: ["emotional", "current"],
-      temporalOrientation: "present",
-      entities: [{ text: "Mahican", type: "person" }],
-      uncertain: false,
-    };
+  it("maps the provider-resolved follow-up contract directly into the native analysis", () => {
     const resolved = resolveQuestionAnalysis("What will she do tomorrow morning?", {
-      originalQuestion: original.normalizedQuestion,
-      originalUnderstanding: original,
+      originalQuestion: "What does Mahican think of me now?",
       understanding: {
         normalizedQuestion: "What will she do tomorrow morning?",
-        subject: null,
-        subjects: [],
-        intent: null,
-        intents: [],
-        uncertain: true,
-        entities: [],
-      },
-    });
-    expect(resolved.subject).toBe("love");
-    expect(resolved.subjects).toContain("love");
-    expect(resolved.understood).toBe(true);
-    expect(resolved.understandingSource).not.toBe("native-neutral");
-    expect(resolved.ambiguous).toBe(false);
-    expect(resolved.entities?.some((entity) => entity.text === "Mahican" && entity.type === "person")).toBe(true);
-    expect(resolved.timeframe).toBe("tomorrow morning");
-  });
-
-  it("answers a pronoun follow-up using the previous named person and future horizon", async () => {
-    const reading = await buildFollowUpReading({
-      spreadId: "sentence-5",
-      question: "What will she do tomorrow morning?",
-      originalQuestion: "What does Mahican think of me now?",
-      originalUnderstanding: {
-        normalizedQuestion: "What does Mahican think of me now?",
+        semanticTarget: "action",
         subject: "love",
         subjects: ["love"],
-        intent: "emotional",
-        intents: ["emotional", "current"],
-        temporalOrientation: "present",
-        entities: [{ text: "Mahican", type: "person" }],
-        uncertain: false,
-      },
-      cardIds: [4, 20, 28, 33, 2],
-      understanding: {
-        normalizedQuestion: "What will she do tomorrow morning?",
-        subject: null,
-        subjects: [],
         intent: "prediction",
         intents: ["prediction", "future"],
         requestedAnswerType: "prediction",
         temporalOrientation: "future",
         timeframe: "tomorrow morning",
+        entities: [{ text: "Mahican", type: "person" }],
         uncertain: false,
-        entities: [],
+      },
+    });
+    expect(resolved.subject).toBe("love");
+    expect(resolved.subjects).toContain("love");
+    expect(resolved.understood).toBe(true);
+    expect(resolved.understandingSource).toBe("understanding-service");
+    expect(resolved.ambiguous).toBe(false);
+    expect(resolved.entities?.some((entity) => entity.text === "Mahican" && entity.type === "person")).toBe(true);
+    expect(resolved.timeframe).toBe("tomorrow morning");
+  });
+
+  it("answers a pronoun follow-up using the provider-resolved named person and future horizon", async () => {
+    const reading = await buildFollowUpReading({
+      spreadId: "sentence-5",
+      question: "What will she do tomorrow morning?",
+      originalQuestion: "What does Mahican think of me now?",
+      cardIds: [4, 20, 28, 33, 2],
+      understanding: {
+        normalizedQuestion: "What will she do tomorrow morning?",
+        semanticTarget: "action",
+        subject: "love",
+        subjects: ["love"],
+        intent: "prediction",
+        intents: ["prediction", "future"],
+        requestedAnswerType: "prediction",
+        temporalOrientation: "future",
+        timeframe: "tomorrow morning",
+        entities: [{ text: "Mahican", type: "person" }],
+        semanticRoles: {
+          actor: "Mahican",
+          recipient: null,
+          action: "do",
+          purpose: null,
+          temporalContext: null,
+          outcome: null,
+        },
+        uncertain: false,
       },
     });
     expect(reading.plan.analysis.understood).toBe(true);
@@ -769,14 +762,13 @@ describe("mandated regression: remaining morning defects", () => {
     const analysis = resolveQuestionAnalysis(question, {
       understanding: {
         normalizedQuestion: question,
+        semanticTarget: "situation",
         subject: "love",
         subjects: ["love"],
         intent: "behavioral-guidance",
         intents: ["behavioral-guidance", "conditions"],
         requestedAnswerType: "guidance",
         temporalOrientation: "future",
-        temporalContext: "if he says after the meeting that he is busy",
-        referencedEvents: ["if he says he is busy", "he said he was busy"],
         conditional: true,
         uncertain: false,
       },
@@ -784,6 +776,7 @@ describe("mandated regression: remaining morning defects", () => {
     expect(analysis.conditional).toBe(true);
     expect(analysis.temporalContext).toBeNull();
     expect(analysis.referencedEvents).toEqual([]);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Never record hypothetical, conditional, imagined/i);
     expect(routeQuestion("What if he calls after the meeting?").temporalContext).toBeNull();
   });
 

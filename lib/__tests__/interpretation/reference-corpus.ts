@@ -21,6 +21,9 @@ export interface ReferenceCase {
   entities?: { text: string; type: "person" | "place" | "organization" | "other" }[];
   alternatives?: string[];
   semanticRoles?: SemanticRoles;
+  isProposition?: boolean;
+  propositionDesirability?: "desirable" | "undesirable" | "neutral";
+  propositionConcepts?: string[];
   expectedSupport?: "supported" | "contradicted" | "mixed" | "unclear";
   expectedAnswerPattern?: RegExp;
 }
@@ -78,6 +81,9 @@ export const REFERENCE_CORPUS: ReferenceCase[] = [
     semanticTarget: "relationship",
     temporalOrientation: "present",
     assumption: "loss-feared",
+    isProposition: true,
+    propositionDesirability: "undesirable",
+    propositionConcepts: ["relationship", "ending", "opportunity", "conflict", "uncertainty"],
     expectedSupport: "mixed",
   },
   {
@@ -204,6 +210,9 @@ export const REFERENCE_CORPUS: ReferenceCase[] = [
     semanticTarget: "relationship",
     temporalOrientation: "present",
     assumption: "loss-feared",
+    isProposition: true,
+    propositionDesirability: "undesirable",
+    propositionConcepts: ["friendship", "ending", "separation", "obstacle", "burden", "hardship"],
     expectedSupport: "supported",
   },
   {

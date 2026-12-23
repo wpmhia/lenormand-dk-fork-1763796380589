@@ -2,11 +2,11 @@ import { CARD_PROFILES } from "./knowledge/cards";
 import { HOUSE_DEFINITIONS } from "./knowledge/houses";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
-import type { QuestionAnalysis } from "./question-router";
+import { createQuestionAnalysis, type QuestionAnalysis } from "./question-router";
 import { isValidAnswerType } from "./question-understanding";
 import { SUBJECT_CARD_RELEVANCE } from "./card-subjects";
-import { buildSpreadFacts, pairKey } from "./structured-facts";
-import { buildRelationGraph } from "./relation-graph";
+import { buildSpreadFacts, type SpreadFacts } from "./structured-facts";
+import { buildRelationGraph, type RelationGraph } from "./relation-graph";
 import { RELATION_DIRECTION, RELATION_PROVENANCE } from "./engine-relations";
 import { interpretPairContext } from "./contextual";
 import { contextualMeaning, DOMAIN_LABELS, meaningDomain, type MeaningDomain } from "./knowledge/context";
@@ -47,6 +47,10 @@ export interface AiContextInput {
   analysis?: AnalysisSource | null;
   /** Authoritative interpretation plan from the displayed reading. */
   plan?: InterpretationPlan | null;
+  /** Already-built structured facts from the displayed reading, when available. */
+  facts?: SpreadFacts | null;
+  /** Already-built relation graph from the displayed reading, when available. */
+  relationGraph?: RelationGraph | null;
   /** Which source produced the displayed short Answer ("ai" = DeepSeek). */
   narrativeSource?: "native" | "ai";
   /** Explicit Answer source when available (DeepSeek formulation or native fallback). */
@@ -225,14 +229,19 @@ export interface ContextualCombinationInput {
   question?: string;
   analysis?: { subject?: QuestionSubject | null; subjects?: QuestionSubject[] } | null;
   plan?: InterpretationPlan | null;
+  facts?: SpreadFacts | null;
+  relationGraph?: RelationGraph | null;
   significatorPreference?: "woman" | "man" | "both";
 }
 
 /** Shared authoritative combination meanings for ReadingViewer and Copy for AI. */
 export function buildContextualCombinationMeanings(input: ContextualCombinationInput): ContextualCombinationMeaning[] {
   const analysis = input.plan?.analysis ?? input.analysis ?? null;
-  const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
-  const rel = buildRelationGraph(facts, analysis?.subjects ?? []);
+  const facts =
+    input.facts ??
+    buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
+  const rel =
+    input.relationGraph ?? buildRelationGraph(facts, analysis?.subjects ?? []);
   const domain = meaningDomain(analysis?.subject ?? null);
   return combinationMeaningsForGraph(rel, domain);
 }
@@ -243,8 +252,7 @@ export function buildContextualCombinationMeanings(input: ContextualCombinationI
  */
 function normalizedAnalysis(question: string, source: AnalysisSource | null): QuestionAnalysis {
   const subjects = source?.subjects ?? (source?.subject ? [source.subject] : []);
-  const base: QuestionAnalysis = {
-    question,
+  return createQuestionAnalysis(question, {
     originalQuestion: source?.originalQuestion ?? question,
     normalizedQuestion: source?.normalizedQuestion ?? null,
     subjects,
@@ -309,9 +317,9 @@ function normalizedAnalysis(question: string, source: AnalysisSource | null): Qu
     implicitSubjects: source?.implicitSubjects ?? [],
     semanticConfidence: source?.semanticConfidence ?? 0,
     semanticRoles: source?.semanticRoles ?? null,
-  };
-  return base;
+  });
 }
+
 
 function contextQuestionUnderstandingSource(
   source: string | undefined,
@@ -329,8 +337,10 @@ export function buildAiContext(input: AiContextInput): AiContext {
   const analysisSource: AnalysisSource | null =
     input.plan?.analysis ?? input.analysis ?? null;
   const analysis = normalizedAnalysis(activeQuestion, analysisSource);
-  const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
-  const rel = buildRelationGraph(facts, analysis.subjects);
+  const facts =
+    input.facts ??
+    buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
+  const rel = input.relationGraph ?? buildRelationGraph(facts, analysis.subjects);
   const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
 
   const relations: AiContext["relations"] = rel.edges.map((edge) => ({

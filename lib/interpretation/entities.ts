@@ -141,8 +141,3 @@ export function extractNamedEntities(question: string): NamedEntity[] {
   return entities;
 }
 
-export function extractPersonNames(question: string): string[] {
-  return extractNamedEntities(question)
-    .filter((entity) => entity.type === "person")
-    .map((entity) => entity.text);
-}

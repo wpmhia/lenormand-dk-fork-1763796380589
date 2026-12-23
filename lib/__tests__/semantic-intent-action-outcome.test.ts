@@ -278,30 +278,9 @@ describe("question-understanding preservation and follow-up context", () => {
     expect(analysis.semanticRoles?.actor).toBe("the querent");
   });
 
-  it("does not mechanically inherit previous roles, entities, subject, intent or action when the follow-up omits or nulls them", () => {
-    const original = "How can I communicate with Alex?";
-    const originalUnderstanding = {
-      normalizedQuestion: original,
-      semanticTarget: "action" as const,
-      subject: "communication" as const,
-      subjects: ["communication" as const],
-      intent: "communication-guidance" as const,
-      intents: ["communication-guidance" as const],
-      requestedAnswerType: "communication-guidance" as const,
-      entities: [{ text: "Alex", type: "person" as const }],
-      semanticRoles: {
-        actor: "the querent",
-        recipient: "Alex",
-        action: "communicate with Alex",
-        purpose: null,
-        temporalContext: null,
-        outcome: null,
-      },
-      uncertain: false,
-    };
+  it("maps omitted or null follow-up roles directly instead of inheriting them locally", () => {
     const followUp = resolveQuestionAnalysis("What about tomorrow?", {
-      originalQuestion: original,
-      originalUnderstanding,
+      originalQuestion: "How can I communicate with Alex?",
       understanding: {
         normalizedQuestion: "What about tomorrow?",
         semanticTarget: "situation",
@@ -338,8 +317,7 @@ describe("question-understanding preservation and follow-up context", () => {
     expect(followUp.understandingSource).toBe("understanding-service");
 
     const resolved = resolveQuestionAnalysis("What will she do tomorrow morning?", {
-      originalQuestion: original,
-      originalUnderstanding,
+      originalQuestion: "How can I communicate with Alex?",
       understanding: {
         normalizedQuestion: "What will Alex do tomorrow morning?",
         semanticTarget: "action",

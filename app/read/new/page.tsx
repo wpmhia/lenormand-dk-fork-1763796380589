@@ -18,10 +18,8 @@ import {
   SignificatorType,
 } from "@/lib/spreads";
 import { useNativeReading } from "@/hooks/useNativeReading";
-import { useReadingHistory } from "@/hooks/useReadingHistory";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
-import { useToast } from "@/hooks/use-toast";
 
 import {
   ReadingSetup,
@@ -110,7 +108,6 @@ function NewReadingPageContent() {
   } = useNativeReading(
     question,
     drawnCards,
-    allCards,
     selectedSpread.id,
     step === "results",
     significatorType,
@@ -143,9 +140,6 @@ function NewReadingPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, drawnCards]);
 
-  // Reading history
-  const { saveReading } = useReadingHistory();
-  const { toast } = useToast();
   const { showInstallPrompt } = useInstallPrompt();
 
   useAutoSaveReading(nativeReading, nativePending, step, drawnCardTypes, readingSaved, question, selectedSpread.label, setReadingSaved);
@@ -431,6 +425,8 @@ function NewReadingPageContent() {
                   significatorType={significatorType}
                   onSignificatorChange={setSignificatorType}
                   plan={nativeReading?.plan ?? null}
+                  facts={nativeReading?.facts ?? null}
+                  relationGraph={nativeReading?.relationGraph ?? null}
                   analysis={
                     nativeReading?.plan.analysis ??
                     questionUnderstanding

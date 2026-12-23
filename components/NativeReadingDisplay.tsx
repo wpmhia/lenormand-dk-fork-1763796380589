@@ -252,6 +252,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           technical={reading.technical}
           analysis={reading.plan.analysis}
           plan={reading.plan}
+          facts={reading.facts}
+          relationGraph={reading.relationGraph}
           cards={reading.facts.cards.map((card) => ({
             id: card.cardId,
             name: card.name,

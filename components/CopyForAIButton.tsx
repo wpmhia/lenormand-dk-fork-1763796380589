@@ -23,6 +23,8 @@ interface CopyForAIButtonProps {
   nativeReading?: { answer: string; reading: string } | null;
   analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
+  facts?: import("@/lib/interpretation/structured-facts").SpreadFacts | null;
+  relationGraph?: import("@/lib/interpretation/relation-graph").RelationGraph | null;
   narrativeSource?: "native" | "ai";
   answerSource?: "native" | "ai";
   explanationSource?: "native-deterministic";
@@ -46,6 +48,8 @@ export function CopyForAIButton({
   nativeReading = null,
   analysis = null,
   plan = null,
+  facts = null,
+  relationGraph = null,
   narrativeSource,
   answerSource,
   explanationSource,
@@ -66,6 +70,8 @@ export function CopyForAIButton({
       nativeReading,
       analysis,
       plan,
+      facts,
+      relationGraph,
       narrativeSource,
       answerSource,
       explanationSource,

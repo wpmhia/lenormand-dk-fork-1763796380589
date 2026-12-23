@@ -1,4 +1,6 @@
 import { buildAiContext, aiContextToMarkdown } from "@/lib/interpretation/ai-context";
+import type { SpreadFacts } from "@/lib/interpretation/structured-facts";
+import type { RelationGraph } from "@/lib/interpretation/relation-graph";
 export interface RawDrawnCard {
   id: number;
   position?: number;
@@ -12,6 +14,8 @@ export interface CopyForAiOptions {
   nativeReading?: { answer: string; reading: string } | null;
   analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
+  facts?: SpreadFacts | null;
+  relationGraph?: RelationGraph | null;
   narrativeSource?: "native" | "ai";
   answerSource?: "native" | "ai";
   explanationSource?: "native-deterministic";
@@ -34,6 +38,8 @@ export function buildCopyForAiContext(
     nativeReading: options.nativeReading ?? null,
     analysis: options.analysis ?? null,
     plan: options.plan ?? null,
+    facts: options.facts ?? null,
+    relationGraph: options.relationGraph ?? null,
     narrativeSource: options.narrativeSource,
     answerSource: options.answerSource,
     explanationSource: options.explanationSource,

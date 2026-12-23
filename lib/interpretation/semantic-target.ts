@@ -120,30 +120,6 @@ export function inferSemanticTarget(input: SemanticTargetSignals): SemanticTarge
   return "situation";
 }
 
-/** Short English reference for the semantic target, used by the narrative layer. */
-export function semanticTargetReference(
-  input: SemanticTargetSignals,
-  explicit?: string | null,
-): string | null {
-  const target = semanticTargetFromSignals(input, explicit);
-  if (target === "person") {
-    const person = personObject(input.question, input.entities);
-    if (!person) return null;
-    if (person.toLowerCase() === "me") return "you";
-    if (person.toLowerCase() === "us") return "you both";
-    return person;
-  }
-  if (target === "event") {
-    const object = objectAfterRelation(input.question);
-    if (object) return object;
-    if (input.referencedEvents?.length) return input.referencedEvents[0] ?? null;
-    if (input.temporalContext) return input.temporalContext;
-    return null;
-  }
-  if (target === "relationship") return "the relationship";
-  return null;
-}
-
 export function semanticTargetFromSignals(
   signals: SemanticTargetSignals,
   explicit?: string | null,

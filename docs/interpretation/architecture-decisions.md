@@ -44,8 +44,10 @@ Key modules:
 - `lib/question-understanding-client.ts`: browser client; posts only the question and optional
   follow-up context, and surfaces failures as retryable errors.
 - `lib/interpretation/question-router.ts`: maps validated understanding directly into the
-  authoritative `QuestionAnalysis`; local rules remain only for native/direct readings with no
-  understanding supplied, structural guard rails and manual focus correction.
+  authoritative `QuestionAnalysis` with no local entity classification, negation detection,
+  timeframe extraction, semantic-target inference, proposition classification or ambiguity
+  correction. A legacy rule helper remains only for direct callers that supply no validated
+  understanding; blank questions and daily cards use the native predefined analysis.
 - `lib/interpretation/language-codes.ts`: local ISO-639-3 normalisation for provider language
   names/codes without a language-detection dependency.
 - `lib/interpretation/knowledge/context.ts`: structured contextual card meanings.
@@ -74,10 +76,11 @@ Key modules:
    transitions with discourse connectors. Grids use centre, rows, columns, diagonals and houses;
    the Grand Tableau adds central cells, significators and relevant houses. Technical geometry
    and traditional meanings move to Reading details instead of interrupting the narrative.
-5. **One authoritative analysis.** `resolveQuestionAnalysis` maps validated understanding
-   directly, inherits only from the previous understanding on follow-ups, and applies optional
-   manual focus once. It does not derive or override subjects and intents with local rules when
-   a validated understanding is present.
+5. **One authoritative analysis.** `resolveQuestionAnalysis` copies the validated contract
+   directly into the native analysis and applies optional manual focus once. Follow-up
+   references are resolved by DeepSeek from the supplied original-question and conversation
+   context, never by local inheritance. It does not derive, repair or override subjects,
+   intents, entities, negation, timeframe, semantic target or proposition fields locally.
 6. **No classification prerequisite.** Cards and geometry are always interpreted. When a
    question is ambiguous or unrelated, the reading stays general, preserves the question and
    offers an optional concrete refinement instead of refusing ordinary questions.

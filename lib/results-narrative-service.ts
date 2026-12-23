@@ -9,7 +9,7 @@ import {
   type NarrativeValidationContext,
   type ResultsNarrative,
 } from "./interpretation/results-narrative";
-import { estimateProviderTokens, callDeepSeekChat } from "./deepseek-provider";
+import { callDeepSeekChat } from "./deepseek-provider";
 import { readQuestionUnderstandingConfig, type QuestionUnderstandingConfig } from "./question-understanding-service";
 
 export { RESULTS_NARRATIVE_PROMPT_VERSION, RESULTS_NARRATIVE_SYSTEM_PROMPT };

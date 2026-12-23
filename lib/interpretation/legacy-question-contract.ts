@@ -1,11 +1,5 @@
 import type { QuestionDesirability } from "./schema";
 
-export interface QuestionContractFields {
-  isProposition: boolean;
-  propositionDesirability: QuestionDesirability;
-  propositionConcepts: string[];
-  actionPhrase: string | null;
-}
 
 const ACTION_RULES: [RegExp, string][] = [
   [/\b(sell|selling|sold)\b/i, "the sale"],

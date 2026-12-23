@@ -87,7 +87,6 @@ describe("targeted semantic refinement", () => {
         ...parsed.value,
         originalQuestion: DUTCH,
         entities: [{ text: "Mahican", type: "person" }, { text: "Netherlands", type: "place" }],
-        unresolvedAmbiguities: ["The reading cannot confirm exactly who or what Mahican refers to"],
       },
     });
     expect(reading.plan.analysis.normalizedQuestion).toBe(ENGLISH);

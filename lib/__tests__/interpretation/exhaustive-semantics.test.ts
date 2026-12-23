@@ -253,6 +253,9 @@ describe("semantic reference corpus", () => {
         entities: item.entities ?? [],
         assumption: item.assumption ?? null,
         semanticRoles: item.semanticRoles ?? null,
+        isProposition: item.isProposition ?? false,
+        propositionDesirability: item.propositionDesirability ?? "neutral",
+        propositionConcepts: item.propositionConcepts ?? [],
         cached: false,
         fallback: false,
       };

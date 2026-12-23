@@ -36,6 +36,8 @@ export interface ReadingActionsProps {
   cards?: ExportCard[];
   analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
   plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
+  facts?: import("@/lib/interpretation/structured-facts").SpreadFacts | null;
+  relationGraph?: import("@/lib/interpretation/relation-graph").RelationGraph | null;
   compact?: boolean;
 }
 
@@ -78,6 +80,8 @@ export function ReadingActions({
   cards,
   analysis = null,
   plan = null,
+  facts = null,
+  relationGraph = null,
 }: ReadingActionsProps) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [pdfStatus, setPdfStatus] = useState<"idle" | "working" | "failed">("idle");
@@ -140,6 +144,8 @@ export function ReadingActions({
         nativeReading={{ answer: reading.answer, reading: reading.reading }}
         analysis={analysis}
         plan={plan}
+        facts={facts}
+        relationGraph={relationGraph}
         narrativeSource={reading.narrativeSource}
         answerSource={reading.answerSource}
         explanationSource={reading.explanationSource}

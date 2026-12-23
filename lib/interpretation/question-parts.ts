@@ -120,15 +120,6 @@ export function isHypotheticalReference(text: string, conditional = false): bool
   );
 }
 
-/** A causal question that starts as a yes/no question still asks for a direct yes/no answer. */
-export function isCausalYesNoQuestion(question: string): boolean {
-  const trimmed = question.trim();
-  if (!/^(?:is|are|am|was|were|do|does|did|will|would|can|could|should|shall|has|have|had)\b/i.test(trimmed)) {
-    return false;
-  }
-  if (/\b(?:or|versus)\b/i.test(trimmed)) return false;
-  return /\b(?:because|since|due to|as a result of|now that|given that|after all)\b/i.test(trimmed);
-}
 
 export function isPresentTemporalClause(text: string): boolean {
   return /\b(?:now|currently|right now|at the moment|at present|these days|today|this morning|this afternoon)\b/i.test(text);

@@ -44,6 +44,8 @@ interface ReadingViewerProps {
   plan?: InterpretationPlan | null;
   /** Authoritative question analysis, used for effective meaning domain and relevance. */
   analysis?: { subject?: QuestionSubject | null; subjects?: QuestionSubject[] } | null;
+  facts?: import("@/lib/interpretation/structured-facts").SpreadFacts | null;
+  relationGraph?: import("@/lib/interpretation/relation-graph").RelationGraph | null;
 }
 
 export const ReadingViewer = memo(function ReadingViewer({
@@ -60,6 +62,8 @@ export const ReadingViewer = memo(function ReadingViewer({
   onSignificatorChange,
   plan = null,
   analysis = null,
+  facts = null,
+  relationGraph = null,
 }: ReadingViewerProps) {
   const [selectedCard, setSelectedCard] = useState<CardType | null>(null);
   const [shareClicked, setShareClicked] = useState(false);
@@ -113,12 +117,14 @@ export const ReadingViewer = memo(function ReadingViewer({
         question: reading.question ?? "",
         analysis,
         plan,
+        facts,
+        relationGraph,
         significatorPreference,
       });
     } catch {
       return [] as ContextualCombinationMeaning[];
     }
-  }, [analysis, effectiveSpreadId, orderedReadingCards, plan, reading.question, significatorPreference]);
+  }, [analysis, effectiveSpreadId, orderedReadingCards, plan, facts, relationGraph, reading.question, significatorPreference]);
 
   const combinationByOrdinalPair = useMemo(() => {
     const map = new Map<string, ContextualCombinationMeaning>();

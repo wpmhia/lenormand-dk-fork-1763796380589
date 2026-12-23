@@ -86,8 +86,8 @@ the copied context and displayed reading share the same authoritative plan.
 ## 8. Remaining complexity and retained layers
 
 - `question-router.ts`: legacy direct-caller classifier retained only for backward-compatible
-  tests/direct calls; production blank/daily paths are predefined and real questions use the
-  DeepSeek contract.
+  tests/direct calls; production blank/daily paths are predefined and real questions map the
+  validated DeepSeek contract directly with no local semantic repair or follow-up inheritance.
 - `contextual.ts`: deterministic pair/triple wording and concept composition for the canonical
   knowledge model.
 - `engine-relations.ts`: semantic effect/relation composition, kept separate because it owns

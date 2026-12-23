@@ -8,7 +8,7 @@ import {
   finalizeReadingWithNarrative,
   isAbortError,
 } from "@/lib/reading-orchestration";
-import type { Card as CardType, ReadingCard } from "@/lib/types";
+import type { ReadingCard } from "@/lib/types";
 import type { SignificatorType } from "@/lib/spreads";
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { QuestionIntent, QuestionSubject } from "@/lib/interpretation/schema";
@@ -66,7 +66,6 @@ const IDLE_UNDERSTANDING: UnderstandingState = { key: "", status: "idle", value:
 export function useNativeReading(
   question: string,
   drawnCards: ReadingCard[],
-  allCards: CardType[],
   selectedSpreadId: SpreadId,
   enabled: boolean = true,
   significatorType: SignificatorType = "none",
@@ -419,7 +418,6 @@ export function useNativeReading(
               spreadId: selectedSpreadId,
               question: trimmed,
               originalQuestion: understanding?.normalizedQuestion ?? question,
-              originalUnderstanding: understanding,
               cardIds,
               significatorPreference,
               focus,
