@@ -13,13 +13,12 @@ import {
   QUESTION_UNDERSTANDING_PROMPT_VERSION,
   QUESTION_UNDERSTANDING_SYSTEM_PROMPT,
   createNeutralQuestionUnderstanding,
-  parseQuestionUnderstandingContent,
-  type ParsedQuestionUnderstanding,
+  parseQuestionUnderstandingText,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
 
 export { QUESTION_UNDERSTANDING_PROMPT_VERSION, QUESTION_UNDERSTANDING_SYSTEM_PROMPT };
-export const parseQuestionNormalization = parseQuestionUnderstandingContent;
+export const parseQuestionNormalization = parseQuestionUnderstandingText;
 
 export const QUESTION_MODEL_DEFAULT = "deepseek-flash";
 export const QUESTION_BASE_URL_DEFAULT = "https://api.deepseek.com";
@@ -365,7 +364,7 @@ export function resetQuestionUnderstandingMetrics(): void {
 }
 
 interface CacheEntry {
-  value: ParsedQuestionUnderstanding;
+  value: string;
   createdAt: number;
   model: string;
 }
@@ -393,14 +392,14 @@ export interface QuestionUnderstandingDependencies {
 
 function resultFromValue(
   originalQuestion: string,
-  value: ParsedQuestionUnderstanding,
+  normalizedQuestion: string,
   meta: QuestionUnderstanding["meta"],
   options: { cached?: boolean; reason?: string } = {},
 ): QuestionUnderstanding {
   return {
     source: "ai",
     originalQuestion,
-    ...value,
+    normalizedQuestion,
     cached: Boolean(options.cached),
     fallback: false,
     reason: options.reason,
@@ -426,11 +425,10 @@ export async function normalizeQuestionWithDeepSeek(
 
   const fallback = (
     reason: string,
-    extra?: Partial<QuestionUnderstanding>,
     meta?: QuestionUnderstanding["meta"],
   ): QuestionUnderstanding => {
-    const neutral = createNeutralQuestionUnderstanding(question, reason, extra?.issues);
-    return { ...neutral, ...extra, meta: meta ?? neutral.meta };
+    const neutral = createNeutralQuestionUnderstanding(question, reason);
+    return { ...neutral, meta: meta ?? neutral.meta };
   };
 
   const record = (extra: {
@@ -478,7 +476,7 @@ export async function normalizeQuestionWithDeepSeek(
 
   if (!question) {
     record({ reason: "empty-question" });
-    return fallback("empty-question", undefined, {
+    return fallback("empty-question", {
       model: config.model,
       providerCalled: false,
       reason: "empty-question",
@@ -486,7 +484,7 @@ export async function normalizeQuestionWithDeepSeek(
   }
   if (config.killSwitch) {
     record({ reason: "kill-switch", failureCategory: "configuration" });
-    return fallback("kill-switch", undefined, {
+    return fallback("kill-switch", {
       model: config.model,
       providerCalled: false,
       reason: "kill-switch",
@@ -496,7 +494,7 @@ export async function normalizeQuestionWithDeepSeek(
   if (!config.enabled) {
     const reason = config.hasApiKey ? "disabled" : "missing-api-key";
     record({ reason, failureCategory: "configuration" });
-    return fallback(reason, undefined, {
+    return fallback(reason, {
       model: config.model,
       providerCalled: false,
       reason,
@@ -505,12 +503,12 @@ export async function normalizeQuestionWithDeepSeek(
   }
 
   const system = QUESTION_UNDERSTANDING_SYSTEM_PROMPT;
-  const userLines = ["QUESTION:", question];
+  const userLines = [question];
   if (originalQuestion && originalQuestion !== question) {
-    userLines.push("", "ORIGINAL QUESTION (resolve references only):", originalQuestion);
+    userLines.push("", "Earlier question:", originalQuestion);
   }
   if (conversationContext) {
-    userLines.push("", "FOLLOW-UP CONTEXT (resolve references only):", conversationContext);
+    userLines.push("", "Earlier follow-ups:", conversationContext);
   }
   const user = userLines.join("\n");
   const estimatedInputTokens = estimateTokens(system) + estimateTokens(user);
@@ -553,7 +551,7 @@ export async function normalizeQuestionWithDeepSeek(
       inputTokens: estimatedInputTokens,
       uncachedInputTokens: estimatedInputTokens,
     });
-    return fallback("fetch-unavailable", undefined, {
+    return fallback("fetch-unavailable", {
       model: config.model,
       providerCalled: false,
       reason: "fetch-unavailable",
@@ -574,7 +572,6 @@ export async function normalizeQuestionWithDeepSeek(
     maxOutputTokens,
     timeoutMs: config.timeoutMs,
     temperature: 0,
-    jsonObjectMode: true,
     fetchImpl,
     now,
     signal: deps.signal,
@@ -611,7 +608,7 @@ export async function normalizeQuestionWithDeepSeek(
       failureCategory,
       timestamp,
     });
-    return fallback(reason, undefined, {
+    return fallback(reason, {
       model: config.model,
       inputTokens,
       outputTokens,
@@ -628,11 +625,9 @@ export async function normalizeQuestionWithDeepSeek(
   }
   const content = providerResult.content;
   if (finishReason === "length" || finishReason === "max_tokens") {
-    const issues = ["provider-truncated-response", "finish-reason-length"];
     record({
       reason: "provider-truncated-response",
       providerFailed: true,
-      validationFailed: true,
       inputTokens,
       outputTokens,
       cachedInputTokens,
@@ -642,40 +637,30 @@ export async function normalizeQuestionWithDeepSeek(
       providerStatus,
       failureCategory: "output-truncated",
       finishReason,
-      issues,
       timestamp,
     });
-    return fallback(
-      "provider-truncated-response",
-      { issues },
-      {
-        model: config.model,
-        inputTokens,
-        outputTokens,
-        cachedInputTokens,
-        uncachedInputTokens,
-        latencyMs,
-        estimatedCostUsd: failedCallCost,
-        reason: "provider-truncated-response",
-        issues,
-        providerCalled: true,
-        providerStatus,
-        failureCategory: "output-truncated",
-        finishReason,
-      },
-    );
+    return fallback("provider-truncated-response", {
+      model: config.model,
+      inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      uncachedInputTokens,
+      latencyMs,
+      estimatedCostUsd: failedCallCost,
+      reason: "provider-truncated-response",
+      providerCalled: true,
+      providerStatus,
+      failureCategory: "output-truncated",
+      finishReason,
+    });
   }
 
-  const parsed =
-    typeof content === "string"
-      ? parseQuestionUnderstandingContent(content, question)
-      : { ok: false as const, issues: ["empty-response"] };
-  if (!parsed.ok) {
-    const failureCategory: QuestionFailureCategory =
-      parsed.issues.includes("empty-response") ? "empty-response" : "schema-validation";
+  const normalized =
+    typeof content === "string" ? parseQuestionUnderstandingText(content) : null;
+  if (!normalized) {
+    const failureCategory: QuestionFailureCategory = "empty-response";
     record({
-      reason: "validation-failed",
-      validationFailed: true,
+      reason: "empty-response",
       inputTokens,
       outputTokens,
       cachedInputTokens,
@@ -685,33 +670,27 @@ export async function normalizeQuestionWithDeepSeek(
       providerStatus,
       failureCategory,
       finishReason,
-      issues: parsed.issues,
       timestamp,
     });
-    return fallback(
-      "validation-failed",
-      { issues: parsed.issues },
-      {
-        model: config.model,
-        inputTokens,
-        outputTokens,
-        cachedInputTokens,
-        uncachedInputTokens,
-        latencyMs,
-        estimatedCostUsd: failedCallCost,
-        reason: "validation-failed",
-        issues: parsed.issues,
-        providerCalled: true,
-        providerStatus,
-        failureCategory,
-        finishReason,
-      },
-    );
+    return fallback("empty-response", {
+      model: config.model,
+      inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      uncachedInputTokens,
+      latencyMs,
+      estimatedCostUsd: failedCallCost,
+      reason: "empty-response",
+      providerCalled: true,
+      providerStatus,
+      failureCategory,
+      finishReason,
+    });
   }
 
   if (config.cacheMaxEntries > 0) {
     understandingCache.set(cacheKey, {
-      value: parsed.value,
+      value: normalized,
       createdAt: now(),
       model: config.model,
     });
@@ -735,7 +714,7 @@ export async function normalizeQuestionWithDeepSeek(
     finishReason,
     timestamp,
   });
-  return resultFromValue(question, parsed.value, {
+  return resultFromValue(question, normalized, {
     model: config.model,
     inputTokens,
     outputTokens,

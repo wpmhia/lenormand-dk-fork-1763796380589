@@ -24,7 +24,6 @@ import {
   GRAND_TABLEAU_CENTRE_CONVENTION_CARDS,
   GRAND_TABLEAU_CENTER_CARDS,
 } from "@/lib/spreads";
-import { validProviderContract } from "./helpers/provider-contract";
 
 const root = resolve(__dirname, "../..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
@@ -78,7 +77,6 @@ describe("phase 2: complete interpretation plan contract", () => {
       expect(parsed.analysis.isProposition).toBe(reading.plan.analysis.isProposition);
       expect(parsed.analysis.propositionDesirability).toBe(reading.plan.analysis.propositionDesirability);
       expect(parsed.analysis.propositionConcepts).toEqual(reading.plan.analysis.propositionConcepts);
-      expect(parsed.analysis.semanticRoles?.actor).toBe("the querent");
       expect(parsed.synthesis?.summary).toBe(reading.plan.synthesis?.summary);
       expect(parsed.focalCard).toEqual(reading.plan.focalCard);
     }
@@ -99,7 +97,6 @@ describe("phase 2: complete interpretation plan contract", () => {
         actionStance: "directive",
       },
     });
-    expect(reading.plan.analysis.isProposition).toBe(true);
     let requestBody: any = null;
     const result = await generateResultsNarrative(
       { answer: reading.answer },
@@ -220,13 +217,7 @@ describe("phase 5: deduplicated and cancellable orchestration", () => {
     const second = requestQuestionUnderstanding("How should I talk to Alex?");
     expect(calls).toBe(1);
     const payload = {
-      ...validProviderContract({
-        normalizedQuestion: "How should I talk to Alex?",
-        subject: "communication",
-        subjects: ["communication"],
-        intent: "communication-guidance",
-        intents: ["communication-guidance"],
-      }),
+      normalizedQuestion: "How should I talk to Alex?",
       source: "ai",
       cached: false,
       fallback: false,

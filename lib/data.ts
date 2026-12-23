@@ -63,24 +63,7 @@ export async function decodeReadingFromUrl(encoded: string): Promise<DecodedShar
     if (data.u && typeof data.u === "object" && !Array.isArray(data.u)) {
       const raw = data.u as Record<string, unknown>;
       if (typeof raw.normalizedQuestion === "string" && raw.normalizedQuestion.trim()) {
-        decoded.understanding = {
-          ...(raw.normalizedQuestion ? { normalizedQuestion: raw.normalizedQuestion } : {}),
-          subject: typeof raw.subject === "string" ? raw.subject : null,
-          intent: typeof raw.intent === "string" ? raw.intent : null,
-          ...(typeof raw.semanticTarget === "string" ? { semanticTarget: raw.semanticTarget } : {}),
-          ...(raw.semanticRoles && typeof raw.semanticRoles === "object" ? { semanticRoles: raw.semanticRoles } : {}),
-          ...(raw.negation === true ? { negation: true } : {}),
-          ...(raw.conditional === true ? { conditional: true } : {}),
-          ...(typeof raw.modality === "string" ? { modality: raw.modality } : {}),
-          ...(typeof raw.temporalOrientation === "string" ? { temporalOrientation: raw.temporalOrientation } : {}),
-          ...(typeof raw.temporalContext === "string" ? { temporalContext: raw.temporalContext } : {}),
-          ...(typeof raw.timeframe === "string" ? { timeframe: raw.timeframe } : {}),
-          ...(Array.isArray(raw.alternatives) ? { alternatives: raw.alternatives.filter((item): item is string => typeof item === "string") } : {}),
-          ...(typeof raw.propositionDesirability === "string" ? { propositionDesirability: raw.propositionDesirability } : {}),
-          ...(typeof raw.assumption === "string" ? { assumption: raw.assumption } : {}),
-          ...(typeof raw.stakes === "string" ? { stakes: raw.stakes } : {}),
-          ...(Array.isArray(raw.subjects) ? { subjects: raw.subjects.filter((item): item is string => typeof item === "string") } : {}),
-        };
+        decoded.understanding = { normalizedQuestion: raw.normalizedQuestion.trim() };
       }
     }
     return decoded;

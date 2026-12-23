@@ -1,21 +1,14 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent, type SemanticRoles } from "./schema";
 import { normalizeDomainSpelling } from "./domain-spelling";
-import {
-  isValidModality,
-  isValidQuestionSubject,
-  isValidQuestionIntent,
-  isValidTemporalOrientation,
-  type Modality,
-  type TemporalOrientation,
-  type QuestionUnderstandingHint,
-  type QuestionAssumption,
-  type QuestionStakes,
-  type PropositionDesirability,
-} from "./question-understanding";
-import { isValidSemanticTarget, semanticTargetFromSignals, type SemanticTarget } from "./semantic-target";
+import type { QuestionUnderstandingHint } from "./question-understanding";
+import { semanticTargetFromSignals, type SemanticTarget } from "./semantic-target";
 import { extractNamedEntities, type NamedEntity } from "./entities";
 export { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
 import { isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
+
+type Modality = "factual" | "prediction" | "possibility" | "decision" | "recommendation" | "conditional" | "hypothetical" | "other";
+type TemporalOrientation = "past" | "present" | "future" | "mixed" | "unspecified";
+type PropositionDesirability = "desirable" | "undesirable" | "neutral";
 
 export type {
   QuestionSubject,
@@ -218,252 +211,26 @@ export function createQuestionAnalysis(
   };
 }
 
-const validSubject = (value: unknown): QuestionSubject | null =>
-  isSubject(typeof value === "string" ? value : null) && value !== "general"
-    ? (value as QuestionSubject)
-    : null;
-
-const validIntent = (value: unknown): QuestionIntent | null =>
-  isIntent(typeof value === "string" ? value : null) && value !== "general"
-    ? (value as QuestionIntent)
-    : null;
-
-/**
- * Direct mapping of the validated DeepSeek question-understanding contract. No local
- * classification, inference or correction runs after validation.
- */
-function analysisFromUnderstanding(
-  question: string,
-  options: EffectiveQuestionOptions,
-  hint: QuestionUnderstandingHint,
-): QuestionAnalysis {
-  const raw = hint as unknown as Record<string, unknown>;
-  const normalizedQuestion = typeof hint.normalizedQuestion === "string" && hint.normalizedQuestion.trim()
-    ? hint.normalizedQuestion.trim()
-    : null;
-  const explicitFallback =
-    raw.source === "native-neutral" || raw.fallback === true;
-
-  const subject = explicitFallback ? null : validSubject(hint.subject) ?? validSubject(Array.isArray(hint.subjects) ? hint.subjects[0] : null);
-  const subjects = explicitFallback
-    ? []
-    : [...new Set([
-        ...(subject ? [subject] : []),
-        ...(Array.isArray(hint.subjects) ? hint.subjects : []).map(validSubject).filter((item): item is QuestionSubject => item !== null),
-      ])];
-  const intent = explicitFallback ? null : validIntent(hint.intent) ?? validIntent(Array.isArray(raw.intents) ? raw.intents[0] : null);
-  const legacyIntents = Array.isArray(raw.intents)
-    ? raw.intents.map(validIntent).filter((item): item is QuestionIntent => item !== null)
-    : [];
-  const derivedIntents: QuestionIntent[] = [];
-  if (intent) derivedIntents.push(intent);
-  if (intent === "yes-no" || intent === "prediction" || intent === "future" || intent === "timing") {
-    if (hint.temporalOrientation === "future") derivedIntents.push("future");
-    if (intent === "prediction") derivedIntents.push("prediction");
-  }
-  if (hint.conditional) derivedIntents.push("conditions");
-  const intents = explicitFallback
-    ? ["general" as QuestionIntent]
-    : [...new Set([...derivedIntents, ...legacyIntents])];
-  if (!intents.length) intents.push("general" as QuestionIntent);
-
-  const semanticRoles: SemanticRoles | null = explicitFallback
-    ? null
-    : hint.semanticRoles ?? null;
-  const semanticTarget = explicitFallback
-    ? null
-    : isValidSemanticTarget(hint.semanticTarget) ? hint.semanticTarget : null;
-  const temporalOrientation = explicitFallback
-    ? "unspecified"
-    : isValidTemporalOrientation(hint.temporalOrientation)
-      ? hint.temporalOrientation
-      : isValidTemporalOrientation(raw.temporalOrientation)
-        ? (raw.temporalOrientation as TemporalOrientation)
-        : "unspecified";
-  const modality = explicitFallback
-    ? null
-    : isValidModality(hint.modality)
-      ? hint.modality
-      : isValidModality(raw.modality)
-        ? (raw.modality as Modality)
-        : null;
-  const requestedAnswerType: RequestedAnswerType | null = explicitFallback
-    ? null
-    : isValidAnswerType(raw.requestedAnswerType)
-      ? raw.requestedAnswerType
-      : intent
-        ? answerTypeFor(intents)
-        : null;
-  const actionPhrase = semanticRoles?.action?.trim()
-    || (typeof raw.actionPhrase === "string" && raw.actionPhrase.trim() ? raw.actionPhrase.trim() : null);
-  const actionStance: ActionStance | null = explicitFallback
-    ? null
-    : raw.actionStance === "directive" || raw.actionStance === "descriptive" || raw.actionStance === "none"
-      ? raw.actionStance
-      : actionPhrase
-        ? (modality === "recommendation" || modality === "decision" || modality === "conditional" ||
-            intent === "advice" || intent === "behavioral-guidance" || intent === "communication-guidance" ||
-            intent === "action" || intent === "conditions" || intent === "decision")
-          ? "directive"
-          : "descriptive"
-        : "none";
-  const assumption =
-    typeof raw.assumption === "string" && raw.assumption.trim()
-      ? raw.assumption.trim().slice(0, 80)
-      : null;
-  const stakes = hint.stakes === "medical" || hint.stakes === "legal" || hint.stakes === "financial"
-    ? hint.stakes
-    : null;
-  const unresolvedAmbiguities = Array.isArray(raw.unresolvedAmbiguities)
-    ? raw.unresolvedAmbiguities.filter((item): item is string => typeof item === "string")
-    : [];
-  const ambiguous = !explicitFallback && unresolvedAmbiguities.length > 0;
-  const rolesPresent = Boolean(semanticRoles && Object.values(semanticRoles).some(Boolean));
-  const understood = !explicitFallback && Boolean(
-    subject ||
-    subjects.length > 0 ||
-    intent ||
-    semanticTarget ||
-    rolesPresent ||
-    actionPhrase,
-  );
-  const entities: NamedEntity[] = Array.isArray(raw.entities)
-    ? raw.entities
-        .filter((item): item is { text: string; type: string } =>
-          Boolean(item) && typeof item === "object" && typeof (item as { text?: unknown }).text === "string")
-        .map((entity) => ({
-          text: entity.text.trim(),
-          type: (
-            entity.type === "person" || entity.type === "brand" || entity.type === "platform" ||
-            entity.type === "place" || entity.type === "organization" || entity.type === "unknown"
-              ? entity.type
-              : "unknown"
-          ) as NamedEntity["type"],
-        }))
-    : [];
-  const negation = hint.negation === true;
-  const propositionDesirability: PropositionDesirability =
-    hint.propositionDesirability === "desirable" ||
-    hint.propositionDesirability === "undesirable" ||
-    hint.propositionDesirability === "neutral"
-      ? hint.propositionDesirability
-      : raw.propositionDesirability === "desirable" ||
-          raw.propositionDesirability === "undesirable" ||
-          raw.propositionDesirability === "neutral"
-        ? raw.propositionDesirability
-        : "neutral";
-  const temporalContext = typeof hint.temporalContext === "string" && hint.temporalContext.trim()
-    ? hint.temporalContext.trim()
-    : null;
-  const timeframe = typeof hint.timeframe === "string" && hint.timeframe.trim()
-    ? hint.timeframe.trim()
-    : null;
-
-  const effective = createQuestionAnalysis(question, {
-    subjects,
-    subject,
-    intent,
-    intents,
-    negation,
-    conditional: hint.conditional === true,
-    assumption,
-    isProposition: raw.isProposition === true || intent === "yes-no" || requestedAnswerType === "yes-no",
-    propositionDesirability,
-    propositionConcepts: [],
-    actionPhrase,
-    ambiguous,
-    understood,
-    stakes,
-    temporalContext,
-    timeframe,
-    originalQuestion: options.originalQuestion ?? question,
-    normalizedQuestion,
-    semanticTarget,
-    propositionText: typeof raw.propositionText === "string" && raw.propositionText.trim() ? raw.propositionText.trim() : null,
-    propositionKind:
-      raw.propositionKind === "state" || raw.propositionKind === "action" || raw.propositionKind === "event" ||
-      raw.propositionKind === "relationship" || raw.propositionKind === "property" || raw.propositionKind === "other"
-        ? raw.propositionKind
-        : null,
-    temporalAspect:
-      raw.temporalAspect === "continuity" || raw.temporalAspect === "transition" || raw.temporalAspect === "event" ||
-      raw.temporalAspect === "habitual" || raw.temporalAspect === "unspecified"
-        ? raw.temporalAspect
-        : null,
-    modality,
-    negationScope: negation ? "main" : "none",
-    actionStance,
-    geographicConstraints: [],
-    reportedFacts: [],
-    normalizedLanguage: normalizedQuestion ? "eng" : null,
-    entities,
-    alternatives: Array.isArray(hint.alternatives)
-      ? hint.alternatives.filter((item): item is string => typeof item === "string")
-      : [],
-    focus: null,
-    understandingSource: explicitFallback ? "native-neutral" : "understanding-service",
-    uncertain: explicitFallback || !understood || ambiguous || raw.uncertain === true,
-    requestedAnswerType,
-    temporalOrientation,
-    referencedEvents: Array.isArray(raw.referencedEvents)
-      ? raw.referencedEvents.filter((item): item is string => typeof item === "string")
-      : temporalContext ? [temporalContext] : [],
-    embeddedAssumptions: Array.isArray(raw.embeddedAssumptions)
-      ? raw.embeddedAssumptions.filter((item): item is string => typeof item === "string")
-      : assumption ? [assumption] : [],
-    unresolvedAmbiguities,
-    missingInformation: Array.isArray(raw.missingInformation)
-      ? raw.missingInformation.filter((item): item is string => typeof item === "string")
-      : explicitFallback ? ["semantic understanding unavailable"] : [],
-    implicitSubjects: Array.isArray(raw.implicitSubjects)
-      ? raw.implicitSubjects.map(validSubject).filter((item): item is QuestionSubject => item !== null)
-      : [],
-    semanticConfidence: typeof raw.semanticConfidence === "number" ? raw.semanticConfidence : explicitFallback ? 0 : 0.9,
-    semanticRoles,
-  });
-
-  if (!options.focus) return effective;
-  const hasSubject = Boolean(options.focus.subject);
-  const hasIntent = Boolean(options.focus.intent);
-  if (!hasSubject && !hasIntent) return effective;
-  return {
-    ...effective,
-    subject: options.focus.subject ?? effective.subject,
-    subjects: hasSubject ? [options.focus.subject as QuestionSubject] : effective.subjects,
-    intent: options.focus.intent ?? effective.intent,
-    intents: hasIntent ? [options.focus.intent as QuestionIntent] : effective.intents,
-    understood: true,
-    uncertain: false,
-    focus: { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null },
-  };
-}
-
-/**
- * One authoritative analysis for every downstream consumer.
- *
- * A validated question-understanding context is mapped directly without local subject/intent
- * derivation or correction. Local rules are used only when no structured understanding is
- * available (native boundaries and direct callers). A follow-up inherits only from the previous
- * validated understanding, and manual focus overrides the chosen dimension.
- */
 export function resolveQuestionAnalysis(
   question: string,
   options: EffectiveQuestionOptions = {},
 ): QuestionAnalysis {
-  const sourceQuestion = options.understanding?.normalizedQuestion?.trim() || question;
-  if (options.understanding) {
-    return analysisFromUnderstanding(question, options, options.understanding);
-  }
-  if (!question.trim()) {
+  const normalizedQuestion = options.understanding?.normalizedQuestion?.trim() || null;
+  const sourceQuestion = normalizedQuestion || question;
+  const understandingSource = options.understanding
+    ? options.understanding.source === "native-neutral"
+      ? "native-neutral"
+      : "understanding-service"
+    : "rules";
+  if (!sourceQuestion.trim()) {
     return createQuestionAnalysis(question, {
       originalQuestion: options.originalQuestion ?? question,
+      normalizedQuestion,
+      normalizedLanguage: normalizedQuestion ? "eng" : null,
       focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
       understandingSource: "native-predefined",
     });
   }
-  // Explicitly isolated legacy rule fallback for direct callers, blank/daily boundaries and
-  // standalone exports. Production questions always use the validated provider contract, and
-  // this fallback never inherits meaning from an earlier question.
   let routed = routeQuestion(sourceQuestion);
   if (options.originalQuestion) {
     const original = routeQuestion(options.originalQuestion);
@@ -505,6 +272,9 @@ export function resolveQuestionAnalysis(
         ...routed,
         question,
         originalQuestion: options.originalQuestion ?? question,
+        normalizedQuestion,
+        normalizedLanguage: normalizedQuestion ? "eng" : null,
+        understandingSource,
         subject: options.focus.subject ?? routed.subject,
         subjects: hasSubject ? [options.focus.subject as QuestionSubject] : routed.subjects,
         intent: options.focus.intent ?? routed.intent,
@@ -512,7 +282,6 @@ export function resolveQuestionAnalysis(
         focus: { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null },
         understood: true,
         uncertain: false,
-        understandingSource: "rules",
       };
     }
   }
@@ -520,8 +289,10 @@ export function resolveQuestionAnalysis(
     ...routed,
     question,
     originalQuestion: options.originalQuestion ?? question,
+    normalizedQuestion,
+    normalizedLanguage: normalizedQuestion ? "eng" : null,
+    understandingSource,
     focus: null,
-    understandingSource: "rules",
   };
 }
 interface Pattern {

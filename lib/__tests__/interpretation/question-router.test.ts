@@ -110,71 +110,20 @@ describe("question router: golden classification", () => {
       for (const card of cards) expect(card).toBeGreaterThanOrEqual(1);
     }
   });
-  it("maps a validated contract directly without local semantic repair", () => {
-    const analysis = resolveQuestionAnalysis(
-      "Why does my partner not reply tomorrow after the meeting in Paris?",
-      {
-        understanding: {
-          normalizedQuestion: "Why does my partner not reply tomorrow after the meeting?",
-          semanticTarget: "event",
-          propositionText: "my partner does not reply",
-          propositionKind: "event",
-          subject: "career",
-          subjects: ["career"],
-          intent: "explanation",
-          intents: ["explanation"],
-          requestedAnswerType: "explanation",
-          temporalOrientation: "present",
-          temporalContext: "the meeting",
-          timeframe: null,
-          negation: false,
-          negationScope: "none",
-          conditional: false,
-          modality: "factual",
-          isProposition: false,
-          propositionDesirability: "neutral",
-          propositionConcepts: [],
-          actionPhrase: null,
-          actionStance: "none",
-          entities: [{ text: "Paris", type: "organization" }],
-          semanticRoles: null,
-          alternatives: [],
-          unresolvedAmbiguities: [],
-          missingInformation: [],
-          uncertain: false,
-        },
-      },
-    );
-    expect(analysis.subject).toBe("career");
-    expect(analysis.intent).toBe("explanation");
-    expect(analysis.semanticTarget).toBe("event");
-    expect(analysis.negation).toBe(false);
-    expect(analysis.timeframe).toBeNull();
-    expect(analysis.temporalContext).toBe("the meeting");
-    expect(analysis.propositionDesirability).toBe("neutral");
-    expect(analysis.entities).toEqual([{ text: "Paris", type: "organization" }]);
-    expect(analysis.ambiguous).toBe(false);
+  it("uses the normalized question through native rules while keeping the original", () => {
+    const analysis = resolveQuestionAnalysis("Wordt mijn relatie beter?", {
+      understanding: { normalizedQuestion: "Will my relationship improve?", source: "ai" },
+    });
+    expect(analysis.originalQuestion).toBe("Wordt mijn relatie beter?");
+    expect(analysis.normalizedQuestion).toBe("Will my relationship improve?");
+    expect(analysis.subject).toBe("love");
+    expect(analysis.intent).toBe("yes-no");
     expect(analysis.understandingSource).toBe("understanding-service");
   });
 
-  it("preserves the provider's explicit ambiguity and does not clear it locally", () => {
-    const analysis = resolveQuestionAnalysis("What does she think of me?", {
-      understanding: {
-        normalizedQuestion: "What does she think of me?",
-        semanticTarget: "person",
-        subject: "love",
-        subjects: ["love"],
-        intent: "emotional",
-        intents: ["emotional"],
-        entities: [{ text: "Nova", type: "person" }],
-        unresolvedAmbiguities: ["the referent of she is unclear"],
-        missingInformation: [],
-        uncertain: true,
-      },
-    });
+  it("keeps native ambiguity detection on the normalized question", () => {
+    const analysis = resolveQuestionAnalysis("Will it work out?");
     expect(analysis.ambiguous).toBe(true);
-    expect(analysis.unresolvedAmbiguities).toEqual(["the referent of she is unclear"]);
-    expect(analysis.uncertain).toBe(true);
+    expect(analysis.understood).toBe(true);
   });
-
 });

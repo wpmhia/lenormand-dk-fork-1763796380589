@@ -29,7 +29,6 @@ describe("local NLU removal and question-understanding boundary", () => {
       "lib/interpretation/narrative.ts",
       "lib/interpretation/question-router.ts",
       "lib/interpretation/engine.ts",
-      "lib/interpretation/language-codes.ts",
       "hooks/useNativeReading.ts",
     ]) {
       const source = read(file);
@@ -37,42 +36,31 @@ describe("local NLU removal and question-understanding boundary", () => {
     }
   });
 
-  it("trusts a validated understanding hint instead of locally deriving or overriding subject and intent", () => {
-    const question = "Will she stay because she is angry?";
-    const analysis = resolveQuestionAnalysis(question, {
+  it("contextualizes the native reading from the normalized English question", () => {
+    const analysis = resolveQuestionAnalysis("Wordt mijn relatie beter?", {
       understanding: {
-        normalizedQuestion: question,
-        subject: "love",
-        subjects: ["love"],
-        intent: "explanation",
-        intents: ["explanation"],
-        requestedAnswerType: "explanation",
-        temporalOrientation: "future",
-        uncertain: false,
+        normalizedQuestion: "Will my relationship improve?",
+        source: "ai",
       },
     });
     expect(analysis.subject).toBe("love");
-    expect(analysis.intent).toBe("explanation");
-    expect(analysis.requestedAnswerType).toBe("explanation");
+    expect(analysis.intent).toBe("yes-no");
+    expect(analysis.understood).toBe(true);
+    expect(analysis.normalizedQuestion).toBe("Will my relationship improve?");
     expect(analysis.understandingSource).toBe("understanding-service");
   });
 
-  it("does not recover a neutral understanding hint through local rules", () => {
+  it("uses native rules on the normalized question when no provider semantics are available", () => {
     const question = "Will my relationship improve?";
     const analysis = resolveQuestionAnalysis(question, {
       understanding: {
         normalizedQuestion: question,
-        subject: null,
-        subjects: [],
-        intent: null,
-        intents: [],
-        uncertain: true,
+        source: "ai",
       },
     });
-    expect(analysis.subject).toBeNull();
-    expect(analysis.intents).toEqual(["general"]);
-    expect(analysis.understood).toBe(false);
-    expect(analysis.uncertain).toBe(true);
+    expect(analysis.subject).toBe("love");
+    expect(analysis.intents).toContain("yes-no");
+    expect(analysis.understood).toBe(true);
     expect(analysis.understandingSource).toBe("understanding-service");
   });
 

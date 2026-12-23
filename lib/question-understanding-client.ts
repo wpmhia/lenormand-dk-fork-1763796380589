@@ -3,7 +3,6 @@
 import {
   QUESTION_UNDERSTANDING_PROMPT_VERSION,
   QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
-  parseQuestionUnderstandingResponse,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
 
@@ -168,8 +167,22 @@ async function fetchQuestionUnderstanding(
       response.status,
     );
   }
-  const parsed = parseQuestionUnderstandingResponse(question, data);
-  if (!parsed) throw new QuestionUnderstandingUnavailableError("invalid-response", response.status);
+  const normalizedQuestion =
+    typeof envelope?.normalizedQuestion === "string" ? envelope.normalizedQuestion.trim() : "";
+  if (!normalizedQuestion) {
+    throw new QuestionUnderstandingUnavailableError("invalid-response", response.status);
+  }
+  const parsed: QuestionUnderstanding = {
+    source: "ai",
+    originalQuestion: question,
+    normalizedQuestion,
+    cached: false,
+    fallback: false,
+    meta:
+      envelope?.meta && typeof envelope.meta === "object" && !Array.isArray(envelope.meta)
+        ? (envelope.meta as QuestionUnderstanding["meta"])
+        : undefined,
+  };
 
   cacheResult(cacheKey, parsed);
   return parsed;

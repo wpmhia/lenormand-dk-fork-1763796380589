@@ -281,21 +281,6 @@ function NewReadingPageContent() {
       v: nativeReading.answerSource ?? (nativeReading.narrativeSource === "ai" ? "ai" : "native"),
       u: {
         normalizedQuestion: analysis.normalizedQuestion ?? question,
-        subject: analysis.subject ?? null,
-        intent: analysis.intent ?? null,
-        subjects: analysis.subjects ?? [],
-        semanticTarget: analysis.semanticTarget ?? null,
-        semanticRoles: analysis.semanticRoles ?? null,
-        negation: analysis.negation === true,
-        conditional: analysis.conditional === true,
-        modality: analysis.modality ?? null,
-        temporalOrientation: analysis.temporalOrientation ?? null,
-        temporalContext: analysis.temporalContext ?? null,
-        timeframe: analysis.timeframe ?? null,
-        alternatives: analysis.alternatives ?? [],
-        propositionDesirability: analysis.propositionDesirability ?? "neutral",
-        assumption: analysis.assumption ?? null,
-        stakes: analysis.stakes ?? null,
       },
     };
     const response = await fetch("/api/readings/share", {
@@ -446,10 +431,7 @@ function NewReadingPageContent() {
                   plan={nativeReading?.plan ?? null}
                   facts={nativeReading?.facts ?? null}
                   relationGraph={nativeReading?.relationGraph ?? null}
-                  analysis={
-                    nativeReading?.plan.analysis ??
-                    questionUnderstanding
-                  }
+                  analysis={nativeReading?.plan.analysis ?? null}
                   onShare={nativeReading && !nativePending ? handleShare : undefined}
                 />
               ) : (

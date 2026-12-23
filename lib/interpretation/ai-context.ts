@@ -537,7 +537,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`Context version: ${context.version}`);
   lines.push(
     context.questionUnderstandingSource === "deepseek"
-      ? "Question understanding: DeepSeek Flash validated question understanding."
+      ? "Question understanding: DeepSeek Flash normalized the question to English."
       : context.questionUnderstandingSource === "traditional"
         ? "Question understanding: explicit traditional reading mode (native rules)."
         : "Question understanding: native neutral (no provider inference).",
@@ -643,7 +643,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Understood: ${context.questionAnalysis.understood ? "yes" : "no"}`);
   lines.push(
     context.questionAnalysis.understandingSource === "understanding-service"
-      ? "- Understanding source: DeepSeek Flash validated question understanding (understanding-service)"
+      ? "- Understanding source: DeepSeek Flash normalized question to English (understanding-service)"
       : `- Understanding source: ${context.questionAnalysis.understandingSource}`,
   );
   if (context.questionAnalysis.understandingSource === "native-neutral") {

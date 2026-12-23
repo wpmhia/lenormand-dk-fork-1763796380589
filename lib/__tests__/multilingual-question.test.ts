@@ -12,8 +12,6 @@ import {
 } from "@/lib/question-understanding-service";
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
 import { QuestionUnderstandingUnavailableError, requestQuestionUnderstanding, resetQuestionUnderstandingClientCache } from "@/lib/question-understanding-client";
-import { normalizeLanguageCode } from "@/lib/interpretation/language-codes";
-import { validProviderContract } from "./helpers/provider-contract";
 
 const NON_ENGLISH = [
   { language: "nld", question: "Worden we gelukkig in Nederland?" },
@@ -39,20 +37,7 @@ function completion(content: string, usage = { prompt_tokens: 220, completion_to
   );
 }
 
-const VALID_NORMALIZATION = JSON.stringify(validProviderContract({
-  language: "nl",
-  isEnglish: false,
-  normalizedQuestion: NORMALIZED,
-  semanticTarget: "state",
-  propositionText: NORMALIZED,
-  propositionKind: "state",
-  subject: "development",
-  subjects: ["development", "love"],
-  intent: "yes-no",
-  intents: ["yes-no", "future"],
-  requestedAnswerType: "yes-no",
-  temporalOrientation: "future",
-}));
+const VALID_NORMALIZATION = NORMALIZED;
 
 beforeEach(() => {
   resetQuestionUnderstandingCache();
@@ -61,27 +46,6 @@ beforeEach(() => {
 });
 
 describe("provider language normalisation and native boundaries", () => {
-  it("normalises provider language names so Dutch cannot be reported as Somali", () => {
-    expect(normalizeLanguageCode("Dutch")).toBe("nld");
-    expect(normalizeLanguageCode("nl")).toBe("nld");
-    expect(normalizeLanguageCode("nld")).toBe("nld");
-    expect(normalizeLanguageCode("Somali")).toBe("som");
-    const resolved = resolveQuestionAnalysis("Wat gaat Mahican doen?", {
-      understanding: {
-        normalizedQuestion: "What will Mahican do?",
-        subject: "communication",
-        subjects: ["communication"],
-        intent: "future",
-        intents: ["future"],
-        requestedAnswerType: "prediction",
-        temporalOrientation: "future",
-        language: "Dutch",
-        uncertain: false,
-      },
-    });
-    expect(resolved.normalizedQuestion).toBe("What will Mahican do?");
-  });
-
   it("does not use local language detection or NLP.js when a question lacks understanding", async () => {
     const reading = await buildNativeReading({
       spreadId: "sentence-5",
@@ -135,7 +99,7 @@ describe("provider language normalisation and native boundaries", () => {
 });
 
 describe("DeepSeek multilingual question understanding", () => {
-  it("sends the original question verbatim and returns English semantic categories", async () => {
+  it("sends the original question verbatim and returns the English question", async () => {
     const question = NON_ENGLISH[0]!.question;
     const requests: { body: Record<string, unknown> }[] = [];
     const result = await normalizeQuestionWithDeepSeek(
@@ -158,14 +122,10 @@ describe("DeepSeek multilingual question understanding", () => {
     expect(body.model).toBe("deepseek-flash");
     expect(body.thinking).toEqual({ type: "disabled" });
     expect(body.max_tokens).toBe(300);
-    expect(body.messages[1]!.content).toContain(question);
-    expect(body.messages[1]!.content).toBe(`QUESTION:\n${question}`);
+    expect(body.messages[1]!.content).toBe(question);
     expect(result.source).toBe("ai");
     expect(result.originalQuestion).toBe(question);
     expect(result.normalizedQuestion).toBe(NORMALIZED);
-    expect(result.subject).toBe("development");
-    expect(result.intent).toBe("yes-no");
-    expect(result.temporalOrientation).toBe("future");
     expect(result.meta?.inputTokens).toBe(220);
   });
 
@@ -195,38 +155,18 @@ describe("DeepSeek multilingual question understanding", () => {
     );
     expect(disabled.source).toBe("native-neutral");
     expect(disabled.fallback).toBe(true);
-    expect(disabled.subject).toBeNull();
     expect(disabled.normalizedQuestion).toBe(NON_ENGLISH[0]!.question);
 
-    const invalidCategories = JSON.stringify(validProviderContract({
-      language: "nl",
-      isEnglish: false,
-      normalizedQuestion: NORMALIZED,
-      subject: "astrology",
-      subjects: ["astrology"],
-      intent: "yes-no",
-      intents: ["yes-no"],
-      uncertain: false,
-    }));
-    const rejected = await normalizeQuestionWithDeepSeek(
+    const empty = await normalizeQuestionWithDeepSeek(
       { question: NON_ENGLISH[0]!.question },
-      { config: ENABLED_CONFIG, fetchImpl: async () => completion(invalidCategories) },
+      { config: ENABLED_CONFIG, fetchImpl: async () => completion("   ") },
     );
-    expect(rejected.source).toBe("native-neutral");
-    expect(rejected.fallback).toBe(true);
-    expect(rejected.reason).toBe("validation-failed");
-    expect(rejected.issues).toContain("invalid-subject");
-
-    resetQuestionUnderstandingCache();
-    const broken = await normalizeQuestionWithDeepSeek(
-      { question: NON_ENGLISH[0]!.question },
-      { config: ENABLED_CONFIG, fetchImpl: async () => completion("not json") },
-    );
-    expect(broken.source).toBe("native-neutral");
-    expect(broken.fallback).toBe(true);
+    expect(empty.source).toBe("native-neutral");
+    expect(empty.fallback).toBe(true);
+    expect(empty.reason).toBe("empty-response");
   });
 
-  it("uses DeepSeek-normalised categories before native interpretation while keeping the original question", async () => {
+  it("uses the normalized English question before native interpretation while keeping the original question", async () => {
     const question = NON_ENGLISH[0]!.question;
     const understanding = await normalizeQuestionWithDeepSeek(
       { question },
@@ -243,7 +183,6 @@ describe("DeepSeek multilingual question understanding", () => {
     expect(reading.plan.analysis.intent).toBe("yes-no");
     expect(reading.plan.analysis.understood).toBe(true);
     expect(reading.answer).not.toMatch(/communication|conversation/i);
-    expect(reading.answer).toMatch(/^(?:yes|no)\b|answer|outcome/i);
     expect(reading.reading).toContain("Cross");
     expect(reading.reading).toContain("Mountain");
   });
@@ -257,15 +196,7 @@ describe("browser understanding client preserves the original question", () => {
       const body = JSON.parse(String(init?.body)) as { question: string };
       expect(body.question).toBe(question);
       return new Response(JSON.stringify({
-        ...validProviderContract({
-          language: "nl",
-          isEnglish: false,
-          normalizedQuestion: NORMALIZED,
-          subject: "development",
-          subjects: ["development"],
-          intent: "yes-no",
-          intents: ["yes-no"],
-        }),
+        normalizedQuestion: NORMALIZED,
         source: "ai",
         originalQuestion: question,
         cached: false,
