@@ -13,7 +13,9 @@ import {
   QUESTION_UNDERSTANDING_PROMPT_VERSION,
   QUESTION_UNDERSTANDING_SYSTEM_PROMPT,
   createNeutralQuestionUnderstanding,
+  parseQuestionUnderstandingContent,
   parseQuestionUnderstandingText,
+  type ParsedQuestionUnderstanding,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
 
@@ -364,7 +366,7 @@ export function resetQuestionUnderstandingMetrics(): void {
 }
 
 interface CacheEntry {
-  value: string;
+  value: ParsedQuestionUnderstanding;
   createdAt: number;
   model: string;
 }
@@ -392,14 +394,14 @@ export interface QuestionUnderstandingDependencies {
 
 function resultFromValue(
   originalQuestion: string,
-  normalizedQuestion: string,
+  value: ParsedQuestionUnderstanding,
   meta: QuestionUnderstanding["meta"],
   options: { cached?: boolean; reason?: string } = {},
 ): QuestionUnderstanding {
   return {
     source: "ai",
     originalQuestion,
-    normalizedQuestion,
+    ...value,
     cached: Boolean(options.cached),
     fallback: false,
     reason: options.reason,
@@ -655,9 +657,11 @@ export async function normalizeQuestionWithDeepSeek(
     });
   }
 
-  const normalized =
-    typeof content === "string" ? parseQuestionUnderstandingText(content) : null;
-  if (!normalized) {
+  const parsed =
+    typeof content === "string"
+      ? parseQuestionUnderstandingContent(content, question)
+      : null;
+  if (!parsed) {
     const failureCategory: QuestionFailureCategory = "empty-response";
     record({
       reason: "empty-response",
@@ -690,7 +694,7 @@ export async function normalizeQuestionWithDeepSeek(
 
   if (config.cacheMaxEntries > 0) {
     understandingCache.set(cacheKey, {
-      value: normalized,
+      value: parsed,
       createdAt: now(),
       model: config.model,
     });
@@ -714,7 +718,7 @@ export async function normalizeQuestionWithDeepSeek(
     finishReason,
     timestamp,
   });
-  return resultFromValue(question, normalized, {
+  return resultFromValue(question, parsed, {
     model: config.model,
     inputTokens,
     outputTokens,

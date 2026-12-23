@@ -1069,60 +1069,23 @@ function buildPlanSynthesis(
     if (!cardId || !position) return null;
     return synthesisRef(cardId, position, domain, relation);
   };
-  let obstruction = cardAt(primary?.adverseAt[0] ?? null, primary?.relation ?? null) ?? makeCard(evidenceRoles.obstruction, null);
-  let resolution = cardAt(primary?.resolutionAt ?? null, primary?.relation ?? null) ?? makeCard(evidenceRoles.resolution, null);
-  let closure = cardAt(primary?.closureAt ?? null, primary?.relation ?? null);
-  if (!closure) {
-    const isGrand = rel.houses.length === 36;
-    const inGrandFocus = (evidence: RelationEvidence) => evidence.focal > 0 || evidence.relevance >= 2;
-    const closureTriple = rel.triples.find(
-      (triple) =>
-        (!isGrand || inGrandFocus(triple.evidence)) &&
-        (triple.relation === "triple-closure" || triple.closureAt !== null),
-    );
-    if (closureTriple && closureTriple.closureAt !== null) {
-      closure = synthesisRef(
-        closureTriple.cardIds[closureTriple.closureAt]!,
-        closureTriple.positions[closureTriple.closureAt]!,
-        domain,
-        closureTriple.relation,
-      );
-    } else {
-      const closureEdge = rel.edges.find(
-        (edge) =>
-          (!isGrand || inGrandFocus(edge.evidence)) &&
-          (edge.relation === "closure-threat" || edge.relation === "closure-then-renewal"),
-      );
-      if (closureEdge) {
-        const index = closureEdge.evidence.cardIds.findIndex((cardId) => {
-          const profile = CARD_PROFILES[cardId];
-          return Boolean(profile && hasEffect(profile, "closure"));
-        });
-        if (index !== -1) {
-          closure = synthesisRef(
-            closureEdge.evidence.cardIds[index]!,
-            closureEdge.evidence.positions[index]!,
-            domain,
-            closureEdge.relation,
-          );
-        }
-      }
-    }
-  }
-  if (!obstruction && evidenceRoles.obstruction) obstruction = makeCard(evidenceRoles.obstruction, null);
-  if (!resolution && evidenceRoles.resolution) resolution = makeCard(evidenceRoles.resolution, null);
+  let obstruction = cardAt(primary?.adverseAt[0] ?? null, primary?.relation ?? null);
+  if (!obstruction && !primary) obstruction = makeCard(evidenceRoles.obstruction, null);
+  let resolution = cardAt(primary?.resolutionAt ?? null, primary?.relation ?? null);
+  if (!resolution && !primary) resolution = makeCard(evidenceRoles.resolution, null);
+  const closure = cardAt(primary?.closureAt ?? null, primary?.relation ?? null);
   let mitigation: SynthesisCard | null = null;
   if (primary && /mitigat|support-under-strain|resolution-blocked|contradiction|interrupted|fragile/.test(primary.relation)) {
     const mitigationIndex = primary.cardIds.findIndex((_, index) => !primary.adverseAt.includes(index) && !(resolution && primary.positions[index] === resolution.position));
     if (mitigationIndex !== -1) mitigation = cardAt(mitigationIndex, primary.relation);
   }
-  if (!mitigation && evidenceRoles.mitigation) {
+  if (!mitigation && !primary && evidenceRoles.mitigation) {
     const positions = evidenceRoles.mitigation.positions;
     const mitigationCard = facts.cards.find((card) => positions.includes(card.position) && card.cardId !== obstruction?.cardId) ?? facts.cards.find((card) => positions.includes(card.position));
     mitigation = mitigationCard ? synthesisRef(mitigationCard.cardId, mitigationCard.position, domain, "mitigation") : null;
   }
   let opportunity: SynthesisCard | null = cardAt(primary?.renewalAt ?? null, primary?.relation ?? null);
-  if (!opportunity && evidenceRoles.renewal) opportunity = makeCard(evidenceRoles.renewal, null);
+  if (!opportunity && !primary) opportunity = makeCard(evidenceRoles.renewal, null);
   if (!opportunity && resolution) opportunity = resolution;
 
   const evidenceCardEntries = (clusters: EvidenceCluster[]): { cardId: number; position: number }[] => {
@@ -1195,17 +1158,23 @@ function buildPlanSynthesis(
         const bridge = mitigation && mitigation.cardId !== obstruction?.cardId && mitigation.cardId !== resolution?.cardId
           ? mitigation
           : null;
+        const inPrimary = (card: SynthesisCard | null) => Boolean(card && primary?.positions.includes(card.position));
+        const ordered = Boolean(
+          obstruction && resolution && inPrimary(obstruction) && inPrimary(resolution) && obstruction.position < resolution.position,
+        );
         summary = obstruction && resolution && obstruction.cardId !== resolution.cardId
-          ? bridge
+          ? ordered && bridge && inPrimary(bridge) && obstruction.position < bridge.position && bridge.position < resolution.position
             ? `For ${focus}, ${ref(obstruction)} meets ${ref(bridge)} before ${ref(resolution)} opens the way, so the difficulty is met rather than final.`
-            : `For ${focus}, ${ref(obstruction)} gives way to ${ref(resolution)}, so the difficulty is met rather than final.`
+            : ordered
+              ? `For ${focus}, ${ref(obstruction)} gives way to ${ref(resolution)}, so the difficulty is met rather than final.`
+              : `For ${focus}, ${ref(resolution)} opens a way through.`
           : resolution
             ? `For ${focus}, ${ref(resolution)} opens a way through.`
             : `For ${focus}, the line carries a constructive movement without a settled obstacle.`;
       }
       break;
     case "closure":
-      summary = closure && obstruction && closure.cardId !== obstruction.cardId
+      summary = closure && obstruction && closure.cardId !== obstruction.cardId && primary?.positions.includes(closure.position) && primary?.positions.includes(obstruction.position) && closure.position > obstruction.position
         ? `For ${focus}, the line closes on ${ref(closure)} after ${ref(obstruction)}, so the outcome is shut off for now rather than resolved.`
         : closure
           ? `For ${focus}, ${ref(closure)} closes the way and no later card reopens it.`
@@ -1783,16 +1752,19 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const explicitSignificator = explicitSignificatorRole
     ? facts.significators.find((sig) => sig.role === explicitSignificatorRole) ?? null
     : null;
+  const preferSignificator = input.spreadId === "grand-tableau" && facts.significator;
   const focalSource = explicitSignificator
     ? {
         card: facts.cards[explicitSignificator.position - 1] ?? null,
         basis: "significator" as const,
       }
-    : facts.centre
-      ? { card: facts.centre, basis: "centre" as const }
-      : facts.significator
-        ? { card: facts.cards[facts.significator.position - 1], basis: "significator" as const }
-        : { card: facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0], basis: "opening" as const };
+    : preferSignificator
+      ? { card: facts.cards[preferSignificator.position - 1], basis: "significator" as const }
+      : facts.centre
+        ? { card: facts.centre, basis: "centre" as const }
+        : facts.significator
+          ? { card: facts.cards[facts.significator.position - 1], basis: "significator" as const }
+          : { card: facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0], basis: "opening" as const };
   const focalCard = {
     position: focalSource.card?.position ?? 1,
     cardId: focalSource.card?.cardId ?? input.cardIds[0] ?? 1,

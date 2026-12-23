@@ -1,6 +1,6 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent, type SemanticRoles } from "./schema";
 import { normalizeDomainSpelling } from "./domain-spelling";
-import type { QuestionUnderstandingHint } from "./question-understanding";
+import { normalizeQuestionIntent, normalizeQuestionSubject, type QuestionUnderstandingHint } from "./question-understanding";
 import { extractNamedEntities, type NamedEntity } from "./entities";
 export { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
 import { isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
@@ -192,6 +192,37 @@ export function resolveQuestionAnalysis(
       normalizedLanguage: normalizedQuestion ? "eng" : null,
       focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
       understandingSource: "native-predefined",
+    });
+  }
+  const hintSubjectRaw = normalizeQuestionSubject(options.understanding?.subject);
+  const hintIntentRaw = normalizeQuestionIntent(options.understanding?.intent);
+  const hintSubject = hintSubjectRaw && hintSubjectRaw !== "general" ? hintSubjectRaw : null;
+  const hintIntent = hintIntentRaw && hintIntentRaw !== "general" ? hintIntentRaw : null;
+  if (options.understanding && (hintSubject || hintIntent)) {
+    const subjects = hintSubject ? [hintSubject] : [];
+    const intents = hintIntent ? [hintIntent] : [];
+    return createQuestionAnalysis(question, {
+      originalQuestion: options.originalQuestion ?? question,
+      normalizedQuestion,
+      normalizedLanguage: normalizedQuestion ? "eng" : null,
+      understandingSource,
+      subject: hintSubject,
+      subjects,
+      intent: hintIntent,
+      intents,
+      understood: Boolean(hintSubject || hintIntent),
+      ambiguous: false,
+      uncertain: false,
+      requestedAnswerType: answerTypeFor(intents),
+      temporalOrientation: temporalOrientationFor(intents, null, null, null),
+      propositionDesirability: hintIntent === "yes-no" ? "desirable" : "neutral",
+      entities: extractNamedEntities(sourceQuestion),
+      alternatives: [],
+      focus: options.focus ? { subject: options.focus.subject ?? null, intent: options.focus.intent ?? null } : null,
+      stakes: hintSubject === "health" ? "medical" : null,
+      temporalContext: null,
+      timeframe: null,
+      referencedEvents: [],
     });
   }
   let routed = routeQuestion(sourceQuestion);

@@ -184,8 +184,8 @@ describe("phase 4: authoritative Grand Tableau geometry and focus", () => {
       cardIds: shuffled,
       significatorPreference: "both",
     });
-    expect(both.plan.focalCard.basis).toBe("centre");
-    expect(both.plan.focalCard.position).toBe(both.facts.centre?.position);
+    expect(both.plan.focalCard.basis).toBe("significator");
+    expect(both.plan.focalCard.position).toBe(both.facts.significator?.position);
   });
 
   it("removes the legacy classic combination pipeline in favour of authoritative facts", () => {

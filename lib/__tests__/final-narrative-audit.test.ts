@@ -45,7 +45,7 @@ describe("final narrative and methodology audit", () => {
     }
   });
 
-  it("uses reading order for both significators and keeps the central card authoritative", async () => {
+  it("uses reading order for both significators and prioritizes the relevant significator", async () => {
     const reading = await buildNativeReading({ spreadId: "grand-tableau", question: QUESTION, cardIds: FIXTURE });
     const facts = buildSpreadFacts("grand-tableau", FIXTURE);
     const rel = buildRelationGraph(facts, ["love", "communication"]);
@@ -59,8 +59,8 @@ describe("final narrative and methodology audit", () => {
       facts.significators.map((sig) => sig.position),
     );
     expect(neighbours.length).toBeGreaterThan(0);
-    expect(reading.plan.focalCard.basis).toBe("centre");
-    expect(reading.plan.focalCard.position).toBe(facts.centre?.position);
+    expect(reading.plan.focalCard.basis).toBe("significator");
+    expect(reading.plan.focalCard.position).toBe(primary.position);
     expect(reading.plan.dominant?.positions).toContain(primary.position);
   });
 

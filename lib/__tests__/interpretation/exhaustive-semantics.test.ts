@@ -175,12 +175,12 @@ describe("exhaustive semantic model checks", () => {
     expect(hard.plan.proposition.support).toBe("contradicted");
   });
 
-  it("uses the central card as primary theme and never defaults a significator by gender", () => {
+  it("prioritizes the relevant significator in Grand Tableau and never defaults by gender", () => {
     const fixture = [10, 1, 12, 5, 19, 11, 26, 32, 9, 15, 35, 14, 36, 2, 30, 21, 27, 4, 22, 17, 7, 31, 6, 3, 16, 28, 34, 18, 33, 8, 20, 13, 24, 25, 23, 29];
     return buildNativeReading({ spreadId: "grand-tableau", question: "Should I contact my partner what should I do about our relationship?", cardIds: fixture }).then((reading) => {
-      expect(reading.plan.focalCard.basis).toBe("centre");
-      expect(reading.plan.focalCard.position).toBe(reading.facts.centre?.position);
-      expect(reading.plan.primaryTheme.label).toBe(reading.facts.centre?.name);
+      expect(reading.plan.focalCard.basis).toBe("significator");
+      expect(reading.plan.focalCard.position).toBe(reading.facts.significator?.position);
+      expect(reading.plan.primaryTheme.label).toBe(reading.facts.significator?.role === "anima" ? "Woman" : "Man");
       const both = buildSpreadFacts("comprehensive", [28, 29, 1, 2, 3, 4, 5, 6, 7]);
       expect(both.significators.map((sig) => sig.position)).toEqual([1, 2]);
       expect(both.significator?.role).toBe("animus");

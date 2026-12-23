@@ -19,10 +19,11 @@ describe("targeted semantic refinement", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(DUTCH);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(ENGLISH);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/known-name dictionary|unfamiliar|regression example|grammar/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toBe(
-      "Translate the question into natural English, preserving its meaning, tense and intent. Return only the question.",
-    );
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/JSON|semanticRoles|subject/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Translate the question into natural English, preserving its meaning, tense and intent/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/question:/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/subject:/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/intent:/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/JSON|semanticRoles|proposition|alternatives/i);
   });
 
   it("recognises the unfamiliar name Mahican in local grammatical extraction", () => {

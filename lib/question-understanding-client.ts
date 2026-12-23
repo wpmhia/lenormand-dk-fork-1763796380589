@@ -3,6 +3,8 @@
 import {
   QUESTION_UNDERSTANDING_PROMPT_VERSION,
   QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
+  normalizeQuestionIntent,
+  normalizeQuestionSubject,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
 
@@ -176,6 +178,8 @@ async function fetchQuestionUnderstanding(
     source: "ai",
     originalQuestion: question,
     normalizedQuestion,
+    subject: normalizeQuestionSubject(envelope?.subject),
+    intent: normalizeQuestionIntent(envelope?.intent),
     cached: false,
     fallback: false,
     meta:
