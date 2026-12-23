@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { SEMANTIC_TARGETS } from "./semantic-target";
 
 export const QUESTION_SUBJECTS = [
   "love",
@@ -397,16 +396,6 @@ export const planAnalysisSchema = z.object({
   timeframe: z.string().nullable().optional(),
   originalQuestion: z.string().optional(),
   normalizedQuestion: z.string().nullable().optional(),
-  semanticTarget: z.enum(SEMANTIC_TARGETS).nullable().optional(),
-  propositionText: z.string().nullable().optional(),
-  propositionKind: z.enum(["state", "action", "event", "relationship", "property", "other"]).nullable().optional(),
-  temporalAspect: z.enum(["continuity", "transition", "event", "habitual", "unspecified"]).nullable().optional(),
-  modality: z.enum(["factual", "prediction", "possibility", "decision", "recommendation", "conditional", "hypothetical", "other"]).nullable().optional(),
-  negationScope: z.enum(["main", "subordinate", "background", "none"]).nullable().optional(),
-  actionStance: z.enum(["directive", "descriptive", "none"]).nullable().optional(),
-  actionPhrase: z.string().nullable().optional(),
-  geographicConstraints: z.array(z.string()).optional(),
-  reportedFacts: z.array(z.string()).optional(),
   normalizedLanguage: z.string().nullable().optional(),
   entities: z.array(z.object({
     text: z.string(),
@@ -422,15 +411,7 @@ export const planAnalysisSchema = z.object({
   requestedAnswerType: z.string().nullable().optional(),
   temporalOrientation: z.enum(["past", "present", "future", "mixed", "unspecified"]).nullable().optional(),
   referencedEvents: z.array(z.string()).optional(),
-  embeddedAssumptions: z.array(z.string()).optional(),
-  unresolvedAmbiguities: z.array(z.string()).optional(),
-  missingInformation: z.array(z.string()).optional(),
-  implicitSubjects: z.array(z.enum(QUESTION_SUBJECTS)).optional(),
-  semanticConfidence: z.number().min(0).max(1).optional(),
-  semanticRoles: semanticRolesSchema.nullable().optional(),
-  isProposition: z.boolean().optional(),
   propositionDesirability: questionDesirabilitySchema.nullable().optional(),
-  propositionConcepts: z.array(z.string()).optional(),
 });
 export type PlanQuestionAnalysis = z.infer<typeof planAnalysisSchema>;
 

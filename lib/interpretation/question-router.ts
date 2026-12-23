@@ -1,7 +1,6 @@
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, type QuestionSubject, type QuestionIntent, type SemanticRoles } from "./schema";
 import { normalizeDomainSpelling } from "./domain-spelling";
 import type { QuestionUnderstandingHint } from "./question-understanding";
-import { semanticTargetFromSignals, type SemanticTarget } from "./semantic-target";
 import { extractNamedEntities, type NamedEntity } from "./entities";
 export { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
 import { isHypotheticalReference, isTimingChoice, splitQuestionClauses } from "./question-parts";
@@ -48,10 +47,7 @@ export interface QuestionAnalysis {
   negation: boolean;
   conditional: boolean;
   assumption: string | null;
-  isProposition: boolean;
   propositionDesirability: "desirable" | "undesirable" | "neutral";
-  propositionConcepts: string[];
-  actionPhrase: string | null;
   ambiguous: boolean;
   understood: boolean;
   stakes: "medical" | "legal" | "financial" | null;
@@ -59,15 +55,6 @@ export interface QuestionAnalysis {
   timeframe: string | null;
   originalQuestion?: string;
   normalizedQuestion?: string | null;
-  semanticTarget?: SemanticTarget | null;
-  propositionText?: string | null;
-  propositionKind?: PropositionKind | null;
-  temporalAspect?: TemporalAspect | null;
-  modality?: Modality | null;
-  negationScope?: NegationScope | null;
-  actionStance?: ActionStance | null;
-  geographicConstraints?: string[];
-  reportedFacts?: string[];
   normalizedLanguage?: string | null;
   entities?: NamedEntity[];
   alternatives?: string[];
@@ -77,12 +64,6 @@ export interface QuestionAnalysis {
   requestedAnswerType?: RequestedAnswerType | null;
   temporalOrientation?: TemporalOrientation | null;
   referencedEvents?: string[];
-  embeddedAssumptions?: string[];
-  unresolvedAmbiguities?: string[];
-  missingInformation?: string[];
-  implicitSubjects?: QuestionSubject[];
-  semanticConfidence?: number;
-  semanticRoles?: SemanticRoles | null;
 }
 
 export interface EffectiveQuestionOptions {
@@ -172,10 +153,7 @@ export function createQuestionAnalysis(
     negation: false,
     conditional: false,
     assumption: null,
-    isProposition: false,
     propositionDesirability: "neutral",
-    propositionConcepts: [],
-    actionPhrase: null,
     ambiguous: false,
     understood: false,
     stakes: null,
@@ -183,15 +161,6 @@ export function createQuestionAnalysis(
     timeframe: null,
     originalQuestion: question,
     normalizedQuestion: null,
-    semanticTarget: null,
-    propositionText: null,
-    propositionKind: null,
-    temporalAspect: null,
-    modality: null,
-    negationScope: null,
-    actionStance: null,
-    geographicConstraints: [],
-    reportedFacts: [],
     normalizedLanguage: null,
     entities: [],
     alternatives: [],
@@ -201,12 +170,6 @@ export function createQuestionAnalysis(
     requestedAnswerType: "general",
     temporalOrientation: "unspecified",
     referencedEvents: [],
-    embeddedAssumptions: [],
-    unresolvedAmbiguities: [],
-    missingInformation: [],
-    implicitSubjects: [],
-    semanticConfidence: 0,
-    semanticRoles: null,
     ...overrides,
   };
 }
@@ -943,15 +906,6 @@ export function routeQuestion(question: string): QuestionAnalysis {
 
   const routeIntent = understood ? intents[0] : null;
   const routeEntities = extractNamedEntities(question);
-  const semanticTarget = semanticTargetFromSignals({
-    question,
-    intent: routeIntent,
-    intents,
-    subject: subjects[0] ?? null,
-    subjects,
-    entities: routeEntities,
-    temporalContext,
-  });
   return {
     question,
     subjects,
@@ -968,14 +922,10 @@ export function routeQuestion(question: string): QuestionAnalysis {
     timeframe,
     originalQuestion: question,
     normalizedQuestion: null,
-    semanticTarget,
-    isProposition: routeIntent === "yes-no",
     propositionDesirability:
       assumption === "loss-feared" || assumption === "deception-suspected"
         ? "undesirable"
         : routeIntent === "yes-no" ? "desirable" : "neutral",
-    propositionConcepts: [],
-    actionPhrase: null,
     normalizedLanguage: null,
     entities: routeEntities,
     alternatives: extractAlternatives(question),
@@ -985,16 +935,6 @@ export function routeQuestion(question: string): QuestionAnalysis {
     requestedAnswerType: answerTypeFor(intents),
     temporalOrientation: temporalOrientationFor(intents, temporalContext, timeframe, assumption),
     referencedEvents: temporalContext ? [temporalContext] : [],
-    embeddedAssumptions: assumption ? [assumption] : [],
-    unresolvedAmbiguities: ambiguous ? ["unclear reference in the question"] : [],
-    missingInformation: understood ? [] : ["the question does not yet identify a subject or actionable intent"],
-    implicitSubjects: subjects.includes("communication") &&
-      !SUBJECT_PATTERNS.communication.words!.some((word) => text.includes(` ${word} `)) &&
-      SUBJECT_PATTERNS.communication.stems!.every((stem) => indexOfStem(text, stem) === -1)
-      ? ["communication"]
-      : [],
-    semanticConfidence: understood ? Math.min(0.92, 0.55 + (subjects.length ? 0.2 : 0) + (intents.some((i) => i !== "general") ? 0.17 : 0)) : 0,
-    semanticRoles: null,
   };
 }
 

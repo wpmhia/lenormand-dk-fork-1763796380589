@@ -49,7 +49,6 @@ export function ReadingDiagnostics({
       conditional: analysis?.conditional ?? false,
       stakes: analysis?.stakes ?? null,
       alternatives: analysis?.alternatives ?? [],
-      semanticTarget: analysis?.semanticTarget ?? null,
     },
     selectedEvidence: evidence,
     tokens: understanding?.meta

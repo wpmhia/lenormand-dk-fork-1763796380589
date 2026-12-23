@@ -105,11 +105,10 @@ test("multilingual guidance runs through real UI, native engine and Copy for AI 
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain("lenormand.ai-context.v3");
   expect(copied).toContain(`Original question: ${QUESTION}`);
-  expect(copied).toMatch(/Normalized question \([^)]+\): How should I react today after the car ride\?/);
+  expect(copied).toContain("Normalized question: How should I react today after the car ride?");
   expect(copied).toContain("Requested answer type: guidance");
   expect(copied).toContain("Temporal orientation: mixed");
   expect(copied).toContain("Referenced events: the car ride");
-  expect(copied).toMatch(/Semantic roles: actor=the querent;.*action=react/i);
   expect(copied).toContain("Fox → Dog — modification");
   expect(copied).toContain(answer);
   expect(copied).not.toContain("No reviewed meaning is catalogued");

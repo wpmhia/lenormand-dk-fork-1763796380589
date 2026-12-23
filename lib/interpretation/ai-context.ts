@@ -119,7 +119,6 @@ export interface AiContext {
     normalizedLanguage: string | null;
     subjects: string[];
     subject: string | null;
-    semanticTarget: string | null;
     intent: string | null;
     intents: string[];
     negation: boolean;
@@ -136,25 +135,8 @@ export interface AiContext {
     uncertain: boolean;
     requestedAnswerType: string | null;
     temporalOrientation: string | null;
-    temporalAspect: string | null;
-    propositionText: string | null;
-    propositionKind: string | null;
-    modality: string | null;
-    negationScope: string | null;
-    actionStance: string | null;
-    actionPhrase: string | null;
-    isProposition: boolean;
     propositionDesirability: string | null;
-    propositionConcepts: string[];
-    geographicConstraints: string[];
-    reportedFacts: string[];
     referencedEvents: string[];
-    implicitSubjects: string[];
-    embeddedAssumptions: string[];
-    unresolvedAmbiguities: string[];
-    missingInformation: string[];
-    semanticConfidence: number;
-    semanticRoles?: import("./schema").SemanticRoles | null;
   };
   subjectRelevance: Record<string, number[]>;
   interpretation: {
@@ -261,24 +243,12 @@ function normalizedAnalysis(question: string, source: AnalysisSource | null): Qu
     negation: source?.negation ?? false,
     conditional: source?.conditional ?? false,
     assumption: source?.assumption ?? null,
-    isProposition: source?.isProposition ?? false,
     propositionDesirability: source?.propositionDesirability ?? "neutral",
-    propositionConcepts: source?.propositionConcepts ?? [],
-    actionPhrase: source?.actionPhrase ?? null,
     ambiguous: source?.ambiguous ?? false,
     understood: source?.understood ?? false,
     stakes: source?.stakes ?? null,
     temporalContext: source?.temporalContext ?? null,
     timeframe: source?.timeframe ?? null,
-    semanticTarget: source?.semanticTarget ?? null,
-    propositionText: source?.propositionText ?? null,
-    propositionKind: source?.propositionKind ?? null,
-    temporalAspect: source?.temporalAspect ?? null,
-    modality: source?.modality ?? null,
-    negationScope: source?.negationScope ?? null,
-    actionStance: source?.actionStance ?? null,
-    geographicConstraints: source?.geographicConstraints ?? [],
-    reportedFacts: source?.reportedFacts ?? [],
     normalizedLanguage: source?.normalizedLanguage ?? null,
     entities: (source?.entities ?? []).map((entity) => ({
       text: entity.text,
@@ -309,12 +279,6 @@ function normalizedAnalysis(question: string, source: AnalysisSource | null): Qu
       : null,
     temporalOrientation: source?.temporalOrientation ?? null,
     referencedEvents: source?.referencedEvents ?? [],
-    embeddedAssumptions: source?.embeddedAssumptions ?? [],
-    unresolvedAmbiguities: source?.unresolvedAmbiguities ?? [],
-    missingInformation: source?.missingInformation ?? [],
-    implicitSubjects: source?.implicitSubjects ?? [],
-    semanticConfidence: source?.semanticConfidence ?? 0,
-    semanticRoles: source?.semanticRoles ?? null,
   });
 }
 
@@ -434,28 +398,16 @@ export function buildAiContext(input: AiContextInput): AiContext {
       normalizedLanguage: analysis.normalizedLanguage ?? (analysis.normalizedQuestion ? "eng" : null),
       subjects: analysis.subjects.map((s) => SUBJECT_LABELS[s]),
       subject: analysis.subject ? SUBJECT_LABELS[analysis.subject] : null,
-      semanticTarget: analysis.semanticTarget ?? null,
       intent: analysis.intent ? INTENT_LABELS[analysis.intent] : null,
       intents: analysis.intents.map((i) => INTENT_LABELS[i]),
       negation: analysis.negation,
-      negationScope: analysis.negationScope ?? null,
       conditional: analysis.conditional,
-      modality: analysis.modality ?? null,
       assumption: analysis.assumption,
       ambiguous: analysis.ambiguous,
       understood: analysis.understood,
       temporalContext: analysis.temporalContext ?? null,
       timeframe: analysis.timeframe ?? null,
-      temporalAspect: analysis.temporalAspect ?? null,
-      propositionText: analysis.propositionText ?? null,
-      propositionKind: analysis.propositionKind ?? null,
-      actionStance: analysis.actionStance ?? null,
-      actionPhrase: analysis.actionPhrase ?? null,
-      isProposition: analysis.isProposition,
       propositionDesirability: analysis.propositionDesirability ?? null,
-      propositionConcepts: analysis.propositionConcepts ?? [],
-      geographicConstraints: analysis.geographicConstraints ?? [],
-      reportedFacts: analysis.reportedFacts ?? [],
       entities: analysis.entities ?? [],
       alternatives: analysis.alternatives ?? [],
       focus: analysis.focus ?? null,
@@ -464,12 +416,6 @@ export function buildAiContext(input: AiContextInput): AiContext {
       requestedAnswerType: analysis.requestedAnswerType ?? null,
       temporalOrientation: analysis.temporalOrientation ?? null,
       referencedEvents: analysis.referencedEvents ?? [],
-      implicitSubjects: (analysis.implicitSubjects ?? []).map((subject) => SUBJECT_LABELS[subject]),
-      embeddedAssumptions: analysis.embeddedAssumptions ?? [],
-      unresolvedAmbiguities: analysis.unresolvedAmbiguities ?? [],
-      missingInformation: analysis.missingInformation ?? [],
-      semanticConfidence: analysis.semanticConfidence ?? 0,
-      semanticRoles: analysis.semanticRoles ?? plan?.analysis.semanticRoles ?? null,
     },
     subjectRelevance: relevantForSubject,
     interpretation: {
@@ -635,8 +581,7 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Primary subject: ${context.questionAnalysis.subject ?? "none"}`);
   lines.push(`- Primary intent: ${context.questionAnalysis.intent ?? "none"}`);
   lines.push(`- All intents: ${context.questionAnalysis.intents.join(", ")}`);
-  lines.push(`- Negation present: ${context.questionAnalysis.negation ? "yes" : "no"} (scope: ${context.questionAnalysis.negationScope ?? "unspecified"})`);
-  lines.push(`- Modality: ${context.questionAnalysis.modality ?? "unspecified"}`);
+  lines.push(`- Negation present: ${context.questionAnalysis.negation ? "yes" : "no"}`);
   lines.push(`- Conditional question: ${context.questionAnalysis.conditional ? "yes" : "no"}`);
   lines.push(`- Embedded assumption: ${context.questionAnalysis.assumption ?? "none"}`);
   lines.push(`- Ambiguous references: ${context.questionAnalysis.ambiguous ? "yes" : "no"}`);
@@ -652,23 +597,8 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Uncertain: ${context.questionAnalysis.uncertain ? "yes" : "no"}`);
   lines.push(`- Requested answer type: ${context.questionAnalysis.requestedAnswerType ?? "general"}`);
   lines.push(`- Temporal orientation: ${context.questionAnalysis.temporalOrientation ?? "unspecified"}`);
-  lines.push(`- Temporal aspect: ${context.questionAnalysis.temporalAspect ?? "unspecified"}`);
-  lines.push(`- Proposition text: ${context.questionAnalysis.propositionText ?? "none"}`);
-  lines.push(`- Proposition kind: ${context.questionAnalysis.propositionKind ?? "none"}`);
-  lines.push(`- Proposition desirability: ${context.questionAnalysis.propositionDesirability ?? "none"}; proposition concepts: ${context.questionAnalysis.propositionConcepts.join(", ") || "none"}`);
-  lines.push(`- Proposed action: ${context.questionAnalysis.actionPhrase ?? "none"} (stance: ${context.questionAnalysis.actionStance ?? "none"})`);
-  lines.push(`- Reported facts: ${context.questionAnalysis.reportedFacts.join("; ") || "none"}`);
-  lines.push(`- Geographic constraints: ${context.questionAnalysis.geographicConstraints.join("; ") || "none"}`);
-  lines.push(`- Implicit subjects: ${context.questionAnalysis.implicitSubjects.join(", ") || "none"}`);
+  lines.push(`- Proposition desirability: ${context.questionAnalysis.propositionDesirability ?? "none"}`);
   lines.push(`- Referenced events: ${context.questionAnalysis.referencedEvents.join("; ") || "none"}`);
-  lines.push(`- Embedded assumptions: ${context.questionAnalysis.embeddedAssumptions.join("; ") || "none"}`);
-  lines.push(`- Unresolved ambiguities: ${context.questionAnalysis.unresolvedAmbiguities.join("; ") || "none"}`);
-  lines.push(`- Missing information: ${context.questionAnalysis.missingInformation.join("; ") || "none"}`);
-  lines.push(`- Semantic confidence: ${context.questionAnalysis.semanticConfidence.toFixed(2)}`);
-  const roles = context.questionAnalysis.semanticRoles;
-  if (roles) {
-    lines.push(`- Semantic roles: actor=${roles.actor ?? "none"}; recipient=${roles.recipient ?? "none"}; action=${roles.action ?? "none"}; purpose=${roles.purpose ?? "none"}; outcome=${roles.outcome ?? "none"}; temporal context=${roles.temporalContext ?? "none"}`);
-  }
   if (context.questionAnalysis.temporalContext) lines.push(`- Temporal context: ${context.questionAnalysis.temporalContext}`);
   if (context.questionAnalysis.timeframe) lines.push(`- Timeframe: ${context.questionAnalysis.timeframe}`);
   if (context.questionAnalysis.entities.length) {

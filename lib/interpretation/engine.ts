@@ -469,17 +469,16 @@ export function rankSignificatorNeighbours(
 
 
 function extractPlanFrame(analysis: QuestionAnalysis): InterpretationPlan["frame"] {
-  const roles = analysis.semanticRoles;
   const personName = analysis.entities?.find((entity) => entity.type === "person")?.text ?? null;
   return {
-    action: analysis.actionPhrase ?? null,
+    action: null,
     personName,
     negativeOutcome: analysis.propositionDesirability === "undesirable",
-    actor: roles?.actor ?? null,
-    recipient: roles?.recipient ?? null,
-    actionVerb: roles?.action ?? null,
-    purpose: roles?.purpose ?? null,
-    temporalContext: analysis.temporalContext ?? roles?.temporalContext ?? null,
+    actor: null,
+    recipient: null,
+    actionVerb: null,
+    purpose: null,
+    temporalContext: analysis.temporalContext ?? null,
   };
 }
 
@@ -492,12 +491,10 @@ function predefinedNativeAnalysis(question: string, spreadId: string): QuestionA
     intents: daily ? ["current"] : [],
     understood: daily,
     timeframe: daily ? "today" : null,
-    semanticTarget: "situation",
     understandingSource: "native-predefined",
     uncertain: !daily,
     requestedAnswerType: daily ? "interpretation" : "general",
     temporalOrientation: "present",
-    semanticRoles: { actor: null, recipient: null, action: null, purpose: null, temporalContext: null, outcome: null },
   });
 }
 
@@ -550,24 +547,15 @@ function deriveActionOutcome(
   direction: Band,
   desirability: InterpretationPlan["proposition"]["desirability"],
 ): ActionOutcomeAssessment {
-  const roles = analysis.semanticRoles ?? null;
-  const directive =
-    analysis.actionStance === "directive" ||
-    analysis.modality === "recommendation" ||
-    analysis.modality === "decision";
-  const proposedAction = directive
-    ? (roles?.action?.trim() || analysis.actionPhrase?.trim() || null)
-    : null;
-  const desiredOutcome = roles?.outcome?.trim() || null;
-  const baseSupport = supportForDirection(direction, desirability);
-  const support = baseSupport === "contradicted" ? "mixed" : baseSupport;
+  void direction;
+  void desirability;
   return {
-    proposedAction,
-    desiredOutcome,
-    actionSupport: proposedAction ? support : "unclear",
-    outcomeSupport: desiredOutcome ? support : "unclear",
+    proposedAction: null,
+    desiredOutcome: null,
+    actionSupport: "unclear",
+    outcomeSupport: "unclear",
     negated: Boolean(analysis.negation),
-    directive: Boolean(proposedAction),
+    directive: false,
   };
 }
 
@@ -1342,7 +1330,6 @@ function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
     analysis.intent === "decision" || analysis.intent === "advice" ||
     analysis.intents.includes("decision") || analysis.intents.includes("advice");
   const modality: PlanAnswerShape["modality"] =
-    analysis.modality ??
     (analysis.conditional
       ? "conditional"
       : advisory || requestedAnswerType === "decision"
@@ -1379,7 +1366,7 @@ function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
     mode,
     requestedAnswerType,
     modality,
-    possibility: modality === "possibility",
+    possibility: false,
     recommendation: modality === "recommendation",
     presentState: modality === "factual" && temporalOrientation === "present",
     compound: false,
@@ -1389,10 +1376,7 @@ function deriveAnswerShape(analysis: QuestionAnalysis): PlanAnswerShape {
     fearedOutcome: analysis.assumption === "loss-feared" || (suspicion && advisory),
     recurrence: suspicion && temporalOrientation === "future" && !advisory,
     reportedPast: temporalOrientation === "past" || intent === "event-interpretation" || intent === "retrospective",
-    presentConnection:
-      intent === "yes-no" &&
-      analysis.semanticTarget === "person" &&
-      Boolean(analysis.subject && (analysis.subject === "love" || analysis.subject === "attraction" || analysis.subject === "marriage")),
+    presentConnection: false,
     temporalWindow: analysis.timeframe?.toLowerCase() ?? null,
     futurePartIndex: null,
     timingChoice: false,
@@ -1419,7 +1403,7 @@ function buildPlanGuidance(
     analysis.requestedAnswerType === "communication-guidance";
   const communicationSubject =
     analysis.subject === "communication" || analysis.subjects.includes("communication");
-  const rawCommunicationAction = roles.action ?? analysis.actionPhrase ?? "";
+  const rawCommunicationAction = roles.action ?? "";
   const actionIsCommunication = /\b(?:send|ask|tell|reply|respond|apolog\w*|contact|call|text|message|write|wait|talk|speak|meet|communicate|say|invite)\b/i.test(rawCommunicationAction);
   const communication =
     analysis.intent === "communication-guidance" ||
@@ -1429,7 +1413,6 @@ function buildPlanGuidance(
   const rawRecipient = roles.recipient?.trim() || null;
   const recipient = displayRecipient(rawRecipient, roles.actor);
   const rawRoleAction = displayAction((roles.action ?? "").trim()) ?? "";
-  const actionPhrase = (analysis.actionPhrase ?? "").trim();
   const rawActionIsNounPhrase = /\b(?:or a|or an|written message|taking action|the move|the decision|the sale|a meeting|improvement)\b/i.test(rawRoleAction);
   const baseAction = rawRoleAction && !rawActionIsNounPhrase && !/^(?:do|be|have|taking action)$/i.test(rawRoleAction) ? rawRoleAction : null;
   const timeframeText = analysis.timeframe?.trim() || null;
@@ -1444,7 +1427,7 @@ function buildPlanGuidance(
     temporalRelationPresent ? rawContextText ?? timeframeText : null,
     conditionalContext,
   );
-  const actionLabel = action ?? (actionPhrase || rawRoleAction || null);
+  const actionLabel = action ?? (rawRoleAction || null);
   const contextHasRelation = Boolean(rawContextText && /^(?:after|before|during|following|since|until)\b/i.test(rawContextText));
   const contextText = rawContextText && !conditionalContext
     ? contextHasRelation
@@ -1776,10 +1759,10 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
         }
       : aggregateEvidence(rel);
   const units = buildUnits(input, facts, rel, analysis.understood ? subjects : [], analysis.intents);
-  const roles: SemanticRoles = analysis.semanticRoles ?? {
+  const roles: SemanticRoles = {
     actor: null,
     recipient: null,
-    action: analysis.actionPhrase ?? null,
+    action: null,
     purpose: null,
     temporalContext: analysis.temporalContext ?? null,
     outcome: null,
@@ -1918,16 +1901,6 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       timeframe: analysis.timeframe ?? null,
       originalQuestion: analysis.originalQuestion,
       normalizedQuestion: analysis.normalizedQuestion ?? null,
-      semanticTarget: analysis.semanticTarget ?? null,
-      propositionText: analysis.propositionText ?? null,
-      propositionKind: analysis.propositionKind ?? null,
-      temporalAspect: analysis.temporalAspect ?? null,
-      modality: analysis.modality ?? null,
-      negationScope: analysis.negationScope ?? null,
-      actionStance: analysis.actionStance ?? null,
-      actionPhrase: analysis.actionPhrase ?? null,
-      geographicConstraints: analysis.geographicConstraints ?? [],
-      reportedFacts: analysis.reportedFacts ?? [],
       normalizedLanguage: analysis.normalizedLanguage ?? null,
       entities: analysis.entities,
       alternatives: analysis.alternatives,
@@ -1937,15 +1910,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
       requestedAnswerType: analysis.requestedAnswerType ?? null,
       temporalOrientation: analysis.temporalOrientation ?? null,
       referencedEvents: analysis.referencedEvents ?? [],
-      embeddedAssumptions: analysis.embeddedAssumptions ?? [],
-      unresolvedAmbiguities: analysis.unresolvedAmbiguities ?? [],
-      missingInformation: analysis.missingInformation ?? [],
-      implicitSubjects: analysis.implicitSubjects ?? [],
-      semanticConfidence: analysis.semanticConfidence ?? 0,
-      semanticRoles: roles,
-      isProposition: analysis.isProposition ?? false,
       propositionDesirability: analysis.propositionDesirability ?? "neutral",
-      propositionConcepts: analysis.propositionConcepts ?? [],
     },
     primaryTheme,
     frame: extractPlanFrame(analysis),

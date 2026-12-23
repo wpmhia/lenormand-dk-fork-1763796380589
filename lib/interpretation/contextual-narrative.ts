@@ -8,7 +8,6 @@ import {
   interpretTripleContext,
   joinNatural,
 } from "./contextual";
-import type { SemanticTarget } from "./semantic-target";
 import type { InterpretationPlan, Section, SymbolicDirection, PlanAnswerShape } from "./schema";
 import { rankSignificatorNeighbours } from "./engine";
 export { rankSignificatorNeighbours };
@@ -65,7 +64,7 @@ function conciseTheme(cardIds: number[], domain: MeaningDomain): string {
 }
 
 function explicitSignificatorRole(plan: InterpretationPlan, role: "anima" | "animus"): string | null {
-  const actor = plan.frame.actor ?? plan.analysis.semanticRoles?.actor ?? null;
+  const actor = plan.frame.actor ?? null;
   if (!actor) return null;
   const lower = actor.toLowerCase();
   if (role === "animus" && /(?:\bman\b|\bhe\b|\bhim\b|husband|boyfriend|father|son|brother)/i.test(lower)) return actor;
@@ -74,10 +73,6 @@ function explicitSignificatorRole(plan: InterpretationPlan, role: "anima" | "ani
 }
 
 
-
-function semanticTargetFor(plan: InterpretationPlan): SemanticTarget {
-  return (plan.analysis.semanticTarget as SemanticTarget | null) ?? "situation";
-}
 
 function roleReference(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -89,10 +84,9 @@ function roleReference(value: string | null | undefined): string | null {
 }
 
 function semanticActorFor(plan: InterpretationPlan): string | null {
-  const roles = plan.analysis.semanticRoles ?? plan.synthesis?.roles;
+  const roles = plan.synthesis?.roles;
   const actor = roleReference(roles?.actor);
   if (actor) return actor;
-  // Direct rule fallback has no provider contract; keep its named person available.
   if (plan.analysis.understandingSource === "rules") {
     const named = plan.analysis.entities?.find((entity) => entity.type === "person")?.text;
     return roleReference(named);
@@ -100,25 +94,9 @@ function semanticActorFor(plan: InterpretationPlan): string | null {
   return null;
 }
 
-function semanticRecipientFor(plan: InterpretationPlan): string | null {
-  const roles = plan.analysis.semanticRoles ?? plan.synthesis?.roles;
-  return roleReference(roles?.recipient);
-}
-
 function possessiveFor(reference: string): string {
   if (reference === "you" || reference === "you both") return "your";
   return reference.endsWith("s") ? `${reference}'` : `${reference}'s`;
-}
-
-function semanticTargetReferenceFor(plan: InterpretationPlan): string | null {
-  const target = semanticTargetFor(plan);
-  if (target === "person") return semanticRecipientFor(plan);
-  const analysis = plan.analysis;
-  if (target === "event") {
-    return analysis.temporalContext ?? analysis.referencedEvents?.[0] ?? analysis.propositionText ?? null;
-  }
-  if (target === "relationship") return "the relationship";
-  return null;
 }
 
 function subjectPhraseFor(plan: InterpretationPlan, spreadId: string): string {
@@ -128,44 +106,11 @@ function subjectPhraseFor(plan: InterpretationPlan, spreadId: string): string {
     subject === "love" &&
     plan.analysis.subjects?.includes("communication") &&
     (Boolean(plan.analysis.timeframe) ||
-      (plan.analysis.normalizedQuestion ?? "").toLowerCase().includes("closeness") ||
-      /\b(?:develop|evolve|unfold|communicate)\b/i.test(plan.analysis.semanticRoles?.action ?? ""))
+      (plan.analysis.normalizedQuestion ?? "").toLowerCase().includes("closeness"))
   ) {
     return "communication and emotional closeness";
   }
-  const target = semanticTargetFor(plan);
-  const actor = semanticActorFor(plan);
-  const recipient = semanticRecipientFor(plan);
-  if (target === "state") {
-    return actor ? `${possessiveFor(actor)} emotional state` : "the emotional state in question";
-  }
-  const base = subject && subject !== "general" ? SUBJECT_PHRASES[subject] : null;
-  if (target === "person") {
-    const focus =
-      actor && recipient
-        ? `${possessiveFor(actor)} feelings toward ${recipient}`
-        : actor
-          ? `${possessiveFor(actor)} feelings`
-          : recipient
-            ? `feelings toward ${recipient}`
-            : "the feelings in question";
-    return base ? `${base} and ${focus}` : focus;
-  }
-  if (target === "event") {
-    const reference = semanticTargetReferenceFor(plan);
-    return reference ? `feelings about ${reference}` : "the response to the event";
-  }
-  if (target === "action") {
-    const focus = actor ? `${possessiveFor(actor)} intentions` : "the intentions";
-    return base ? `${focus} in ${base}` : focus;
-  }
-  if (target === "relationship") {
-    return base && (subject === "love" || subject === "marriage" || subject === "attraction" || subject === "friendship")
-      ? base
-      : "the relationship";
-  }
-  if (!base) return SUBJECT_PHRASES.general;
-  return base;
+  return subject && subject !== "general" ? SUBJECT_PHRASES[subject] : SUBJECT_PHRASES.general;
 }
 
 function hash(value: string): number {
@@ -361,26 +306,6 @@ function renderPlannedQualification(
     }
     return [`The cards show the repeating pattern to watch around ${subjectPhrase}: ${conclusion}.`];
   }
-  if (shape.presentConnection) {
-    if (direction === "favourable") {
-      return [
-        `The cards suggest warmer, affectionate feeling is still present around ${subjectPhrase}: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-      ];
-    }
-    if (direction === "unfavourable") {
-      return [
-        `The cards show ${subjectPhrase} under strain, with warmth harder to reach right now: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-      ];
-    }
-    if (direction === "mixed") {
-      return [
-        `Warmth and reserve both appear around ${subjectPhrase}: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-      ];
-    }
-    return [
-      `The cards show feeling still in motion around ${subjectPhrase}: ${synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun}`}`,
-    ];
-  }
   return null;
 }
 
@@ -394,7 +319,7 @@ function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDo
   if (input.plan.synthesis?.summary) sentences.push(input.plan.synthesis.summary);
   if (guidance.caution) sentences.push(guidance.caution);
   if (input.plan.analysis.conditional) {
-    const rawCondition = input.plan.analysis.semanticRoles?.temporalContext ?? input.plan.analysis.temporalContext;
+    const rawCondition = input.plan.analysis.temporalContext;
     const condition = rawCondition?.trim();
     if (condition) {
       sentences.push(
@@ -604,7 +529,7 @@ function renderTemporalDescription(
   const laterNames = joinNatural(
     (laterCards.length ? laterCards : facts.cards.slice(-1)).map((card) => card.name),
   );
-  const personName = semanticActorFor(plan) ?? semanticRecipientFor(plan);
+  const personName = semanticActorFor(plan);
   sentences.push(
     `Now ${presentNames} shape the present for ${personName ?? subjectPhrase}: ${presentPhrase}; toward ${window}, ${laterNames} turn the line toward ${laterPhrase}.`,
   );
@@ -670,14 +595,13 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
           : direction === "mixed"
             ? "mixed, with warmth and caution together"
             : "still taking shape";
-    const roles = analysis.semanticRoles ?? synthesis?.roles;
     const personName = semanticActorFor(plan) ?? frame.personName ?? null;
     const actor = personName && personName !== "you" && personName !== "you both" ? personName : null;
     const explicitRole =
       facts.significator ? explicitSignificatorRole(plan, facts.significator.role) : null;
     const focusSubject = actor ?? personName ?? explicitRole ?? subjectPhrase;
     const communicationFocus =
-      (actor || explicitRole || (analysis.semanticTarget === "person" && personName)) && analysis.subjects.includes("communication")
+      (actor || explicitRole) && analysis.subjects.includes("communication")
         ? /communicat/i.test(subjectPhrase)
           ? ` in ${subjectPhrase}`
           : " in communication"
@@ -688,24 +612,9 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       !temporalContext.toLowerCase().includes(subjectPhrase.toLowerCase())
         ? `, with ${temporalContext} as context`
         : "";
-    const cardsClause = summary ?? beat;
-    const roleAction = roles?.action?.trim() ?? null;
-    const roleRecipient = roles?.recipient ?? null;
-    const actionIsPresentational = Boolean(roleAction && /\b(?:present|presenting|communicate|communicating|appear|come across)\b/i.test(roleAction));
-    if (actor && roleAction && !/^(?:do|be|have)$/i.test(roleAction) && !actionIsPresentational) {
-      const recipientTarget = roleRecipient && roleRecipient !== actor
-        ? /^(?:tell|ask|call|contact|message|text|confront|meet|thank|greet|leave|love|remind)\b/i.test(roleAction)
-          ? ` ${roleRecipient}`
-          : ` to ${roleRecipient}`
-        : "";
-      sentences.push(
-        `${lead}, ${focusSubject} is likely to ${roleAction}${recipientTarget} in a way that is ${tone}${communicationFocus}${temporalNote}: ${cardsClause}.`,
-      );
-    } else {
-      sentences.push(
-        `${lead}, ${actor || explicitRole || (analysis.semanticTarget === "person" && personName) ? `${focusSubject} is likely to come across as ${tone}${communicationFocus}` : `the cards show a pattern that is ${tone} around ${focusSubject}`}${temporalNote}: ${cardsClause}.`,
-      );
-    }
+    sentences.push(
+      `${lead}, ${actor || explicitRole ? `${focusSubject} is likely to come across as ${tone}${communicationFocus}` : `the cards show a pattern that is ${tone} around ${focusSubject}`}${temporalNote}: ${summary ?? beat}.`,
+    );
     if (synthesis?.kind === "mixed" && direction === "favourable") {
       sentences.push("The constructive side carries more weight overall.");
     } else if (direction === "unfavourable" || direction === "mixed") {
@@ -715,7 +624,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
     sentences.push(...renderGuidanceAnswer(input, domain));
   } else if (mode === "yes-no") {
     const framing = shape ? renderPlannedQualification(input, domain, shape) : null;
-    const possibility = Boolean(shape?.possibility || analysis.modality === "possibility");
+    const possibility = Boolean(shape?.possibility);
     const support = plan.proposition.support;
     if (possibility) {
       const base = summary ?? beat;
@@ -940,78 +849,18 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         `At present, ${subjectPhrase} ${directionPhrase(direction)}${action}: ${summary ?? beat}.`,
       );
     } else if (intent === "emotional") {
-      const target = semanticTargetFor(plan);
       const tone =
-        target === "state"
-          ? direction === "favourable"
-            ? "warmth, openness and steady energy"
-            : direction === "unfavourable"
-              ? "withdrawal, heaviness or a blocked current"
-              : direction === "mixed"
-                ? "warmth and withdrawal together"
-                : "feeling that has not yet found a clear outlet"
-          : direction === "favourable"
-            ? "warmth, openness and a helpful current"
-            : direction === "unfavourable"
-              ? "reserve, distance or a blocked current"
-              : direction === "mixed"
-                ? "warmth and reservation together"
-                : "feeling that has not yet found a clear outlet";
+        direction === "favourable"
+          ? "warmth, openness and a helpful current"
+          : direction === "unfavourable"
+            ? "reserve, distance or a blocked current"
+            : direction === "mixed"
+              ? "warmth and reservation together"
+              : "feeling that has not yet found a clear outlet";
       const focalName = semanticActorFor(plan);
-      const explicitRole =
-        facts.significator ? explicitSignificatorRole(plan, facts.significator.role) : null;
-      const targetReference = semanticRecipientFor(plan);
-      if (target === "state") {
-        const subjectLabel = focalName
-          ? `${focalName}'s overall emotional state`
-          : explicitRole
-            ? `${explicitRole}'s overall emotional state`
-            : "The overall emotional state in question";
-        sentences.push(
-          `${subjectLabel} comes across as ${tone}: ${summary ?? beat}.`,
-        );
-      } else if (target === "event") {
-        const event = targetReference ?? analysis.temporalContext ?? analysis.referencedEvents?.[0] ?? "the event";
-        const owner = focalName
-          ? `${focalName}'s response`
-          : explicitRole
-            ? `${explicitRole}'s response`
-            : "the emotional response";
-        sentences.push(
-          `Regarding ${event}, ${owner} comes across as ${tone}: ${summary ?? beat}.`,
-        );
-      } else if (target === "relationship") {
-        const owner = focalName
-          ? `${focalName}'s satisfaction with ${subjectPhrase}`
-          : `Satisfaction in ${subjectPhrase}`;
-        sentences.push(
-          `${owner} comes across as ${tone}: ${summary ?? beat}.`,
-        );
-      } else if (target === "action") {
-        const owner = focalName ? `${focalName}'s wishes or intentions` : "The intended direction";
-        sentences.push(
-          `${owner} ${focalName ? "come" : "comes"} across as ${tone}: ${summary ?? beat}.`,
-        );
-      } else if (target === "person" && focalName) {
-        if (explicitRole === focalName) {
-          sentences.push(
-            `In the connection, ${focalName} comes across as ${tone}: ${summary ?? beat}.`,
-          );
-        } else {
-          const toward = targetReference ? ` toward ${targetReference}` : "";
-          sentences.push(
-            `In the connection, ${possessiveFor(focalName)} stance${toward} comes across as ${tone}: ${summary ?? beat}.`,
-          );
-        }
-      } else if (target === "person" && explicitRole) {
-        sentences.push(
-          `In the connection, ${explicitRole} comes across as ${tone}: ${summary ?? beat}.`,
-        );
-      } else {
-        sentences.push(
-          `The emotional current around ${subjectPhrase} carries ${tone}: ${summary ?? beat}.`,
-        );
-      }
+      sentences.push(
+        `${focalName ? `${possessiveFor(focalName)} emotional stance around ${subjectPhrase}` : `The emotional current around ${subjectPhrase}`} carries ${tone}: ${summary ?? beat}.`,
+      );
     } else if (intent === "intentions") {
       const tone =
         direction === "favourable"
@@ -1201,9 +1050,10 @@ function lineSections(
     ],
     seed,
   );
+  const lineActor = semanticActorFor(plan);
   const overviewParts = [
     overviewOpen,
-    `Read as one connected line around ${subjectPhrase}, with ${centre.name} as the central focus; the line ${directionPhrase(plan.direction)}.`,
+    `Read as one connected line around ${subjectPhrase}${lineActor ? ` for ${lineActor}` : ""}, with ${centre.name} as the central focus; the line ${directionPhrase(plan.direction)}.`,
   ];
   const frameText = frameParagraph(plan, frame);
   if (frameText) overviewParts.push(frameText);
