@@ -392,10 +392,10 @@ describe("combination semantics and focal consistency", () => {
 describe("narrative fidelity, validation and Copy for AI consistency", () => {
   it("leaves meaning fidelity to the editor prompt and only replaces the native Answer text", () => {
     const prompt = RESULTS_NARRATIVE_SYSTEM_PROMPT;
-    expect(prompt).toMatch(/Rewrite the supplied answer in natural, warm and elegant English/i);
-    expect(prompt).toMatch(/Preserve its meaning, names, conclusion and natural uncertainty/i);
-    expect(prompt).toMatch(/Do not add information or reinterpret it/i);
-    expect(prompt).toMatch(/plain text/i);
+    expect(prompt).toMatch(/Rewrite this answer in natural, concise language/i);
+    expect(prompt).toMatch(/Preserve its meaning and certainty/i);
+    expect(prompt).toMatch(/Remove jargon and repetition/i);
+    expect(prompt).toMatch(/Return only the answer/i);
   });
 
   it("records narrative fallback reasons in Copy for AI without contradictory source claims", async () => {

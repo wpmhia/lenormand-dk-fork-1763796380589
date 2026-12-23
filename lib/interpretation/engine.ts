@@ -533,6 +533,11 @@ function compareAlternatives(options: string[], synthesis: PlanSynthesis | undef
   return `Between ${labels[0]} and ${labels[1]}, the cards ${tone}: ${synthesis?.summary ?? "the spread describes the shared conditions around this choice."}`;
 }
 
+function actionAddressesPressure(action: string | null | undefined): boolean {
+  if (!action) return false;
+  return /\b(?:boundar(?:y|ies)|limits?|protect(?:ion)?|say no|refuse|decline|withdraw|step back|hold back|keep (?:your )?distance|distance|detach|let go|leave|end|stop|quit|break up|cut off|walk away|move on|change|shift|redirect|separate|avoid|confront|address|stand (?:my|your|our) ground|hold (?:my|your|our) ground|stand up for|defend|draw (?:a|the) line|cut ties|protect (?:myself|yourself))\b/i.test(action);
+}
+
 function supportForDirection(
   direction: Band,
   desirability: InterpretationPlan["proposition"]["desirability"],
@@ -559,12 +564,19 @@ function deriveActionOutcome(
     ? (roles?.action?.trim() || analysis.actionPhrase?.trim() || null)
     : null;
   const desiredOutcome = roles?.outcome?.trim() || null;
-  const support = supportForDirection(direction, desirability);
+  const baseSupport = supportForDirection(direction, desirability);
+  const addressesPressure = proposedAction ? actionAddressesPressure(proposedAction) : false;
+  const support =
+    addressesPressure && baseSupport === "contradicted" ? "supported" : baseSupport;
   return {
     proposedAction,
     desiredOutcome,
     actionSupport: proposedAction ? support : "unclear",
-    outcomeSupport: desiredOutcome ? support : "unclear",
+    outcomeSupport: desiredOutcome
+      ? addressesPressure && baseSupport === "contradicted"
+        ? "mixed"
+        : baseSupport
+      : "unclear",
     negated: Boolean(analysis.negation),
     directive: Boolean(proposedAction),
   };
@@ -1557,8 +1569,20 @@ function buildPlanGuidance(
   const communicationAction = Boolean(action && /^(?:send|ask|tell|reply|respond|apolog\w*|contact|call|text|message|write|wait|talk|speak|meet|invite)/i.test(action)) ||
     Boolean(!action && actionLabel && /\b(?:contact|message|written|call|reply|respond|tell|ask|send)\b/i.test(actionLabel));
   const themeText = themeCard ? themeCard.noun : subjectPhrase;
+  const pressureActionText =
+    actionOutcome?.proposedAction ?? (action && actionAddressesPressure(action) ? action : null);
+  const pressureAlignedAction = Boolean(pressureActionText && actionAddressesPressure(pressureActionText));
   let approach: string;
-  if (synthesis.kind === "closure") {
+  if (pressureAlignedAction && (synthesis.kind === "closure" || synthesis.kind === "obstruction")) {
+    const blocker = synthesis.closure ?? synthesis.obstruction;
+    const proposedAction = pressureActionText!;
+    const actionGerund = actionWithRecipient("gerund") ?? gerundPhrase(proposedAction);
+    const pressure = blocker ? `${blocker.name} (${blocker.noun})` : "the pressure in the spread";
+    const negated = actionOutcome?.negated ?? analysis.negation;
+    approach = negated
+      ? `No — the cards support ${actionGerund} here: ${pressure} shows why holding back would not fit.`
+      : `Yes — ${actionGerund} fits what the cards show: ${pressure} marks the pressure that calls for it.`;
+  } else if (synthesis.kind === "closure") {
     const closer = synthesis.closure ?? synthesis.obstruction;
     approach = closer
       ? `Hold back from ${goalGerund} for now: ${closer.name} (${closer.noun}) closes the way rather than opening it.`

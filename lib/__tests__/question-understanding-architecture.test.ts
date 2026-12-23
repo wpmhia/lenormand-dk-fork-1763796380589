@@ -338,7 +338,7 @@ describe("browser client", () => {
   it("keeps one short language-independent prompt and no editorial rewrite module", () => {
     const schemaSource = readFileSync(resolve(root, "lib/interpretation/question-understanding.ts"), "utf8");
     const serviceSource = readFileSync(resolve(root, "lib/question-understanding-service.ts"), "utf8");
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v23");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v24");
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.length).toBeLessThan(1800);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/Mahican|Dutch|English grammar|known-name dictionary|Regression example/i);

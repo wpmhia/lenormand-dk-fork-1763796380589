@@ -1120,9 +1120,7 @@ function frameParagraph(plan: InterpretationPlan, frame: QuestionFrame): string 
   const parts: string[] = [];
   if (plan.analysis.temporalContext) {
     const contextPhrase = naturalEventPhrase(plan.analysis.temporalContext, "the earlier event");
-    parts.push(
-      `The question places the reading around ${contextPhrase}, which is treated as relevant context rather than a fixed milestone.`,
-    );
+    parts.push(`The reading takes ${contextPhrase} as its context.`);
   }
   if (plan.analysis.assumption && !frame.personName) {
     // Assumption handling is in the answer; no need to repeat it here.
@@ -1168,13 +1166,9 @@ function singleSections(
     `Read against the question about ${subjectPhrase}, the card ${directionPhrase(plan.direction)}.`,
   ].join(" ");
 
-  const detail = [
-    `Because this is a one-card draw, the whole reading rests on ${card.name} rather than on a sequence or a surrounding geometry.`,
-    `Its symbolism gives ${subjectPhrase} a ${plan.direction === "favourable" ? "constructive" : plan.direction === "unfavourable" ? "heavy" : plan.direction === "mixed" ? "qualified" : "open"} tone, and the card describes a tendency rather than a fixed event.`,
-    isDaily
-      ? `Keep the day's emphasis on ${meaning.noun} in view, because that is what this card adds to the day.`
-      : `The card's emphasis on ${meaning.noun} is the point to carry into the situation.`,
-  ].join(" ");
+  const detail = isDaily
+    ? `Keep the day's emphasis on ${meaning.noun} in view.`
+    : `The card's emphasis on ${meaning.noun} is the point to carry into ${subjectPhrase}.`;
 
   const frameText = frameParagraph(plan, frame);
   const paragraphs = [overview, detail];
@@ -1196,9 +1190,6 @@ function lineSections(
   const centreIndex = Math.floor(count / 2);
   const centre = facts.cards[centreIndex]!;
   const closing = facts.cards[count - 1]!;
-  const centreMeaning = contextualMeaning(centre.cardId, domain);
-  const closingMeaning = contextualMeaning(closing.cardId, domain);
-
   const countName = count === 3 ? "three-card" : count === 5 ? "five-card" : `${count}-card`;
   const seed = `${input.question}|${cardIds.join(",")}|${domain}`;
 
@@ -1212,7 +1203,7 @@ function lineSections(
   );
   const overviewParts = [
     overviewOpen,
-    `Read as one connected line around ${subjectPhrase}, ${centre.name} at the centre gives the response its core theme of ${centreMeaning.noun}, and the line ${directionPhrase(plan.direction)}.`,
+    `Read as one connected line around ${subjectPhrase}, with ${centre.name} as the central focus; the line ${directionPhrase(plan.direction)}.`,
   ];
   const frameText = frameParagraph(plan, frame);
   if (frameText) overviewParts.push(frameText);
@@ -1285,9 +1276,7 @@ function lineSections(
   } else {
     synthesisParts.push(`Taken as a whole, the line ${directionPhrase(plan.direction)}.`);
   }
-  synthesisParts.push(
-    `${closing.name} completes the line, leaving ${closingMeaning.noun} in the final position.`,
-  );
+  synthesisParts.push(`${closing.name} completes the line.`);
   const synthesisObstruction = planSynthesis?.obstruction ?? null;
   const laterSupport = planSynthesis?.laterSupport ?? [];
   if (synthesisObstruction && laterSupport.length && plan.direction !== "favourable") {
@@ -1342,15 +1331,7 @@ function describeSignificatorFrame(
       card: facts.cards[sig.position - 1]!,
       label: roleLabel(sig.role),
     }));
-    const positions = sigs.map((item) => item.sig.position);
-    const sharedGroup = facts.groups.find((group) => positions.every((position) => group.positions.includes(position)));
-    const throughCentre = sharedGroup?.positions.includes(centre.position);
-    const groupPhrase = sharedGroup
-      ? throughCentre
-        ? `share the ${sharedGroup.label.toLowerCase()} through ${centre.name} at the centre`
-        : `share the ${sharedGroup.label.toLowerCase()}`
-      : `sit at positions ${positions.join(" and ")}`;
-    return `${joinNatural(sigs.map((item) => `${item.label === item.card.name ? item.label : `${item.label} (${item.card.name})`} at position ${item.sig.position}`))} ${groupPhrase}; the placement frames the connection between the people in the question.`;
+    return `${joinNatural(sigs.map((item) => `${item.label === item.card.name ? item.label : `${item.label} (${item.card.name})`} at position ${item.sig.position}`))} frame the reading.`;
   }
   const sig = facts.significators[0]!;
   const label = roleLabel(sig.role);
@@ -1364,19 +1345,12 @@ function describeSignificatorFrame(
 function houseSentence(house: RelationGraph["houses"][number], domain: MeaningDomain): string {
   const meaning = contextualMeaning(house.cardId, domain);
   const relation =
-    house.affinity === "aligned"
-      ? "the card's theme shares the language of this area of life"
-      : house.affinity === "tension"
-        ? "the card's theme works against what this area of life represents"
-        : house.affinity === "person"
-          ? "the person belongs to the affairs of this house"
-          : "the card passes through this house";
-  const variants = [
-    `${house.cardName} sits at position ${house.position} in the house of ${house.houseTheme}, where ${meaning.noun} meets that area of life: ${relation}.`,
-    `In the house of ${house.houseTheme} at position ${house.position}, ${house.cardName} brings ${meaning.noun}; there ${relation}.`,
-    `${house.cardName}, at position ${house.position}, occupies the house of ${house.houseTheme}: ${meaning.noun} enters that life area, where ${relation}.`,
-  ];
-  return pick(variants, `${house.position}-${house.house}-${house.cardName}`);
+    house.affinity === "tension"
+      ? `where ${meaning.noun} works against that theme`
+      : house.affinity === "aligned"
+        ? `where ${meaning.noun} echoes that theme`
+        : `where ${meaning.noun} enters that area of life`;
+  return `${house.cardName} sits at position ${house.position} in the house of ${house.houseTheme}, ${relation}.`;
 }
 
 function gridSections(
@@ -1402,25 +1376,19 @@ function gridSections(
           ],
           gridSeed,
         )
-      : pick(
-          [
-            `In this Grand Tableau, the geometric centre axis holds ${joinNatural(facts.centreAxis.map((card) => `${card.name} at position ${card.position} (${contextualMeaning(card.cardId, domain).noun})`))}; the grid is read through valid rows, columns, houses and focal cards, not as one running story.`,
-            `The exact geometric centre axis of this Grand Tableau runs through ${joinNatural(facts.centreAxis.map((card) => `${card.name} at position ${card.position}`))}; rows, columns, houses and focal cards carry the interpretation, not one running story.`,
-          ],
-          gridSeed,
-        ),
+      : `In this Grand Tableau, the centre axis passes through ${joinNatural(facts.centreAxis.map((card) => `${card.name} at position ${card.position} (${contextualMeaning(card.cardId, domain).noun})`))}.`,
   ];
   if (!isPetit) {
     const centralCards = facts.centreConvention;
     if (centralCards.length === 4) {
       overviewParts.push(
-        `The separately documented four-cell reference block (positions 14, 15, 23 and 24 — an interpretive convention, not the mathematical centre) holds ${joinNatural(centralCards.map((card) => `${card.name} (${contextualMeaning(card.cardId, domain).noun})`))}.`,
+        `The four-cell reference block (positions 14, 15, 23 and 24) holds ${joinNatural(centralCards.map((card) => card.name))}.`,
       );
     }
   }
   const significatorFrame = describeSignificatorFrame(input, centre);
   if (significatorFrame) overviewParts.push(significatorFrame);
-  overviewParts.push(`Read in relation to ${subjectPhrase}, the spread ${directionPhrase(plan.direction)}.`);
+  overviewParts.push(`For ${subjectPhrase}, the spread ${directionPhrase(plan.direction)}.`);
   const frameText = frameParagraph(plan, frame);
   if (frameText) overviewParts.push(frameText);
 
@@ -1435,7 +1403,7 @@ function gridSections(
   const lineParagraphs: string[] = [];
   const seenGridSentences = new Set<string>();
   for (let i = 0; i < selectedLines.length; i += 2) {
-    const group = selectedLines.slice(i, i + 2).map(({ triple }) => `In positions ${triple.positions.join("-")}, ${conciseGridFinding(triple, domain)}.`).filter(Boolean);
+    const group = selectedLines.slice(i, i + 2).map(({ triple }) => `${conciseGridFinding(triple, domain)}.`).filter(Boolean);
     const uniqueGroup = group.filter((sentence) => {
       const key = sentence.trim().toLowerCase();
       if (!key || seenGridSentences.has(key)) return false;
@@ -1447,44 +1415,6 @@ function gridSections(
 
   const houseParagraphs: string[] = [];
   if (!isPetit) {
-    if (facts.significators.length) {
-      const sigText = facts.significators.map((sig) => {
-        const card = facts.cards[sig.position - 1]!;
-        const meaning = contextualMeaning(card.cardId, domain);
-        const planned = [
-        ...plan.combinations,
-        ...plan.supporting,
-        ...plan.contradicting,
-        ...plan.secondary,
-      ];
-      const neighbourEdges = planned
-        .filter((item) => item.positions.length === 2 && item.positions.includes(sig.position))
-        .map((item) =>
-          rel.edges.find(
-            (edge) =>
-              edge.evidence.positions.length === 2 &&
-              edge.evidence.positions.every((position, index) => position === item.positions[index]),
-          ),
-        )
-        .filter((edge, index, all) => Boolean(edge) && all.findIndex((other) => other === edge) === index)
-        .slice(0, 2);
-      const neighbours = neighbourEdges.map((edge, edgeIndex) =>
-        interpretPairContext(
-          edge!.pair.cardA,
-          edge!.pair.cardB,
-          edge!.relation,
-          domain,
-          edgeIndex + sig.position,
-        ).text,
-      );
-        const label = sig.role === "anima" ? "Woman" : "Man";
-        const labelText = label === card.name ? label : `${label} (${card.name})`;
-        return `${labelText} sits at position ${sig.position} in the house of ${HOUSE_THEMES[sig.position] ?? "the surrounding field"} with ${meaning.noun}.${
-          neighbours.length ? ` ${neighbours.join(" ")}` : ""
-        }`;
-      });
-      houseParagraphs.push(sigText.join(" "));
-    }
     const houses = rel.houses
       .filter((house) => house.focal > 0 || house.relevance > 0)
       .sort((a, b) => b.focal + b.relevance - (a.focal + a.relevance) || a.house - b.house)
@@ -1504,7 +1434,7 @@ function gridSections(
   } else {
     synthesisParts.push(`Taken as a whole, the tableau ${directionPhrase(plan.direction)}.`);
   }
-  synthesisParts.push(`Across the tableau, ${centre.name} (${centreMeaning.noun}) is the recurring reference.`);
+  synthesisParts.push(`Across the tableau, ${centre.name} remains the central theme.`);
 
   const sections: Section[] = [
     section("overview", isPetit ? "The tableau as a whole" : "The Grand Tableau as a whole", [overviewParts.join(" ")], ["grid.overview"]),

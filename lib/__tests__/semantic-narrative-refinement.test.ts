@@ -169,10 +169,10 @@ describe("obstruction and fragile renewal synthesis", () => {
 
 describe("narrative rewrite prompt preserves meaning without local interpretation", () => {
   it("instructs DeepSeek to polish only naturalness and elegance and return plain text", () => {
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/natural, warm and elegant English/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Preserve its meaning, names, conclusion and natural uncertainty/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not add information or reinterpret it/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/natural, concise language/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Preserve its meaning and certainty/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Remove jargon and repetition/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Return only the answer/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/JSON/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(60);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/two or three sentences/i);

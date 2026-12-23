@@ -1,12 +1,9 @@
-export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-answer.v10";
+export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-answer.v11";
 
 /** DeepSeek returns plain rewritten text only; the native engine owns the reading. */
 export interface ResultsNarrative {
   answer: string;
 }
 
-export const RESULTS_NARRATIVE_SYSTEM_PROMPT = [
-  "Rewrite the supplied answer in natural, warm and elegant English.",
-  "Preserve its meaning, names, conclusion and natural uncertainty.",
-  "Do not add information or reinterpret it. Keep it concise (about 25 words). Return only the rewritten answer as plain text.",
-].join(" ");
+export const RESULTS_NARRATIVE_SYSTEM_PROMPT =
+  "Rewrite this answer in natural, concise language, as an experienced Lenormand reader. Preserve its meaning and certainty. Remove jargon and repetition. Return only the answer.";

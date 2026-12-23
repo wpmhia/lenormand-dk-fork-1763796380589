@@ -99,7 +99,7 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v23";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v24";
 const MAX_NORMALIZED_QUESTION_CHARS = 400;
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = 300;
 export const QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE =
@@ -113,10 +113,9 @@ const INTENT_KEYS = QUESTION_INTENTS.join(", ");
  * no grammar tables, name lists, regression examples or repeated representation constraints.
  */
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
-  "JSON only. Convert question; never answer/interpret. Preserve meaning,names,polarity,modality,conditions,time. normalizedQuestion: concise English; omit if already English.",
-  `If clear:subject(${QUESTION_SUBJECTS.filter((item) => item !== "general").join("|")});subjects[] if multiple;intent(yes-no|prediction|current|emotional|intentions|obstacles|opportunities|explanation|timing|advice|decision|conditions|communication-guidance|behavioral-guidance).`,
-  "Optional if present:semanticTarget(state|person|event|relationship|action|situation);semanticRoles(actor,recipient,action,outcome);negation;conditional;modality;temporalOrientation(past|present|future|mixed);temporalContext;timeframe;alternatives[];propositionDesirability.",
-  "Omit absent/obvious/null fields; JSON<45 tokens. Follow-up resolves references only; new question.",
+  "JSON only. Convert question; never answer/interpret. Preserve meaning,names,polarity,modality,conditions,time. normalizedQuestion: concise English; omit if English.",
+  `Fields as relevant: subject(${QUESTION_SUBJECTS.filter((item) => item !== "general").join("|")});subjects[];intent(yes-no|prediction|current|emotional|intentions|obstacles|opportunities|explanation|timing|advice|decision|conditions|communication-guidance|behavioral-guidance);semanticTarget(state|person|event|relationship|action|situation);semanticRoles(actor,recipient,action,outcome);negation;conditional;modality;temporalOrientation(past|present|future|mixed);temporalContext;timeframe;alternatives[];propositionDesirability.`,
+  "Omit absent/null; JSON<45 tokens. Follow-up resolves references only; new question.",
 ].join(" ");
 
 export function isValidModality(value: unknown): value is Modality {

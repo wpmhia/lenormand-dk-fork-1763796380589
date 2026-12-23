@@ -96,9 +96,10 @@ describe("targeted semantic refinement", () => {
   });
 
   it("instructs the rewrite editor to preserve names and meaning in plain text", () => {
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/names/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not add information or reinterpret it/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/natural, concise language/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Preserve its meaning and certainty/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Remove jargon and repetition/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Return only the answer/i);
   });
 });
 
