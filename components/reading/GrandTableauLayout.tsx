@@ -9,15 +9,12 @@ import {
   GRAND_TABLEAU_CENTER_CARDS,
   DIRECTIONAL_ZONES,
 } from "@/lib/spreads";
-import { MemoizedAnimatedCard } from "@/components/AnimatedCard";
 import { CardCell } from "./CardCell";
 import { getZoneIcon } from "./SpreadPositions";
 import { ChevronDown, ChevronUp, Target } from "lucide-react";
 
 interface GrandTableauLayoutProps {
   validCards: Array<{ card: Card; index: number }>;
-  setCardRef?: (index: number) => (el: HTMLElement | null) => void;
-  hideCardsDuringTransition?: boolean;
   showAdvancedAnalysis: boolean;
   significatorIndex: number;
   onToggleAnalysis: () => void;
@@ -33,8 +30,6 @@ interface GrandTableauLayoutProps {
 
 export function GrandTableauLayout({
   validCards,
-  setCardRef,
-  hideCardsDuringTransition,
   showAdvancedAnalysis,
   significatorIndex,
   onToggleAnalysis,
@@ -118,14 +113,10 @@ export function GrandTableauLayout({
             return (
               <div
                 key={index}
-                ref={setCardRef ? setCardRef(index) : undefined}
+               
                 data-gt-row={row}
-                className={hideCardsDuringTransition ? "opacity-0" : undefined}
+                className={`flex flex-col items-center rounded-lg border p-0.5 transition-colors sm:p-1 ${borderClass}`}
               >
-                <MemoizedAnimatedCard
-                  delay={index * 0.01}
-                  className={`flex flex-col items-center rounded-lg border p-0.5 transition-colors sm:p-1 ${borderClass}`}
-                >
                   {showAdvancedAnalysis ? (
                     <div className="flex w-full items-center justify-between px-0.5 pb-0.5 text-[9px] leading-none text-muted-foreground">
                       <span>{row}-{pos.col + 1}</span>
@@ -152,6 +143,7 @@ export function GrandTableauLayout({
                     size="responsive"
                     className="w-full cursor-pointer"
                     selected={selectedCardId === card!.id}
+                    revealDelay={index * 16}
                     positionLabel={isSignificator ? `Reading focus (${card!.name})` : zone?.name || undefined}
                     positionDescription={
                       isSignificator
@@ -163,7 +155,6 @@ export function GrandTableauLayout({
                             : undefined
                     }
                   />
-                </MemoizedAnimatedCard>
               </div>
             );
           })}

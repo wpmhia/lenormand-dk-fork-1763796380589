@@ -7,8 +7,6 @@ import { LinearCardLayout } from "./LinearCardLayout";
 interface ReadingLayoutProps {
   reading: Reading;
   spreadId?: string;
-  setCardRef?: (index: number) => (el: HTMLElement | null) => void;
-  hideCardsDuringTransition?: boolean;
   showAdvancedAnalysis: boolean;
   significatorType: SignificatorType;
   onToggleAnalysis: () => void;
@@ -27,8 +25,6 @@ interface ReadingLayoutProps {
 export function ReadingLayout({
   reading,
   spreadId,
-  setCardRef,
-  hideCardsDuringTransition,
   showAdvancedAnalysis,
   significatorType,
   onToggleAnalysis,
@@ -49,8 +45,6 @@ export function ReadingLayout({
     return (
       <SingleCardLayout
         validCards={validCards}
-        setCardRef={setCardRef}
-        hideCardsDuringTransition={hideCardsDuringTransition}
         onCardClick={onCardClick}
         spreadId={spreadId}
         selectedCardId={selectedCardId}
@@ -62,8 +56,6 @@ export function ReadingLayout({
     return (
       <GrandTableauLayout
         validCards={validCards}
-        setCardRef={setCardRef}
-        hideCardsDuringTransition={hideCardsDuringTransition}
         showAdvancedAnalysis={showAdvancedAnalysis}
         significatorIndex={significatorIndex}
         onToggleAnalysis={onToggleAnalysis}
@@ -77,8 +69,6 @@ export function ReadingLayout({
   return (
     <LinearCardLayout
       validCards={validCards}
-      setCardRef={setCardRef}
-      hideCardsDuringTransition={hideCardsDuringTransition}
       onCardClick={onCardClick}
       spreadId={spreadId}
       selectedCardId={selectedCardId}

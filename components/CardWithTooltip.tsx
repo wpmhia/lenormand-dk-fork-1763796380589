@@ -19,6 +19,7 @@ interface CardWithTooltipProps {
   positionLabel?: string;
   positionDescription?: string;
   selected?: boolean;
+  revealDelay?: number;
 }
 
 function CardWithTooltipInner({
@@ -30,6 +31,7 @@ function CardWithTooltipInner({
   positionLabel,
   positionDescription,
   selected = false,
+  revealDelay,
 }: CardWithTooltipProps) {
   return (
     <Tooltip>
@@ -41,6 +43,7 @@ function CardWithTooltipInner({
             showBack={showBack}
             size={size}
             selected={selected}
+            revealDelay={revealDelay}
           />
         </span>
       </TooltipTrigger>

@@ -127,9 +127,9 @@ test("Desktop draw stage pairs the portrait with the interactive deck and draw a
   expect(boxes.overflow).toBeLessThanOrEqual(1);
 
   await deckButton.click();
-  await expect(page.getByTestId("dealing-overlay")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible({ timeout: 10000 });
   await expect(page.getByTestId("dealing-overlay")).toHaveCount(0);
+  await expect(page.getByTestId("card-reveal").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible({ timeout: 10000 });
 });
 
 test("Mobile draw stage stacks the landscape illustration, deck and action compactly", async ({ page }) => {

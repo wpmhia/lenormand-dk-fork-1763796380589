@@ -35,7 +35,7 @@ test("draw button labels follow the selected spread and use no play icon", async
   }
 });
 
-test("dealing moves the selected cards from the deck, blocks duplicate clicks and completes cleanly", async ({ page }) => {
+test("dealing renders every selected card in its final position with a stationary flip and blocks duplicate clicks", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   let understandingCalls = 0;
   await page.route("**/api/readings/question-understanding", async (route) => {
@@ -51,18 +51,55 @@ test("dealing moves the selected cards from the deck, blocks duplicate clicks an
     element.click();
   });
 
-  const overlay = page.getByTestId("dealing-overlay");
-  await expect(overlay).toBeVisible();
-  await expect(overlay.getByTestId("dealing-card")).toHaveCount(3);
-  await expect(overlay).toHaveCount(0, { timeout: 5000 });
-  await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible();
   const drawn = page.getByRole("region", { name: "Drawn cards", exact: true });
   await expect(drawn).toBeVisible();
+  await expect(page.getByTestId("dealing-overlay")).toHaveCount(0);
+  const reveals = drawn.getByTestId("card-reveal");
+  await expect(reveals).toHaveCount(3);
+  const boxesBefore = await drawn.evaluate((region) => {
+    const base = region.getBoundingClientRect();
+    return Array.from(region.querySelectorAll('[data-testid="card-reveal"]')).map((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        left: rect.left - base.left,
+        top: rect.top - base.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+  });
+  await page.waitForTimeout(700);
+  const boxesAfter = await drawn.evaluate((region) => {
+    const base = region.getBoundingClientRect();
+    return Array.from(region.querySelectorAll('[data-testid="card-reveal"]')).map((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        left: rect.left - base.left,
+        top: rect.top - base.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+  });
+  expect(boxesAfter).toEqual(boxesBefore);
+  const finalTransforms = await reveals.evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element.querySelector(".card-flip-inner")!).transform),
+  );
+  expect(finalTransforms).toEqual([
+    "matrix(1, 0, 0, 1, 0, 0)",
+    "matrix(1, 0, 0, 1, 0, 0)",
+    "matrix(1, 0, 0, 1, 0, 0)",
+  ]);
+  const delays = await reveals.evaluateAll((elements) =>
+    elements.map((element) => Number(element.getAttribute("data-reveal-delay"))),
+  );
+  expect(delays).toEqual([0, 45, 90]);
   await expect(drawn.getByRole("button")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible();
   expect(understandingCalls).toBe(1);
 });
 
-test("reduced motion skips the dealing animation and shows the spread immediately", async ({ page }) => {
+test("reduced motion shows the spread faces immediately without the flip animation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/readings/question-understanding", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: FALLBACK_BODY });
@@ -70,12 +107,20 @@ test("reduced motion skips the dealing animation and shows the spread immediatel
   await openDraw(page, "3-Card Sentence");
   await page.getByTestId("virtual-deck-button").click();
   await expect(page.getByTestId("dealing-overlay")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Drawn cards", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Drawn cards", exact: true }).getByRole("button")).toHaveCount(3);
+  const drawn = page.getByRole("region", { name: "Drawn cards", exact: true });
+  await expect(drawn).toBeVisible();
+  await expect(drawn.getByTestId("card-reveal")).toHaveCount(3);
+  const animationName = await drawn
+    .getByTestId("card-reveal")
+    .first()
+    .locator(".card-flip-inner")
+    .evaluate((element) => getComputedStyle(element).animationName);
+  expect(animationName).toBe("none");
+  await expect(drawn.getByRole("button")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible({ timeout: 10000 });
 });
 
-test("keyboard activation deals the full Grand Tableau with a bounded transition", async ({ page }) => {
+test("keyboard activation renders the full Grand Tableau with a shorter stagger and bounded reveal", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.route("**/api/readings/question-understanding", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: FALLBACK_BODY });
@@ -85,13 +130,13 @@ test("keyboard activation deals the full Grand Tableau with a bounded transition
   await deck.focus();
   await page.keyboard.press("Enter");
   const started = Date.now();
-  const overlay = page.getByTestId("dealing-overlay");
-  await expect(overlay).toBeVisible();
-  await expect(overlay.getByTestId("dealing-card")).toHaveCount(36);
-  await expect(overlay).toHaveCount(0, { timeout: 5000 });
-  expect(Date.now() - started).toBeLessThan(4000);
   const drawn = page.getByRole("region", { name: "Drawn cards", exact: true });
   await expect(drawn).toBeVisible();
+  await expect(drawn.getByTestId("card-reveal")).toHaveCount(36);
+  const lastDelay = await drawn.getByTestId("card-reveal").last().getAttribute("data-reveal-delay");
+  expect(Number(lastDelay)).toBeLessThanOrEqual(600);
+  await expect(page.getByTestId("dealing-overlay")).toHaveCount(0);
   await expect(drawn.getByRole("button", { name: /^.+ card$/ })).toHaveCount(36);
   await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible({ timeout: 10000 });
+  expect(Date.now() - started).toBeLessThan(4000);
 });

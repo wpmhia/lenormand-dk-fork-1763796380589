@@ -26,7 +26,6 @@ import {
   ReadingSetupHeading,
 } from "@/components/reading";
 import { ReaderRevealPortrait } from "@/components/ReaderRevealPortrait";
-import { DealingOverlay, type DealOriginRect } from "@/components/DealingOverlay";
 import { DrawStage } from "@/components/reading/DrawStage";
 import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
 import { ReadingDiagnostics } from "@/components/ReadingDiagnostics";
@@ -77,9 +76,6 @@ function NewReadingPageContent() {
   // Card state
   const [drawnCards, setDrawnCards] = useState<ReadingCard[]>([]);
   const [drawnCardTypes, setDrawnCardTypes] = useState<CardType[]>([]);
-  const [isDealing, setIsDealing] = useState(false);
-  const [dealOrigin, setDealOrigin] = useState<DealOriginRect | null>(null);
-  const cardRefs = useRef<Array<HTMLElement | null>>([]);
 
   // Dialog state
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
@@ -161,8 +157,6 @@ function NewReadingPageContent() {
       setMethod("virtual");
       setDrawnCards([]);
       setDrawnCardTypes([]);
-      setIsDealing(false);
-      setDealOrigin(null);
       setQuestion("");
       setSelectedSpread(TRADITIONAL_SPREADS[1]);
       setError("");
@@ -227,8 +221,6 @@ function NewReadingPageContent() {
   // Handle back navigation. The selected drawing method survives going back to setup;
   // only an explicit new reading or redraw clears the drawn cards.
   const handleBack = useCallback(() => {
-    setIsDealing(false);
-    setDealOrigin(null);
     if (step === "drawing") {
       setStep(previousStep(step));
       setError("");
@@ -238,41 +230,18 @@ function NewReadingPageContent() {
     }
   }, [step, resetNativeReading]);
 
-  // The deck selects the authoritative card order before presentation. The dealing
-  // overlay only animates those already-selected cards into their rendered spread positions.
+  // The deck selects the authoritative card order before presentation. Each card is
+  // rendered in its final spread position and revealed in place by the CSS flip.
   const handleVirtualDraw = useCallback((cards: CardType[]) => {
-    if (isDealing) return;
+    if (cards.length === 0) return;
     const readingCards = cards.map((card, index) => ({
       id: card.id,
       position: index,
     }));
-    const deckElement = document.querySelector<HTMLElement>('[data-testid="virtual-deck-button"]');
-    const rect = deckElement?.getBoundingClientRect();
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setDealOrigin(
-      rect
-        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-        : null,
-    );
     setDrawnCardTypes(cards);
     setDrawnCards(readingCards);
     setReadingSaved(false);
-    setIsDealing(!reducedMotion && !!rect && cards.length > 0);
     setStep("results");
-  }, [isDealing]);
-
-  const setCardRef = useCallback(
-    (index: number) => (element: HTMLElement | null) => {
-      cardRefs.current[index] = element;
-    },
-    [],
-  );
-
-  const handleDealingComplete = useCallback(() => {
-    setIsDealing(false);
-    setDealOrigin(null);
   }, []);
 
   // Handle physical card submit
@@ -284,8 +253,6 @@ function NewReadingPageContent() {
 
       setDrawnCardTypes(cardTypes);
       setDrawnCards(cards);
-      setIsDealing(false);
-      setDealOrigin(null);
       setReadingSaved(false);
       setStep("results");
     },
@@ -431,8 +398,6 @@ function NewReadingPageContent() {
                     nativeReading?.plan.analysis ??
                     questionUnderstanding
                   }
-                  setCardRef={setCardRef}
-                  hideCardsDuringTransition={isDealing}
                 />
               ) : (
                 <div className="p-4 text-center text-muted-foreground">
@@ -440,17 +405,7 @@ function NewReadingPageContent() {
                 </div>
               )}
 
-              {isDealing && (
-                <DealingOverlay
-                  originRect={dealOrigin}
-                  cardRefs={cardRefs}
-                  cardCount={drawnCards.length}
-                  onComplete={handleDealingComplete}
-                />
-              )}
-
-              {!isDealing && (
-                <div className="fade-in-animation">
+              <div className="fade-in-animation">
                   <ErrorBoundary>
                     <NativeReadingDisplay
                       reading={nativeReading}
@@ -474,8 +429,7 @@ function NewReadingPageContent() {
                       onFocusChange={setFocus}
                     />
                   </ErrorBoundary>
-                </div>
-              )}
+              </div>
 
               {/* Traditional meanings and geometry, collapsed by default. */}
               {classicAnalysis && (

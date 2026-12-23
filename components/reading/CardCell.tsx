@@ -12,9 +12,10 @@ interface CardCellProps {
   positionLabel?: string;
   positionDescription?: string;
   selected?: boolean;
+  revealDelay?: number;
 }
 
-export function CardCell({ card, onCardClick, size, className, positionLabel, positionDescription, selected = false }: CardCellProps) {
+export function CardCell({ card, onCardClick, size, className, positionLabel, positionDescription, selected = false, revealDelay }: CardCellProps) {
   const handleClick = useCallback(() => onCardClick(card), [onCardClick, card]);
   return (
     <MemoizedCardWithTooltip
@@ -25,6 +26,7 @@ export function CardCell({ card, onCardClick, size, className, positionLabel, po
       positionLabel={positionLabel}
       positionDescription={positionDescription}
       selected={selected}
+      revealDelay={revealDelay}
     />
   );
 }

@@ -36,8 +36,6 @@ interface ReadingViewerProps {
   showReadingHeader?: boolean;
   spreadId?: SpreadId;
   disableAnimations?: boolean;
-  setCardRef?: (index: number) => (el: HTMLElement | null) => void;
-  hideCardsDuringTransition?: boolean;
   significatorType: SignificatorType;
   onSignificatorChange: (value: SignificatorType) => void;
   /** Authoritative native interpretation plan, when attached to the reading. */
@@ -56,8 +54,6 @@ export const ReadingViewer = memo(function ReadingViewer({
   showReadingHeader = true,
   spreadId,
   disableAnimations = false,
-  setCardRef,
-  hideCardsDuringTransition = false,
   significatorType,
   onSignificatorChange,
   plan = null,
@@ -170,9 +166,7 @@ export const ReadingViewer = memo(function ReadingViewer({
         <ReadingLayout
           reading={reading}
           spreadId={spreadId}
-          setCardRef={setCardRef}
-          hideCardsDuringTransition={hideCardsDuringTransition}
-          showAdvancedAnalysis={showAdvancedAnalysis}
+            showAdvancedAnalysis={showAdvancedAnalysis}
           significatorType={significatorType}
           onToggleAnalysis={() => setShowAdvancedAnalysis(!showAdvancedAnalysis)}
           onCardClick={setSelectedCard}

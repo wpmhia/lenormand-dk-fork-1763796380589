@@ -106,7 +106,7 @@ describe("mobile-first responsive artwork", () => {
 });
 
 describe("draw experience architecture", () => {
-  it("animates only the already-selected cards and prevents duplicate draws", () => {
+  it("renders the already-selected cards in place with a stationary 3D reveal", () => {
     const deck = read("components/Deck.tsx");
     expect(deck).toContain("drawLockRef");
     expect(deck).toContain("crypto.getRandomValues");
@@ -115,19 +115,28 @@ describe("draw experience architecture", () => {
     expect(deck).not.toContain("setTimeout");
 
     const page = read("app/read/new/page.tsx");
-    expect(page).toContain("DealingOverlay");
-    expect(page).toContain("cardCount={drawnCards.length}");
-    expect(page).toContain("hideCardsDuringTransition={isDealing}");
-    expect(page).toContain("setIsDealing(!reducedMotion && !!rect && cards.length > 0)");
-    expect(page).toContain("{!isDealing && (");
-    const drawHandler = page.slice(page.indexOf("const handleVirtualDraw"), page.indexOf("const setCardRef"));
-    expect(drawHandler.indexOf("setDrawnCards(readingCards)")).toBeLessThan(drawHandler.indexOf("setIsDealing("));
+    expect(page).not.toContain("DealingOverlay");
+    expect(page).not.toContain("isDealing");
+    expect(page).not.toContain("dealOrigin");
+    expect(page).not.toContain("getBoundingClientRect");
+    const drawHandler = page.slice(page.indexOf("const handleVirtualDraw"), page.indexOf("const handlePhysicalSubmit"));
+    expect(drawHandler).toContain("setDrawnCards(readingCards)");
+    expect(drawHandler).not.toContain("setTimeout");
 
-    const overlay = read("components/DealingOverlay.tsx");
-    expect(overlay).toContain("prefers-reduced-motion: reduce");
-    expect(overlay).toContain("cardRefs.current[index]?.getBoundingClientRect()");
-    expect(overlay).not.toMatch(/crypto\.|getRandomValues|shuffle|sort\(/);
-    expect(overlay).toContain('data-testid="dealing-overlay"');
+    const card = read("components/Card.tsx");
+    expect(card).toContain("card-reveal");
+    expect(card).toContain("card-flip-inner");
+    expect(card).toContain("card-flip-front");
+    expect(card).toContain("card-flip-back");
+    expect(card).toContain("revealDelay");
+    expect(card).not.toContain("translate(");
+
+    const css = read("app/globals.css");
+    expect(css).toContain("rotateY(180deg)");
+    expect(css).toContain("transform-origin: center center");
+    expect(css).toMatch(/cardRevealFlip 600ms/);
+    expect(css).toContain("prefers-reduced-motion: reduce");
+    expect(css).not.toContain(".stagger-reveal");
   });
 
   it("keeps the reader integrated and avoids oversized imagery on the completed reading", () => {

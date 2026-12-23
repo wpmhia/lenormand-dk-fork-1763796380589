@@ -8,7 +8,7 @@ import { getCardFaceUrl } from "@/lib/card-assets";
 import { cn } from "@/lib/utils";
 import { CardArtworkButton, type LightboxCard } from "@/components/CardArtworkButton";
 import { ZoomIn } from "lucide-react";
-import { memo, useCallback, useState, useEffect } from "react";
+import { memo, useCallback, useState, useEffect, type CSSProperties } from "react";
 
 interface CardProps {
   card: CardType;
@@ -21,6 +21,8 @@ interface CardProps {
   showLabel?: boolean;
   /** Enables the shared artwork viewer with previous/next navigation across these cards. */
   previewCards?: LightboxCard[];
+  /** Staggered stationary reveal delay in milliseconds for a drawn spread card. */
+  revealDelay?: number;
 }
 
 const sizeClasses: Record<string, string> = {
@@ -47,6 +49,7 @@ function CardInner({
   priority = false,
   showLabel = true,
   previewCards,
+  revealDelay,
 }: CardProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const faceUrl = getCardFaceUrl(card.id);
@@ -79,40 +82,69 @@ function CardInner({
     );
   }
 
-  const cardFace = (
-    <>
-      <div
-        className={cn(
-          "lenormand-card group relative cursor-pointer overflow-hidden transition-[transform,box-shadow] duration-200 will-change-transform hover:-translate-y-0.5 hover:shadow-elevation-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          selected && "border-2 border-selected-border ring-2 ring-selected-border/70 ring-offset-2 ring-offset-background shadow-elevation-3",
-          sizeClasses[size],
-          className,
+  const facePanel = (
+    <div
+      className={cn(
+        "lenormand-card group relative cursor-pointer overflow-hidden transition-[transform,box-shadow] duration-200 will-change-transform hover:-translate-y-0.5 hover:shadow-elevation-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        selected && "border-2 border-selected-border ring-2 ring-selected-border/70 ring-offset-2 ring-offset-background shadow-elevation-3",
+        revealDelay === undefined ? sizeClasses[size] : "h-full w-full",
+        revealDelay === undefined ? className : undefined,
+      )}
+      aria-label={`${card.name} card${selected ? " (selected)" : ""}. Click to ${onClick ? "select" : "view details"}`}
+      aria-pressed={selected}
+    >
+      <div className="relative h-full w-full overflow-hidden bg-muted">
+        {!isLoaded && (
+          <div className="absolute inset-0 animate-pulse bg-muted" />
         )}
-        aria-label={`${card.name} card${selected ? " (selected)" : ""}. Click to ${onClick ? "select" : "view details"}`}
-        aria-pressed={selected}
-      >
-        <div className="relative h-full w-full overflow-hidden bg-muted">
-          {!isLoaded && (
-            <div className="absolute inset-0 animate-pulse bg-muted" />
+        <CardImage
+          src={faceUrl}
+          alt={`${card.name} Lenormand card, number ${card.id}`}
+          fill
+          className={cn(
+            "h-full w-full object-contain transition-opacity duration-300",
+            isLoaded ? "opacity-100" : "opacity-0"
           )}
-          <CardImage
-            src={faceUrl}
-            alt={`${card.name} Lenormand card, number ${card.id}`}
-            fill
-            className={cn(
-              "h-full w-full object-contain transition-opacity duration-300",
-              isLoaded ? "opacity-100" : "opacity-0"
-            )}
-            sizes={sizeToPixels[size]}
-            loading={priority ? "eager" : "lazy"}
-            priority={priority}
-            onLoad={() => setIsLoaded(true)}
-          />
+          sizes={sizeToPixels[size]}
+          loading={priority || revealDelay !== undefined ? "eager" : "lazy"}
+          priority={priority || revealDelay !== undefined}
+          onLoad={() => setIsLoaded(true)}
+        />
+      </div>
+    </div>
+  );
+
+  const revealedFace =
+    revealDelay === undefined ? (
+      facePanel
+    ) : (
+      <div
+        className={cn("card-flip-container card-reveal relative", sizeClasses[size], className)}
+        style={{ "--card-reveal-delay": `${Math.max(0, revealDelay)}ms` } as CSSProperties}
+        data-testid="card-reveal"
+        data-reveal-delay={Math.max(0, revealDelay)}
+      >
+        <div className="card-flip-inner">
+          <div className="card-flip-front">{facePanel}</div>
+          <div className="card-flip-back">
+            <CardBack className="h-full w-full rounded-lg" decorative />
+          </div>
         </div>
       </div>
+    );
 
+  const cardFace = (
+    <>
+      {revealedFace}
       {showLabel ? (
-        <div className="mt-1.5 text-center leading-tight">
+        <div
+          className={cn("mt-1.5 text-center leading-tight", revealDelay !== undefined && "card-reveal-label")}
+          style={
+            revealDelay === undefined
+              ? undefined
+              : ({ "--card-reveal-label-delay": `${Math.max(0, revealDelay) + 420}ms` } as CSSProperties)
+          }
+        >
           <div className="truncate text-[11px] font-medium text-foreground">{card.name}</div>
         </div>
       ) : null}

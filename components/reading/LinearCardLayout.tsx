@@ -1,14 +1,11 @@
 "use client";
 
 import { Card } from "@/lib/types";
-import { MemoizedAnimatedCard } from "@/components/AnimatedCard";
 import { getPositionInfo } from "./SpreadPositions";
 import { CardCell } from "./CardCell";
 
 interface LinearCardLayoutProps {
   validCards: Array<{ card: Card; index: number }>;
-  setCardRef?: (index: number) => (el: HTMLElement | null) => void;
-  hideCardsDuringTransition?: boolean;
   onCardClick: (card: Card) => void;
   spreadId?: string;
   selectedCardId?: number | null;
@@ -16,8 +13,6 @@ interface LinearCardLayoutProps {
 
 export function LinearCardLayout({
   validCards,
-  setCardRef,
-  hideCardsDuringTransition,
   onCardClick,
   spreadId,
   selectedCardId = null,
@@ -33,8 +28,8 @@ export function LinearCardLayout({
           return (
             <div
               key={index}
-              ref={setCardRef ? setCardRef(index) : undefined}
-              className={`flex flex-col items-center gap-1 ${hideCardsDuringTransition ? "opacity-0" : ""}`}
+             
+              className="flex flex-col items-center gap-1"
             >
               <CardCell
                 card={card!}
@@ -44,6 +39,7 @@ export function LinearCardLayout({
                 positionLabel={positionInfo.label}
                 positionDescription={positionInfo.meaning}
                 selected={selectedCardId === card.id}
+                revealDelay={index * 45}
               />
             </div>
           );
@@ -69,23 +65,19 @@ export function LinearCardLayout({
             return (
               <div
                 key={index}
-                ref={setCardRef ? setCardRef(index) : undefined}
-                className={hideCardsDuringTransition ? "opacity-0" : undefined}
+               
+                className="flex min-w-0 flex-col items-center gap-1.5"
               >
-                <MemoizedAnimatedCard
-                  delay={index * 0.08}
-                  className="flex min-w-0 flex-col items-center gap-1.5"
-                >
-                  <CardCell
-                    card={card!}
-                    onCardClick={onCardClick}
-                    size={cardSize}
-                    className={`cursor-pointer ${isSingleCard ? "" : "w-[clamp(58px,17vw,108px)]"}`}
-                    positionLabel={positionInfo.label}
-                    positionDescription={positionInfo.meaning}
-                    selected={selectedCardId === card.id}
-                  />
-                </MemoizedAnimatedCard>
+                <CardCell
+                  card={card!}
+                  onCardClick={onCardClick}
+                  size={cardSize}
+                  className={`cursor-pointer ${isSingleCard ? "" : "w-[clamp(58px,17vw,108px)]"}`}
+                  positionLabel={positionInfo.label}
+                  positionDescription={positionInfo.meaning}
+                  selected={selectedCardId === card.id}
+                  revealDelay={index * 45}
+                />
               </div>
             );
           })}
