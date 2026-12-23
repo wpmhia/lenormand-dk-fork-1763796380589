@@ -126,3 +126,45 @@ test("@smoke shared link interprets locally and shows the answer first", async (
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
   expect(interpretCalls).toBe(0);
 });
+
+test("shared link with a completed reading reuses its stored Answer and Reading without provider calls", async ({ page }) => {
+  let providerCalls = 0;
+  await page.route("**/api/readings/question-understanding", async (route) => {
+    providerCalls += 1;
+    await route.fulfill({ status: 500, body: "{}" });
+  });
+  await page.route("**/api/readings/narrative", async (route) => {
+    providerCalls += 1;
+    await route.fulfill({ status: 500, body: "{}" });
+  });
+
+  const share = await page.request.post("/api/readings/share", {
+    data: {
+      t: "Lenormand Reading",
+      q: "Will this situation move forward?",
+      l: 3,
+      c: [
+        { i: 1, p: 0 },
+        { i: 2, p: 1 },
+        { i: 3, p: 2 },
+      ],
+      s: "sentence-3",
+      a: "Stored native answer about the opening ahead.",
+      r: "Stored native reading text about Rider, Clover and Ship.",
+      v: "native",
+      u: {
+        normalizedQuestion: "Will this situation move forward?",
+        subject: "general",
+        intent: "yes-no",
+      },
+    },
+  });
+  expect(share.ok()).toBeTruthy();
+  const { encoded } = await share.json();
+
+  await page.goto(`/read/shared/${encodeURIComponent(encoded)}`);
+  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("native-answer")).toContainText("Stored native answer about the opening ahead.");
+  await expect(page.getByTestId("native-reading-body")).toContainText("Stored native reading text about Rider, Clover and Ship.");
+  expect(providerCalls).toBe(0);
+});

@@ -21,7 +21,7 @@ describe("targeted semantic refinement", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(DUTCH);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(ENGLISH);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/known-name dictionary|unfamiliar|regression example|grammar/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning, names, polarity, modality, conditions and time/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning,names,polarity,modality,conditions,time/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);
   });
 
@@ -98,7 +98,7 @@ describe("targeted semantic refinement", () => {
   it("instructs the rewrite editor to preserve personal names exactly", () => {
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/personal names/i);
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text only/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/similar length/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/concise/i);
   });
 });
 

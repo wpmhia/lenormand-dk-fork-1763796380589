@@ -427,11 +427,8 @@ function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDo
     return [input.plan.synthesis?.summary ?? `Work with what the spread shows around ${subjectPhraseFor(input.plan, input.spreadId)}.`];
   }
   const sentences: string[] = [guidance.approach];
-  if (guidance.basis) sentences.push(guidance.basis);
+  if (input.plan.synthesis?.summary) sentences.push(input.plan.synthesis.summary);
   if (guidance.caution) sentences.push(guidance.caution);
-  if (sentences.length === 1 && input.plan.synthesis?.summary) {
-    sentences.push(input.plan.synthesis.summary);
-  }
   void domain;
   return sentences;
 }
@@ -753,20 +750,12 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
         `${lead}, ${actor || explicitRole || (analysis.semanticTarget === "person" && personName) ? `${focusSubject} is likely to come across as ${tone}${communicationFocus}` : `the cards show a pattern that is ${tone} around ${focusSubject}`}${temporalNote}: ${cardsClause}.`,
       );
     }
-    if (direction === "favourable" && synthesis?.mixedEvidence) {
-      sentences.push(
-        `Overall the spread remains favourable: the mixed note nuances that emphasis without overturning it, so the focus stays on ${frame.action ?? subjectPhrase} moving forward.`,
-      );
-    } else if (direction === "unfavourable") {
-      sentences.push(
-        `Overall the spread leans difficult around ${frame.action ?? subjectPhrase}, so the forecast describes pressure to respect rather than a settled outcome.`,
-      );
-    } else if (direction === "mixed") {
-      sentences.push(
-        `Overall the spread is mixed around ${frame.action ?? subjectPhrase}, so the outcome depends on how the difficult side is handled.`,
-      );
+    if (synthesis?.kind === "mixed" && direction === "favourable") {
+      sentences.push("The constructive side carries more weight overall.");
+    } else if (direction === "unfavourable" || direction === "mixed") {
+      sentences.splice(1);
     }
-    sentences.push("This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.");
+    sentences.push("Symbolic forecast, not a guarantee.");
   } else if (mode === "guidance") {
     sentences.push(...renderGuidanceAnswer(input, domain));
   } else if (mode === "yes-no") {
@@ -851,9 +840,8 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
             `The cards lean toward the difficult reading you asked about, without turning it into a fixed outcome: ${summary ?? beat}. The emphasis is on pressure and risk rather than a guaranteed result.`,
           );
         } else if (analysis.negation === false && adverse && resolving && adverse.cardId !== resolving.cardId) {
-          const clause = summary ? ` ${summary}` : "";
           sentences.push(
-            `Yes — through the difficulty rather than around it. ${beat}. ${adverse.name} sets the obstacle, while ${resolving.name} supplies the way through for ${subjectPhrase}${action}, so the situation can continue through that opening without turning it into a fixed promise.${clause ? `${clause}.` : ""}`,
+            `Yes — through the difficulty rather than around it: ${summary ?? beat}. A way through, not a fixed outcome.`,
           );
         } else {
           sentences.push(
@@ -908,37 +896,11 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       `Change around ${subjectPhrase}${conditionFocus} depends on meeting what ${block.name} brings (${blockMeaning.noun}) and actively using what ${opening.name} offers (${openingMeaning.noun}). Without that condition, the spread ${directionPhrase(direction)}.`,
     );
   } else if (mode === "explanation") {
-    const cardThemes = facts.cards.map(
-      (card) => `${card.name} (${contextualMeaning(card.cardId, domain).noun})`,
-    );
     const normalizedLead = (analysis.normalizedQuestion ?? "").replace(/[?.!]+$/g, "").trim();
-    const plannedFocus = synthesis?.focus && synthesis.focus !== subjectPhrase ? ` around ${synthesis.focus}` : "";
     const lead = /^(?:what|why|how|who|where|when)\b/i.test(normalizedLead)
       ? normalizedLead
-      : `What shapes ${subjectPhrase}${plannedFocus}`;
-    sentences.push(`${capitalized(lead)} comes through ${joinNatural(cardThemes)}.`);
-    const adverse = synthesis?.obstruction ?? adverseCard(facts, plan);
-    if (adverse) {
-      const adverseMeaning = contextualMeaning(adverse.cardId, domain);
-      sentences.push(
-        `${adverse.name} (${adverseMeaning.noun}) is the point of strain the plan identifies, so that theme qualifies the picture rather than standing as the whole answer.`,
-      );
-      const supportAfter = (synthesis?.laterSupport ?? []).filter((card) => card.position > keyCard.position && card.cardId !== adverse.cardId);
-      if (supportAfter.length) {
-        sentences.push(
-          `${joinNatural(supportAfter.map((card) => card.name))} later bring ${conciseTheme(supportAfter.map((card) => card.cardId), domain)}, so the closing cards soften the interruption rather than making it final.`,
-        );
-      }
-    }
-    const resolver = synthesis?.resolution ?? resolvingCard(facts, plan);
-    if (resolver && resolver.cardId !== adverse?.cardId) {
-      const resolverMeaning = contextualMeaning(resolver.cardId, domain);
-      sentences.push(
-        `${resolver.name} (${resolverMeaning.noun}) supplies the counterweight the plan records.`,
-      );
-    }
-    sentences.push(`Taken as a whole, the spread ${directionPhrase(direction)}.`);
-    sentences.push("This is a symbolic reading of the likely reason, not a factual account of what happened.");
+      : `What shapes ${subjectPhrase}`;
+    sentences.push(`${capitalized(lead)}: ${summary ?? beat}. This is a symbolic reading of the likely reason, not a factual account of what happened.`);
   } else if (mode === "decision" || mode === "comparison") {
     const alternatives = analysis.alternatives ?? [];
     if (alternatives.length >= 2) {
@@ -958,19 +920,20 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain, fra
       };
       const options = alternatives.map(describeOption);
       const explanatory = analysis.intents.includes("explanation") || intent === "explanation";
-      if (explanatory) {
+      if (plan.alternativeComparison) {
+        sentences.push(plan.alternativeComparison);
+        if (explanatory) {
+          sentences.push("The cards do not establish another person's private motive or confirm either explanation.");
+        }
+      } else if (explanatory) {
         sentences.push(
-          `The question contrasts ${options[0]} with ${options[1]}. The cards do not establish another person's private motive or confirm either explanation; around ${subjectPhrase}, the spread ${directionPhrase(direction)}: ${summary ?? beat}.`,
+          `The question contrasts ${options[0]} with ${options[1]}; around ${subjectPhrase}, the spread ${directionPhrase(direction)}: ${summary ?? beat}.`,
         );
       } else {
         sentences.push(
-          `The question weighs ${options[0]} against ${options[1]} in the decision around ${subjectPhrase}. The spread does not assign fixed cards to either option, so the comparison is symbolic resonance rather than a forced verdict.`,
-        );
-        sentences.push(
-          `Whichever option is chosen, the condition to watch is ${keyCard.name} (${keyMeaning.noun}); treat the cards as conditional guidance, not a guaranteed outcome.`,
+          `The question weighs ${options[0]} against ${options[1]} in the decision around ${subjectPhrase}: ${summary ?? beat}.`,
         );
       }
-      if (plan.alternativeComparison) sentences.push(plan.alternativeComparison);
     } else if (mode === "comparison" || intent === "comparative") {
       const opening = synthesis?.resolution ?? resolvingCard(facts, plan) ?? keyCard;
       const openingMeaning = contextualMeaning(opening.cardId, domain);

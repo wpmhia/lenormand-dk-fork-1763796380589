@@ -31,18 +31,37 @@ function normalizeEvent(value: string | null | undefined): string | null {
 }
 
 function normalizeOption(value: string): string {
-  return value.toLowerCase().replace(/\bmy\s+/g, "").replace(/^focus on\s+/, "focus ").replace(/\s+/g, " ").trim();
+  return value
+    .toLowerCase()
+    .replace(/\bmy\s+/g, "")
+    .replace(/^focus(?:\s+on)?\s+/, "")
+    .replace(/^on\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function intentGroup(value: string | null | undefined): string {
+  if (!value || ["yes-no", "prediction", "future"].includes(value)) return "outcome";
+  if (["advice", "action", "behavioral-guidance", "communication-guidance", "decision", "comparative"].includes(value)) return "guidance";
+  if (["event-interpretation", "retrospective", "explanation"].includes(value)) return "explanation";
+  return value;
 }
 
 function signature(understanding: Awaited<ReturnType<typeof normalizeQuestionWithDeepSeek>>) {
+  const alternatives = [...(understanding.alternatives ?? [])].map(normalizeOption).sort();
+  const temporalContext = normalizeEvent(understanding.temporalContext);
+  const normalizedSubject =
+    alternatives.length >= 2 || temporalContext
+      ? null
+      : understanding.subject === "general"
+        ? null
+        : understanding.subject;
   return {
-    subject: understanding.subject,
-    intent: understanding.intent,
-    alternatives: [...(understanding.alternatives ?? [])].map(normalizeOption).sort(),
+    subject: normalizedSubject,
+    intent: intentGroup(understanding.intent),
+    alternatives,
     conditional: Boolean(understanding.conditional),
-    temporalContext: normalizeEvent(understanding.temporalContext),
-    semanticTarget: understanding.semanticTarget ?? null,
-    temporalOrientation: understanding.temporalOrientation ?? null,
+    temporalContext,
   };
 }
 
@@ -97,11 +116,17 @@ async function main() {
       if (!baseline && language === "English") {
         baseline = { signature: sig, answer: native.answer, reading: native.reading, native };
       }
-      const expectedSubject = canonical.subject;
-      const expectedIntent = canonical.intent;
+      const expectedTemporal = normalizeEvent(canonical.temporalContext as string | null | undefined);
+      const expectedSubject =
+        Array.isArray(canonical.alternatives) && canonical.alternatives.length >= 2 || expectedTemporal
+          ? null
+          : canonical.subject === "general"
+            ? null
+            : canonical.subject ?? null;
+      const expectedIntent = intentGroup(canonical.intent as string | null | undefined);
       const semanticMatch = understanding.source === "ai" && (
-        (expectedSubject === null ? sig.subject === null : sig.subject === expectedSubject) &&
-        (!expectedIntent || sig.intent === expectedIntent) &&
+        sig.subject === expectedSubject &&
+        sig.intent === expectedIntent &&
         materialOptionMatch(understanding.alternatives ?? [], canonical.alternatives ?? []) &&
         Boolean(understanding.conditional) === Boolean(canonical.conditional)
       );

@@ -25,7 +25,8 @@
     "benchmark:architecture": "tsx scripts/benchmark-architecture.ts",
     "release-audit": "tsx scripts/release-audit.ts",
     "smoke:question-understanding": "bun scripts/smoke-question-understanding.ts",
-    "smoke:deployment": "bun scripts/smoke-question-understanding.ts"
+    "smoke:deployment": "bun scripts/smoke-question-understanding.ts",
+    "measure:cost": "bun scripts/measure-cost.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.1",

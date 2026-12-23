@@ -344,7 +344,7 @@ describe("mandatory regression corpus invariants", () => {
     expect(travel.plan.analysis.alternatives?.length).toBe(2);
     expect(travel.answer).toMatch(/travel alone/i);
     expect(travel.answer).toMatch(/going with someone/i);
-    expect(travel.answer).toMatch(/does not assign fixed cards to either option|conditional guidance/i);
+    expect(travel.answer).toMatch(/does not assign fixed cards to either option|common conditions/i);
 
     const tesla = await buildNativeReading({
       spreadId: "comprehensive",
@@ -418,7 +418,7 @@ describe("review follow-up fixes", () => {
     });
     expect(travel.answer).toMatch(/travel alone/i);
     expect(travel.answer).toMatch(/with someone/i);
-    expect(travel.answer).toMatch(/shared conditions|common situation|rather than assigning cards/i);
+    expect(travel.answer).toMatch(/common conditions|shared conditions|common situation|does not assign fixed cards/i);
     expect(travel.answer).not.toMatch(/nearest placed evidence|For travel alone, the nearest/i);
 
     const collect = await buildNativeReading({
@@ -426,7 +426,7 @@ describe("review follow-up fixes", () => {
       question: "Should I collect her alone or with the children?",
       cardIds: [17, 22, 4],
     });
-    expect(collect.answer).toMatch(/collect her alone/i);
+    expect(collect.answer).toMatch(/collect(?:ing)? her alone/i);
     expect(collect.answer).toMatch(/with the children/i);
     expect(collect.answer).not.toMatch(/No placed card maps directly/i);
 
@@ -436,7 +436,7 @@ describe("review follow-up fixes", () => {
       cardIds: [23, 2, 26, 1, 5, 30, 27, 34, 31],
     });
     expect(tesla.answer).toMatch(/Tesla/i);
-    expect(tesla.answer).toMatch(/common situation|shared conditions|rather than assigning cards/i);
+    expect(tesla.answer).toMatch(/common conditions|shared conditions|does not assign fixed cards/i);
   });
 
   it("preserves original detected language separately from normalized English", () => {

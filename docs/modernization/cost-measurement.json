@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-12-23T11:19:00.881Z",
+  "model": "deepseek-flash",
+  "pricing": {
+    "cacheHitInputPerMillionUsd": 0.006,
+    "cacheMissInputPerMillionUsd": 0.3,
+    "outputPerMillionUsd": 1.2,
+    "offPeakMultiplier": 0.5,
+    "inputPerMillionUsd": 0.3
+  },
+  "cases": 10,
+  "providerSuccesses": 10,
+  "combinedProviderCalls": 20,
+  "tokens": {
+    "input": 3908,
+    "cachedInput": 1280,
+    "uncachedInput": 2628,
+    "output": 960,
+    "questionOutput": 428,
+    "rewriteOutput": 532,
+    "avgInputPerReading": 391,
+    "avgOutputPerReading": 96,
+    "avgQuestionOutput": 43,
+    "avgRewriteOutput": 53
+  },
+  "responseChars": {
+    "avgNativeAnswer": 309,
+    "avgRewrite": 255
+  },
+  "cost": {
+    "totalUsd": 0.00097404,
+    "perReadingUsd": 0.000097404,
+    "per10000ReadingsUsd": 0.974
+  }
+}

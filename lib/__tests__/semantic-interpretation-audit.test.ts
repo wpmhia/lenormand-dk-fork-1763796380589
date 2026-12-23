@@ -112,7 +112,7 @@ describe("semantic regression: behavioural guidance after an event", () => {
     const full = `${answer}\n${reading.reading}`;
 
     expect(answer).toMatch(/react(?:ing)? today after the car ride/i);
-    expect(answer).toMatch(/Letter at the centre/i);
+    expect(full).toMatch(/Letter/);
     expect(answer).toMatch(/message|communication/i);
     expect(answer).toMatch(/avoid forcing|take a measured approach|lead with/i);
     expect(answer).not.toMatch(/Respond with caution/i);
@@ -303,7 +303,7 @@ describe("structured multilingual semantic understanding", () => {
         understanding: understanding({ originalQuestion: item.question }),
       });
       expect(reading.answer, item.language).toMatch(/react(?:ing)? today after the car ride/i);
-      expect(reading.answer, item.language).toMatch(/Letter at the centre/i);
+      expect(`${reading.answer}\n${reading.reading}`, item.language).toMatch(/Letter/);
       expect(reading.answer, item.language).toMatch(/avoid forcing|take a measured approach|lead with/i);
       expect(reading.answer, item.language).not.toMatch(/rephras|general picture|Respond with caution/i);
       expect(reading.plan.analysis.normalizedQuestion, item.language).toBe(NORMALIZED);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T09:16:30.982Z",
+  "generatedAt": "2026-12-23T11:19:21.260Z",
   "passed": 34,
   "total": 34,
   "checks": [
@@ -89,7 +89,7 @@
     {
       "id": "question-cost-target",
       "passed": true,
-      "detail": "$0.9058 per 10,000 complete readings at worst peak pricing"
+      "detail": "$0.9740 per 10,000 complete readings (measured bounded live sample)"
     },
     {
       "id": "editorial-rewrite-removed",
@@ -135,7 +135,7 @@
     {
       "id": "multilingual-live-benchmark",
       "passed": true,
-      "detail": "success=1, semantic=0.98, equivalence=0.98, $0.8284/10k"
+      "detail": "success=0.98, semantic=0.98, equivalence=0.96, $0.9791/10k"
     },
     {
       "id": "copy-synchronized",
@@ -165,7 +165,7 @@
       "timeframe": "over the coming weeks",
       "understood": true
     },
-    "nativeAnswer": "Over the coming weeks, Nova is likely to come across as mixed, with warmth and caution together in communication and emotional closeness, with her visit to Denmark as context: For the relationship, Coffin (an ending, emotional withdrawal or a long pause) closes the way and no later card reopens it. Overall the spread is mixed around communication and emotional closeness, so the outcome depends on how the difficult side is handled. This is a symbolic forecast of emphasis, not a guarantee of exact behaviour.",
+    "nativeAnswer": "Over the coming weeks, Nova is likely to come across as mixed, with warmth and caution together in communication and emotional closeness, with her visit to Denmark as context: For the relationship, Coffin (an ending, emotional withdrawal or a long pause) closes the way and no later card reopens it. Symbolic forecast, not a guarantee.",
     "nativeReadingWordCount": 625
   },
   "questionUnderstanding": {
@@ -177,18 +177,21 @@
   },
   "multilingual": {
     "cases": 50,
-    "providerSuccesses": 50,
-    "fallbackCases": 0,
-    "providerSuccessRate": 1,
+    "providerSuccesses": 49,
+    "fallbackCases": 1,
+    "providerSuccessRate": 0.98,
     "semanticMatchRate": 0.98,
-    "englishEquivalenceRate": 0.98,
-    "averageProviderLatencyMs": 1122,
-    "inputTokens": 49251,
-    "outputTokens": 8396,
-    "estimatedCostUsd": 0.004141750000000001,
-    "estimatedCostPer10000Usd": 0.8284,
+    "englishEquivalenceRate": 0.96,
+    "averageProviderLatencyMs": 852,
+    "inputTokens": 13378,
+    "outputTokens": 1949,
+    "rewriteInputTokens": 6207,
+    "rewriteOutputTokens": 2687,
+    "combinedProviderCalls": 98,
+    "estimatedCostUsd": 0.004797365999999999,
+    "estimatedCostPer10000Usd": 0.9791,
     "targetCostPer10000EurMet": true,
     "validationFailures": 0,
-    "note": "Measured from live provider responses; pricing uses configured per-million-token rates."
+    "note": "Measured from live provider responses for both paid calls (question understanding + Answer polish); cost uses actual provider cached/uncached/completion tokens and peak/off-peak prices."
   }
 }

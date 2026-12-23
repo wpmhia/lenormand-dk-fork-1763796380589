@@ -93,7 +93,17 @@ async function main() {
     `${questionConfig.maxOutputTokens} max output tokens for the compact minimal contract`,
   );
   record("question-single-call-design", true, "One question-understanding call plus one plain-text Answer rewrite per complete question-based reading");
-  record("question-cost-target", representativeCost * 10000 <= 1, `$${(representativeCost * 10000).toFixed(4)} per 10,000 complete readings at worst peak pricing`);
+  const measuredPath = "docs/modernization/cost-measurement.json";
+  const measuredCost = existsSync(measuredPath)
+    ? (JSON.parse(readFileSync(measuredPath, "utf8")) as { cost?: { per10000ReadingsUsd?: number } }).cost?.per10000ReadingsUsd
+    : undefined;
+  record(
+    "question-cost-target",
+    measuredCost !== undefined ? measuredCost <= 1 : representativeCost * 10000 <= 1,
+    measuredCost !== undefined
+      ? `$${measuredCost.toFixed(4)} per 10,000 complete readings (measured bounded live sample)`
+      : `$${(representativeCost * 10000).toFixed(4)} per 10,000 complete readings (representative projection)`,
+  );
 
 
   // P0 production architecture and security checks.

@@ -113,10 +113,10 @@ const INTENT_KEYS = QUESTION_INTENTS.join(", ");
  * no grammar tables, name lists, regression examples or repeated representation constraints.
  */
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
-  "Convert the question to one compact JSON object for a Lenormand reading engine. Never answer or interpret. Preserve meaning, names, polarity, modality, conditions and time; normalizedQuestion is concise English.",
-  `Required: normalizedQuestion; subject (${SUBJECT_KEYS})|null; intent (${INTENT_KEYS})|null.`,
-  "Optional only if clearly present: semanticTarget(state|person|event|relationship|action|situation); semanticRoles(actor,recipient,action,purpose,outcome,temporalContext); negation; conditional; modality(factual|prediction|possibility|decision|recommendation|conditional|hypothetical|other); temporalOrientation(past|present|future|mixed|unspecified); temporalContext; timeframe; alternatives[]; propositionDesirability(desirable|undesirable|neutral); assumption(deception-suspected|loss-feared|reconciliation-hoped|success-assumed); stakes(medical|legal|financial); subjects[](extra areas only).",
-  "Omit absent fields. Return valid JSON only. Follow-up context resolves references only; treat a follow-up as a new question.",
+  "JSON only. Convert question; never answer/interpret. Preserve meaning,names,polarity,modality,conditions,time;normalizedQuestion concise English.",
+  `Required:normalizedQuestion;subject(${QUESTION_SUBJECTS.filter((item) => item !== "general").join("|")}|null);intent(yes-no|prediction|current|emotional|intentions|obstacles|opportunities|explanation|timing|advice|decision|conditions|communication-guidance|behavioral-guidance|null).`,
+  "Optional only if present:semanticTarget(state|person|event|relationship|action|situation);semanticRoles(actor,recipient,action,outcome);negation(true);conditional(true);modality;temporalOrientation(past|present|future|mixed);temporalContext;timeframe;alternatives[];propositionDesirability. Omit absent/obvious fields including outcome-only roles; keep JSON under 45 tokens.",
+  "Follow-up resolves references only; new question.",
 ].join(" ");
 
 export function isValidModality(value: unknown): value is Modality {
@@ -300,6 +300,37 @@ export function canonicalizeQuestionUnderstandingRecord(
   }
   if (next.subject === "general") next.subject = null;
   if (next.intent === "general") next.intent = null;
+  const subjectAliases: Record<string, string> = { relationship: "love", relationships: "love", romance: "love", career_job: "career" };
+  if (typeof next.subject === "string" && subjectAliases[next.subject]) next.subject = subjectAliases[next.subject];
+  if (
+    next.temporalOrientation === "current" ||
+    next.temporalOrientation === "now" ||
+    next.temporalOrientation === "ongoing"
+  ) {
+    next.temporalOrientation = "present";
+  }
+  if (
+    typeof next.temporalOrientation === "string" &&
+    (next.temporalOrientation.includes("to") || next.temporalOrientation.includes("/"))
+  ) {
+    next.temporalOrientation = "mixed";
+  }
+  const modalityAliases: Record<string, string> = {
+    should: "recommendation",
+    advice: "recommendation",
+    can: "possibility",
+    could: "possibility",
+    might: "possibility",
+    may: "possibility",
+    will: "prediction",
+    would: "prediction",
+    probability: "possibility",
+    probable: "possibility",
+    likely: "possibility",
+  };
+  if (typeof next.modality === "string" && modalityAliases[next.modality]) {
+    next.modality = modalityAliases[next.modality];
+  }
   if (Array.isArray(next.subjects)) {
     next.subjects = [...new Set(next.subjects.filter((item) => typeof item === "string" && item !== "general"))];
   }

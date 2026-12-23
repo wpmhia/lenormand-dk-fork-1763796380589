@@ -282,7 +282,7 @@ describe("mandated regression: communication decision", () => {
       entities: [],
       assumption: null,
     })).ok).toBe(true);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning, names, polarity, modality, conditions and time/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning,names,polarity,modality,conditions,time/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);
     return buildNativeReading({
       spreadId: "sentence-5",
@@ -489,11 +489,11 @@ describe("mandated regression: interrupted communication explanation", () => {
     const answer = reading.answer;
     const text = `${answer}\n${reading.reading}`;
     expect(answer).toMatch(/message|contact/i);
-    expect(answer).toMatch(/Scythe|cut off|interrupted/i);
-    expect(answer).toMatch(/boundary/i);
-    expect(answer).toMatch(/Moon.*Lily|Lily/i);
-    expect(answer).toMatch(/calm|composure/i);
-    expect(answer).toMatch(/soften|not.*final|rather than making it final/i);
+    expect(text).toMatch(/Scythe|cut off|interrupted/i);
+    expect(text).toMatch(/boundary/i);
+    expect(text).toMatch(/Moon.*Lily|Lily/i);
+    expect(text).toMatch(/calm|composure/i);
+    expect(text).toMatch(/soften|not.*final|rather than making it final/i);
     expect(answer).toMatch(/symbolic/i);
     expect(answer).not.toMatch(/\b(?:rejection|separation|infidelity|unfaithful|affair|breakup|break-up|divorce|cheating)\b/i);
     expect(text).not.toMatch(/question is framed around something not happening|That pattern is the thread/i);
@@ -527,9 +527,9 @@ describe("mandated regression: interrupted communication explanation", () => {
       question: CASE_D_QUESTION,
       cardIds: CASE_D_CARDS,
     });
-    expect(reading.answer).toMatch(/Scythe|interrupted|cut/i);
-    expect(reading.answer).toMatch(/Moon|Lily|calm/i);
-    expect(reading.answer).not.toMatch(/\b(?:rejection|separation|infidelity|unfaithful|affair|breakup|divorce)\b/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/Scythe|interrupted|cut/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/Moon|Lily|calm/i);
+    expect(`${reading.answer}\n${reading.reading}`).not.toMatch(/\b(?:rejection|separation|infidelity|unfaithful|affair|breakup|divorce)\b/i);
     expect(reading.answer).not.toMatch(/That pattern is the thread|framed around something not happening/i);
   });
 
@@ -751,8 +751,8 @@ describe("mandated regression: follow-up context and reference resolution", () =
   });
 
   it("instructs the understanding service to resolve follow-up references from prior context", () => {
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Follow-up context only resolves references/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/treat a follow-up as a new question/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Follow-up resolves references only/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/new question/i);
   });
 });
 

@@ -508,7 +508,11 @@ function describeAlternativeOption(option: string): string {
     .replace(/^take\s+/i, "choosing ")
     .replace(/^stay\s+where\s+i\s+am$/i, "staying in your current place")
     .replace(/^stay\s+/i, "staying ")
-    .replace(/^with\s+/i, "going with ");
+    .replace(/^with\s+/i, "going with ")
+    .replace(/^collect\s+/i, "collecting ")
+    .replace(/^confront\s+/i, "confronting ")
+    .replace(/^tell\s+/i, "telling ")
+    .replace(/^send\s+/i, "sending ");
   if (/^(?:stay|leave|move|wait|ask|quit|apply|invest|text|call|contact|talk|speak|meet|change|start|end|choose|decide)$/i.test(cleaned)) {
     return `${cleaned.replace(/e$/i, "").replace(/^(quit|sit|plan|stop|begin)$/i, (verb) => `${verb}${verb.slice(-1)}`) }ing`;
   }
@@ -518,7 +522,15 @@ function describeAlternativeOption(option: string): string {
 function compareAlternatives(options: string[], synthesis: PlanSynthesis | undefined): string {
   const labels = options.map(describeAlternativeOption);
   if (labels.length < 2) return "";
-  return `The question weighs ${labels.join(" against ")}. ${synthesis?.summary ?? "The spread describes the shared conditions around this choice."} The cards speak to the common situation and conditions rather than assigning cards to either option from its wording.`;
+  const tone =
+    synthesis?.direction === "favourable"
+      ? "lean constructive"
+      : synthesis?.direction === "unfavourable"
+        ? "show real strain"
+        : synthesis?.direction === "mixed"
+          ? "carry both constructive and obstructive evidence"
+          : "stay open";
+  return `The question weighs ${labels.join(" against ")}. The cards ${tone}: ${synthesis?.summary ?? "the spread describes the shared conditions around this choice."} The spread does not assign fixed cards to either option from its wording; it describes the common conditions.`;
 }
 
 function supportForDirection(
@@ -1643,8 +1655,8 @@ function buildPlanGuidance(
       synthesis.kind === "closure" || Boolean(synthesis.closure && pressureNames.includes(synthesis.closure.name));
     const pressureVerb = pressureNames.length === 1 ? "marks" : "mark";
     caution = closureFramed
-      ? `${joinNaturalNames(pressureNames)} ${pressureVerb} where the pace can turn abrupt or close down, so avoid rushing, sharp pressure or a premature pause, and let ${connection} develop naturally.`
-      : `${joinNaturalNames(pressureNames)} ${pressureVerb} where ${goalGerund} meets resistance, so avoid forcing that point.`;
+      ? `${joinNaturalNames(pressureNames)} ${pressureVerb} where the pace can close down; avoid rushing ${connection}.`
+      : `${joinNaturalNames(pressureNames)} ${pressureVerb} the resistance; avoid forcing that point.`;
   }
   return {
     requested,

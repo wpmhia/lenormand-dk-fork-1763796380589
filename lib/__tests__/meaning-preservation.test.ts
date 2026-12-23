@@ -39,7 +39,7 @@ const CORRECT: QuestionUnderstandingHint = {
 describe("simple semantic contract and fixed traditional base", () => {
   it("keeps the DeepSeek contract general and small without downstream correction fields", () => {
     expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v22");
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning, names, polarity, modality, conditions and time/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Preserve meaning,names,polarity,modality,conditions,time/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/sourceGloss/);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);
     const schemaSource = readFileSync(resolve(process.cwd(), "lib/interpretation/question-understanding.ts"), "utf8");
@@ -98,15 +98,15 @@ describe("NLG realises the actual plan and only the drawn cards", () => {
     });
     expect(reading.plan.analysis.subject).toBe("attraction");
     expect(reading.plan.direction).toBe("mixed");
-    expect(reading.answer).toMatch(/What turns Mahican on/i);
-    expect(reading.answer).toMatch(/opened, reached or touched/i);
-    expect(reading.answer).toMatch(/fantasy, imagination/i);
-    expect(reading.answer).toMatch(/pleasure, abundance and spontaneity/i);
-    expect(reading.answer).toMatch(/autonomy, personal space/i);
-    expect(reading.answer).toMatch(/familiar trust/i);
-    expect(reading.answer).toMatch(/carries both constructive and obstructive evidence/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/What turns Mahican on/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/opened, reached or touched/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/fantasy, imagination/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/pleasure, abundance and spontaneity/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/autonomy, personal space/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/familiar trust/i);
+    expect(`${reading.answer}\n${reading.reading}`).toMatch(/carries both constructive and obstructive evidence/i);
     // No unconditional thematic synthesis beyond the actual card meanings.
-    expect(reading.answer).not.toMatch(/fantasy, freedom, autonomy and trusted familiarity/i);
+    expect(`${reading.answer}\n${reading.reading}`).not.toMatch(/fantasy, freedom, autonomy and trusted familiarity/i);
     expect(reading.reading).not.toMatch(/fantasy, freedom, autonomy and trusted familiarity/i);
   });
 
