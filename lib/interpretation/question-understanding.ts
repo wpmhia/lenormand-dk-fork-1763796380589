@@ -51,8 +51,8 @@ export type PropositionDesirability = (typeof PROPOSITION_DESIRABILITIES)[number
 export interface QuestionUnderstandingHint {
   /** The question normalised into concise English for native interpretation. */
   normalizedQuestion: string;
-  subject: QuestionSubject | null;
-  intent: QuestionIntent | null;
+  subject?: QuestionSubject | null;
+  intent?: QuestionIntent | null;
 
   /** Additional life areas only when the question explicitly combines more than one. */
   subjects?: QuestionSubject[];
@@ -99,7 +99,7 @@ export interface QuestionUnderstanding extends QuestionUnderstandingHint {
   meta?: QuestionUnderstandingMeta;
 }
 
-export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v22";
+export const QUESTION_UNDERSTANDING_PROMPT_VERSION = "lenormand.question-understanding.v23";
 const MAX_NORMALIZED_QUESTION_CHARS = 400;
 export const MAX_QUESTION_UNDERSTANDING_OUTPUT_TOKENS = 300;
 export const QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE =
@@ -113,10 +113,10 @@ const INTENT_KEYS = QUESTION_INTENTS.join(", ");
  * no grammar tables, name lists, regression examples or repeated representation constraints.
  */
 export const QUESTION_UNDERSTANDING_SYSTEM_PROMPT = [
-  "JSON only. Convert question; never answer/interpret. Preserve meaning,names,polarity,modality,conditions,time;normalizedQuestion concise English.",
-  `Required:normalizedQuestion;subject(${QUESTION_SUBJECTS.filter((item) => item !== "general").join("|")}|null);intent(yes-no|prediction|current|emotional|intentions|obstacles|opportunities|explanation|timing|advice|decision|conditions|communication-guidance|behavioral-guidance|null).`,
-  "Optional only if present:semanticTarget(state|person|event|relationship|action|situation);semanticRoles(actor,recipient,action,outcome);negation(true);conditional(true);modality;temporalOrientation(past|present|future|mixed);temporalContext;timeframe;alternatives[];propositionDesirability. Omit absent/obvious fields including outcome-only roles; keep JSON under 45 tokens.",
-  "Follow-up resolves references only; new question.",
+  "JSON only. Convert question; never answer/interpret. Preserve meaning,names,polarity,modality,conditions,time. normalizedQuestion: concise English; omit if already English.",
+  `If clear:subject(${QUESTION_SUBJECTS.filter((item) => item !== "general").join("|")});subjects[] if multiple;intent(yes-no|prediction|current|emotional|intentions|obstacles|opportunities|explanation|timing|advice|decision|conditions|communication-guidance|behavioral-guidance).`,
+  "Optional if present:semanticTarget(state|person|event|relationship|action|situation);semanticRoles(actor,recipient,action,outcome);negation;conditional;modality;temporalOrientation(past|present|future|mixed);temporalContext;timeframe;alternatives[];propositionDesirability.",
+  "Omit absent/obvious/null fields; JSON<45 tokens. Follow-up resolves references only; new question.",
 ].join(" ");
 
 export function isValidModality(value: unknown): value is Modality {
@@ -198,23 +198,29 @@ export interface QuestionUnderstandingValidation {
 }
 
 /**
- * Minimal structural validation. Missing optional fields are normal; only the three required
- * keys and invalid enum/type values are rejected.
+ * Minimal structural validation. Only at least one recognised field is required; normalizedQuestion,
+ * subject, intent and all other fields are optional and default locally when absent. Invalid
+ * enum/type values are rejected.
  */
 export function validateQuestionUnderstandingRecord(record: Record<string, unknown>): string[] {
   const issues: string[] = [];
   const hasOwn = (key: string) => Object.prototype.hasOwnProperty.call(record, key);
 
-  if (!hasOwn("normalizedQuestion")) issues.push("missing-normalizedQuestion");
-  else if (typeof record.normalizedQuestion !== "string" || !record.normalizedQuestion.trim()) {
+  const recognizedKeys = [
+    "normalizedQuestion", "subject", "subjects", "intent", "semanticTarget", "semanticRoles",
+    "negation", "conditional", "modality", "temporalOrientation", "temporalContext", "timeframe",
+    "alternatives", "propositionDesirability", "assumption", "stakes",
+  ];
+  if (!recognizedKeys.some((key) => hasOwn(key) && record[key] !== undefined && record[key] !== null)) {
+    issues.push("missing-normalizedQuestion");
+  } else if (
+    hasOwn("normalizedQuestion") &&
+    (typeof record.normalizedQuestion !== "string" || !record.normalizedQuestion.trim())
+  ) {
     issues.push("invalid-normalizedQuestion");
   }
   for (const key of ["subject", "intent"]) {
-    if (!hasOwn(key)) {
-      issues.push(`missing-${key}`);
-      continue;
-    }
-    if (record[key] === null) continue;
+    if (!hasOwn(key) || record[key] === null) continue;
     if (typeof record[key] !== "string") {
       issues.push(`invalid-${key}`);
       continue;
@@ -337,9 +343,13 @@ export function canonicalizeQuestionUnderstandingRecord(
   return next;
 }
 
-function compactHint(record: Record<string, unknown>): ParsedQuestionUnderstanding {
+function compactHint(record: Record<string, unknown>, fallbackQuestion = ""): ParsedQuestionUnderstanding {
+  const normalized =
+    typeof record.normalizedQuestion === "string" && record.normalizedQuestion.trim()
+      ? record.normalizedQuestion
+      : fallbackQuestion;
   const hint: ParsedQuestionUnderstanding = {
-    normalizedQuestion: String(record.normalizedQuestion).trim().replace(/\s+/g, " ").slice(0, MAX_NORMALIZED_QUESTION_CHARS),
+    normalizedQuestion: String(normalized).trim().replace(/\s+/g, " ").slice(0, MAX_NORMALIZED_QUESTION_CHARS),
     subject: isValidQuestionSubject(record.subject) && record.subject !== "general" ? record.subject : null,
     intent: isValidQuestionIntent(record.intent) && record.intent !== "general" ? record.intent : null,
   };
@@ -376,6 +386,7 @@ function compactHint(record: Record<string, unknown>): ParsedQuestionUnderstandi
 /** Single parser/validator for the raw provider JSON. */
 export function parseQuestionUnderstandingContent(
   content: string,
+  fallbackQuestion = "",
 ): { ok: true; value: ParsedQuestionUnderstanding } | { ok: false; issues: string[] } {
   let raw = content.trim();
   if (!raw) return { ok: false, issues: ["empty-response"] };
@@ -392,7 +403,7 @@ export function parseQuestionUnderstandingContent(
   const record = canonicalizeQuestionUnderstandingRecord(parsed as Record<string, unknown>);
   const issues = validateQuestionUnderstandingRecord(record);
   if (issues.length) return { ok: false, issues };
-  return { ok: true, value: compactHint(record) };
+  return { ok: true, value: compactHint(record, fallbackQuestion) };
 }
 
 /** Validate a server QuestionUnderstanding response on the browser using the same contract. */
@@ -405,7 +416,7 @@ export function parseQuestionUnderstandingResponse(
   if (record.source !== "ai") return null;
   const issues = validateQuestionUnderstandingRecord(record);
   if (issues.length) return null;
-  const hint = compactHint(record);
+  const hint = compactHint(record, question);
   return {
     source: "ai",
     originalQuestion: question,

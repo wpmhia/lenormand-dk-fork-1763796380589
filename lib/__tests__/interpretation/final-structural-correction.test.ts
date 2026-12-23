@@ -133,14 +133,13 @@ describe("DeepSeek semantic contract owns semantic roles", () => {
     expect(malformed.ok).toBe(false);
     if (!malformed.ok) expect(malformed.issues).toContain("invalid-semanticRoles");
 
-    const missingRequired = parseQuestionUnderstandingContent(JSON.stringify({
+    const optionalDefaults = parseQuestionUnderstandingContent(JSON.stringify({
       normalizedQuestion: "How can I seduce Alex tonight?",
     }));
-    expect(missingRequired.ok).toBe(false);
-    if (!missingRequired.ok) {
-      expect(missingRequired.issues).toEqual(expect.arrayContaining([
-        "missing-subject", "missing-intent",
-      ]));
+    expect(optionalDefaults.ok).toBe(true);
+    if (optionalDefaults.ok) {
+      expect(optionalDefaults.value.subject).toBeNull();
+      expect(optionalDefaults.value.intent).toBeNull();
     }
   });
 
@@ -767,8 +766,9 @@ describe("production reliability and tolerant semantic contract", () => {
     expect(minimal.fallback).toBe(true);
     expect(minimal.reason).toBe("validation-failed");
     expect(minimal.issues).toEqual(expect.arrayContaining([
-      "missing-intent", "invalid-subject",
+      "invalid-subject",
     ]));
+    expect(minimal.issues).not.toContain("missing-intent");
 
     resetQuestionUnderstandingCache();
     const missingRoles = await normalizeQuestionWithDeepSeek(
@@ -781,9 +781,10 @@ describe("production reliability and tolerant semantic contract", () => {
         }), { status: 200, headers: { "Content-Type": "application/json" } }),
       },
     );
-    expect(missingRoles.source).toBe("native-neutral");
-    expect(missingRoles.reason).toBe("validation-failed");
-    expect(missingRoles.issues).toEqual(expect.arrayContaining(["missing-subject", "missing-intent"]));
+    expect(missingRoles.source).toBe("ai");
+    expect(missingRoles.fallback).toBe(false);
+    expect(missingRoles.subject).toBeNull();
+    expect(missingRoles.intent).toBeNull();
   });
 
   it("canonicalises scalar arrays from the provider while still rejecting unknown intent values", async () => {

@@ -88,7 +88,7 @@ export async function generateResultsNarrative(
     });
   }
 
-  const timeoutMs = deps.timeoutMs ?? (deps.config ? config.timeoutMs : Math.min(18_000, Math.max(config.timeoutMs, 15_000)));
+  const timeoutMs = deps.timeoutMs ?? config.timeoutMs;
   const maxOutputTokens = Math.min(
     MAX_RESULTS_ANSWER_OUTPUT_TOKENS,
     Math.max(60, deps.maxOutputTokens ?? DEFAULT_RESULTS_ANSWER_MAX_OUTPUT_TOKENS),
@@ -99,7 +99,7 @@ export async function generateResultsNarrative(
       apiKey: config.apiKey,
       baseUrl: config.baseUrl,
       model: config.model,
-      thinking: config.thinking,
+      thinking: "disabled",
     },
     systemPrompt: RESULTS_NARRATIVE_SYSTEM_PROMPT,
     userPrompt: answer,

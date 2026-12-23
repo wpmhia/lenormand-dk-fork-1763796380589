@@ -392,10 +392,10 @@ describe("combination semantics and focal consistency", () => {
 describe("narrative fidelity, validation and Copy for AI consistency", () => {
   it("leaves meaning fidelity to the editor prompt and only replaces the native Answer text", () => {
     const prompt = RESULTS_NARRATIVE_SYSTEM_PROMPT;
-    expect(prompt).toMatch(/Improve only the naturalness and elegance of the supplied Lenormand Answer/i);
-    expect(prompt).toMatch(/Do not change its meaning, conclusion, uncertainty, conditions, advice or personal names/i);
-    expect(prompt).toMatch(/personal names/i);
-    expect(prompt).toMatch(/plain text only/i);
+    expect(prompt).toMatch(/Rewrite the supplied answer in natural, warm and elegant English/i);
+    expect(prompt).toMatch(/Preserve its meaning, names, conclusion, uncertainty and factual boundaries/i);
+    expect(prompt).toMatch(/Do not add information or reinterpret it/i);
+    expect(prompt).toMatch(/plain text/i);
   });
 
   it("records narrative fallback reasons in Copy for AI without contradictory source claims", async () => {

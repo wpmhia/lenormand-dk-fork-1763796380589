@@ -95,10 +95,10 @@ describe("targeted semantic refinement", () => {
     expect(reading.answer).not.toMatch(/cannot confirm exactly who or what|who or what Mahican refers to|unrecognized|unfamiliar name|does not name/i);
   });
 
-  it("instructs the rewrite editor to preserve personal names exactly", () => {
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/personal names/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text only/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/concise/i);
+  it("instructs the rewrite editor to preserve names and meaning in plain text", () => {
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/names/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/plain text/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not add information or reinterpret it/i);
   });
 });
 

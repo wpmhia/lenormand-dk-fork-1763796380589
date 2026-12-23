@@ -25,13 +25,14 @@ const CONFIG = readQuestionUnderstandingConfig({
 beforeEach(() => resetQuestionUnderstandingCache());
 
 describe("minimal question-understanding contract matrix", () => {
-  it("round-trips the three mandatory fields through server, browser validator and native reading", async () => {
+  it("round-trips the required normalizedQuestion and optional fields through server, browser validator and native reading", async () => {
     const cases = [
       { normalizedQuestion: "Will my relationship improve?", subject: "love", intent: "yes-no" },
       { normalizedQuestion: "Should I send a message to Alex?", subject: "communication", intent: "communication-guidance" },
       { normalizedQuestion: "When will I find work?", subject: "career", intent: "timing" },
       { normalizedQuestion: "What should I do next?", subject: null, intent: "advice" },
       { normalizedQuestion: "Give me a reading.", subject: null, intent: null },
+      { normalizedQuestion: "Tell me what you see." },
     ];
     for (const item of cases) {
       resetQuestionUnderstandingCache();
@@ -59,6 +60,26 @@ describe("minimal question-understanding contract matrix", () => {
       expect(reading.answer.length).toBeGreaterThan(20);
       expect(reading.plan.analysis.understood).toBe(Boolean(item.subject || item.intent));
     }
+  });
+
+  it("defaults an omitted normalizedQuestion to the original question locally", async () => {
+    const question = "Will my relationship improve?";
+    const understanding = await normalizeQuestionWithDeepSeek(
+      { question },
+      {
+        config: CONFIG,
+        fetchImpl: async () => new Response(JSON.stringify({
+          choices: [{ message: { content: JSON.stringify({ subject: "love", intent: "yes-no" }) }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 250, completion_tokens: 18 },
+        }), { status: 200, headers: { "Content-Type": "application/json" } }),
+      },
+    );
+    expect(understanding.source).toBe("ai");
+    expect(understanding.normalizedQuestion).toBe(question);
+    expect(understanding.subject).toBe("love");
+    expect(understanding.intent).toBe("yes-no");
+    const browser = parseQuestionUnderstandingResponse(question, understanding);
+    expect(browser?.normalizedQuestion).toBe(question);
   });
 
   it("accepts every supported subject and intent key", () => {
@@ -92,10 +113,10 @@ describe("minimal question-understanding contract matrix", () => {
     }
   });
 
-  it("rejects unknown enum values, incomplete required keys and invalid optional types", () => {
-    expect(validateQuestionUnderstandingRecord({ normalizedQuestion: "Q" })).toEqual(
-      expect.arrayContaining(["missing-subject", "missing-intent"]),
-    );
+  it("rejects unknown enum values, missing required fields and invalid optional types", () => {
+    expect(validateQuestionUnderstandingRecord({ normalizedQuestion: "Q" })).toEqual([]);
+    expect(validateQuestionUnderstandingRecord({ subject: "love", intent: "yes-no" })).toEqual([]);
+    expect(validateQuestionUnderstandingRecord({})).toEqual(["missing-normalizedQuestion"]);
     const invalidSubject = parseQuestionUnderstandingContent(JSON.stringify(validProviderContract({ subject: "astrology" })));
     expect(invalidSubject.ok).toBe(false);
     if (!invalidSubject.ok) expect(invalidSubject.issues).toContain("invalid-subject");

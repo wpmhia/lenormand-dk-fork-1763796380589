@@ -180,8 +180,7 @@ export function readQuestionUnderstandingConfig(
       1_000,
       MAX_QUESTION_TIMEOUT_MS,
     ),
-    thinking:
-      parseBool(env.QUESTION_UNDERSTANDING_THINKING ?? env.DEEPSEEK_THINKING) ? "enabled" : "disabled",
+    thinking: "disabled",
     cacheTtlMs: boundedInt(
       env.QUESTION_UNDERSTANDING_CACHE_TTL_MS,
       24 * 60 * 60 * 1000,
@@ -568,7 +567,7 @@ export async function normalizeQuestionWithDeepSeek(
       apiKey: config.apiKey,
       baseUrl: config.baseUrl,
       model: config.model,
-      thinking: config.thinking,
+      thinking: "disabled",
     },
     systemPrompt: system,
     userPrompt: user,
@@ -669,7 +668,7 @@ export async function normalizeQuestionWithDeepSeek(
 
   const parsed =
     typeof content === "string"
-      ? parseQuestionUnderstandingContent(content)
+      ? parseQuestionUnderstandingContent(content, question)
       : { ok: false as const, issues: ["empty-response"] };
   if (!parsed.ok) {
     const failureCategory: QuestionFailureCategory =

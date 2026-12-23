@@ -58,7 +58,7 @@ describe("minimal minimal question-understanding contract", () => {
     expect(config.thinking).toBe("disabled");
   });
 
-  it("uses only normalizedQuestion, subject and intent as mandatory fields", () => {
+  it("uses only normalizedQuestion as mandatory and defaults optional fields locally", () => {
     const neutral = createNeutralQuestionUnderstanding("Question?", "test");
     expect(Object.keys(neutral)).toEqual(expect.arrayContaining(["normalizedQuestion", "subject", "intent"]));
     const minimal = parseQuestionUnderstandingContent(JSON.stringify({
@@ -74,9 +74,18 @@ describe("minimal minimal question-understanding contract", () => {
         intent: "yes-no",
       });
     }
-    expect(validateQuestionUnderstandingRecord({})).toEqual(
-      expect.arrayContaining(["missing-normalizedQuestion", "missing-subject", "missing-intent"]),
-    );
+    const omitted = parseQuestionUnderstandingContent(JSON.stringify({
+      normalizedQuestion: "Give me a reading.",
+    }));
+    expect(omitted.ok).toBe(true);
+    if (omitted.ok) {
+      expect(omitted.value).toEqual({
+        normalizedQuestion: "Give me a reading.",
+        subject: null,
+        intent: null,
+      });
+    }
+    expect(validateQuestionUnderstandingRecord({})).toEqual(["missing-normalizedQuestion"]);
   });
 
   it("accepts optional semantic roles, negation, modality, conditions, timing and alternatives only when relevant", () => {
@@ -329,7 +338,7 @@ describe("browser client", () => {
   it("keeps one short language-independent prompt and no editorial rewrite module", () => {
     const schemaSource = readFileSync(resolve(root, "lib/interpretation/question-understanding.ts"), "utf8");
     const serviceSource = readFileSync(resolve(root, "lib/question-understanding-service.ts"), "utf8");
-    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v22");
+    expect(QUESTION_UNDERSTANDING_PROMPT_VERSION).toBe("lenormand.question-understanding.v23");
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.length).toBeLessThan(1800);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(160);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/Mahican|Dutch|English grammar|known-name dictionary|Regression example/i);
