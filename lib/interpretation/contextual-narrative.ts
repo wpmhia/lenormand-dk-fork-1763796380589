@@ -282,6 +282,7 @@ function renderPlannedQualification(
   const centre = facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
   const centreMeaning = contextualMeaning(centre.cardId, domain);
   const synthesis = plan.synthesis;
+  const summary = synthesis?.summary?.replace(/\.$/, "");
   const evidenceClause = synthesis?.obstruction
     ? `${synthesis.obstruction.name} (${synthesis.obstruction.noun}) marks where the strain gathers`
     : "the centre card carries the main emphasis";
@@ -296,11 +297,11 @@ function renderPlannedQualification(
 
   if (shape.suspicion && analysis.temporalOrientation !== "future") {
     return [
-      `The cards speak to the present quality of trust and openness behind that concern in ${subjectPhrase}: ${synthesis?.summary ?? `at this point ${centre.name} brings ${centreMeaning.noun} to the centre, and the overall tone is ${tone}`}.`,
+      `The cards speak to the present quality of trust and openness behind that concern in ${subjectPhrase}: ${summary ?? `at this point ${centre.name} brings ${centreMeaning.noun} to the centre, and the overall tone is ${tone}`}.`,
     ];
   }
   if (shape.suspicion && analysis.temporalOrientation === "future") {
-    const conclusion = synthesis?.summary ?? `${centre.name} brings ${centreMeaning.noun} to the centre, with ${evidenceClause}`;
+    const conclusion = summary ?? `${centre.name} brings ${centreMeaning.noun} to the centre, with ${evidenceClause}`;
     if (analysis.intents.includes("decision")) {
       return [`The cards address the fear of recurrence behind that decision around ${subjectPhrase}: ${conclusion}.`];
     }
