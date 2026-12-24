@@ -14,11 +14,10 @@ describe("deterministic English NLG Reading", () => {
     expect(result.wordCount).toBeGreaterThanOrEqual(12);
   });
 
-  it("explains a 3-card line as a readable relationship between card cores", () => {
+  it("explains a 3-card line through its adjacent card combinations", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [24, 21, 33] });
-    expect(result.reading).toContain("Heart opens the line with love, affection and emotional matters");
-    expect(result.reading).toContain("Mountain's obstacle, delay and difficulty at the centre");
-    expect(result.reading).toContain("Key's solution, access and answer");
+    expect(result.reading).toContain("Heart with Mountain: An obstacle before the heart");
+    expect(result.reading).toContain("Mountain with Key: The key to the mountain");
     expect(result.reading).not.toContain("Overview");
     expect(result.reading).not.toContain("Sequence");
     expect(result.reading).not.toContain("meets");
@@ -60,5 +59,28 @@ describe("deterministic English NLG Reading", () => {
     expect(result.reading).not.toContain("→");
     expect(result.reading).not.toContain("Sequence");
     expect(result.reading).not.toMatch(/^Answer:/m);
+  });
+
+  it("reads the regression Petit Tableau through concise pair interactions", () => {
+    const result = buildDeterministicReading({
+      spreadId: "comprehensive",
+      cardIds: [32, 30, 8, 15, 17, 29, 13, 35, 3],
+    });
+    for (const card of [32, 30, 8, 15, 17, 29, 13, 35, 3]) {
+      expect(result.reading).toContain(cardName(card));
+    }
+    expect(result.reading).toContain("Row 1 — Moon with Lily: Peace felt deeply; Lily with Coffin: Peace after an ending");
+    expect(result.reading).toContain("Column 2 — Lily with Stork: A change that brings peace; Stork with Anchor: A change anchored");
+    expect(result.reading).toContain("Diagonal 1 — Moon with Stork: A change felt deeply; Stork with Ship: A journey that becomes a move");
+    expect(result.reading).not.toContain("runs from");
+    expect(result.reading).not.toContain("through");
+    expect(result.reading).not.toContain("→");
+    expect(result.reading).not.toContain("meets");
+  });
+
+  it("does not inject domain-specific pair notes as universal meanings", () => {
+    const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [11, 14, 33] });
+    expect(result.reading).not.toContain("Conflict at work");
+    expect(result.reading).not.toContain("employment matters");
   });
 });

@@ -1,6 +1,7 @@
 import { CARD_CATALOG } from "@/lib/card-catalog";
+import { KNOWLEDGE_BANK } from "@/lib/interpretation/knowledge/bank";
 import { HOUSE_DEFINITIONS } from "@/lib/interpretation/knowledge/houses";
-import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
+import { buildSpreadFacts, pairKey, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 export interface DeterministicReading {
@@ -18,12 +19,13 @@ const SECTIONS = {
   reading: "Reading",
 } as const;
 
+const NON_UNIVERSAL_PAIR = /\b(work|jobs?|career|employ\w*|business|commerce|trade|market|money|income|financ\w*|salary|debt|marriage|wedding|divorce|relationship|couples?'?|partner|lover|romantic|dating|love|affection|attraction|family|home|household|housing|property|rent|health|illness|medical|doctor|hospital|pregnan\w*|study|exam|school|college|education|legal|law|court|contract|client|customer|sale|purchase|buying|office|boss|colleague|invitation|public|social|immigration|visa|you|your|yours|meets?)\b/i;
+
 const cardMap = new Map(CARD_CATALOG.map((card) => [card.id, card]));
 
 function card(id: number) {
   const match = cardMap.get(id);
   return {
-    id,
     name: match?.name ?? `Card ${id}`,
     meaning: match?.meaning.general ?? match?.uprightMeaning ?? "",
   };
@@ -50,22 +52,24 @@ function corePhrase(id: number): string {
   return joined.charAt(0).toLowerCase() + joined.slice(1);
 }
 
-function possessive(name: string): string {
-  return name.endsWith("s") && !name.endsWith("ss") ? `${name}'` : `${name}'s`;
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function ownedCore(id: number): string {
-  if (id === 28) return "the Man's presence in the situation";
-  if (id === 29) return "the Woman's presence in the situation";
-  const core = corePhrase(id).replace(/^(?:a|an|the)\s+/i, "");
-  return `${possessive(card(id).name)} ${core}`;
+function pairInteraction(cardA: number, cardB: number): string {
+  const raw = KNOWLEDGE_BANK[`pair.${pairKey(cardA, cardB)}`];
+  const title = raw ? (raw.match(/^[^.]+/)?.[0] ?? raw).trim() : "";
+  if (title && !NON_UNIVERSAL_PAIR.test(title)) return title;
+  return `${corePhrase(cardA)} alongside ${corePhrase(cardB)}`;
 }
 
-function pathSentence(subject: string, items: string[]): string {
-  if (items.length === 0) return "";
-  if (items.length === 1) return `${subject} holds ${items[0]}.`;
-  if (items.length === 2) return `${subject} runs from ${items[0]} to ${items[1]}.`;
-  return `${subject} runs from ${items[0]} through ${phrase(items.slice(1, -1))} to ${items[items.length - 1]}.`;
+function pairNote(cardA: number, cardB: number): string {
+  return `${card(cardA).name} with ${card(cardB).name}: ${capitalize(pairInteraction(cardA, cardB))}`;
+}
+
+function lineNotes(cardIds: number[]): string {
+  const notes = cardIds.slice(0, -1).map((id, index) => pairNote(id, cardIds[index + 1]!));
+  return `${notes.join("; ")}.`;
 }
 
 function houseAt(position: number) {
@@ -95,24 +99,15 @@ function nearestNames(facts: SpreadFacts, significatorPosition: number): string[
     .map((position) => card(facts.cards[position - 1]!.cardId).name);
 }
 
-function lineParagraph(cardIds: number[]): string {
-  const cards = cardIds.map((id) => card(id));
-  if (cards.length === 3) {
-    const [a, b, c] = cards;
-    if (!a || !b || !c) return "";
-    return `${a.name} opens the line with ${corePhrase(a.id)}, carried into ${b.name}'s ${corePhrase(b.id)} at the centre. From there the line reaches ${c.name}'s ${corePhrase(c.id)}.`;
-  }
-  const centerIndex = Math.floor(cards.length / 2);
-  const first = cards[0];
-  const second = cards[1];
-  const center = cards[centerIndex];
-  const closing = cards[cards.length - 1];
-  if (!first || !second || !center || !closing) return "";
-  const between = cards.slice(centerIndex + 1, -1);
-  const betweenPhrase = between.length
-    ? `through ${between.map((item) => `${item.name}'s ${corePhrase(item.id)}`).join(" and ")} to`
-    : "to";
-  return `${first.name} opens the line with ${corePhrase(first.id)}; ${second.name} adds ${corePhrase(second.id)}, and ${center.name} holds the centre with ${corePhrase(center.id)}. From there the line moves ${betweenPhrase} ${closing.name}'s ${corePhrase(closing.id)}.`;
+function grandTableauRow(group: { cardIds: number[] }, index: number): string {
+  const ids = group.cardIds;
+  const mid = Math.floor(ids.length / 2);
+  const left = Math.max(0, mid - 1);
+  const right = Math.min(ids.length - 1, mid + 1);
+  const start = card(ids[0]!).name;
+  const end = card(ids[ids.length - 1]!).name;
+  const center = card(ids[mid]!).name;
+  return `Row ${index} (${start} to ${end}, centred on ${center}) — ${pairNote(ids[left]!, ids[mid]!)}; ${pairNote(ids[mid]!, ids[right]!)}.`;
 }
 
 export function buildDeterministicReading(input: {
@@ -136,7 +131,7 @@ export function buildDeterministicReading(input: {
     const countWord = facts.cardCount === 3 ? "three" : "five";
     add("reading", SECTIONS.reading, [
       `This ${countWord}-card line reads from left to right, with ${card(centerCard.cardId).name} as its focal centre.`,
-      lineParagraph(facts.cards.map((item) => item.cardId)),
+      lineNotes(facts.cards.map((item) => item.cardId)),
     ]);
   } else if (facts.spreadId === "comprehensive") {
     const centerCard = facts.centre ?? facts.cards[4]!;
@@ -147,28 +142,19 @@ export function buildDeterministicReading(input: {
     add(
       "rows",
       SECTIONS.rows,
-      rows.map((group, index) => {
-        const items = group.cardIds.map((id) => ownedCore(id));
-        return pathSentence(`Row ${index + 1}`, items);
-      }),
+      rows.map((group, index) => `Row ${index + 1} — ${lineNotes(group.cardIds)}`),
     );
     const columns = facts.groups.filter((group) => group.kind === "column");
     add(
       "columns",
       SECTIONS.columns,
-      columns.map((group, index) => {
-        const items = group.cardIds.map((id) => ownedCore(id));
-        return pathSentence(`Column ${index + 1}`, items);
-      }),
+      columns.map((group, index) => `Column ${index + 1} — ${lineNotes(group.cardIds)}`),
     );
     const diagonalGroups = facts.groups.filter((group) => group.kind === "diagonal");
     add(
       "diagonals",
       SECTIONS.diagonals,
-      diagonalGroups.map((group, index) => {
-        const items = group.cardIds.map((id) => ownedCore(id));
-        return pathSentence(`Diagonal ${index + 1}`, items);
-      }),
+      diagonalGroups.map((group, index) => `Diagonal ${index + 1} — ${lineNotes(group.cardIds)}`),
     );
   } else {
     add("overview", SECTIONS.overview, [
@@ -193,10 +179,7 @@ export function buildDeterministicReading(input: {
     add(
       "rows",
       SECTIONS.rows,
-      rows.map((group, index) => {
-        const items = group.cardIds.map((id) => ownedCore(id));
-        return pathSentence(`Row ${index + 1}`, items);
-      }),
+      rows.map((group, index) => grandTableauRow(group, index + 1)),
     );
     const columns = facts.groups.filter((group) => group.kind === "column");
     add(
@@ -204,7 +187,7 @@ export function buildDeterministicReading(input: {
       SECTIONS.columns,
       columns.map((group, index) => {
         const items = group.positions.map((position, i) => houseItem(position, group.cardIds[i]!));
-        return pathSentence(`Column ${index + 1}`, items);
+        return `Column ${index + 1} places ${phrase(items)}.`;
       }),
     );
   }

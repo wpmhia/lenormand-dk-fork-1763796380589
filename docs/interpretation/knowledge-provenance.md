@@ -16,8 +16,8 @@ Nothing is labelled with a source it does not have.
 - `structured-facts.ts`: literal spread geometry — positions, draw order, valid adjacent pairs, rows, columns, diagonals, centre/axis, significators and house positions.
 - `prompt.ts`: 36 source-compared card cores, original question, unordered card names and significators; Answer must be English and avoid unsupported positions, directions, timing and houses.
 - `service.ts`: one DeepSeek call for the concise Answer, then local deterministic English NLG Reading; no second model call.
-- `nlg.ts`: deterministic Reading from spread geometry, card cores and house themes; no authored pair notes or verdicts.
-- The 630 authored pair notes, house prose, `relation-graph.ts` and Learn helpers are **not** imported by production generation. They are retained for Learn and the contextual reference display, labelled original-contextual.
+- `nlg.ts`: deterministic Reading from spread geometry, card cores, house themes and domain-neutral pair titles. Domain-specific or contextual pair notes are excluded by a conservative guard and fall back to card cores; no verdicts or new pair data are added.
+- The 630 authored pair notes remain `original-contextual` reference material for Learn and contextual display. Production reuses only their concise titles where the note stays free of life-domain narrowing; `canonical-pairs.json` remains empty because none are source-reviewed.
 
 ## Educational/reference-only material
 
