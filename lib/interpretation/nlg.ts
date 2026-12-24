@@ -1,7 +1,7 @@
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { HOUSE_DEFINITIONS } from "@/lib/interpretation/knowledge/houses";
 import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
-import { SPREAD_DEFINITIONS, type SpreadId } from "@/lib/spread-definitions";
+import type { SpreadId } from "@/lib/spread-definitions";
 
 export interface DeterministicReading {
   reading: string;
@@ -9,72 +9,81 @@ export interface DeterministicReading {
   wordCount: number;
 }
 
-const TEMPLATES = {
-  sections: {
-    overview: "Overview",
-    significators: "Significators",
-    rows: "Rows",
-    columns: "Columns",
-    diagonals: "Diagonals",
-  },
-  single: {
-    intro: "This single-card reading centres on {card} at position 1.",
-    card: "{card}: {meaning}",
-  },
-  line: {
-    intro: "This {spreadLabel} reads from left to right, from {first} to {last}; {center} is the focal card at position {centerPosition}.",
-    cards: "The line runs {items}.",
-    sequence: "Read in sequence, {first} leads into {center}, and {center} leads into {last}.",
-  },
-  petit: {
-    intro: "This Petit Tableau is read from its centre, {center}, outward. Its rows, columns and diagonals are considered together.",
-  },
-  grid: {
-    row: "Row {index} (positions {positions}): {content}",
-    column: "Column {index} (positions {positions}): {content}",
-    diagonal: "Diagonal {index} (positions {positions}): {content}",
-    rowCard: "{card} at position {position} sits in the house of {houseCard}: {keywords} meet {houseTheme}.",
-    rowCardSelf: "{card} at position {position} occupies its own house: {keywords} are reinforced.",
-    rowSignificator: "{card} at position {position} sits in the house of {houseCard}: the significator meets {houseTheme}.",
-    item: "{card} ({keywords})",
-    sequence: "{card}",
-  },
-  gt: {
-    intro: "This Grand Tableau contains all 36 cards. It is read through four rows, nine columns, both significators and the house each card occupies; position numbers are not time.",
-    significatorHouse: "{role} is at position {position}, in the house of {houseCard} ({houseTheme}). Nearest cards: {neighbours}.",
-    significatorNoHouse: "{role} is at position {position}. Nearest cards: {neighbours}.",
-  },
+const SECTIONS = {
+  overview: "Overview",
+  significators: "Significators",
+  rows: "Rows",
+  columns: "Columns",
+  diagonals: "Diagonals",
+  reading: "Reading",
 } as const;
 
 const cardMap = new Map(CARD_CATALOG.map((card) => [card.id, card]));
+
 function card(id: number) {
   const match = cardMap.get(id);
   return {
+    id,
     name: match?.name ?? `Card ${id}`,
-    meaning: match?.meaning.general ?? "",
-    keywords: match?.keywords?.slice(0, 3) ?? [],
+    meaning: match?.meaning.general ?? match?.uprightMeaning ?? "",
   };
 }
-function keywordPhrase(id: number): string {
-  return phrase(card(id).keywords);
-}
+
 function phrase(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   if (items.length === 2) return `${items[0]} and ${items[1]}`;
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
-function fill(template: string, values: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? `{${key}}`));
+
+function corePhrase(id: number): string {
+  if (id === 13) return "new beginning, smallness and youth";
+  if (id === 27) return "written message, document and information";
+  if (id === 28) return "a man in the situation";
+  if (id === 29) return "a woman in the situation";
+  const base = card(id).meaning.split(";")[0]!.replace(/\.+$/, "").trim();
+  const parts = base
+    .split(/,\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const joined = phrase(parts);
+  return joined.charAt(0).toLowerCase() + joined.slice(1);
 }
-function list(items: string[]): string {
-  return phrase(items);
+
+function possessive(name: string): string {
+  return name.endsWith("s") && !name.endsWith("ss") ? `${name}'` : `${name}'s`;
 }
-function sentenceList(sentences: string[]): string {
-  return sentences.map((sentence) => sentence.trim().replace(/[.]+$/, "") + ".").join(" ");
+
+function ownedCore(id: number): string {
+  if (id === 28) return "the Man's presence in the situation";
+  if (id === 29) return "the Woman's presence in the situation";
+  const core = corePhrase(id).replace(/^(?:a|an|the)\s+/i, "");
+  return `${possessive(card(id).name)} ${core}`;
 }
+
+function pathSentence(subject: string, items: string[]): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return `${subject} holds ${items[0]}.`;
+  if (items.length === 2) return `${subject} runs from ${items[0]} to ${items[1]}.`;
+  return `${subject} runs from ${items[0]} through ${phrase(items.slice(1, -1))} to ${items[items.length - 1]}.`;
+}
+
 function houseAt(position: number) {
-  return { card: card(position), theme: HOUSE_DEFINITIONS[position - 1]?.theme ?? "" };
+  return {
+    card: card(position),
+    theme: HOUSE_DEFINITIONS[position - 1]?.theme ?? "",
+  };
 }
+
+function houseItem(position: number, cardId: number): string {
+  const occupant = card(cardId);
+  const house = houseAt(position);
+  if (cardId === position) {
+    return `${occupant.name} in its own house of ${house.theme}`;
+  }
+  return `${occupant.name} in the house of ${house.card.name} (${house.theme})`;
+}
+
 function nearestNames(facts: SpreadFacts, significatorPosition: number): string[] {
   const positions = new Set<number>();
   for (const pair of facts.pairs) {
@@ -83,15 +92,27 @@ function nearestNames(facts: SpreadFacts, significatorPosition: number): string[
   }
   return [...positions]
     .sort((a, b) => a - b)
-    .map((position) => `${card(facts.cards[position - 1]!.cardId).name} (${position})`);
+    .map((position) => card(facts.cards[position - 1]!.cardId).name);
 }
-function sequence(group: { cardIds: number[] }): string {
-  return group.cardIds.map((id) => fill(TEMPLATES.grid.sequence, { card: card(id).name })).join(" → ");
-}
-function lineItems(group: { cardIds: number[] }): string {
-  return group.cardIds
-    .map((id) => fill(TEMPLATES.grid.item, { card: card(id).name, keywords: keywordPhrase(id) }))
-    .join(" → ");
+
+function lineParagraph(cardIds: number[]): string {
+  const cards = cardIds.map((id) => card(id));
+  if (cards.length === 3) {
+    const [a, b, c] = cards;
+    if (!a || !b || !c) return "";
+    return `${a.name} opens the line with ${corePhrase(a.id)}, carried into ${b.name}'s ${corePhrase(b.id)} at the centre. From there the line reaches ${c.name}'s ${corePhrase(c.id)}.`;
+  }
+  const centerIndex = Math.floor(cards.length / 2);
+  const first = cards[0];
+  const second = cards[1];
+  const center = cards[centerIndex];
+  const closing = cards[cards.length - 1];
+  if (!first || !second || !center || !closing) return "";
+  const between = cards.slice(centerIndex + 1, -1);
+  const betweenPhrase = between.length
+    ? `through ${between.map((item) => `${item.name}'s ${corePhrase(item.id)}`).join(" and ")} to`
+    : "to";
+  return `${first.name} opens the line with ${corePhrase(first.id)}; ${second.name} adds ${corePhrase(second.id)}, and ${center.name} holds the centre with ${corePhrase(center.id)}. From there the line moves ${betweenPhrase} ${closing.name}'s ${corePhrase(closing.id)}.`;
 }
 
 export function buildDeterministicReading(input: {
@@ -107,121 +128,84 @@ export function buildDeterministicReading(input: {
 
   if (facts.layout === "single") {
     const item = facts.cards[0]!;
-    const info = card(item.cardId);
-    add("overview", TEMPLATES.sections.overview, [
-      fill(TEMPLATES.single.intro, { card: info.name }),
-      fill(TEMPLATES.single.card, { card: info.name, meaning: info.meaning }),
+    add("overview", SECTIONS.overview, [
+      `This single-card reading centres on ${card(item.cardId).name}, which brings ${corePhrase(item.cardId)}.`,
     ]);
   } else if (facts.layout === "line") {
-    const first = card(facts.cards[0]!.cardId);
-    const last = card(facts.cards[facts.cards.length - 1]!.cardId);
     const centerCard = facts.cards[Math.floor(facts.cards.length / 2)]!;
-    const center = card(centerCard.cardId);
-    const spreadLabel = SPREAD_DEFINITIONS[input.spreadId]?.label ?? input.spreadId;
-    add("overview", TEMPLATES.sections.overview, [
-      fill(TEMPLATES.line.intro, { spreadLabel, first: first.name, last: last.name, center: center.name, centerPosition: centerCard.position }),
-      fill(TEMPLATES.line.cards, { items: lineItems({ cardIds: facts.cards.map((item) => item.cardId) }) }),
-    ]);
-    add("sequence", "Sequence", [
-      fill(TEMPLATES.line.sequence, { first: first.name, center: center.name, last: last.name }),
+    const countWord = facts.cardCount === 3 ? "three" : "five";
+    add("reading", SECTIONS.reading, [
+      `This ${countWord}-card line reads from left to right, with ${card(centerCard.cardId).name} as its focal centre.`,
+      lineParagraph(facts.cards.map((item) => item.cardId)),
     ]);
   } else if (facts.spreadId === "comprehensive") {
     const centerCard = facts.centre ?? facts.cards[4]!;
-    add("overview", TEMPLATES.sections.overview, [
-      fill(TEMPLATES.petit.intro, { center: card(centerCard.cardId).name }),
+    add("overview", SECTIONS.overview, [
+      `The Petit Tableau takes ${card(centerCard.cardId).name} as its centre, carrying ${corePhrase(centerCard.cardId)}. Its rows, columns and diagonals show how the surrounding cards connect around that centre.`,
     ]);
-    const rows = facts.groups.filter((g) => g.kind === "row");
+    const rows = facts.groups.filter((group) => group.kind === "row");
     add(
       "rows",
-      TEMPLATES.sections.rows,
-      rows.map((group, index) =>
-        fill(TEMPLATES.grid.row, {
-          index: index + 1,
-          positions: group.positions.join(", "),
-          content: `${lineItems(group)}.`,
-        }),
-      ),
+      SECTIONS.rows,
+      rows.map((group, index) => {
+        const items = group.cardIds.map((id) => ownedCore(id));
+        return pathSentence(`Row ${index + 1}`, items);
+      }),
     );
-    const columns = facts.groups.filter((g) => g.kind === "column");
+    const columns = facts.groups.filter((group) => group.kind === "column");
     add(
       "columns",
-      TEMPLATES.sections.columns,
-      columns.map((group, index) =>
-        fill(TEMPLATES.grid.column, {
-          index: index + 1,
-          positions: group.positions.join(", "),
-          content: `${sequence(group)}.`,
-        }),
-      ),
+      SECTIONS.columns,
+      columns.map((group, index) => {
+        const items = group.cardIds.map((id) => ownedCore(id));
+        return pathSentence(`Column ${index + 1}`, items);
+      }),
     );
-    const diagonalGroups = facts.groups.filter((g) => g.kind === "diagonal");
+    const diagonalGroups = facts.groups.filter((group) => group.kind === "diagonal");
     add(
       "diagonals",
-      TEMPLATES.sections.diagonals,
-      diagonalGroups.map((group, index) =>
-        fill(TEMPLATES.grid.diagonal, {
-          index: index + 1,
-          positions: group.positions.join(", "),
-          content: `${sequence(group)}.`,
-        }),
-      ),
+      SECTIONS.diagonals,
+      diagonalGroups.map((group, index) => {
+        const items = group.cardIds.map((id) => ownedCore(id));
+        return pathSentence(`Diagonal ${index + 1}`, items);
+      }),
     );
   } else {
-    add("overview", TEMPLATES.sections.overview, [TEMPLATES.gt.intro]);
+    add("overview", SECTIONS.overview, [
+      "This Grand Tableau is read through four rows, nine columns, both significators and the houses the cards occupy; position numbers are not time.",
+    ]);
     const significators = facts.significators.map((sig) => {
       const house = houseAt(sig.position);
+      const role = sig.cardId === 29 ? "Woman" : "Man";
+      const pronoun = sig.cardId === 29 ? "her" : "his";
       const neighbours = nearestNames(facts, sig.position);
-      return fill(house.theme ? TEMPLATES.gt.significatorHouse : TEMPLATES.gt.significatorNoHouse, {
-        role: sig.cardId === 29 ? "Woman" : "Man",
-        position: sig.position,
-        houseCard: house.card.name,
-        houseTheme: house.theme,
-        neighbours: list(neighbours),
-      });
+      if (!house.theme) {
+        return `${role} is at position ${sig.position}. The nearest cards are ${phrase(neighbours)}.`;
+      }
+      const placement =
+        sig.cardId === sig.position
+          ? `${role} is at position ${sig.position}, in ${pronoun} own house (${house.theme}).`
+          : `${role} is at position ${sig.position}, in the house of ${house.card.name} (${house.theme}).`;
+      return `${placement} The nearest cards are ${phrase(neighbours)}.`;
     });
-    add("significators", TEMPLATES.sections.significators, significators);
-    const rows = facts.groups.filter((g) => g.kind === "row");
+    add("significators", SECTIONS.significators, significators);
+    const rows = facts.groups.filter((group) => group.kind === "row");
     add(
       "rows",
-      TEMPLATES.sections.rows,
-      rows.map((group, index) =>
-        fill(TEMPLATES.grid.row, {
-          index: index + 1,
-          positions: group.positions.join(", "),
-          content: sentenceList(
-            group.cardIds.map((id, i) => {
-              const position = group.positions[i]!;
-              const info = card(id);
-              const house = houseAt(position);
-              const template =
-                id === 28 || id === 29
-                  ? TEMPLATES.grid.rowSignificator
-                  : id === position
-                    ? TEMPLATES.grid.rowCardSelf
-                    : TEMPLATES.grid.rowCard;
-              return fill(template, {
-                card: info.name,
-                position,
-                houseCard: house.card.name,
-                houseTheme: house.theme,
-                keywords: keywordPhrase(id),
-              });
-            }),
-          ),
-        }),
-      ),
+      SECTIONS.rows,
+      rows.map((group, index) => {
+        const items = group.cardIds.map((id) => ownedCore(id));
+        return pathSentence(`Row ${index + 1}`, items);
+      }),
     );
-    const columns = facts.groups.filter((g) => g.kind === "column");
+    const columns = facts.groups.filter((group) => group.kind === "column");
     add(
       "columns",
-      TEMPLATES.sections.columns,
-      columns.map((group, index) =>
-        fill(TEMPLATES.grid.column, {
-          index: index + 1,
-          positions: group.positions.join(", "),
-          content: `${sequence(group)}.`,
-        }),
-      ),
+      SECTIONS.columns,
+      columns.map((group, index) => {
+        const items = group.positions.map((position, i) => houseItem(position, group.cardIds[i]!));
+        return pathSentence(`Column ${index + 1}`, items);
+      }),
     );
   }
 

@@ -14,11 +14,16 @@ describe("deterministic English NLG Reading", () => {
     expect(result.wordCount).toBeGreaterThanOrEqual(12);
   });
 
-  it("explains 3-card order and sequence without long card definitions", () => {
+  it("explains a 3-card line as a readable relationship between card cores", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [24, 21, 33] });
-    expect(result.reading).toContain("The line runs Heart (love, affection and emotion) → Mountain (obstacle, delay and difficulty) → Key (solution, access and answer)");
-    expect(result.reading).toContain("Heart leads into Mountain");
-    expect(result.reading).toContain("Mountain leads into Key");
+    expect(result.reading).toContain("Heart opens the line with love, affection and emotional matters");
+    expect(result.reading).toContain("Mountain's obstacle, delay and difficulty at the centre");
+    expect(result.reading).toContain("Key's solution, access and answer");
+    expect(result.reading).not.toContain("Overview");
+    expect(result.reading).not.toContain("Sequence");
+    expect(result.reading).not.toContain("meets");
+    expect(result.reading).not.toContain("→");
+    expect(result.reading).not.toContain("position");
     expect(result.reading).not.toContain("The Heart loves");
   });
 
@@ -30,6 +35,9 @@ describe("deterministic English NLG Reading", () => {
     expect(result.reading).toContain("Column 1");
     expect(result.reading).toContain("Diagonal 1");
     expect(result.reading).toContain("Diagonal 2");
+    expect(result.reading).not.toContain("meets");
+    expect(result.reading).not.toContain("→");
+    expect(result.reading).not.toContain("(positions");
   });
 
   it("covers all 36 cards, rows, columns, significators and houses for Grand Tableau", () => {
@@ -39,8 +47,8 @@ describe("deterministic English NLG Reading", () => {
     }
     expect(result.reading).toContain("Woman is at position 11, in the house of Whip");
     expect(result.reading).toContain("Man is at position 35, in the house of Anchor");
-    expect(result.reading).toContain("Cross at position 36 occupies its own house");
-    expect(result.reading).toContain("Key at position 17 sits in the house of Stork");
+    expect(result.reading).toContain("Cross in its own house of burdens and duty");
+    expect(result.reading).toContain("Key in the house of Stork (change and movement)");
     expect(result.reading).toContain("Row 1");
     expect(result.reading).toContain("Row 4");
     expect(result.reading).toContain("Column 1");
@@ -48,6 +56,9 @@ describe("deterministic English NLG Reading", () => {
     expect(result.reading).not.toContain("Diagonal");
     expect(result.reading).not.toContain("Conflict at work");
     expect(result.reading).not.toContain("The Heart loves");
+    expect(result.reading).not.toContain("meets");
+    expect(result.reading).not.toContain("→");
+    expect(result.reading).not.toContain("Sequence");
     expect(result.reading).not.toMatch(/^Answer:/m);
   });
 });
