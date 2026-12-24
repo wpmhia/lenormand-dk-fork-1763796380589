@@ -4,7 +4,10 @@ import {
 } from "./schema";
 import {
   normalizeQuestionIntent,
+  normalizeQuestionOptions,
+  normalizeQuestionOrientation,
   normalizeQuestionSubject,
+  type QuestionOrientation,
   type QuestionUnderstandingHint,
 } from "./question-understanding";
 
@@ -15,6 +18,10 @@ export interface QuestionAnalysis {
   subject: QuestionSubject | null;
   intent: QuestionIntent | null;
   focus: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
+  /** Authoritative proposition/outcome information supplied by DeepSeek understanding. */
+  outcome: string | null;
+  orientation: QuestionOrientation | null;
+  options: string[];
   understandingSource: "rules" | "understanding-service" | "native-neutral" | "native-predefined";
   understood: boolean;
 }
@@ -36,6 +43,9 @@ export function createQuestionAnalysis(
     subject: null,
     intent: null,
     focus: null,
+    outcome: null,
+    orientation: null,
+    options: [],
     understandingSource: "native-neutral",
     understood: false,
     ...overrides,
@@ -58,6 +68,9 @@ export function resolveQuestionAnalysis(
   const focusIntent = options.focus?.intent ?? null;
   const hintSubject = trustHint ? normalizeQuestionSubject(options.understanding?.subject) : null;
   const hintIntent = trustHint ? normalizeQuestionIntent(options.understanding?.intent) : null;
+  const hintOutcome = trustHint ? (options.understanding?.outcome?.trim() || null) : null;
+  const hintOrientation = trustHint ? normalizeQuestionOrientation(options.understanding?.orientation) : null;
+  const hintOptions = trustHint ? normalizeQuestionOptions(options.understanding?.options) : [];
   const subject = focusSubject ?? hintSubject;
   const intent = focusIntent ?? hintIntent;
   const understandingSource = options.understanding
@@ -79,6 +92,9 @@ export function resolveQuestionAnalysis(
     subject,
     intent,
     focus: options.focus ?? null,
+    outcome: hintOutcome,
+    orientation: hintOrientation,
+    options: hintOptions,
     understandingSource,
     understood,
   });

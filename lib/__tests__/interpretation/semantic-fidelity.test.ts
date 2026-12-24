@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildNativeReading, applyResultsNarrative, buildNarrativeFindings } from "@/lib/interpretation/narrative";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
@@ -10,6 +12,7 @@ import { contextualMeaning, meaningDomain } from "@/lib/interpretation/knowledge
 import { QUESTION_INTENTS, type QuestionIntent, type QuestionSubject } from "@/lib/interpretation/schema";
 import { generateResultsNarrative } from "@/lib/results-narrative-service";
 import { readQuestionUnderstandingConfig } from "@/lib/question-understanding-service";
+import { parseQuestionUnderstandingContent } from "@/lib/interpretation/question-understanding";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 const GT_CARDS = [24, 6, 14, 31, 3, 18, 27, 21, 10, 29, 33, 5, 16, 11, 25, 2, 34, 19, 8, 22, 15, 26, 13, 35, 30, 12, 17, 7, 32, 28, 20, 23, 9, 36, 4, 1];
@@ -174,7 +177,7 @@ describe("semantic invariants", () => {
     });
     const pair = reading.plan.supporting.find((item) => item.positions.join("-") === "1-2")!;
     expect(pair.meaning).toContain("Conflict at work.");
-    expect(pair.meaning).toContain("Ordered reading:");
+    expect(pair.meaning).toContain("In sequence,");
     expect(pair.provenance).toMatch(/traditional card meanings/);
     expect(pair.provenance).toMatch(/original contextual interpretation/);
   });
@@ -360,7 +363,7 @@ describe("follow-up correction: complete Grand Tableau, traditional fidelity, di
     const pairAttraction = interpretPairContext(14, 15, "modification", "attraction");
     expect(pair.text).toBe(pairAttraction.text);
     expect(pair.text).toContain("Work backed by strength.");
-    expect(pair.text).toContain("self-interest, caution");
+    expect(pair.text).not.toContain("qualified movement");
     expect(pair.provenance).toContain("applied to");
   });
 
@@ -376,7 +379,7 @@ describe("follow-up correction: complete Grand Tableau, traditional fidelity, di
         source: "ai",
       },
     });
-    expect(reading.answer).toMatch(/^Regarding "Why is Mahican being so awful to me this week"/);
+    expect(reading.answer).toMatch(/^Regarding "Why is Mahican being so awful to me this week/);
     expect(reading.answer).toMatch(/symbolically/i);
     expect(reading.answer).toMatch(/conflict|self-interest|authority|anxiety|sudden-cut/);
     expect(reading.answer).not.toMatch(/^Yes|^No|you should|leave her|therapy/i);
@@ -391,6 +394,8 @@ describe("follow-up correction: complete Grand Tableau, traditional fidelity, di
         normalizedQuestion: "Will Mahican ultimately be happy after a divorce?",
         subject: "marriage",
         intent: "yes-no",
+        outcome: "Mahican is happy after a divorce",
+        orientation: "positive",
         source: "ai",
       },
     });
@@ -407,12 +412,14 @@ describe("follow-up correction: complete Grand Tableau, traditional fidelity, di
         normalizedQuestion: "Will Mahican ultimately be happy after a divorce?",
         subject: "marriage",
         intent: "yes-no",
+        outcome: "Mahican is happy after a divorce",
+        orientation: "positive",
         source: "ai",
       },
     });
     expect(mixed.plan.direction).toBe("mixed");
     expect(mixed.answer).toMatch(/genuinely mixed|both ways/i);
-    expect(mixed.answer).toContain("happy after a divorce");
+    expect(mixed.answer).toMatch(/happy after a divorce/);
     expect(mixed.answer).toMatch(/Heart|Mountain|Key/);
   });
 
@@ -453,21 +460,239 @@ describe("follow-up correction: complete Grand Tableau, traditional fidelity, di
       spreadId: "sentence-3",
       question,
       cardIds: [8, 33, 2],
-      understanding: { normalizedQuestion: question, subject: "marriage", intent: "prediction", source: "ai" },
+      understanding: {
+        normalizedQuestion: question,
+        subject: "marriage",
+        intent: "prediction",
+        outcome: "maintaining the boundary leads to divorce or restoration of the marriage",
+        orientation: "neutral",
+        options: ["restoration of the marriage", "divorce"],
+        source: "ai",
+      },
     });
     expect(clear.plan.direction).toBe("favourable");
     expect(clear.answer).toContain("divorce or restoration of the marriage");
-    expect(clear.answer).toMatch(/resolving alternative rather than the ending/i);
+    expect(clear.answer).toMatch(/lean toward restoration of the marriage rather than divorce/i);
     expect(clear.answer).not.toMatch(/^Yes/);
 
     const mixed = await buildNativeReading({
       spreadId: "sentence-3",
       question,
       cardIds: [24, 21, 33],
-      understanding: { normalizedQuestion: question, subject: "marriage", intent: "prediction", source: "ai" },
+      understanding: {
+        normalizedQuestion: question,
+        subject: "marriage",
+        intent: "prediction",
+        outcome: "maintaining the boundary leads to divorce or restoration of the marriage",
+        orientation: "neutral",
+        options: ["restoration of the marriage", "divorce"],
+        source: "ai",
+      },
     });
-    expect(mixed.answer).toMatch(/both alternatives/i);
+    expect(mixed.answer).toMatch(/hold both restoration of the marriage and divorce/i);
     expect(mixed.answer).toContain("divorce or restoration of the marriage");
     expect(mixed.answer).toMatch(/Heart|Mountain|Key/);
+  });
+});
+
+describe("audit correction: exact regression spreads, authoritative meanings, proposition relation", () => {
+  const REG_A = {
+    spreadId: "sentence-5" as const,
+    question: "Why is Mahican being so awful to me this week?",
+    cardIds: [11, 14, 15, 12, 10],
+  };
+  const REG_B = {
+    spreadId: "comprehensive" as const,
+    question: "Will Mahican ultimately be happy after a divorce?",
+    cardIds: [6, 34, 30, 35, 16, 8, 21, 32, 11],
+  };
+  const REG_C = {
+    spreadId: "comprehensive" as const,
+    question: "Should I look for another woman?",
+    cardIds: [15, 25, 29, 33, 28, 7, 34, 30, 2],
+  };
+  const REG_D = {
+    spreadId: "grand-tableau" as const,
+    question: "Will maintaining my boundary lead to divorce or restoration of the marriage?",
+    cardIds: [7, 8, 22, 17, 30, 35, 18, 25, 32, 20, 29, 27, 23, 34, 21, 24, 33, 12, 1, 4, 15, 3, 2, 26, 11, 10, 13, 9, 6, 16, 5, 14, 19, 31, 28, 36],
+  };
+
+  it("Case A uses authoritative pair meanings, not card concept labels or technical class phrases", async () => {
+    const reading = await buildNativeReading({
+      ...REG_A,
+      understanding: {
+        normalizedQuestion: REG_A.question,
+        subject: "communication",
+        intent: "explanation",
+        outcome: "Mahican is being awful to me this week",
+        orientation: "negative",
+        options: [],
+        source: "ai",
+      },
+    });
+    expect(reading.answer).toContain("Conflict at work.");
+    expect(reading.answer).toContain("Nervous talk before authority.");
+    expect(reading.answer).toContain("A sudden decision amid anxious talk.");
+    expect(reading.answer).not.toMatch(/qualified movement|neither replaces the other|\(conflict, repetition/);
+    expect(reading.answer).not.toMatch(/^Yes|^No/);
+    expect(reading.plan.direction).toBe("unclear");
+  });
+
+  it("Case B answers happiness after divorce using the authoritative Petit Tableau meanings", async () => {
+    const reading = await buildNativeReading({
+      ...REG_B,
+      understanding: {
+        normalizedQuestion: REG_B.question,
+        subject: "marriage",
+        intent: "yes-no",
+        outcome: "Mahican is happy after a divorce",
+        orientation: "positive",
+        options: [],
+        source: "ai",
+      },
+    });
+    expect(reading.answer).toMatch(/happy after a divorce/);
+    expect(reading.answer).not.toMatch(/marriage will survive|whether the marriage survives/i);
+    expect(reading.plan.coverage.selected).toBeGreaterThan(20);
+    expect(reading.answer).toMatch(/Hope is stable rather than flighty|The obstacle casts emotional shadow|A light remains after closure/);
+    expect(reading.answer).not.toMatch(/qualified movement|neither replaces the other/);
+  });
+
+  it("Case C answers the advice question from the Petit Tableau, not from invented identities", async () => {
+    const reading = await buildNativeReading({
+      ...REG_C,
+      understanding: {
+        normalizedQuestion: REG_C.question,
+        subject: "love",
+        intent: "advice",
+        outcome: "looking for another woman",
+        orientation: "neutral",
+        options: [],
+        source: "ai",
+      },
+    });
+    expect(reading.answer).toMatch(/look(?:ing)? for another woman/);
+    expect(reading.answer).toMatch(/^Yes|^No|do not support|do not point/);
+    expect(reading.answer).not.toMatch(/soulmate|she is waiting|guaranteed|another woman is named/i);
+    expect(reading.answer).toMatch(/A man holds the key|A man bound by agreement|A woman and a winding path/);
+  });
+
+  it("Case D preserves all 189 relations, considers houses in direction, and uses Ring's house in the answer", async () => {
+    const { plan, rel } = buildInterpretationPlan({
+      ...REG_D,
+      understanding: {
+        normalizedQuestion: REG_D.question,
+        subject: "marriage",
+        intent: "prediction",
+        outcome: "maintaining the boundary leads to divorce or restoration of the marriage",
+        orientation: "neutral",
+        options: ["restoration of the marriage", "divorce"],
+        source: "ai",
+      },
+    });
+    const all = [...plan.combinations, ...plan.supporting, ...plan.contradicting, ...plan.secondary];
+    expect(all).toHaveLength(rel.edges.length + rel.triples.length + rel.houses.length);
+    expect(rel.houses).toHaveLength(36);
+    expect(rel.houses.find((house) => house.house === 25)!.direction).toBe("unfavourable");
+    expect(rel.houses.find((house) => house.house === 36)!.direction).toBe("favourable");
+
+    const reading = await buildNativeReading({
+      ...REG_D,
+      understanding: {
+        normalizedQuestion: REG_D.question,
+        subject: "marriage",
+        intent: "prediction",
+        outcome: "maintaining the boundary leads to divorce or restoration of the marriage",
+        orientation: "neutral",
+        options: ["restoration of the marriage", "divorce"],
+        source: "ai",
+      },
+    });
+    expect(reading.answer).toMatch(/restoration of the marriage/);
+    expect(reading.answer).toMatch(/divorce/);
+    expect(reading.answer).toContain("Ring falls in house 8");
+    expect(reading.answer).not.toMatch(/qualified movement|neither replaces the other/);
+  });
+
+  it("same cards answer opposing propositions differently instead of mapping favourable to Yes", async () => {
+    const cards = [8, 33, 2];
+    const stay = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "Will we stay married?",
+      cardIds: cards,
+      understanding: {
+        normalizedQuestion: "Will we stay married?",
+        subject: "marriage",
+        intent: "yes-no",
+        outcome: "we stay married",
+        orientation: "positive",
+        source: "ai",
+      },
+    });
+    const divorce = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "Will we get divorced?",
+      cardIds: cards,
+      understanding: {
+        normalizedQuestion: "Will we get divorced?",
+        subject: "marriage",
+        intent: "yes-no",
+        outcome: "we get divorced",
+        orientation: "negative",
+        source: "ai",
+      },
+    });
+    expect(stay.plan.direction).toBe("favourable");
+    expect(divorce.plan.direction).toBe("favourable");
+    expect(stay.answer).toMatch(/^Yes/);
+    expect(stay.answer).toContain("we stay married");
+    expect(divorce.answer).toMatch(/^No/);
+    expect(divorce.answer).toContain("we get divorced");
+  });
+
+  it("without authoritative proposition metadata, symmetric questions never invent Yes/No", async () => {
+    const base = { spreadId: "sentence-3" as const, cardIds: [8, 33, 2] };
+    const stay = await buildNativeReading({
+      ...base,
+      question: "Will we stay married?",
+      understanding: { normalizedQuestion: "Will we stay married?", subject: "marriage", intent: "yes-no", source: "ai" },
+    });
+    const divorce = await buildNativeReading({
+      ...base,
+      question: "Will we get divorced?",
+      understanding: { normalizedQuestion: "Will we get divorced?", subject: "marriage", intent: "yes-no", source: "ai" },
+    });
+    expect(stay.answer).not.toMatch(/^Yes|^No/);
+    expect(divorce.answer).not.toMatch(/^Yes|^No/);
+    expect(stay.answer).not.toBe(divorce.answer);
+  });
+
+  it("question understanding parses the authoritative outcome, orientation and options", () => {
+    const parsed = parseQuestionUnderstandingContent([
+      "question: Will maintaining my boundary lead to divorce or restoration?",
+      "subject: marriage",
+      "intent: prediction",
+      "outcome: maintaining the boundary leads to divorce or restoration",
+      "orientation: neutral",
+      "options: restoration | divorce",
+    ].join("\n"));
+    expect(parsed?.outcome).toBe("maintaining the boundary leads to divorce or restoration");
+    expect(parsed?.orientation).toBe("neutral");
+    expect(parsed?.options).toEqual(["restoration", "divorce"]);
+    const framed = parseQuestionUnderstandingContent([
+      "question: Will we get divorced?",
+      "subject: marriage",
+      "intent: yes-no",
+      "frame: negative | we get divorced | none | none",
+    ].join("\n"));
+    expect(framed?.orientation).toBe("negative");
+    expect(framed?.outcome).toBe("we get divorced");
+    expect(framed?.options).toEqual([]);
+  });
+
+  it("engine contains no English question-classification regex or concept reconstruction", () => {
+    const source = readFileSync(resolve(process.cwd(), "lib/interpretation/engine.ts"), "utf8");
+    expect(source).not.toMatch(/hasAlternatives|startsAsChoiceQuestion|compactLabel|qualified movement/);
+    expect(source).not.toMatch(/\\b(?:will|would|can|could|should)\\b/);
   });
 });

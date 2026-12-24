@@ -89,6 +89,9 @@ function normalizedAnalysis(question: string, source: AnalysisSource | null): Qu
     normalizedQuestion: source?.normalizedQuestion ?? null,
     subject: source?.subject ?? null,
     intent: source?.intent ?? null,
+    outcome: source?.outcome ?? null,
+    orientation: source?.orientation ?? null,
+    options: source?.options ?? [],
     focus: source?.focus ?? null,
     understandingSource:
       source?.understandingSource === "rules" ||
@@ -137,6 +140,9 @@ export interface AiContext {
     normalizedQuestion: string | null;
     subject: string | null;
     intent: string | null;
+    outcome: string | null;
+    orientation: string | null;
+    options: string[];
     focus: { subject?: string | null; intent?: string | null } | null;
     understandingSource: string;
     understood: boolean;
@@ -245,6 +251,9 @@ export function buildAiContext(input: AiContextInput): AiContext {
       normalizedQuestion: analysis.normalizedQuestion ?? null,
       subject: analysis.subject ? SUBJECT_LABELS[analysis.subject] : null,
       intent: analysis.intent ? INTENT_LABELS[analysis.intent] : null,
+      outcome: analysis.outcome ?? null,
+      orientation: analysis.orientation ?? null,
+      options: analysis.options ?? [],
       focus: analysis.focus
         ? { subject: analysis.focus.subject ?? null, intent: analysis.focus.intent ?? null }
         : null,
@@ -364,6 +373,9 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Normalized question: ${context.questionAnalysis.normalizedQuestion ?? "none"}`);
   lines.push(`- Subject: ${context.questionAnalysis.subject ?? "none"}`);
   lines.push(`- Intent: ${context.questionAnalysis.intent ?? "none"}`);
+  lines.push(`- Asked outcome: ${context.questionAnalysis.outcome ?? "none"}`);
+  lines.push(`- Orientation: ${context.questionAnalysis.orientation ?? "none"}`);
+  lines.push(`- Options: ${context.questionAnalysis.options.length ? context.questionAnalysis.options.join(" | ") : "none"}`);
   lines.push(`- Understood: ${context.questionAnalysis.understood ? "yes" : "no"}`);
   lines.push(
     context.questionAnalysis.understandingSource === "understanding-service"

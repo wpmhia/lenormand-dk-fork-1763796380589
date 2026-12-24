@@ -210,8 +210,6 @@ export const plannedCombinationSchema = z.object({
   domain: z.string(),
   /** The single authoritative interpretation of this combination in the reading's domain. */
   meaning: z.string().default(""),
-  /** Compact presentation of the same interpretation. */
-  brief: z.string().default(""),
   /** Separates documented traditional meanings from original contextual composition. */
   provenance: z.string().default(""),
   evidence: evidenceRefSchema,
@@ -223,6 +221,9 @@ export const planAnalysisSchema = z.object({
   intent: z.enum(QUESTION_INTENTS).nullable(),
   originalQuestion: z.string().optional(),
   normalizedQuestion: z.string().nullable().optional(),
+  outcome: z.string().nullable().optional(),
+  orientation: z.enum(["positive", "negative", "neutral"]).nullable().optional(),
+  options: z.array(z.string()).optional(),
   focus: z.object({
     subject: z.enum(QUESTION_SUBJECTS).nullable().optional(),
     intent: z.enum(QUESTION_INTENTS).nullable().optional(),

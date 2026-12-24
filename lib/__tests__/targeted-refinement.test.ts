@@ -18,7 +18,7 @@ describe("targeted semantic refinement", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(DUTCH);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toContain(ENGLISH);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/known-name dictionary|unfamiliar|regression example|grammar/i);
-    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Translate the question into natural English, preserving its meaning, tense and intent/i);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/Translate the question into natural English, preserving meaning, tense and intent/i);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/question:/);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/subject:/);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/intent:/);
@@ -30,11 +30,14 @@ describe("targeted semantic refinement", () => {
     expect(parseQuestionUnderstandingText("   ")).toBeNull();
   });
 
-  it("uses the minimal answer-formulation prompt for question plus native findings", () => {
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toBe(
-      "Rewrite the completed native answer in the original question's language. Preserve its meaning, card evidence, uncertainty and answer type. Do not reinterpret cards, select different evidence, resolve contradictions, or change the outcome. Do not add predictions or advice. Return only a concise rewrite under 55 words.",
-    );
+  it("uses the six-line comprehension contract and the plain-answer rewrite prompt", () => {
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/question: <English question>/);
+    expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/frame: <positive if the asked outcome is desirable/);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Rewrite the completed native answer/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/do not reinterpret cards/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Return only a concise rewrite under 40 words/i);
   });
+;
 });
 
 describe("mobile results presentation refinement", () => {

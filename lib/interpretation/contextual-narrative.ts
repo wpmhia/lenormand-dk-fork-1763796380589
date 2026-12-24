@@ -4,7 +4,7 @@ import { HOUSE_THEMES } from "./knowledge/houses";
 import { capitalized, joinNatural } from "./contextual";
 import type { InterpretationPlan, PlannedCombination, Section } from "./schema";
 import type { SpreadFacts } from "./structured-facts";
-import type { RelationGraph } from "./relation-graph";
+import { isCardRelevantToSubjects, type RelationGraph } from "./relation-graph";
 import { getDailyCardContent } from "../daily-card-content";
 
 export interface ContextualNarrativeInput {
@@ -188,10 +188,23 @@ function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
 
   const allLines = tripleCombinations(plan);
   const isGrand = facts.spreadId === "grand-tableau";
-  const selectedLines = isGrand ? allLines.filter((item) => item.priority === 0) : allLines;
-  const remainingLines = isGrand ? allLines.filter((item) => item.priority !== 0) : [];
+  const centrePositions = new Set([
+    ...(facts.centre ? [facts.centre.position] : []),
+    ...facts.centreAxis.map((card) => card.position),
+  ]);
+  const anchors = isGrand
+    ? new Set([
+        ...facts.significators.map((sig) => sig.position),
+        ...facts.centreAxis.map((card) => card.position),
+      ])
+    : centrePositions;
+  const selectedLines = allLines.filter(
+    (item) => item.positions.length === 3 && item.positions.some((position) => anchors.has(position)),
+  );
+  const displayLines = selectedLines.length ? selectedLines : allLines.slice(0, 1);
+  const remainingLines = allLines.filter((item) => !displayLines.includes(item));
   const seen = new Set<string>();
-  const lineSentences = selectedLines
+  const lineSentences = displayLines
     .map((item) => capitalized(item.meaning.trim().replace(/[.]+$/, "") + "."))
     .filter((sentence) => {
       const key = sentence.toLowerCase();
@@ -200,9 +213,8 @@ function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
       return true;
     });
   if (remainingLines.length) {
-    const briefs = [...new Set(remainingLines.map((item) => item.brief.replace(/[.]+$/, "")))];
     lineSentences.push(
-      `All other valid lines are preserved in the full interpretation (${briefs.join("; ")}).`,
+      `All ${allLines.length} valid three-card lines are preserved in the full interpretation plan and technical details.`,
     );
   }
   const lineParagraphs: string[] = [];
@@ -223,13 +235,32 @@ function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
       ),
     );
   }
-  const houseCombinations = allCombinations(plan).filter((item) => item.group === "houses");
+  const allHouses = allCombinations(plan).filter((item) => item.group === "houses");
+  const subjects = plan.analysis.subject && plan.analysis.subject !== "general" ? [plan.analysis.subject] : [];
+  const relevantPositions = new Set(
+    facts.cards
+      .filter((card) => isCardRelevantToSubjects(card.cardId, subjects))
+      .map((card) => card.position),
+  );
+  const focalHousePositions = new Set([
+    ...anchors,
+    ...relevantPositions,
+  ]);
+  const houseCombinations = isGrand
+    ? allHouses.filter((item) => item.positions.some((position) => focalHousePositions.has(position)))
+    : allHouses;
   if (houseCombinations.length) {
+    const houseParagraphs = houseCombinations.map((item) => item.meaning);
+    if (isGrand && houseCombinations.length < allHouses.length) {
+      houseParagraphs.push(
+        `All ${allHouses.length} house placements are preserved in the full interpretation plan and technical details.`,
+      );
+    }
     sections.push(
       section(
         "houses",
         "Houses and placements",
-        houseCombinations.map((item) => item.meaning),
+        houseParagraphs,
         houseCombinations.map((_, index) => `grid.house.${index}`),
       ),
     );

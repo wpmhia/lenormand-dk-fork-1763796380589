@@ -33,7 +33,8 @@ export interface ClassifiedEdge {
   direction: Band;
   /** The single authoritative meaning of this ordered pair in the reading's domain. */
   meaning: string;
-  brief: string;
+  /** Documented knowledge-bank pair note, when present (authoritative combination meaning). */
+  traditional: string | null;
   provenance: string;
   evidence: RelationEvidence;
 }
@@ -44,7 +45,6 @@ export interface ClassifiedTriple extends TripleSemantics {
   label: string;
   /** Composed from the two adjacent pair meanings; never reconstructed downstream. */
   meaning: string;
-  brief: string;
   provenance: string;
   evidence: RelationEvidence;
 }
@@ -200,7 +200,7 @@ export function buildRelationGraph(
       relation,
       direction,
       meaning: interpretation.text,
-      brief: interpretation.brief,
+      traditional: interpretation.traditional,
       provenance: interpretation.provenance,
       evidence,
     };
@@ -226,7 +226,7 @@ export function buildRelationGraph(
       label: `positions ${triple.positions.join("-")}`,
       ...classification,
       meaning: interpretation.text,
-      brief: interpretation.brief,
+      traditional: interpretation.traditional,
       provenance: interpretation.provenance,
       evidence,
     };
@@ -238,8 +238,9 @@ export function buildRelationGraph(
     const text = houseRelationText(house.house, cardProfile?.name ?? "", cardProfile?.concepts ?? [], affinity);
     const focal = significatorFocal(house.position) || (house.position === centrePos ? 1 : 0);
     const relevance = isRelevant(house.cardId) ? 1 : 0;
-    // A house describes where a card acts; thematic fit is not a favourable/adverse verdict.
-    const direction: Band = "unclear";
+    // House placement contributes according to its existing thematic affinity.
+    const direction: Band =
+      affinity === "aligned" ? "favourable" : affinity === "tension" ? "unfavourable" : "unclear";
     return {
       cardId: house.cardId,
       cardName: cardProfile?.name ?? "",
