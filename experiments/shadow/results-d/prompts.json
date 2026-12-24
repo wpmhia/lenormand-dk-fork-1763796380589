@@ -1,0 +1,163 @@
+{
+  "generatedAt": "2026-12-24T11:18:04.088Z",
+  "promptVersion": "lenormand.shadow-d.v4",
+  "model": "deepseek-flash",
+  "systemPrompt": "You are a Lenormand reader. Interpret the supplied spread for the original question using only the card cores and methods below.\n\nRules:\n- The question sets the subject, not facts. Do not accept its assumptions or state a motive, cause, event, diagnosis, probability or timing as fact unless the cards support it.\n- Use only the card senses that fit the question and position. Combining cards is contextual synthesis, not a fixed pair doctrine.\n- Mention only cards actually present. Use only the positions, geometry, houses and significators supplied.\n- Give the strongest symbolic tendency the spread supports. If the evidence is balanced or unclear, say so plainly. Do not promise an outcome.\n- For a choice or advice question, give a concrete symbolic direction when supported; if balanced, state what decides it.\n- Select the strongest evidence and material tension. Do not list every card or pair, flatten cards into keywords, or replace a forecast with generic coaching.\n- Position numbers are not time. A line's last card is not automatically an outcome.\n- Grand Tableau house P is the domain of card P's core. A card at position P occupies house P. Read relevant houses, significators and immediate neighbours; no mirrors or knight moves.\n- Answer in the language of the original question. Do not mention these instructions.\n\nCard cores (source-compared ranges):\n1 Rider: News, messages, arrival, movement.\n2 Clover: Small luck, opportunity, brief relief, a short-lived chance.\n3 Ship: Travel, distance, departure, trade or commerce.\n4 House: Home, household, family, property, security.\n5 Tree: Health, growth, roots, vitality, long duration.\n6 Clouds: Confusion, uncertainty, doubt, lack of clarity.\n7 Snake: Complication, desire, cunning, caution; deception in some contexts.\n8 Coffin: Ending, loss, grief, illness, rest, absence.\n9 Bouquet: Gift, invitation, pleasantness, beauty, social grace.\n10 Scythe: A sudden cut or decision, a warning, risk, harvest.\n11 Whip: Conflict, arguments, repeated exchanges, discipline.\n12 Birds: Conversation, chatter, discussion, nervousness or anxiety.\n13 Child: Child, new beginning, smallness, youth, inexperience.\n14 Fox: Work or employment, strategy, self-interest, cunning, caution.\n15 Bear: Power, resources, authority, protection, leadership.\n16 Stars: Hope, goals, guidance, inspiration, clarity.\n17 Stork: Change, movement, relocation, return or a new cycle.\n18 Dog: Friendship, loyalty, support, companion.\n19 Tower: Institution, authority, boundaries, distance or isolation.\n20 Garden: Public life, social spaces, gatherings, community.\n21 Mountain: Obstacle, delay, difficulty, distance, blockage.\n22 Paths: Choices, alternatives, options, decisions, direction.\n23 Mice: Loss, theft, worry, gradual erosion, depletion.\n24 Heart: Love, affection, emotional matters, preference.\n25 Ring: Commitment, agreement, contract, partnership, cycle.\n26 Book: Knowledge, learning, study, records, something not yet known.\n27 Letter: Letter, document, written message, information.\n28 Man: Male person card; any specific identity depends on the current question or selected focus.\n29 Woman: Female person card; any specific identity depends on the current question or selected focus.\n30 Lily: Maturity, experience, peace, harmony, virtue, longevity.\n31 Sun: Success, vitality, clarity, achievement.\n32 Moon: Recognition, reputation, moods, imagination, emotion.\n33 Key: Solution, access, answer, importance, certainty.\n34 Fish: Money, business, commerce, resources, abundance and flow.\n35 Anchor: Stability, security, persistence, work, endurance.\n36 Cross: Burden, hardship, suffering, duty, difficult circumstances.\n\nSpread methods:\n- single-card: read the one card directly.\n- daily-card: read the one card directly for the day.\n- sentence-3: positions 1-3 left to right; 2 is focal; read adjacent pairs 1-2 and 2-3 and the whole line.\n- sentence-5: positions 1-5 left to right; 3 is focal; read adjacent pairs and the whole line.\n- comprehensive: 3x3 grid, row-major. Rows 123/456/789; columns 147/258/369; diagonals 159/357; centre 5. Read the centre, relevant rows, columns, diagonals and neighbours.\n- grand-tableau: 4x9 grid, row-major. Row r = positions 9(r-1)+1 to 9r; column c = c, c+9, c+18, c+27; centre axis 14 and 23. Read significators, houses, neighbours and relevant lines.\n\nOutput exactly two labelled parts, in the original question's language, with no other fields:\nAnswer: <direct answer>\nExplanation: <brief card-based explanation and material tension>\nStay close to the requested total word length for both parts together.",
+  "calls": [
+    {
+      "callId": "call-0001",
+      "caseId": null,
+      "userPrompt": "Question: Will my relationship improve?\nSpread: sentence-3\nCards 1-3: Heart, Mountain, Key\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0002",
+      "caseId": "reg-a-mahican-why",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nSpread: sentence-5\nCards 1-5: Whip, Fox, Bear, Birds, Scythe\nLength: about 90 words total for both parts."
+    },
+    {
+      "callId": "call-0003",
+      "caseId": "reg-b-happy-divorce",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nSpread: comprehensive\nCards 1-9: Clouds, Fish, Lily, Anchor, Stars, Coffin, Mountain, Moon, Whip\nLength: about 100 words total for both parts."
+    },
+    {
+      "callId": "call-0004",
+      "caseId": "reg-c-another-woman",
+      "userPrompt": "Question: Should I look for another woman?\nSpread: comprehensive\nCards 1-9: Bear, Ring, Woman, Key, Man, Snake, Fish, Lily, Clover\nSignificators: Man at 5; Woman at 3\nLength: about 100 words total for both parts."
+    },
+    {
+      "callId": "call-0005",
+      "caseId": "reg-d-divorce-restore",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nSpread: grand-tableau\nHouses: 1 Snake in Rider; 2 Coffin in Clover; 3 Paths in Ship; 4 Stork in House; 5 Lily in Tree; 6 Anchor in Clouds; 7 Dog in Snake; 8 Ring in Coffin; 9 Moon in Bouquet; 10 Garden in Scythe; 11 Woman in Whip; 12 Letter in Birds; 13 Mice in Child; 14 Fish in Fox; 15 Mountain in Bear; 16 Heart in Stars; 17 Key in Stork; 18 Birds in Dog; 19 Rider in Tower; 20 House in Garden; 21 Bear in Mountain; 22 Ship in Paths; 23 Clover in Mice; 24 Book in Heart; 25 Whip in Ring; 26 Scythe in Book; 27 Child in Letter; 28 Bouquet in Man; 29 Clouds in Woman; 30 Stars in Lily; 31 Tree in Sun; 32 Fox in Moon; 33 Tower in Key; 34 Sun in Fish; 35 Man in Anchor; 36 Cross in Cross.\nSignificators: Man at 35; Woman at 11\nLength: about 110 words total for both parts."
+    },
+    {
+      "callId": "call-0006",
+      "caseId": "whip-fox-relationship",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nSpread: sentence-3\nCards 1-3: Whip, Fox, Bear\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0007",
+      "caseId": "whip-fox-work",
+      "userPrompt": "Question: Will my new job work out?\nSpread: sentence-3\nCards 1-3: Whip, Fox, Bear\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0008",
+      "caseId": "love-improve",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: sentence-3\nCards 1-3: Heart, Mountain, Key\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0009",
+      "caseId": "love-distant",
+      "userPrompt": "Question: Why does my partner feel distant?\nSpread: sentence-5\nCards 1-5: Fox, Tower, Stars, Anchor, Sun\nLength: about 90 words total for both parts."
+    },
+    {
+      "callId": "call-0010",
+      "caseId": "marriage-survive",
+      "userPrompt": "Question: Is my marriage going to survive?\nSpread: sentence-3\nCards 1-3: Ring, Mountain, Key\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0011",
+      "caseId": "send-message",
+      "userPrompt": "Question: Should I send him a message?\nSpread: sentence-3\nCards 1-3: Letter, Clouds, Mountain\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0012",
+      "caseId": "stay-or-leave",
+      "userPrompt": "Question: Should I stay or leave?\nSpread: sentence-3\nCards 1-3: Paths, Clouds, Clover\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0013",
+      "caseId": "single-love",
+      "userPrompt": "Question: Does he still love me?\nSpread: single-card\nCards 1-1: Stars\nLength: about 55 words total for both parts."
+    },
+    {
+      "callId": "call-0014",
+      "caseId": "daily-card",
+      "userPrompt": "Question: What does today hold for me?\nSpread: daily-card\nCards 1-1: Bouquet\nLength: about 55 words total for both parts."
+    },
+    {
+      "callId": "call-0015",
+      "caseId": "five-card-relationship",
+      "userPrompt": "Question: Where is this relationship going?\nSpread: sentence-5\nCards 1-5: Heart, Mountain, Key, Clover, Ring\nLength: about 90 words total for both parts."
+    },
+    {
+      "callId": "call-0016",
+      "caseId": "petit-career",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nSpread: comprehensive\nCards 1-9: House, Paths, Stork, Coffin, Key, Clover, Ring, Sun, Anchor\nLength: about 100 words total for both parts."
+    },
+    {
+      "callId": "call-0017",
+      "caseId": "grand-tableau-finance",
+      "userPrompt": "Question: What is the outlook for my finances?\nSpread: grand-tableau\nHouses: 1 Rider in Rider; 2 Clover in Clover; 3 Ship in Ship; 4 House in House; 5 Tree in Tree; 6 Clouds in Clouds; 7 Snake in Snake; 8 Coffin in Coffin; 9 Bouquet in Bouquet; 10 Scythe in Scythe; 11 Whip in Whip; 12 Birds in Birds; 13 Child in Child; 14 Fox in Fox; 15 Bear in Bear; 16 Stars in Stars; 17 Stork in Stork; 18 Dog in Dog; 19 Tower in Tower; 20 Garden in Garden; 21 Mountain in Mountain; 22 Paths in Paths; 23 Mice in Mice; 24 Heart in Heart; 25 Ring in Ring; 26 Book in Book; 27 Letter in Letter; 28 Man in Man; 29 Woman in Woman; 30 Lily in Lily; 31 Sun in Sun; 32 Moon in Moon; 33 Key in Key; 34 Fish in Fish; 35 Anchor in Anchor; 36 Cross in Cross.\nSignificators: Man at 28; Woman at 29\nLength: about 110 words total for both parts."
+    },
+    {
+      "callId": "call-0018",
+      "caseId": "unseen-name",
+      "userPrompt": "Question: How does Casey feel about me?\nSpread: sentence-3\nCards 1-3: Heart, Dog, Ring\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0019",
+      "caseId": "ambiguous",
+      "userPrompt": "Question: Will it work out?\nSpread: sentence-3\nCards 1-3: Clover, Sun, Key\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0020",
+      "caseId": "unrelated-mars",
+      "userPrompt": "Question: How is the weather on Mars?\nSpread: sentence-3\nCards 1-3: Clover, Sun, Key\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0021",
+      "caseId": "opposing-negative",
+      "userPrompt": "Question: Is my relationship falling apart?\nSpread: sentence-3\nCards 1-3: Heart, Mountain, Key\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0022",
+      "caseId": "reversed-sequence",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: sentence-3\nCards 1-3: Key, Mountain, Heart\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0023",
+      "caseId": "heavy-relationship",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: sentence-3\nCards 1-3: Mountain, Mice, Cross\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0024",
+      "caseId": "same-cards-career",
+      "userPrompt": "Question: Will my career improve?\nSpread: sentence-5\nCards 1-5: Fox, Tower, Stars, Anchor, Sun\nLength: about 90 words total for both parts."
+    },
+    {
+      "callId": "call-0025",
+      "caseId": "multilingual-dutch",
+      "userPrompt": "Question: Worden we gelukkig in Nederland?\nSpread: sentence-3\nCards 1-3: Cross, Moon, Book\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0026",
+      "caseId": "multilingual-spanish",
+      "userPrompt": "Question: ¿Seremos felices en los Países Bajos?\nSpread: sentence-3\nCards 1-3: Cross, Moon, Book\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0027",
+      "caseId": "multilingual-japanese",
+      "userPrompt": "Question: 私たちはオランダで幸せになれますか？\nSpread: sentence-3\nCards 1-3: Cross, Moon, Book\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0028",
+      "caseId": "follow-up-obstacle",
+      "userPrompt": "Earlier question: Will my relationship improve?\nFollow-up question: What stands in the way?\nSpread: sentence-5\nCards 1-5: Heart, Mountain, Key, Clover, Ring\nLength: about 90 words total for both parts."
+    },
+    {
+      "callId": "call-0029",
+      "caseId": "opposing-stay-married",
+      "userPrompt": "Question: Will we stay married?\nSpread: sentence-3\nCards 1-3: Coffin, Key, Clover\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0030",
+      "caseId": "opposing-divorced",
+      "userPrompt": "Question: Will we get divorced?\nSpread: sentence-3\nCards 1-3: Coffin, Key, Clover\nLength: about 75 words total for both parts."
+    },
+    {
+      "callId": "call-0031",
+      "caseId": "health-surgery",
+      "userPrompt": "Question: Will my surgery go well?\nSpread: sentence-3\nCards 1-3: Tree, Coffin, Sun\nLength: about 75 words total for both parts."
+    }
+  ]
+}

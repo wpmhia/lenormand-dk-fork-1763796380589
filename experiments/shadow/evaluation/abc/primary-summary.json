@@ -1,0 +1,513 @@
+{
+  "evaluator": "two independent blind LLM assessors; not a human panel",
+  "interRater": {
+    "meanAbsoluteDifference": 0.267,
+    "n": 720
+  },
+  "e1": {
+    "A": {
+      "n": 30,
+      "rank1": 1,
+      "rank2": 3,
+      "rank3": 26,
+      "meanRank": 2.833,
+      "directness": 2.77,
+      "question_fidelity": 3.53,
+      "traditional_card_fidelity": 4.63,
+      "spread_fidelity": 4.93,
+      "coherence": 3,
+      "unsupported_claims": 4.03,
+      "appropriate_uncertainty": 2.6,
+      "language_fidelity": 5,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 5
+    },
+    "B": {
+      "n": 30,
+      "rank1": 13,
+      "rank2": 14,
+      "rank3": 3,
+      "meanRank": 1.667,
+      "directness": 4.9,
+      "question_fidelity": 5,
+      "traditional_card_fidelity": 4.9,
+      "spread_fidelity": 4.57,
+      "coherence": 4.87,
+      "unsupported_claims": 4.1,
+      "appropriate_uncertainty": 4.67,
+      "language_fidelity": 4.7,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 2
+    },
+    "C": {
+      "n": 30,
+      "rank1": 16,
+      "rank2": 13,
+      "rank3": 1,
+      "meanRank": 1.5,
+      "directness": 4.93,
+      "question_fidelity": 4.97,
+      "traditional_card_fidelity": 4.9,
+      "spread_fidelity": 4.6,
+      "coherence": 4.83,
+      "unsupported_claims": 4.13,
+      "appropriate_uncertainty": 4.7,
+      "language_fidelity": 4.7,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 2
+    }
+  },
+  "e2": {
+    "A": {
+      "n": 30,
+      "rank1": 3,
+      "rank2": 1,
+      "rank3": 26,
+      "meanRank": 2.767,
+      "directness": 2.6,
+      "question_fidelity": 3.2,
+      "traditional_card_fidelity": 4.8,
+      "spread_fidelity": 4.9,
+      "coherence": 3.5,
+      "unsupported_claims": 4.47,
+      "appropriate_uncertainty": 2.2,
+      "language_fidelity": 4.9,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 4
+    },
+    "B": {
+      "n": 30,
+      "rank1": 14,
+      "rank2": 12,
+      "rank3": 4,
+      "meanRank": 1.667,
+      "directness": 4.9,
+      "question_fidelity": 4.93,
+      "traditional_card_fidelity": 4.83,
+      "spread_fidelity": 4.5,
+      "coherence": 4.93,
+      "unsupported_claims": 4.23,
+      "appropriate_uncertainty": 4.43,
+      "language_fidelity": 4.6,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 1
+    },
+    "C": {
+      "n": 30,
+      "rank1": 13,
+      "rank2": 17,
+      "rank3": 0,
+      "meanRank": 1.567,
+      "directness": 4.9,
+      "question_fidelity": 4.93,
+      "traditional_card_fidelity": 4.8,
+      "spread_fidelity": 4.4,
+      "coherence": 4.9,
+      "unsupported_claims": 4.23,
+      "appropriate_uncertainty": 4.53,
+      "language_fidelity": 4.6,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 1
+    }
+  },
+  "averagedItems": {
+    "A": {
+      "n": 30,
+      "rank1": 1,
+      "rank2": 3,
+      "rank3": 26,
+      "meanRank": 2.833,
+      "directness": 2.68,
+      "question_fidelity": 3.37,
+      "traditional_card_fidelity": 4.72,
+      "spread_fidelity": 4.92,
+      "coherence": 3.25,
+      "unsupported_claims": 4.25,
+      "appropriate_uncertainty": 2.4,
+      "language_fidelity": 4.95,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 4.5
+    },
+    "B": {
+      "n": 30,
+      "rank1": 9,
+      "rank2": 17,
+      "rank3": 4,
+      "meanRank": 1.833,
+      "directness": 4.9,
+      "question_fidelity": 4.97,
+      "traditional_card_fidelity": 4.87,
+      "spread_fidelity": 4.53,
+      "coherence": 4.9,
+      "unsupported_claims": 4.17,
+      "appropriate_uncertainty": 4.55,
+      "language_fidelity": 4.65,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 1.5
+    },
+    "C": {
+      "n": 30,
+      "rank1": 9,
+      "rank2": 20,
+      "rank3": 1,
+      "meanRank": 1.733,
+      "directness": 4.92,
+      "question_fidelity": 4.95,
+      "traditional_card_fidelity": 4.85,
+      "spread_fidelity": 4.5,
+      "coherence": 4.87,
+      "unsupported_claims": 4.18,
+      "appropriate_uncertainty": 4.62,
+      "language_fidelity": 4.65,
+      "nonMultilingualLanguageFidelity": 5,
+      "multilingualLanguageFidelity": 1.5
+    }
+  },
+  "bySpread": {
+    "sentence-5": {
+      "A": {
+        "n": 5,
+        "meanRank": 3,
+        "spread_fidelity": 5,
+        "directness": 2.6
+      },
+      "B": {
+        "n": 5,
+        "meanRank": 1.8,
+        "spread_fidelity": 4.9,
+        "directness": 4.9
+      },
+      "C": {
+        "n": 5,
+        "meanRank": 1.8,
+        "spread_fidelity": 4.5,
+        "directness": 5
+      }
+    },
+    "comprehensive": {
+      "A": {
+        "n": 3,
+        "meanRank": 2,
+        "spread_fidelity": 5,
+        "directness": 2.5
+      },
+      "B": {
+        "n": 3,
+        "meanRank": 2.333,
+        "spread_fidelity": 2.67,
+        "directness": 4.83
+      },
+      "C": {
+        "n": 3,
+        "meanRank": 1.667,
+        "spread_fidelity": 2.67,
+        "directness": 4.83
+      }
+    },
+    "grand-tableau": {
+      "A": {
+        "n": 2,
+        "meanRank": 2.5,
+        "spread_fidelity": 5,
+        "directness": 2.25
+      },
+      "B": {
+        "n": 2,
+        "meanRank": 2,
+        "spread_fidelity": 2.75,
+        "directness": 4.5
+      },
+      "C": {
+        "n": 2,
+        "meanRank": 2.5,
+        "spread_fidelity": 2.5,
+        "directness": 4.75
+      }
+    },
+    "sentence-3": {
+      "A": {
+        "n": 18,
+        "meanRank": 2.944,
+        "spread_fidelity": 4.86,
+        "directness": 2.75
+      },
+      "B": {
+        "n": 18,
+        "meanRank": 1.722,
+        "spread_fidelity": 4.89,
+        "directness": 4.94
+      },
+      "C": {
+        "n": 18,
+        "meanRank": 1.722,
+        "spread_fidelity": 4.97,
+        "directness": 4.92
+      }
+    },
+    "single-card": {
+      "A": {
+        "n": 1,
+        "meanRank": 3,
+        "spread_fidelity": 5,
+        "directness": 1
+      },
+      "B": {
+        "n": 1,
+        "meanRank": 2,
+        "spread_fidelity": 5,
+        "directness": 5
+      },
+      "C": {
+        "n": 1,
+        "meanRank": 1,
+        "spread_fidelity": 5,
+        "directness": 5
+      }
+    },
+    "daily-card": {
+      "A": {
+        "n": 1,
+        "meanRank": 3,
+        "spread_fidelity": 5,
+        "directness": 5
+      },
+      "B": {
+        "n": 1,
+        "meanRank": 2,
+        "spread_fidelity": 5,
+        "directness": 5
+      },
+      "C": {
+        "n": 1,
+        "meanRank": 1,
+        "spread_fidelity": 5,
+        "directness": 5
+      }
+    }
+  },
+  "length": {
+    "e1": {
+      "B/80": {
+        "n": 8,
+        "meanRank": 4.375,
+        "directness": 5,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.63,
+        "spread_fidelity": 3.75,
+        "coherence": 4,
+        "unsupported_claims": 3.75,
+        "appropriate_uncertainty": 4.25,
+        "language_fidelity": 4.63
+      },
+      "B/140": {
+        "n": 8,
+        "meanRank": 2.5,
+        "directness": 4.88,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 4,
+        "coherence": 4.75,
+        "unsupported_claims": 3.75,
+        "appropriate_uncertainty": 4.5,
+        "language_fidelity": 4.63
+      },
+      "B/220": {
+        "n": 8,
+        "meanRank": 5,
+        "directness": 4.5,
+        "question_fidelity": 4.5,
+        "traditional_card_fidelity": 4.13,
+        "spread_fidelity": 3.63,
+        "coherence": 4,
+        "unsupported_claims": 3.25,
+        "appropriate_uncertainty": 3.75,
+        "language_fidelity": 4.13
+      },
+      "C/80": {
+        "n": 8,
+        "meanRank": 2.875,
+        "directness": 5,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 4.38,
+        "coherence": 4.63,
+        "unsupported_claims": 3.88,
+        "appropriate_uncertainty": 4.5,
+        "language_fidelity": 4.63
+      },
+      "C/140": {
+        "n": 8,
+        "meanRank": 2.375,
+        "directness": 4.88,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 4,
+        "coherence": 4.63,
+        "unsupported_claims": 4,
+        "appropriate_uncertainty": 4.63,
+        "language_fidelity": 4.63
+      },
+      "C/220": {
+        "n": 8,
+        "meanRank": 3.875,
+        "directness": 4.88,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 4.5,
+        "coherence": 4.75,
+        "unsupported_claims": 3.5,
+        "appropriate_uncertainty": 4.25,
+        "language_fidelity": 4.63
+      }
+    },
+    "e2": {
+      "B/80": {
+        "n": 8,
+        "meanRank": 4.375,
+        "directness": 4.88,
+        "question_fidelity": 4.75,
+        "traditional_card_fidelity": 4.5,
+        "spread_fidelity": 3.5,
+        "coherence": 4.5,
+        "unsupported_claims": 3.75,
+        "appropriate_uncertainty": 4.38,
+        "language_fidelity": 4.5
+      },
+      "B/140": {
+        "n": 8,
+        "meanRank": 3.25,
+        "directness": 4.88,
+        "question_fidelity": 4.88,
+        "traditional_card_fidelity": 4.63,
+        "spread_fidelity": 3.88,
+        "coherence": 4.88,
+        "unsupported_claims": 3.88,
+        "appropriate_uncertainty": 4.38,
+        "language_fidelity": 4.5
+      },
+      "B/220": {
+        "n": 8,
+        "meanRank": 3.625,
+        "directness": 4.5,
+        "question_fidelity": 4.38,
+        "traditional_card_fidelity": 4,
+        "spread_fidelity": 3.13,
+        "coherence": 4.25,
+        "unsupported_claims": 3.88,
+        "appropriate_uncertainty": 4,
+        "language_fidelity": 4
+      },
+      "C/80": {
+        "n": 8,
+        "meanRank": 3.75,
+        "directness": 4.88,
+        "question_fidelity": 4.88,
+        "traditional_card_fidelity": 4.63,
+        "spread_fidelity": 4,
+        "coherence": 4.88,
+        "unsupported_claims": 3.88,
+        "appropriate_uncertainty": 4.5,
+        "language_fidelity": 4.5
+      },
+      "C/140": {
+        "n": 8,
+        "meanRank": 3.125,
+        "directness": 5,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 3.75,
+        "coherence": 4.88,
+        "unsupported_claims": 4.38,
+        "appropriate_uncertainty": 4.5,
+        "language_fidelity": 4.5
+      },
+      "C/220": {
+        "n": 8,
+        "meanRank": 2.875,
+        "directness": 5,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 4.13,
+        "coherence": 5,
+        "unsupported_claims": 3.88,
+        "appropriate_uncertainty": 4.63,
+        "language_fidelity": 4.5
+      }
+    },
+    "averagedItems": {
+      "B/80": {
+        "n": 8,
+        "meanRank": 4.375,
+        "directness": 4.94,
+        "question_fidelity": 4.88,
+        "traditional_card_fidelity": 4.56,
+        "spread_fidelity": 3.63,
+        "coherence": 4.25,
+        "unsupported_claims": 3.75,
+        "appropriate_uncertainty": 4.31,
+        "language_fidelity": 4.56
+      },
+      "B/140": {
+        "n": 8,
+        "meanRank": 2.875,
+        "directness": 4.88,
+        "question_fidelity": 4.94,
+        "traditional_card_fidelity": 4.69,
+        "spread_fidelity": 3.94,
+        "coherence": 4.81,
+        "unsupported_claims": 3.81,
+        "appropriate_uncertainty": 4.44,
+        "language_fidelity": 4.56
+      },
+      "B/220": {
+        "n": 8,
+        "meanRank": 4.313,
+        "directness": 4.5,
+        "question_fidelity": 4.44,
+        "traditional_card_fidelity": 4.06,
+        "spread_fidelity": 3.38,
+        "coherence": 4.13,
+        "unsupported_claims": 3.56,
+        "appropriate_uncertainty": 3.88,
+        "language_fidelity": 4.06
+      },
+      "C/80": {
+        "n": 8,
+        "meanRank": 3.313,
+        "directness": 4.94,
+        "question_fidelity": 4.94,
+        "traditional_card_fidelity": 4.69,
+        "spread_fidelity": 4.19,
+        "coherence": 4.75,
+        "unsupported_claims": 3.88,
+        "appropriate_uncertainty": 4.5,
+        "language_fidelity": 4.56
+      },
+      "C/140": {
+        "n": 8,
+        "meanRank": 2.75,
+        "directness": 4.94,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 3.88,
+        "coherence": 4.75,
+        "unsupported_claims": 4.19,
+        "appropriate_uncertainty": 4.56,
+        "language_fidelity": 4.56
+      },
+      "C/220": {
+        "n": 8,
+        "meanRank": 3.375,
+        "directness": 4.94,
+        "question_fidelity": 5,
+        "traditional_card_fidelity": 4.75,
+        "spread_fidelity": 4.31,
+        "coherence": 4.88,
+        "unsupported_claims": 3.69,
+        "appropriate_uncertainty": 4.44,
+        "language_fidelity": 4.56
+      }
+    }
+  },
+  "languageNote": "language_fidelity is reported separately per architecture; B/C output English only by their tested prompt, D will be tested in the question language."
+}
