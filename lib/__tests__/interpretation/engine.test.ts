@@ -1,34 +1,47 @@
 import { describe, expect, it } from "vitest";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
+import { classifyPairRelation } from "@/lib/interpretation/engine-relations";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 const EXAMPLE = {
   spreadId: "sentence-5" as const,
   question: "Will my relationship improve?",
   cardIds: [24, 21, 33, 2, 25],
+  understanding: {
+    normalizedQuestion: "Will my relationship improve?",
+    subject: "love" as const,
+    intent: "yes-no" as const,
+    source: "ai" as const,
+  },
 };
 
-describe("native engine: obstruction, resolution and direction", () => {
-  it("reads the example line as favourable with the obstruction card selected", async () => {
+describe("native engine: contextual relations and synthesis", () => {
+  it("builds a card-specific reading from the drawn combinations", async () => {
     const reading = await buildNativeReading(EXAMPLE);
-    expect(reading.plan.direction).toBe("favourable");
-    expect(reading.plan.dominant?.cardIds).toContain(21);
+    expect(reading.plan.synthesis?.summary).toContain("Heart");
+    expect(reading.plan.synthesis?.summary).toContain("Key");
     expect(reading.missing).toEqual([]);
   });
 
-  it("distinguishes an obstruction followed by a key from an unresolved obstruction", () => {
-    const resolved = buildInterpretationPlan({ spreadId: "sentence-3", question: "Will this work out?", cardIds: [21, 33, 31] });
-    const unresolved = buildInterpretationPlan({ spreadId: "sentence-3", question: "Will this work out?", cardIds: [21, 23, 36] });
-    expect(resolved.plan.direction).not.toBe("unfavourable");
-    expect(unresolved.plan.direction).toBe("unfavourable");
+  it("does not derive a verdict from traditional card polarity", () => {
+    expect(classifyPairRelation(11, 24, ["attraction"])).toBe("modification");
+    expect(classifyPairRelation(35, 21, ["career"])).toBe("modification");
+    const desire = buildInterpretationPlan({
+      spreadId: "sentence-3",
+      question: "How does he desire me?",
+      cardIds: [11, 24, 33],
+      understanding: { normalizedQuestion: "How does he desire me?", subject: "attraction", intent: "current", source: "ai" },
+    });
+    expect(desire.plan.direction).not.toBe("unfavourable");
+    expect(desire.plan.synthesis?.summary).toContain("passion");
   });
 
-  it("does not derive direction from one card alone", () => {
-    const difficultResolved = buildInterpretationPlan({ spreadId: "sentence-3", question: "Will I recover?", cardIds: [36, 33, 31] });
-    const favourableBlocked = buildInterpretationPlan({ spreadId: "sentence-3", question: "Will I recover?", cardIds: [2, 21, 8] });
-    expect(difficultResolved.plan.direction).toBe("favourable");
-    expect(favourableBlocked.plan.direction).not.toBe("favourable");
+  it("keeps linked combinations rather than collapsing to one dominant card", () => {
+    const reading = buildInterpretationPlan(EXAMPLE);
+    expect(reading.plan.synthesis?.evidence.length).toBeGreaterThan(0);
+    expect(reading.plan.combinations.length + reading.plan.supporting.length).toBeGreaterThanOrEqual(4);
+    expect(reading.plan.synthesis?.summary).toContain("Heart");
   });
 
   it("produces deterministic readings and section structure", async () => {
@@ -105,6 +118,12 @@ describe("follow-up readings", () => {
       ...EXAMPLE,
       originalQuestion: EXAMPLE.question,
       question: "Should I reach out to them this week?",
+      understanding: {
+        normalizedQuestion: "Should I reach out to them this week?",
+        subject: "love" as const,
+        intent: "advice" as const,
+        source: "ai" as const,
+      },
     });
     expect(followUp.facts.cards.map((card) => card.cardId)).toEqual(original.facts.cards.map((card) => card.cardId));
     expect(followUp.plan.analysis.understood).toBe(true);

@@ -23,20 +23,23 @@ export async function POST(request: Request) {
       return new Response("Too many requests.", { status: 429, headers: TEXT_HEADERS });
     }
 
-    let answer = "";
+    let question = "";
+    let findings = "";
     try {
-      answer = (await readBodyWithLimit(request, 16_000)).trim();
+      const parsed = JSON.parse(await readBodyWithLimit(request, 16_000)) as { question?: unknown; findings?: unknown };
+      question = typeof parsed.question === "string" ? parsed.question.trim() : "";
+      findings = typeof parsed.findings === "string" ? parsed.findings.trim() : "";
     } catch (error) {
       return new Response(
-        error instanceof BodyTooLargeError ? "Answer too large." : "Invalid request body.",
+        error instanceof BodyTooLargeError ? "Request too large." : "Invalid request body.",
         { status: error instanceof BodyTooLargeError ? 413 : 400, headers: TEXT_HEADERS },
       );
     }
-    if (!answer) {
-      return new Response("Missing native Answer.", { status: 400, headers: TEXT_HEADERS });
+    if (!question || !findings) {
+      return new Response("Missing question or findings.", { status: 400, headers: TEXT_HEADERS });
     }
 
-    const result = await generateResultsNarrative({ answer }, { signal: request.signal });
+    const result = await generateResultsNarrative({ question, findings }, { signal: request.signal });
     if (result.source !== "ai" || !result.answer) {
       console.error("[results-narrative] rewrite failed", {
         stage: "rewrite",

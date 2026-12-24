@@ -19,7 +19,6 @@ export function ReadingDiagnostics({
   const analysis = reading?.plan.analysis;
   const evidence = reading
     ? [
-        reading.plan.dominant ? `dominant=${reading.plan.dominant.key}:${reading.plan.dominant.relation}` : null,
         ...reading.plan.combinations.slice(0, 3).map((item) => `core=${item.key}:${item.relation}`),
         ...reading.plan.supporting.slice(0, 2).map((item) => `support=${item.key}:${item.relation}`),
         ...reading.plan.contradicting.slice(0, 2).map((item) => `contradict=${item.key}:${item.relation}`),
@@ -37,18 +36,12 @@ export function ReadingDiagnostics({
   const data = {
     questionUnderstanding: {
       status: understanding?.source ?? (reading ? "native" : "pending"),
-      uncertain: analysis?.uncertain ?? false,
       fallback: understanding?.fallback ?? false,
       reason: understanding?.reason ?? null,
       subject: analysis?.subject ?? null,
-      subjects: analysis?.subjects ?? [],
       intent: analysis?.intent ?? null,
-      intents: analysis?.intents ?? [],
       normalizedQuestion: understanding?.normalizedQuestion ?? null,
-      negation: analysis?.negation ?? false,
-      conditional: analysis?.conditional ?? false,
-      stakes: analysis?.stakes ?? null,
-      alternatives: analysis?.alternatives ?? [],
+      understood: analysis?.understood ?? false,
     },
     selectedEvidence: evidence,
     tokens: understanding?.meta

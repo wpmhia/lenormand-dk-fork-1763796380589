@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildCopyForAiContext } from "@/lib/copy-for-ai";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { getDefinition } from "@/lib/spread-definitions";
-import { routeQuestion } from "@/lib/interpretation/question-router";
+import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
 
 const drawn = (n: number, offset = 0) =>
   Array.from({ length: n }, (_, i) => ({ id: CARD_CATALOG[(i + offset) % 36].id, position: i }));
@@ -42,7 +42,9 @@ describe("Copy for AI: complete, self-contained, from the shared facts", () => {
 
   it("states the question analysis the native engine computed", () => {
     const question = "Will my relationship improve?";
-    const analysis = routeQuestion(question);
+    const analysis = resolveQuestionAnalysis(question, {
+      understanding: { normalizedQuestion: question, subject: "love", intent: "yes-no", source: "ai" },
+    });
     const text = buildCopyForAiContext("sentence-5", question, drawn(5), "both", { analysis });
     expect(analysis.subject).toBe("love");
     expect(text).toContain("love and relationships");

@@ -7,6 +7,8 @@ interface RepresentativeCase {
   question: string;
   spreadId: SpreadId;
   cardIds: number[];
+  subject: "love" | "money" | "career" | "housing" | "decisions";
+  intent: "yes-no" | "advice" | "current";
   originalQuestion?: string;
 }
 
@@ -17,36 +19,48 @@ const CASES: RepresentativeCase[] = [
     question: "Will my relationship improve?",
     spreadId: "sentence-3",
     cardIds: [24, 21, 33],
+    subject: "love",
+    intent: "yes-no",
   },
   {
     name: "deception suspicion",
     question: "Is my partner cheating on me?",
     spreadId: "sentence-3",
     cardIds: [24, 18, 25],
+    subject: "love",
+    intent: "yes-no",
   },
   {
     name: "job application",
     question: "Will I get the job?",
     spreadId: "sentence-3",
     cardIds: [2, 31, 33],
+    subject: "career",
+    intent: "yes-no",
   },
   {
     name: "housing decision",
     question: "Should I move house?",
     spreadId: "sentence-3",
     cardIds: [2, 31, 33],
+    subject: "housing",
+    intent: "advice",
   },
   {
     name: "petit tableau connection",
     question: "What does this connection need from me now?",
     spreadId: "comprehensive",
     cardIds: [4, 22, 17, 8, 33, 2, 25, 31, 35],
+    subject: "love",
+    intent: "advice",
   },
   {
     name: "follow-up on the same cards",
     question: "What stands in the way of the improvement?",
     spreadId: "sentence-5",
     cardIds: [24, 21, 33, 2, 25],
+    subject: "love",
+    intent: "advice",
     originalQuestion: "Will my relationship improve?",
   },
 ];
@@ -56,6 +70,12 @@ async function buildCase(item: RepresentativeCase) {
     spreadId: item.spreadId,
     question: item.question,
     cardIds: [...item.cardIds],
+    understanding: {
+      normalizedQuestion: item.question,
+      subject: item.subject,
+      intent: item.intent,
+      source: "ai" as const,
+    },
   };
   return item.originalQuestion
     ? buildFollowUpReading({ ...input, originalQuestion: item.originalQuestion })
@@ -78,12 +98,11 @@ describe("representative complete readings", () => {
 
       const cardsByPosition = new Map(reading.facts.cards.map((card) => [card.position, card.cardId]));
       const allCombinations = [
-        reading.plan.dominant,
         ...reading.plan.combinations,
         ...reading.plan.supporting,
         ...reading.plan.contradicting,
         ...reading.plan.secondary,
-      ].filter((combination): combination is NonNullable<typeof combination> => combination !== null);
+      ];
 
       for (const combination of allCombinations) {
         expect(combination.positions.length, combination.key).toBeGreaterThan(0);

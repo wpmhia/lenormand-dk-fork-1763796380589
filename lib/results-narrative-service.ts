@@ -13,7 +13,8 @@ export const DEFAULT_RESULTS_ANSWER_MAX_OUTPUT_TOKENS = 160;
 export const MAX_RESULTS_ANSWER_OUTPUT_TOKENS = 240;
 
 export interface ResultsNarrativeInput {
-  answer: string;
+  question: string;
+  findings: string;
 }
 
 export interface ResultsNarrativeGeneration {
@@ -45,9 +46,8 @@ export interface ResultsNarrativeDependencies {
 }
 
 /**
- * Rewrite only the completed native Answer for naturalness and elegance. The question, cards,
- * meanings, combinations, plan, direction, evidence, synthesis, guidance and extended Reading
- * are never sent to the provider.
+ * Formulate the user-facing answer from the original question and compact native findings.
+ * The provider receives only those two fields, never the full native reading or debug data.
  */
 export async function generateResultsNarrative(
   input: ResultsNarrativeInput,
@@ -56,7 +56,8 @@ export async function generateResultsNarrative(
   const config = deps.config ?? readQuestionUnderstandingConfig();
   const pricing = config.pricing ?? readQuestionUnderstandingConfig().pricing;
   const now = deps.now ?? Date.now;
-  const answer = typeof input.answer === "string" ? input.answer.trim() : "";
+  const question = typeof input.question === "string" ? input.question.trim() : "";
+  const findings = typeof input.findings === "string" ? input.findings.trim() : "";
 
   const fallback = (
     reason: string,
@@ -81,7 +82,7 @@ export async function generateResultsNarrative(
     },
   });
 
-  if (!answer) return fallback("missing-answer", { failureCategory: "invalid-input" });
+  if (!question || !findings) return fallback("missing-input", { failureCategory: "invalid-input" });
   if (config.killSwitch || !config.enabled) {
     return fallback(config.killSwitch ? "kill-switch" : config.hasApiKey ? "disabled" : "missing-api-key", {
       failureCategory: "configuration",
@@ -102,7 +103,7 @@ export async function generateResultsNarrative(
       thinking: "disabled",
     },
     systemPrompt: RESULTS_NARRATIVE_SYSTEM_PROMPT,
-    userPrompt: answer,
+    userPrompt: `Question: ${question}\nFindings: ${findings}`,
     maxOutputTokens,
     timeoutMs,
     temperature: 0.25,

@@ -1,9 +1,9 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { classifyPairRelation, classifyTriple, isAdverseCard, RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
+import { classifyPairRelation, classifyTriple, RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
 import type { SpreadFacts, PairFact, HouseFact } from "./structured-facts";
 import { HOUSE_THEMES, HOUSE_CONCEPTS, HOUSE_OPPOSING_CONCEPTS, HOUSE_SUPPORTING_CONCEPTS } from "./knowledge/houses";
 import type { QuestionSubject, CardProfile } from "./schema";
-import { SUBJECT_CARD_RELEVANCE } from "./question-router";
+import { SUBJECT_CARD_RELEVANCE } from "./card-subjects";
 
 /**
  * The relational layer between geometry and interpretation: every valid spatial
@@ -255,9 +255,6 @@ function houseAffinity(
   // The card works against what the house represents.
   const againstHouse = HOUSE_OPPOSING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept));
   if (againstHouse) return "tension";
-
-  // The card's own difficulty does not turn a thematic placement into a sentiment verdict.
-  if (isAdverseCard(card, subjects)) return "tension";
 
   // The card supports the house's context.
   if (card.polarity === "supportive" && HOUSE_SUPPORTING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept))) {

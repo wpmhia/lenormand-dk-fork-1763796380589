@@ -213,95 +213,23 @@ export const synthesisCardSchema = z.object({
 export type SynthesisCard = z.infer<typeof synthesisCardSchema>;
 
 export const planSynthesisSchema = z.object({
-  kind: synthesisKindSchema,
-  relation: z.string().nullable(),
   direction: symbolicDirectionSchema,
   focus: z.string(),
   summary: z.string(),
   obstruction: synthesisCardSchema.nullable(),
   resolution: synthesisCardSchema.nullable(),
-  mitigation: synthesisCardSchema.nullable(),
   opportunity: synthesisCardSchema.nullable(),
-  closure: synthesisCardSchema.nullable(),
-  laterSupport: z.array(synthesisCardSchema),
   supportive: z.array(synthesisCardSchema),
-  mixedEvidence: z.boolean(),
   evidence: z.array(evidenceRefSchema),
 });
 export type PlanSynthesis = z.infer<typeof planSynthesisSchema>;
 
-export const planAnswerShapeSchema = z.object({
-  mode: z.enum([
-    "unrecognised",
-    "guidance",
-    "prediction",
-    "yes-no",
-    "description",
-    "explanation",
-    "decision",
-    "comparison",
-    "timing",
-    "obstacles",
-    "opportunities",
-    "conditions",
-    "temporal-description",
-    "compound",
-  ]),
-  requestedAnswerType: z.string(),
-  modality: z.enum([
-    "factual",
-    "prediction",
-    "possibility",
-    "decision",
-    "recommendation",
-    "conditional",
-    "hypothetical",
-    "other",
-  ]).nullable(),
-  possibility: z.boolean(),
-  recommendation: z.boolean(),
-  presentState: z.boolean(),
-  compound: z.boolean(),
-  compoundYesNo: z.boolean(),
-  temporalDescription: z.boolean(),
-  suspicion: z.boolean(),
-  fearedOutcome: z.boolean(),
-  recurrence: z.boolean(),
-  reportedPast: z.boolean(),
-  presentConnection: z.boolean(),
-  temporalWindow: z.string().nullable(),
-  futurePartIndex: z.number().int().nullable(),
-  timingChoice: z.boolean(),
-  contactDecision: z.boolean(),
-  otherAction: z.boolean(),
-  explanationRequested: z.boolean(),
-  otherPersonDevelopment: z.boolean(),
-  relationshipAdvice: z.boolean(),
-  trustFramed: z.boolean(),
-});
-export type PlanAnswerShape = z.infer<typeof planAnswerShapeSchema>;
-
-export const supportAssessmentSchema = z.enum(["supported", "contradicted", "mixed", "unclear"]);
-export type SupportAssessment = z.infer<typeof supportAssessmentSchema>;
-
-export const actionOutcomeAssessmentSchema = z.object({
-  proposedAction: z.string().nullable(),
-  desiredOutcome: z.string().nullable(),
-  actionSupport: supportAssessmentSchema,
-  outcomeSupport: supportAssessmentSchema,
-  negated: z.boolean(),
-  directive: z.boolean(),
-});
-export type ActionOutcomeAssessment = z.infer<typeof actionOutcomeAssessmentSchema>;
-
 export const planGuidanceSchema = z.object({
-  requested: z.boolean(),
-  communication: z.boolean(),
   approach: z.string(),
-  basis: z.string().nullable(),
   caution: z.string().nullable(),
 });
 export type PlanGuidance = z.infer<typeof planGuidanceSchema>;
+
 
 export const plannedCombinationSchema = z.object({
   key: z.string(),
@@ -316,79 +244,17 @@ export const plannedCombinationSchema = z.object({
 });
 export type PlannedCombination = z.infer<typeof plannedCombinationSchema>;
 
-export const questionDesirabilitySchema = z.enum(["desirable", "undesirable", "neutral"]);
-export type QuestionDesirability = z.infer<typeof questionDesirabilitySchema>;
-export const propositionSupportSchema = z.enum(["supported", "contradicted", "mixed", "unclear"]);
-export type PropositionSupport = z.infer<typeof propositionSupportSchema>;
-
-export const questionPartSchema = z.object({
-  text: z.string(),
-  yesNo: z.boolean(),
-  action: z.boolean(),
-  timingChoice: z.boolean(),
-  explanationRequested: z.boolean(),
-  otherPersonDevelopment: z.boolean(),
-  obstacleQuestion: z.boolean(),
-  relationshipAdvice: z.boolean(),
-});
-export type QuestionPartContract = z.infer<typeof questionPartSchema>;
-
-export const placedCardSchema = z.object({
-  position: z.number().int().min(1).max(36),
-  cardId: z.number().int().min(1).max(36),
-  name: z.string(),
-  row: z.number().int().nullable(),
-  column: z.number().int().nullable(),
-});
-
-export const clauseCardHitSchema = z.object({
-  card: placedCardSchema,
-  noun: z.string(),
-  lean: z.number(),
-  conditionScore: z.number(),
-  outcomeScore: z.number(),
-  score: z.number(),
-});
-
-export const clauseEvaluationSchema = z.object({
-  part: questionPartSchema,
-  direction: symbolicDirectionSchema,
-  outcomeRequested: z.boolean(),
-  hits: z.array(clauseCardHitSchema),
-  conditionHits: z.array(clauseCardHitSchema),
-  outcomeHits: z.array(clauseCardHitSchema),
-});
-
 export const planAnalysisSchema = z.object({
   subject: z.enum(QUESTION_SUBJECTS).nullable(),
-  subjects: z.array(z.enum(QUESTION_SUBJECTS)),
   intent: z.enum(QUESTION_INTENTS).nullable(),
-  intents: z.array(z.enum(QUESTION_INTENTS)),
-  negation: z.boolean(),
-  conditional: z.boolean(),
-  assumption: z.string().nullable(),
-  ambiguous: z.boolean(),
-  understood: z.boolean(),
-  stakes: z.enum(["medical", "legal", "financial"]).nullable().optional(),
-  temporalContext: z.string().nullable().optional(),
-  timeframe: z.string().nullable().optional(),
   originalQuestion: z.string().optional(),
   normalizedQuestion: z.string().nullable().optional(),
-  normalizedLanguage: z.string().nullable().optional(),
-  entities: z.array(z.object({
-    text: z.string(),
-    type: z.enum(["person", "brand", "platform", "place", "organization", "other", "unknown"]),
-  })).optional(),
-  alternatives: z.array(z.string()).optional(),
   focus: z.object({
     subject: z.enum(QUESTION_SUBJECTS).nullable().optional(),
     intent: z.enum(QUESTION_INTENTS).nullable().optional(),
   }).nullable().optional(),
   understandingSource: z.string().optional(),
-  uncertain: z.boolean().optional(),
-  requestedAnswerType: z.string().nullable().optional(),
-  temporalOrientation: z.enum(["past", "present", "future", "mixed", "unspecified"]).nullable().optional(),
-  referencedEvents: z.array(z.string()).optional(),
+  understood: z.boolean(),
 });
 export type PlanQuestionAnalysis = z.infer<typeof planAnalysisSchema>;
 
@@ -396,62 +262,15 @@ export const interpretationPlanSchema = z.object({
   question: z.string(),
   spreadId: z.string(),
   analysis: planAnalysisSchema,
-  primaryTheme: z.object({ concept: z.string(), label: z.string() }),
-  frame: z.object({
-    action: z.string().nullable(),
-    personName: z.string().nullable(),
-    negativeOutcome: z.boolean(),
-    actor: z.string().nullable().optional(),
-    recipient: z.string().nullable().optional(),
-    actionVerb: z.string().nullable().optional(),
-    purpose: z.string().nullable().optional(),
-    temporalContext: z.string().nullable().optional(),
-  }),
-  focalCard: z.object({
-    position: z.number().int().min(1),
-    cardId: z.number().int().min(1).max(36),
-    name: z.string(),
-    basis: z.enum(["significator", "centre", "opening"]),
-  }),
-  proposition: z.object({
-    polarity: z.enum(["affirmative", "negative"]),
-    support: supportAssessmentSchema,
-    action: z.string().nullable().optional(),
-    desiredOutcome: z.string().nullable().optional(),
-    actionSupport: supportAssessmentSchema.optional(),
-    outcomeSupport: supportAssessmentSchema.optional(),
-    negated: z.boolean().optional(),
-    directive: z.boolean().optional(),
-  }),
-  actionOutcome: actionOutcomeAssessmentSchema.optional(),
-  evidenceRoles: z.object({
-    obstruction: evidenceRefSchema.nullable(),
-    mitigation: evidenceRefSchema.nullable(),
-    renewal: evidenceRefSchema.nullable(),
-    resolution: evidenceRefSchema.nullable(),
-  }),
-  dominant: plannedCombinationSchema.nullable(),
+  direction: symbolicDirectionSchema,
   combinations: z.array(plannedCombinationSchema),
   supporting: z.array(plannedCombinationSchema),
   contradicting: z.array(plannedCombinationSchema),
   secondary: z.array(plannedCombinationSchema),
   unresolved: z.array(z.string()),
-  direction: symbolicDirectionSchema,
-  alternativeComparison: z.string().nullable().optional(),
-  compoundClauses: z.array(clauseEvaluationSchema).optional(),
-  conclusion: z.object({
-    key: z.string(),
-    evidence: z.array(evidenceRefSchema),
-    summary: z.string().optional(),
-    kind: synthesisKindSchema.optional(),
-    relation: z.string().nullable().optional(),
-    focus: z.string().optional(),
-  }),
   coverage: z.object({ selected: z.number().int().min(0), missingKeys: z.array(z.string()) }),
   synthesis: planSynthesisSchema.optional(),
-  answerShape: planAnswerShapeSchema.optional(),
   guidance: planGuidanceSchema.optional(),
-  questionParts: z.array(questionPartSchema).optional(),
   gridLines: z.array(z.array(z.number().int())).optional(),
 });
 export type InterpretationPlan = z.infer<typeof interpretationPlanSchema>;

@@ -2,6 +2,7 @@ import {
   applyResultsNarrative,
   buildFollowUpReading,
   buildNativeReading,
+  buildNarrativeFindings,
   type NativeReading,
   type ReadingInput,
 } from "@/lib/interpretation/narrative";
@@ -58,7 +59,8 @@ export async function finalizeReadingWithNarrative(
     throw error;
   }
   const attempt: ResultsNarrativeAttempt = await requester({
-    answer: native.answer,
+    question: native.plan.question,
+    findings: buildNarrativeFindings(native),
     signal: options.signal,
   });
   if (!active()) throwIfAborted(options.signal);

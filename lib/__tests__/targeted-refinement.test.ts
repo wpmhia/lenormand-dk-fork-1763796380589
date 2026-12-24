@@ -5,7 +5,6 @@ import {
   QUESTION_UNDERSTANDING_SYSTEM_PROMPT,
   parseQuestionUnderstandingText,
 } from "@/lib/interpretation/question-understanding";
-import { extractNamedEntities } from "@/lib/interpretation/entities";
 import { RESULTS_NARRATIVE_SYSTEM_PROMPT } from "@/lib/interpretation/results-narrative";
 
 const root = resolve(__dirname, "../..");
@@ -26,22 +25,15 @@ describe("targeted semantic refinement", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).not.toMatch(/JSON|semanticRoles|proposition|alternatives/i);
   });
 
-  it("recognises the unfamiliar name Mahican in local grammatical extraction", () => {
-    const entities = extractNamedEntities(ENGLISH);
-    expect(entities).toContainEqual({ text: "Mahican", type: "person" });
-    expect(entities.find((entity) => entity.text === "Netherlands")?.type).toBe("place");
-  });
-
   it("accepts a plain-text normalized question without metadata validation", () => {
     expect(parseQuestionUnderstandingText(`  "${ENGLISH}"  `)).toBe(ENGLISH);
     expect(parseQuestionUnderstandingText("   ")).toBeNull();
   });
 
-  it("instructs the rewrite editor to preserve names and meaning in plain text", () => {
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/natural, concise language/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Preserve its meaning and certainty/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Remove jargon and repetition/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Return only the answer/i);
+  it("uses the minimal answer-formulation prompt for question plus native findings", () => {
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toBe(
+      "Answer the original question in its language using the supplied Lenormand findings. Connect the findings naturally, preserve their meaning and uncertainty, and do not invent unsupported conclusions. Return only the answer.",
+    );
   });
 });
 

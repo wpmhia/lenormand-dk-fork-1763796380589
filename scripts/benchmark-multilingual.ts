@@ -6,7 +6,7 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { normalizeQuestionWithDeepSeek, readQuestionUnderstandingConfig } from "@/lib/question-understanding-service";
 import { generateResultsNarrative } from "@/lib/results-narrative-service";
-import { buildNativeReading } from "@/lib/interpretation/narrative";
+import { buildNativeReading, buildNarrativeFindings } from "@/lib/interpretation/narrative";
 import {
   CANONICAL,
   LANGUAGES,
@@ -109,7 +109,7 @@ async function main() {
         understanding: understanding.source === "ai" ? understanding : null,
       });
       const rewrite = understanding.source === "ai"
-        ? await generateResultsNarrative({ answer: native.answer }, { config })
+        ? await generateResultsNarrative({ question, findings: buildNarrativeFindings(native) }, { config })
         : null;
       const latencyMs = Date.now() - started;
       const sig = signature(understanding);

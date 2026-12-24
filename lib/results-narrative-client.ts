@@ -1,7 +1,8 @@
 import type { ResultsNarrative } from "@/lib/interpretation/results-narrative";
 
 export interface ResultsNarrativeRequest {
-  answer: string;
+  question: string;
+  findings: string;
   signal?: AbortSignal;
 }
 
@@ -72,16 +73,17 @@ function subscribe(
 }
 
 async function requestRewriteOnce(
-  answer: string,
+  question: string,
+  findings: string,
   signal: AbortSignal,
 ): Promise<ResultsNarrativeAttempt> {
   try {
     const response = await fetch("/api/readings/narrative", {
       method: "POST",
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
+      headers: { "Content-Type": "application/json" },
       cache: "no-store",
       signal,
-      body: answer,
+      body: JSON.stringify({ question, findings }),
     });
     if (!response.ok) return { narrative: null, fallbackReason: `http-${response.status}` };
     const rewritten = (await response.text()).trim();
@@ -107,12 +109,12 @@ export async function requestResultsNarrativeAttempt(
   input: ResultsNarrativeRequest,
 ): Promise<ResultsNarrativeAttempt> {
   if (input.signal?.aborted) return { narrative: null, fallbackReason: "aborted" };
-  const key = input.answer;
+  const key = `${input.question}\u0000${input.findings}`;
   let entry = inFlightByKey.get(key);
   if (!entry) {
     const controller = new AbortController();
     let created: InFlightNarrative | null = null;
-    const promise = requestRewriteOnce(input.answer, controller.signal).finally(() => {
+    const promise = requestRewriteOnce(input.question, input.findings, controller.signal).finally(() => {
       if (created && inFlightByKey.get(key) === created) inFlightByKey.delete(key);
     });
     void promise.catch(() => undefined);

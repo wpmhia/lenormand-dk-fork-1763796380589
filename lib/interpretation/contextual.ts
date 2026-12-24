@@ -1,6 +1,6 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { contextualMeaning, type MeaningDomain } from "./knowledge/context";
-import { RELATION_DIRECTION, isAdverseCard, isRenewalCard, type TripleSemantics } from "./engine-relations";
+import { RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
 import type { SymbolicDirection } from "./schema";
 
 export interface ContextualCombination {
@@ -172,9 +172,6 @@ function semanticPairResolution(
   const A = profileA.name;
   const B = profileB.name;
   const has = (set: Set<string>, values: string[]) => values.some((value) => set.has(value));
-  if (relation === "adverse-mitigated" && isAdverseCard(profileA) && isRenewalCard(profileB)) {
-    return `${A} brings ${a}, and ${B} offers ${b} as a tentative opening; the new beginning is real but does not fully resolve the existing obstruction.`;
-  }
   const hopeful = ["hope", "clarity", "guidance"];
   const speech = ["conversation", "anxiety", "couple"];
   if (has(ca, hopeful) && has(cb, speech)) {

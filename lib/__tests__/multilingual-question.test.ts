@@ -52,26 +52,17 @@ describe("provider language normalisation and native boundaries", () => {
       question: "What does the coming week hold for me?",
       cardIds: CARDS,
     });
-    expect(reading.plan.analysis.normalizedLanguage).toBeNull();
+    expect(reading.plan.analysis.normalizedQuestion).toBeNull();
     const narrative = readFileSync(resolve(__dirname, "../..", "lib/interpretation/narrative.ts"), "utf8");
     expect(narrative).not.toMatch(/nlu\/engine|classifyQuestion|isReliablyNonEnglishQuestion|createNeutralQuestionUnderstanding/);
   });
 
-  it("normalises primary subject/intent from understanding lists when the hint leaves them null", () => {
+  it("does not infer subject or intent locally when DeepSeek omits them", () => {
     const resolved = resolveQuestionAnalysis("Question in another language", {
-      understanding: {
-        normalizedQuestion: "Will my relationship improve?",
-        subject: null,
-        subjects: ["love"],
-        intent: null,
-        intents: ["yes-no"],
-        uncertain: false,
-      },
+      understanding: { normalizedQuestion: "Will my relationship improve?", source: "ai" },
     });
-    expect(resolved.subject).toBe("love");
-    expect(resolved.subjects[0]).toBe("love");
-    expect(resolved.intent).toBe("yes-no");
-    expect(resolved.intents[0]).toBe("yes-no");
+    expect(resolved.subject).toBeNull();
+    expect(resolved.intent).toBeNull();
     expect(resolved.understood).toBe(true);
   });
 
@@ -176,10 +167,9 @@ describe("DeepSeek multilingual question understanding", () => {
       spreadId: "sentence-5",
       question,
       cardIds: CARDS,
-      understanding,
+      understanding: { ...understanding, subject: "development", intent: "yes-no" },
     });
     expect(reading.plan.analysis.subject).toBe("development");
-    expect(reading.plan.analysis.subjects).toContain("development");
     expect(reading.plan.analysis.intent).toBe("yes-no");
     expect(reading.plan.analysis.understood).toBe(true);
     expect(reading.reading).toContain("Cross");

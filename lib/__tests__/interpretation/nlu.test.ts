@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { isClearlyOutOfDomain, resolveQuestionAnalysis, routeQuestion } from "@/lib/interpretation/question-router";
+import { resolveQuestionAnalysis, routeQuestion } from "@/lib/interpretation/question-router";
 import { buildNativeReading } from "@/lib/interpretation/narrative";
 
 const root = resolve(__dirname, "..", "..", "..");
@@ -36,10 +36,12 @@ describe("local NLU removal and question-understanding boundary", () => {
     }
   });
 
-  it("contextualizes the native reading from the normalized English question", () => {
+  it("contextualizes the native reading from the DeepSeek normalized question and context", () => {
     const analysis = resolveQuestionAnalysis("Wordt mijn relatie beter?", {
       understanding: {
         normalizedQuestion: "Will my relationship improve?",
+        subject: "love",
+        intent: "yes-no",
         source: "ai",
       },
     });
@@ -50,30 +52,21 @@ describe("local NLU removal and question-understanding boundary", () => {
     expect(analysis.understandingSource).toBe("understanding-service");
   });
 
-  it("uses native rules on the normalized question when no provider semantics are available", () => {
-    const question = "Will my relationship improve?";
-    const analysis = resolveQuestionAnalysis(question, {
-      understanding: {
-        normalizedQuestion: question,
-        source: "ai",
-      },
+  it("does not reconstruct missing subject or intent with local rules", () => {
+    const analysis = resolveQuestionAnalysis("Will my relationship improve?", {
+      understanding: { normalizedQuestion: "Will my relationship improve?", source: "ai" },
     });
-    expect(analysis.subject).toBe("love");
-    expect(analysis.intents).toContain("yes-no");
-    expect(analysis.understood).toBe(true);
+    expect(analysis.subject).toBeNull();
+    expect(analysis.intent).toBeNull();
     expect(analysis.understandingSource).toBe("understanding-service");
   });
 
-  it("rejects clearly unrelated requests instead of forcing a subject", () => {
-    for (const question of [
-      "What is the capital of Norway?",
-      "How do I repair a bicycle?",
-      "How do I bake sourdough bread?",
-    ]) {
-      expect(isClearlyOutOfDomain(question), question).toBe(true);
+  it("stays neutral when no provider understanding or manual focus exists", () => {
+    for (const question of ["What is the capital of Norway?", "How do I repair a bicycle?", "How do I bake sourdough bread?"]) {
       const analysis = resolveQuestionAnalysis(question);
       expect(analysis.understood, question).toBe(false);
       expect(analysis.subject, question).toBeNull();
+      expect(analysis.intent, question).toBeNull();
     }
   });
 

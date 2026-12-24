@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildNativeReading, applyResultsNarrative } from "@/lib/interpretation/narrative";
+import { buildNativeReading, applyResultsNarrative, buildNarrativeFindings } from "@/lib/interpretation/narrative";
 import { generateResultsNarrative } from "@/lib/results-narrative-service";
 import { RESULTS_NARRATIVE_SYSTEM_PROMPT } from "@/lib/interpretation/results-narrative";
 import { requestResultsNarrative, requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
@@ -12,23 +12,7 @@ const UNDERSTANDING = {
   source: "ai" as const,
   normalizedQuestion: QUESTION,
   subject: "communication" as const,
-  subjects: ["communication" as const],
   intent: "communication-guidance" as const,
-  intents: ["communication-guidance" as const],
-  requestedAnswerType: "communication-guidance" as const,
-  temporalOrientation: "present" as const,
-  semanticRoles: {
-    actor: "the querent",
-    recipient: "Alex",
-    action: "communicate",
-    purpose: "clarify the situation",
-    temporalContext: null,
-    outcome: "clear communication",
-  },
-  uncertain: false,
-  negation: false,
-  conditional: false,
-  assumption: null,
 };
 
 const REWRITTEN = "Keep your next message short and clear, and give Alex room to answer without pressure.";
@@ -48,7 +32,7 @@ async function nativeReading(question = QUESTION) {
     spreadId: "sentence-3",
     question,
     cardIds: CARDS,
-    understanding: UNDERSTANDING,
+    understanding: { ...UNDERSTANDING, normalizedQuestion: question },
   });
 }
 
@@ -56,13 +40,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("DeepSeek plain-text Answer rewrite", () => {
-  it("sends only the completed native Answer and returns plain rewritten text", async () => {
+describe("DeepSeek answer formulation", () => {
+  it("sends the original question and compact native findings, then returns plain answer text", async () => {
     const native = await nativeReading();
+    const findings = buildNarrativeFindings(native);
     let calls = 0;
     let requestBody: any = null;
     const result = await generateResultsNarrative(
-      { answer: native.answer },
+      { question: QUESTION, findings },
       {
         config: readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key", DEEPSEEK_MODEL: "deepseek-flash" }),
         fetchImpl: async (_url, init) => {
@@ -79,28 +64,25 @@ describe("DeepSeek plain-text Answer rewrite", () => {
     expect("reading" in result).toBe(false);
     expect(requestBody.model).toBe("deepseek-flash");
     expect(requestBody.messages).toHaveLength(2);
-    expect(requestBody.messages[1].content).toBe(native.answer);
-    expect(JSON.stringify(requestBody)).not.toContain("How should I communicate");
+    expect(requestBody.messages[0].content).toBe(RESULTS_NARRATIVE_SYSTEM_PROMPT);
+    expect(requestBody.messages[1].content).toBe(`Question: ${QUESTION}\nFindings: ${findings}`);
+    expect(findings).toContain("Clouds");
+    expect(findings).toContain("Mountain");
     expect(JSON.stringify(requestBody)).not.toContain("interpretationPlan");
     expect(JSON.stringify(requestBody)).not.toContain("traditionalMeaning");
     expect(JSON.stringify(requestBody)).not.toContain("selectedCombinations");
-    expect(requestBody.messages[0].content).toBe(RESULTS_NARRATIVE_SYSTEM_PROMPT);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/natural, concise language/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Preserve its meaning and certainty/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Remove jargon and repetition/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Return only the answer/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).not.toMatch(/JSON/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT.split(/\s+/).length).toBeLessThan(60);
+    expect(JSON.stringify(requestBody)).not.toContain("technical");
   });
 
   it("falls back cleanly on provider failure, truncation, empty output or kill switch", async () => {
     const native = await nativeReading();
+    const findings = buildNarrativeFindings(native);
     const config = readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" });
-    const input = { answer: native.answer };
+    const input = { question: QUESTION, findings };
 
-    const missing = await generateResultsNarrative({ answer: "   " }, { config });
+    const missing = await generateResultsNarrative({ question: " ", findings }, { config });
     expect(missing.source).toBe("native-fallback");
-    expect(missing.reason).toBe("missing-answer");
+    expect(missing.reason).toBe("missing-input");
 
     const failed = await generateResultsNarrative(input, {
       config,
@@ -139,11 +121,11 @@ describe("DeepSeek plain-text Answer rewrite", () => {
     expect(disabled.reason).toBe("kill-switch");
   });
 
-  it("accepts plain text without JSON parsing or semantic revalidation", async () => {
+  it("returns plain answer text without semantic parsing or revalidation", async () => {
     const native = await nativeReading();
     const plain = "Yes — the cards offer a clear, hopeful direction without any guarantee.";
     const result = await generateResultsNarrative(
-      { answer: native.answer },
+      { question: QUESTION, findings: buildNarrativeFindings(native) },
       {
         config: readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key" }),
         fetchImpl: async () => providerResponse(plain),
@@ -154,9 +136,10 @@ describe("DeepSeek plain-text Answer rewrite", () => {
   });
 });
 
-describe("client rewrite contract", () => {
-  it("posts the native Answer as plain text and returns the rewritten text", async () => {
+describe("client answer-formulation contract", () => {
+  it("posts question and findings as JSON and returns plain answer text", async () => {
     const native = await nativeReading();
+    const findings = buildNarrativeFindings(native);
     let sentBody = "";
     let sentContentType = "";
     vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
@@ -164,14 +147,14 @@ describe("client rewrite contract", () => {
       sentContentType = String((init?.headers as Record<string, string>)["Content-Type"]);
       return new Response(REWRITTEN, { status: 200, headers: { "Content-Type": "text/plain" } });
     }));
-    await expect(requestResultsNarrative({ answer: native.answer })).resolves.toEqual({ answer: REWRITTEN });
-    expect(sentBody).toBe(native.answer);
-    expect(sentContentType).toBe("text/plain; charset=utf-8");
+    await expect(requestResultsNarrative({ question: QUESTION, findings })).resolves.toEqual({ answer: REWRITTEN });
+    expect(JSON.parse(sentBody)).toEqual({ question: QUESTION, findings });
+    expect(sentContentType).toBe("application/json");
   });
 
   it("falls back on HTTP failure, empty text and network failures", async () => {
-    const input = { answer: "Native fallback answer." };
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("Rewrite unavailable.", { status: 503 })));
+    const input = { question: QUESTION, findings: "Clouds and Mountain." };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Unavailable.", { status: 503 })));
     await expect(requestResultsNarrativeAttempt(input)).resolves.toEqual({ narrative: null, fallbackReason: "http-503" });
     vi.stubGlobal("fetch", vi.fn(async () => new Response("  ", { status: 200 })));
     await expect(requestResultsNarrativeAttempt(input)).resolves.toEqual({ narrative: null, fallbackReason: "empty-response" });
@@ -193,7 +176,7 @@ describe("applyResultsNarrative and Copy for AI source accuracy", () => {
     expect(applied.plan).toBe(native.plan);
     expect(applied.facts).toBe(native.facts);
     expect(applied.technical).toContain(
-      "Short Answer rewritten by DeepSeek Flash; extended explanation generated by the native deterministic engine.",
+      "Short Answer formulated by DeepSeek Flash from native findings; extended explanation generated by the native deterministic engine.",
     );
 
     const markdown = aiContextToMarkdown(buildAiContext({
@@ -208,14 +191,14 @@ describe("applyResultsNarrative and Copy for AI source accuracy", () => {
       explanationSource: applied.explanationSource,
     }));
     expect(markdown).toContain("Card interpretation and interpretation plan: native deterministic Lenormand engine.");
-    expect(markdown).toContain("Short Answer source: DeepSeek Flash plain-text rewrite of the native deterministic answer.");
+    expect(markdown).toContain("Short Answer source: DeepSeek Flash answer formulated from authoritative native findings.");
     expect(markdown).toContain("Extended explanation source: native deterministic Lenormand engine (never generated by DeepSeek).");
-    expect(markdown).toContain("rewritten for fluency by DeepSeek Flash from the native deterministic answer");
+    expect(markdown).toContain("formulated by DeepSeek Flash from authoritative native findings");
     expect(markdown).toContain(applied.answer);
     expect(markdown).toContain(applied.reading);
   });
 
-  it("reports the native Answer source when the rewrite fails without changing the extended explanation", async () => {
+  it("reports the native Answer source when formulation fails without changing the extended explanation", async () => {
     const native = await nativeReading();
     const fallback = {
       ...native,
@@ -237,8 +220,8 @@ describe("applyResultsNarrative and Copy for AI source accuracy", () => {
       explanationSource: fallback.explanationSource,
       narrativeFallbackReason: fallback.narrativeFallbackReason,
     }));
-    expect(markdown).toContain("Short Answer source: native deterministic answer (DeepSeek text rewrite fallback: http-503).");
-    expect(markdown).not.toContain("Short Answer source: DeepSeek Flash plain-text rewrite");
+    expect(markdown).toContain("Short Answer source: native deterministic answer (DeepSeek answer fallback: http-503).");
+    expect(markdown).not.toContain("Short Answer source: DeepSeek Flash answer formulated");
     expect(markdown).toContain("Extended explanation source: native deterministic Lenormand engine (never generated by DeepSeek).");
     expect(markdown).toContain("The displayed native Answer and extended explanation were produced locally");
   });

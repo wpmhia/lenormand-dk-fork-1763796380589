@@ -5,7 +5,7 @@
  * peak/off-peak pricing. Writes an anonymized aggregate JSON report.
  */
 import { writeFileSync, mkdirSync } from "node:fs";
-import { buildNativeReading } from "@/lib/interpretation/narrative";
+import { buildNativeReading, buildNarrativeFindings } from "@/lib/interpretation/narrative";
 import {
   readQuestionUnderstandingConfig,
   normalizeQuestionWithDeepSeek,
@@ -41,7 +41,7 @@ async function main() {
       cardIds: CARDS,
       understanding: understanding.source === "ai" ? understanding : null,
     });
-    const rewrite = await generateResultsNarrative({ answer: reading.answer }, { config });
+    const rewrite = await generateResultsNarrative({ question, findings: buildNarrativeFindings(reading) }, { config });
     rows.push({
       source: understanding.source,
       understanding: understanding.meta ?? null,

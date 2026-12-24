@@ -8,7 +8,7 @@
  * records actual tokens, latency and cost. Writes JSON and Markdown reports.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { buildNativeReading } from "@/lib/interpretation/narrative";
+import { buildNativeReading, buildNarrativeFindings } from "@/lib/interpretation/narrative";
 import { readQuestionUnderstandingConfig, normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-service";
 import { generateResultsNarrative } from "@/lib/results-narrative-service";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
@@ -99,7 +99,7 @@ async function main() {
     });
     let rewriteCalled = false;
     if (live && understanding?.source === "ai") {
-      const rewrite = await generateResultsNarrative({ answer: reading.answer }, { config });
+      const rewrite = await generateResultsNarrative({ question: item.question, findings: buildNarrativeFindings(reading) }, { config });
       rewriteCalled = rewrite.meta.providerCalled;
       inputTokens += rewrite.meta.inputTokens;
       outputTokens += rewrite.meta.outputTokens;
