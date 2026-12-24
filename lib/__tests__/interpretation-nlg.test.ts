@@ -11,16 +11,15 @@ describe("deterministic English NLG Reading", () => {
     expect(result.reading).toContain("Stars");
     expect(result.reading).toContain("Overview");
     expect(result.reading).not.toMatch(/^Answer:/m);
-    expect(result.wordCount).toBeGreaterThan(20);
+    expect(result.wordCount).toBeGreaterThanOrEqual(12);
   });
 
-  it("explains 3-card order and sequence", () => {
+  it("explains 3-card order and sequence without long card definitions", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [24, 21, 33] });
-    expect(result.reading).toContain("Position 1, Heart");
-    expect(result.reading).toContain("Position 2, Mountain");
-    expect(result.reading).toContain("Position 3, Key");
+    expect(result.reading).toContain("The line runs Heart (love, affection and emotion) → Mountain (obstacle, delay and difficulty) → Key (solution, access and answer)");
     expect(result.reading).toContain("Heart leads into Mountain");
     expect(result.reading).toContain("Mountain leads into Key");
+    expect(result.reading).not.toContain("The Heart loves");
   });
 
   it("covers rows, columns and diagonals for the Petit Tableau", () => {
@@ -40,7 +39,7 @@ describe("deterministic English NLG Reading", () => {
     }
     expect(result.reading).toContain("Woman is at position 11, in the house of Whip");
     expect(result.reading).toContain("Man is at position 35, in the house of Anchor");
-    expect(result.reading).toContain("Cross at position 36 sits in the house of Cross");
+    expect(result.reading).toContain("Cross at position 36 occupies its own house");
     expect(result.reading).toContain("Key at position 17 sits in the house of Stork");
     expect(result.reading).toContain("Row 1");
     expect(result.reading).toContain("Row 4");
@@ -48,6 +47,7 @@ describe("deterministic English NLG Reading", () => {
     expect(result.reading).toContain("Column 9");
     expect(result.reading).not.toContain("Diagonal");
     expect(result.reading).not.toContain("Conflict at work");
+    expect(result.reading).not.toContain("The Heart loves");
     expect(result.reading).not.toMatch(/^Answer:/m);
   });
 });
