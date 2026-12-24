@@ -42,8 +42,6 @@ export interface HouseFact {
   position: number;
   cardId: number;
   house: number;
-  houseConcepts: string[];
-  houseEffects: string[];
 }
 
 export interface SignificatorFact {
@@ -238,17 +236,11 @@ export function buildSpreadFacts(
   const centre = centreAxis[0] ?? null;
 
   const houses: HouseFact[] = "houses" in geometry && geometry.houses
-    ? cardIds.map((cardId, index) => {
-        const houseCard = index + 1;
-        const profile = CARD_PROFILES[houseCard];
-        return {
-          position: index + 1,
-          cardId,
-          house: houseCard,
-          houseConcepts: profile?.concepts ?? [],
-          houseEffects: profile?.effects ?? [],
-        };
-      })
+    ? cardIds.map((cardId, index) => ({
+        position: index + 1,
+        cardId,
+        house: index + 1,
+      }))
     : [];
 
   const significators: SignificatorFact[] = [];

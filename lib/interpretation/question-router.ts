@@ -5,9 +5,7 @@ import {
 import {
   normalizeQuestionIntent,
   normalizeQuestionOptions,
-  normalizeQuestionOrientation,
   normalizeQuestionSubject,
-  type QuestionOrientation,
   type QuestionUnderstandingHint,
 } from "./question-understanding";
 
@@ -18,9 +16,8 @@ export interface QuestionAnalysis {
   subject: QuestionSubject | null;
   intent: QuestionIntent | null;
   focus: { subject?: QuestionSubject | null; intent?: QuestionIntent | null } | null;
-  /** Authoritative proposition/outcome information supplied by DeepSeek understanding. */
+  /** Authoritative outcome/options supplied by DeepSeek understanding. */
   outcome: string | null;
-  orientation: QuestionOrientation | null;
   options: string[];
   understandingSource: "rules" | "understanding-service" | "native-neutral" | "native-predefined";
   understood: boolean;
@@ -44,7 +41,6 @@ export function createQuestionAnalysis(
     intent: null,
     focus: null,
     outcome: null,
-    orientation: null,
     options: [],
     understandingSource: "native-neutral",
     understood: false,
@@ -69,7 +65,6 @@ export function resolveQuestionAnalysis(
   const hintSubject = trustHint ? normalizeQuestionSubject(options.understanding?.subject) : null;
   const hintIntent = trustHint ? normalizeQuestionIntent(options.understanding?.intent) : null;
   const hintOutcome = trustHint ? (options.understanding?.outcome?.trim() || null) : null;
-  const hintOrientation = trustHint ? normalizeQuestionOrientation(options.understanding?.orientation) : null;
   const hintOptions = trustHint ? normalizeQuestionOptions(options.understanding?.options) : [];
   const subject = focusSubject ?? hintSubject;
   const intent = focusIntent ?? hintIntent;
@@ -93,7 +88,6 @@ export function resolveQuestionAnalysis(
     intent,
     focus: options.focus ?? null,
     outcome: hintOutcome,
-    orientation: hintOrientation,
     options: hintOptions,
     understandingSource,
     understood,

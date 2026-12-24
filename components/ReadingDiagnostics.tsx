@@ -18,11 +18,7 @@ export function ReadingDiagnostics({
 }: ReadingDiagnosticsProps) {
   const analysis = reading?.plan.analysis;
   const evidence = reading
-    ? [
-        ...reading.plan.combinations.slice(0, 3).map((item) => `core=${item.key}:${item.relation}`),
-        ...reading.plan.supporting.slice(0, 2).map((item) => `support=${item.key}:${item.relation}`),
-        ...reading.plan.contradicting.slice(0, 2).map((item) => `contradict=${item.key}:${item.relation}`),
-      ].filter(Boolean)
+    ? reading.plan.combinations.slice(0, 6).map((item) => `${item.key}:${item.relationType}`)
     : [];
 
   const providerInvocations = understanding?.meta?.providerCalled === true

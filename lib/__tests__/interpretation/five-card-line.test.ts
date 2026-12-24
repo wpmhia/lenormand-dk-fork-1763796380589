@@ -16,7 +16,7 @@ const REPORTED = {
   },
 };
 
-describe("five-card line: whole-sequence interpretation", () => {
+describe("five-card line: whole-sequence reading", () => {
   it("selects all four adjacent transitions and preserves the whole line", async () => {
     const reading = await buildNativeReading(REPORTED);
     const transitions =
@@ -24,32 +24,28 @@ describe("five-card line: whole-sequence interpretation", () => {
         .find((section) => section.id === "movement")
         ?.keys.filter((key) => key.startsWith("line.transition.")) ?? [];
     expect(transitions).toHaveLength(4);
-    expect(reading.plan.combinations.length + reading.plan.supporting.length).toBeGreaterThanOrEqual(4);
+    expect(reading.plan.combinations).toHaveLength(4);
     expect(reading.plan.synthesis?.focus).toBe("Will my relationship improve?");
   });
 
   it("carries explicit positional scope on every selected combination", () => {
     const { plan } = buildInterpretationPlan(REPORTED);
-    for (const combination of [
-      ...plan.combinations,
-      ...plan.supporting,
-      ...plan.contradicting,
-    ]) {
+    for (const combination of plan.combinations) {
       expect(combination.positions.length, combination.key).toBeGreaterThan(0);
-      expect(combination.evidence.positions, combination.key).toEqual(combination.positions);
-      expect(combination.evidence.description, combination.key).toBeTruthy();
+      expect(combination.meaning.length, combination.key).toBeGreaterThan(20);
+      expect(combination.provenance.length, combination.key).toBeGreaterThan(10);
     }
   });
 
-  it("keeps linked evidence without forcing one dominant conclusion", async () => {
+  it("keeps all adjacent pair meanings without a polarity verdict", async () => {
     const facts = buildSpreadFacts("sentence-5", REPORTED.cardIds);
-    const rel = buildRelationGraph(facts, ["love"]);
-    expect(rel.edges.length).toBeGreaterThan(1);
+    const rel = buildRelationGraph(facts);
+    expect(rel.edges).toHaveLength(4);
     expect(rel.edges.every((edge) => edge.meaning.length > 20)).toBe(true);
     const { plan } = buildInterpretationPlan(REPORTED);
-    expect(plan.synthesis?.evidence.length).toBeGreaterThan(1);
     expect(plan.synthesis?.summary).toContain("Sun");
     expect(plan.synthesis?.summary).toContain("Ring");
+    expect(plan.synthesis?.summary).not.toMatch(/^Yes|^No/);
   });
 
   it("builds line transitions for each adjacent pair in three- and five-card lines", async () => {
@@ -65,5 +61,4 @@ describe("five-card line: whole-sequence interpretation", () => {
     const threeKeys = three.sections.find((section) => section.id === "movement")?.keys ?? [];
     expect(threeKeys.filter((key) => key.startsWith("line.transition."))).toHaveLength(2);
   });
-
 });

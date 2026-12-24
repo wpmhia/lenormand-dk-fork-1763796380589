@@ -12,7 +12,6 @@ import { buildNativeReading, buildNarrativeFindings } from "@/lib/interpretation
 import { readQuestionUnderstandingConfig, normalizeQuestionWithDeepSeek } from "@/lib/question-understanding-service";
 import { generateResultsNarrative } from "@/lib/results-narrative-service";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
-import { SUBJECT_PHRASES } from "@/lib/interpretation/knowledge/answers";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 const loadEnvFile = (process as unknown as { loadEnvFile?: (path?: string) => void }).loadEnvFile;
@@ -109,14 +108,9 @@ async function main() {
     const nativeLatencyMs = Date.now() - nativeStarted;
     const totalLatencyMs = Date.now() - started;
 
-    const subjectPhrase = reading.plan.analysis.subject && reading.plan.analysis.subject !== "general"
-      ? SUBJECT_PHRASES[reading.plan.analysis.subject]
-      : null;
     const terms = [
-      subjectPhrase,
-      reading.plan.analysis.temporalContext,
-      reading.plan.analysis.timeframe,
-      ...(reading.plan.analysis.alternatives ?? []),
+      reading.plan.analysis.outcome ?? "",
+      ...(reading.plan.analysis.options ?? []),
     ].filter((term): term is string => Boolean(term));
     if (item.id === "ambiguous-en") terms.push("picture", "rephras");
 

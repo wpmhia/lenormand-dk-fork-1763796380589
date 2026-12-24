@@ -94,17 +94,10 @@ describe("representative complete readings", () => {
       expect(reading.answer.trim()).not.toBe("");
       expect(reading.reading.trim()).not.toBe("");
       expect(reading.sections.length).toBeGreaterThan(0);
-      expect(reading.plan.coverage.selected).toBeGreaterThan(0);
+      expect(reading.plan.combinations.length).toBeGreaterThan(0);
 
       const cardsByPosition = new Map(reading.facts.cards.map((card) => [card.position, card.cardId]));
-      const allCombinations = [
-        ...reading.plan.combinations,
-        ...reading.plan.supporting,
-        ...reading.plan.contradicting,
-        ...reading.plan.secondary,
-      ];
-
-      for (const combination of allCombinations) {
+      for (const combination of reading.plan.combinations) {
         expect(combination.positions.length, combination.key).toBeGreaterThan(0);
         expect(combination.cardIds.length, combination.key).toBe(combination.positions.length);
         combination.positions.forEach((position, index) => {
@@ -112,8 +105,8 @@ describe("representative complete readings", () => {
             combination.cardIds[index],
           );
         });
-        expect(combination.evidence.positions, combination.key).toEqual(combination.positions);
-        expect(combination.evidence.cards, combination.key).toEqual(combination.cardIds);
+        expect(combination.meaning.length, combination.key).toBeGreaterThan(20);
+        expect(combination.provenance.length, combination.key).toBeGreaterThan(10);
       }
 
       const repeat = await buildCase(item);

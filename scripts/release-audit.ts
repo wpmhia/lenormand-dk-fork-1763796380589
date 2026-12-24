@@ -50,7 +50,7 @@ async function main() {
   const mandatoryNative = await buildNativeReading({ spreadId: "grand-tableau", question: MANDATORY_QUESTION, cardIds: GT_FIXTURE });
   const nativeText = `${mandatoryNative.answer}\n${mandatoryNative.reading}`;
   record("mandatory-native-answers", /communication/i.test(mandatoryNative.answer) && /closeness/i.test(mandatoryNative.answer) && /coming weeks/i.test(mandatoryNative.answer) && /visit to Denmark/i.test(mandatoryNative.answer));
-  record("mandatory-native-complete", mandatoryNative.plan.coverage.selected > 0 && mandatoryNative.missing.length === 0 && mandatoryNative.reading.length > 1000);
+  record("mandatory-native-complete", mandatoryNative.plan.combinations.length > 0 && mandatoryNative.missing.length === 0 && mandatoryNative.reading.length > 1000);
   record("mandatory-native-no-banned-prose", BANNED.every((pattern) => !pattern.test(nativeText)));
 
   const geometrySpecs: [string, number, number | null, number | null][] = [

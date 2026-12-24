@@ -1,7 +1,11 @@
 import type { QuestionSubject } from "./schema";
 
-/** Cards whose traditional themes connect a question subject to the spread. */
-export const SUBJECT_CARD_RELEVANCE: Record<QuestionSubject, number[]> = {
+/**
+ * Explicit traditional topic cards for a question subject. This is a topic-card
+ * lookup, not a score: it identifies cards whose documented core theme speaks
+ * directly to the life area named in the question.
+ */
+export const TOPIC_CARDS: Record<QuestionSubject, number[]> = {
   love: [24, 28, 29, 12],
   marriage: [25, 24, 28, 29],
   attraction: [24, 9, 32, 28, 29],

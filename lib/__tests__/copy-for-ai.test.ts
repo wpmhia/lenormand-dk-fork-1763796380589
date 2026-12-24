@@ -47,16 +47,16 @@ describe("Copy for AI: complete, self-contained, from the shared facts", () => {
     });
     const text = buildCopyForAiContext("sentence-5", question, drawn(5), "both", { analysis });
     expect(analysis.subject).toBe("love");
-    expect(text).toContain("love and relationships");
-    expect(text).toContain("a yes or no question");
+    expect(text).toContain("Love and relationships");
+    expect(text).toContain("Yes/no question");
   });
 
   it("does not infer question meaning locally when no authoritative analysis is attached", () => {
     const question = "Will my relationship improve?";
     const text = buildCopyForAiContext("sentence-5", question, drawn(5));
     expect(text).toContain("Question analysis unavailable");
-    expect(text).not.toContain("love and relationships");
-    expect(text).not.toContain("a yes or no question");
+    expect(text).not.toContain("Love and relationships");
+    expect(text).not.toContain("Yes/no question");
   });
 
   it("carries interpretation instructions and provenance labels, and invents no historical claims", () => {
@@ -64,7 +64,7 @@ describe("Copy for AI: complete, self-contained, from the shared facts", () => {
     const text = buildCopyForAiContext("sentence-5", "Q?", loveCards);
     expect(text).toContain("Interpretation instructions");
     expect(text).toContain("do not adopt the question's assumptions as facts");
-    expect(text).toContain("not a historical source claim");
+    expect(text).toContain("no historical source claim");
   });
 
   it("sends nothing anywhere: the context is only built for the user to paste", () => {

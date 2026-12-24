@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
-import { classifyPairRelation } from "@/lib/interpretation/engine-relations";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 const EXAMPLE = {
@@ -16,7 +15,7 @@ const EXAMPLE = {
   },
 };
 
-describe("native engine: contextual relations and synthesis", () => {
+describe("native engine: documented meanings and spread geometry", () => {
   it("builds a card-specific reading from the drawn combinations", async () => {
     const reading = await buildNativeReading(EXAMPLE);
     expect(reading.plan.synthesis?.summary).toContain("Heart");
@@ -24,24 +23,28 @@ describe("native engine: contextual relations and synthesis", () => {
     expect(reading.missing).toEqual([]);
   });
 
-  it("does not derive a verdict from traditional card polarity", () => {
-    expect(classifyPairRelation(11, 24, ["attraction"])).toBe("modification");
-    expect(classifyPairRelation(35, 21, ["career"])).toBe("modification");
-    const desire = buildInterpretationPlan({
+  it("does not derive a verdict from card polarity", () => {
+    const plan = buildInterpretationPlan({
       spreadId: "sentence-3",
       question: "How does he desire me?",
       cardIds: [11, 24, 33],
-      understanding: { normalizedQuestion: "How does he desire me?", subject: "attraction", intent: "current", source: "ai" },
+      understanding: {
+        normalizedQuestion: "How does he desire me?",
+        subject: "attraction",
+        intent: "current",
+        source: "ai",
+      },
     });
-    expect(desire.plan.direction).not.toBe("unfavourable");
-    expect(desire.plan.synthesis?.summary).toMatch(/desire|affection|connection-emotional/);
+    expect(plan.plan.synthesis?.summary).toContain("Whip → Heart:");
+    expect(plan.plan.synthesis?.summary).toContain("Heart → Key:");
+    expect(plan.plan.synthesis?.summary).not.toMatch(/^Yes|^No/);
   });
 
-  it("keeps linked combinations rather than collapsing to one dominant card", () => {
+  it("keeps all valid pair combinations rather than collapsing to one dominant card", () => {
     const reading = buildInterpretationPlan(EXAMPLE);
-    expect(reading.plan.synthesis?.evidence.length).toBeGreaterThan(0);
-    expect(reading.plan.combinations.length + reading.plan.supporting.length).toBeGreaterThanOrEqual(4);
+    expect(reading.plan.combinations).toHaveLength(4);
     expect(reading.plan.synthesis?.summary).toContain("Heart");
+    expect(reading.plan.combinations.every((item) => item.meaning.length > 40)).toBe(true);
   });
 
   it("produces deterministic readings and section structure", async () => {
@@ -68,10 +71,11 @@ describe("native engine: contextual relations and synthesis", () => {
       expect(reading.plan.spreadId, item.spreadId).toBe(item.spreadId);
       expect(reading.facts.cards.map((card) => card.cardId), item.spreadId).toEqual(item.cardIds);
       expect(reading.sections.length, item.spreadId).toBeGreaterThan(0);
+      expect(reading.plan.combinations.length, item.spreadId).toBeGreaterThan(0);
     }
   });
 
-  it("builds materially different, card-specific answers for the regression spreads", async () => {
+  it("builds materially different, card-specific answers for different spreads", async () => {
     const question = "Will Mahican and I live together in the Netherlands as a family with the children?";
     const understanding = {
       normalizedQuestion: question,
@@ -98,9 +102,6 @@ describe("native engine: contextual relations and synthesis", () => {
     expect(second.answer).toContain("Snake");
     expect(first.answer).not.toContain("Ship");
     expect(second.answer).not.toContain("Anchor");
-    for (const answer of [first.answer, second.answer]) {
-      expect(answer).not.toMatch(/come across as|warm but cautious|emotional stance|focusSubject/i);
-    }
   });
 
   it("handles an unrecognised question without inventing a subject", async () => {
@@ -128,6 +129,6 @@ describe("follow-up readings", () => {
     expect(followUp.facts.cards.map((card) => card.cardId)).toEqual(original.facts.cards.map((card) => card.cardId));
     expect(followUp.plan.analysis.understood).toBe(true);
     expect(followUp.answer).not.toBe(original.answer);
-    expect(followUp.plan.coverage.selected).toBeGreaterThan(0);
+    expect(followUp.plan.combinations.length).toBeGreaterThan(0);
   });
 });

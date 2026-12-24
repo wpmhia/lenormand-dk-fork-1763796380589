@@ -18,26 +18,25 @@ export const QUESTION_SUBJECTS = [
   "decisions",
   "general",
 ] as const;
-
 export type QuestionSubject = (typeof QUESTION_SUBJECTS)[number];
 
 export const SUBJECT_LABELS: Record<QuestionSubject, string> = {
-  love: "love and relationships",
-  marriage: "marriage and commitment",
-  attraction: "attraction and intimacy",
-  communication: "communication",
-  family: "family and children",
-  friendship: "friendship",
-  career: "career and employment",
-  business: "business",
-  money: "money and finances",
-  housing: "housing and relocation",
-  education: "education",
-  travel: "travel",
-  development: "personal development",
-  health: "health and well-being",
-  decisions: "decisions and changes",
-  general: "general questions",
+  love: "Love and relationships",
+  marriage: "Marriage and commitment",
+  attraction: "Attraction",
+  communication: "Communication",
+  family: "Family and home",
+  friendship: "Friendship",
+  career: "Career and work",
+  business: "Business",
+  money: "Money and resources",
+  housing: "Housing",
+  education: "Education",
+  travel: "Travel",
+  development: "Development",
+  health: "Health",
+  decisions: "Decisions",
+  general: "General",
 };
 
 export const QUESTION_INTENTS = [
@@ -63,61 +62,31 @@ export const QUESTION_INTENTS = [
   "comparative",
   "general",
 ] as const;
-
 export type QuestionIntent = (typeof QUESTION_INTENTS)[number];
 
 export const INTENT_LABELS: Record<QuestionIntent, string> = {
-  "yes-no": "a yes or no question",
-  prediction: "what is coming",
-  current: "the current situation",
-  emotional: "feelings in the situation",
-  intentions: "someone's intentions",
-  future: "future development",
-  obstacles: "what stands in the way",
-  opportunities: "what openings exist",
-  explanation: "why things are as they are",
-  timing: "when something happens",
-  advice: "what to do",
-  action: "a proposed course of action",
-  decision: "a choice between alternatives",
-  "behavioral-guidance": "how to behave or respond",
-  "communication-guidance": "how to communicate",
-  "relationship-dynamics": "the dynamics between people",
-  "event-interpretation": "the meaning of an event",
-  conditions: "the conditions for change",
-  retrospective: "what can be said about something already past",
-  comparative: "a comparison between options",
-  general: "a general reading",
+  "yes-no": "Yes/no question",
+  prediction: "Prediction",
+  current: "Current situation",
+  emotional: "Emotional reading",
+  intentions: "Intentions",
+  future: "Future",
+  obstacles: "Obstacles",
+  opportunities: "Opportunities",
+  explanation: "Explanation",
+  timing: "Timing",
+  advice: "Advice",
+  action: "Action",
+  decision: "Decision",
+  "behavioral-guidance": "Behavioural guidance",
+  "communication-guidance": "Communication guidance",
+  "relationship-dynamics": "Relationship dynamics",
+  "event-interpretation": "Event interpretation",
+  conditions: "Conditions",
+  retrospective: "Retrospective",
+  comparative: "Comparative",
+  general: "General",
 };
-
-export const SEMANTIC_EFFECTS = [
-  "reinforcement",
-  "modification",
-  "obstruction",
-  "delay",
-  "resolution",
-  "continuation",
-  "stabilisation",
-  "transformation",
-  "opportunity",
-  "uncertainty",
-  "contradiction",
-  "escalation",
-  "diminishment",
-  "closure",
-  "reopening",
-] as const;
-
-export type SemanticEffect = (typeof SEMANTIC_EFFECTS)[number];
-
-export const reviewStatusSchema = z.enum([
-  "source-compared",
-  "source-reviewed",
-  "tradition-dependent",
-  "original-contextual",
-  "unreviewed",
-]);
-export type ReviewStatus = z.infer<typeof reviewStatusSchema>;
 
 export const relationTypeSchema = z.enum([
   "single-card",
@@ -133,68 +102,19 @@ export const relationTypeSchema = z.enum([
 ]);
 export type RelationType = z.infer<typeof relationTypeSchema>;
 
-export const semanticConceptSchema = z.string().min(2);
-export type SemanticConcept = z.infer<typeof semanticConceptSchema>;
-
-export const entrySchema = z.object({
-  id: z.string().min(1),
-  cardIds: z.array(z.number().int().min(1).max(36)),
-  relationType: relationTypeSchema,
-  subjects: z.array(z.enum(QUESTION_SUBJECTS)).default([]),
-  concepts: z.array(semanticConceptSchema).default([]),
-  effects: z.array(z.enum(SEMANTIC_EFFECTS)).default([]),
-  applicableIntents: z.array(z.enum(QUESTION_INTENTS)).default([]),
-  conditions: z.record(z.string(), z.unknown()).optional(),
-  exclusions: z.record(z.string(), z.unknown()).optional(),
-  sourceIds: z.array(z.string()).default([]),
-  reviewStatus: reviewStatusSchema,
-  textKeys: z.array(z.string()).default([]),
-});
-export type InterpretationEntry = z.infer<typeof entrySchema>;
+export const pairTextSchema = z.string().min(40);
+export const pairBankSchema = z.record(z.string().min(3), pairTextSchema);
 
 export interface CardProfile {
   id: number;
   name: string;
-  concepts: string[];
-  effects: SemanticEffect[];
-  /** Subject the card speaks to most directly, used for question relevance. */
-  subjects: QuestionSubject[];
-  tempo: "fast" | "moderate" | "slow";
-  person: boolean;
   sourceIds: string[];
 }
-
-export interface PairOverride {
-  cards: [number, number];
-  concepts: string[];
-  effects: SemanticEffect[];
-  subjects: QuestionSubject[];
-  /** The relation class this pair carries when it is not derivable from the cards. */
-  relation?: string;
-  sourceIds: string[];
-  reviewStatus: ReviewStatus;
-}
-
-export const pairTextSchema = z.string().min(40);
-export const pairBankSchema = z.record(z.string().min(3), pairTextSchema);
-
-export const symbolicDirectionSchema = z.enum(["favourable", "mixed", "unfavourable", "unclear"]);
-export type SymbolicDirection = z.infer<typeof symbolicDirectionSchema>;
-
-export const evidenceRefSchema = z.object({
-  cards: z.array(z.number().int().min(1).max(36)),
-  positions: z.array(z.number().int().min(1).max(36)),
-  relationType: relationTypeSchema,
-  description: z.string(),
-});
-export type EvidenceRef = z.infer<typeof evidenceRefSchema>;
 
 export const planSynthesisSchema = z.object({
-  direction: symbolicDirectionSchema,
   focus: z.string(),
-  /** The authoritative native synthesis, composed from the selected combination meanings. */
+  /** The completed native answer, built from documented meanings and spread structure. */
   summary: z.string(),
-  evidence: z.array(evidenceRefSchema),
 });
 export type PlanSynthesis = z.infer<typeof planSynthesisSchema>;
 
@@ -203,16 +123,10 @@ export const plannedCombinationSchema = z.object({
   cardIds: z.array(z.number().int().min(1).max(36)),
   positions: z.array(z.number().int().min(1).max(36)),
   relationType: relationTypeSchema,
-  relation: z.string(),
-  direction: symbolicDirectionSchema.default("unclear"),
-  priority: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  group: z.string().nullable(),
-  domain: z.string(),
-  /** The single authoritative interpretation of this combination in the reading's domain. */
+  /** Authoritative documented card, pair or house meaning, preserved verbatim. */
   meaning: z.string().default(""),
-  /** Separates documented traditional meanings from original contextual composition. */
+  /** Source status of the meaning: source-compared, original-contextual, etc. */
   provenance: z.string().default(""),
-  evidence: evidenceRefSchema,
 });
 export type PlannedCombination = z.infer<typeof plannedCombinationSchema>;
 
@@ -222,7 +136,6 @@ export const planAnalysisSchema = z.object({
   originalQuestion: z.string().optional(),
   normalizedQuestion: z.string().nullable().optional(),
   outcome: z.string().nullable().optional(),
-  orientation: z.enum(["positive", "negative", "neutral"]).nullable().optional(),
   options: z.array(z.string()).optional(),
   focus: z.object({
     subject: z.enum(QUESTION_SUBJECTS).nullable().optional(),
@@ -237,15 +150,8 @@ export const interpretationPlanSchema = z.object({
   question: z.string(),
   spreadId: z.string(),
   analysis: planAnalysisSchema,
-  direction: symbolicDirectionSchema,
   combinations: z.array(plannedCombinationSchema),
-  supporting: z.array(plannedCombinationSchema),
-  contradicting: z.array(plannedCombinationSchema),
-  secondary: z.array(plannedCombinationSchema),
-  unresolved: z.array(z.string()),
-  coverage: z.object({ selected: z.number().int().min(0), missingKeys: z.array(z.string()) }),
   synthesis: planSynthesisSchema.optional(),
-  gridLines: z.array(z.array(z.number().int())).optional(),
 });
 export type InterpretationPlan = z.infer<typeof interpretationPlanSchema>;
 

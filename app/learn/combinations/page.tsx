@@ -256,13 +256,11 @@ export default function CombinationsPage() {
               </div>
             </section>
 
-            <section aria-label="Ordered contextual interpretation">
+            <section aria-label="Documented pair note">
               <Card className="border-primary/25 bg-primary/5 shadow-none">
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="section-kicker mb-0">Native engine reading</p>
-                    <Badge variant="outline">{reading.relationLabel}</Badge>
-                    <Badge variant="secondary">{reading.directionLabel}</Badge>
+                    <p className="section-kicker mb-0">Documented combination reading</p>
                   </div>
                   <CardTitle className="text-xl">
                     {reading.first.name} → {reading.second.name}
@@ -275,24 +273,6 @@ export default function CombinationsPage() {
                   <p className="text-base leading-relaxed text-foreground/90">
                     {reading.interpretation}
                   </p>
-                  <div className="rounded-lg border border-border/60 bg-card/55 p-4">
-                    <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-primary/80">
-                      If the order is reversed
-                    </p>
-                    <p className="text-sm font-medium text-foreground">
-                      {reading.second.name} → {reading.first.name}:{" "}
-                      {reading.reversed.relationLabel} ·{" "}
-                      {reading.reversed.directionLabel}
-                    </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                      {reading.reversed.interpretation}
-                    </p>
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      {reading.reversed.differs
-                        ? "The order changes the relationship or emphasis in this context."
-                        : "This pair keeps the same relationship class in this context, though the wording still begins from the other card."}
-                    </p>
-                  </div>
                 </CardContent>
               </Card>
             </section>
@@ -304,11 +284,11 @@ export default function CombinationsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="section-kicker mb-0">Reference note</p>
                       <Badge variant="secondary">
-                        Lenormand.dk original contextual interpretation
+                        original-contextual pair note
                       </Badge>
                     </div>
                     <CardTitle className="text-lg">
-                      Native knowledge bank: {reading.knowledgeBank.firstCard.name}{" "}
+                      Knowledge bank: {reading.knowledgeBank.firstCard.name}{" "}
                       + {reading.knowledgeBank.secondCard.name}
                     </CardTitle>
                   </CardHeader>

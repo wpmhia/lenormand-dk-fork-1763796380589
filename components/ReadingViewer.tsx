@@ -288,15 +288,14 @@ export const ReadingViewer = memo(function ReadingViewer({
                                   {combination?.cards ?? `${selectedCard.name} → ${card.name}`}
                                 </div>
                                 <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-primary/80">
-                                  Contextual interpretation
-                                  {combination?.contextualDomain ? ` · ${combination.contextualDomain}` : ""}
+                                  Documented pair note
                                 </div>
                                 <div
                                   className="mt-0.5 text-xs leading-relaxed text-muted-foreground"
                                   title={combination?.provenance}
                                 >
                                   {combination?.meaning ??
-                                    "Contextual interpretation unavailable for this pair."}
+                                    "No documented pair note is available for this pair."}
                                 </div>
                               </div>
                             </div>

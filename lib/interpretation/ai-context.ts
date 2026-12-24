@@ -1,24 +1,14 @@
 import { CARD_PROFILES } from "./knowledge/cards";
+import { KNOWLEDGE_BANK, KNOWLEDGE_PROVENANCE } from "./knowledge/bank";
 import { HOUSE_DEFINITIONS } from "./knowledge/houses";
-import { KNOWLEDGE_BANK } from "./knowledge/bank";
+import { TOPIC_CARDS } from "./card-subjects";
 import { createQuestionAnalysis, type QuestionAnalysis } from "./question-router";
-import { SUBJECT_CARD_RELEVANCE } from "./card-subjects";
 import { buildSpreadFacts, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, type RelationGraph } from "./relation-graph";
-import { RELATION_PROVENANCE, relationDirection } from "./engine-relations";
-import { contextualMeaning, DOMAIN_LABELS, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { SUBJECT_LABELS, INTENT_LABELS, type InterpretationPlan, type QuestionSubject } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
 
-export const AI_CONTEXT_VERSION = "lenormand.ai-context.v3";
-
-const REVIEW_STATUS_LABELS: Record<string, string> = {
-  "source-compared": "traditional meaning compared against documented sources",
-  "source-reviewed": "combination checked against documented sources",
-  "tradition-dependent": "traditions differ; the text notes the divergence",
-  "original-contextual": "authored for this application; not a historical source claim",
-  unreviewed: "not yet reviewed; excluded from native interpretation",
-};
+export const AI_CONTEXT_VERSION = "lenormand.ai-context.v4";
 
 export interface AiContextInput {
   spreadId: SpreadId;
@@ -40,25 +30,8 @@ export interface AiContextInput {
 export interface ContextualCombinationMeaning {
   positions: string;
   cards: string;
-  relation: string;
-  directionBand: string;
-  contextualDomain: string;
   meaning: string;
   provenance: string;
-}
-
-function combinationMeaningsForGraph(rel: RelationGraph, domain: MeaningDomain): ContextualCombinationMeaning[] {
-  const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
-  const domainLabel = DOMAIN_LABELS[domain];
-  return rel.edges.map((edge) => ({
-    positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
-    cards: `${name(edge.pair.cardA)} → ${name(edge.pair.cardB)}`,
-    relation: edge.relation,
-    directionBand: relationDirection(edge.relation) ?? edge.direction,
-    contextualDomain: domainLabel,
-    meaning: edge.meaning,
-    provenance: `${edge.provenance} (${RELATION_PROVENANCE[edge.relation] ?? "ordered-combination"}); interpreted in ${domainLabel}`,
-  }));
 }
 
 export interface ContextualCombinationInput {
@@ -72,16 +45,30 @@ export interface ContextualCombinationInput {
   significatorPreference?: "woman" | "man" | "both";
 }
 
-/** Shared authoritative combination meanings for ReadingViewer and Copy for AI. */
-export function buildContextualCombinationMeanings(input: ContextualCombinationInput): ContextualCombinationMeaning[] {
-  const analysis = input.plan?.analysis ?? input.analysis ?? null;
-  const domain = meaningDomain(analysis?.subject ?? null);
-  const facts = input.facts ?? buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
-  const rel = input.relationGraph ?? buildRelationGraph(facts, analysis?.subject ? [analysis.subject] : [], domain);
-  return combinationMeaningsForGraph(rel, domain);
+/** Shared authoritative pair meanings for ReadingViewer and Copy for AI. */
+export function buildContextualCombinationMeanings(
+  input: ContextualCombinationInput,
+): ContextualCombinationMeaning[] {
+  const facts =
+    input.facts ??
+    buildSpreadFacts(
+      input.spreadId,
+      input.cardIds,
+      input.significatorPreference ?? "both",
+    );
+  const rel = input.relationGraph ?? buildRelationGraph(facts);
+  const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
+  return rel.edges.map((edge) => ({
+    positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
+    cards: `${name(edge.pair.cardA)} → ${name(edge.pair.cardB)}`,
+    meaning: edge.meaning,
+    provenance: edge.provenance,
+  }));
 }
 
-type AnalysisSource = Partial<Omit<QuestionAnalysis, "understandingSource">> & { understandingSource?: string };
+type AnalysisSource = Partial<Omit<QuestionAnalysis, "understandingSource">> & {
+  understandingSource?: string;
+};
 
 function normalizedAnalysis(question: string, source: AnalysisSource | null): QuestionAnalysis {
   return createQuestionAnalysis(question, {
@@ -90,7 +77,6 @@ function normalizedAnalysis(question: string, source: AnalysisSource | null): Qu
     subject: source?.subject ?? null,
     intent: source?.intent ?? null,
     outcome: source?.outcome ?? null,
-    orientation: source?.orientation ?? null,
     options: source?.options ?? [],
     focus: source?.focus ?? null,
     understandingSource:
@@ -111,29 +97,19 @@ export interface AiContext {
   followUpQuestion: string | null;
   spread: { id: string; cardCount: number };
   cards: { position: number; cardId: number; name: string; row: number | null; column: number | null }[];
-  relations: {
-    positions: string;
-    cards: string;
-    direction: string | null;
-    relation: string;
-    directionBand: string;
-    provenance: string;
-  }[];
-  triples: { positions: string; cards: string; relation: string; direction: string; meaning: string; provenance: string }[];
-  groups: { kind: string; label: string; positions: string; cards: string }[];
-  houses: { house: number; theme: string; card: string }[];
-  significator: { position: number; role: string; name: string } | null;
   significators: { position: number; role: string; name: string }[];
   significatorPreference: "woman" | "man" | "both";
   focus: "Woman" | "Man" | null;
   cardMeanings: {
     position: number;
     name: string;
-    traditionalMeaning: string;
-    contextualMeaning: string;
-    contextualDomain: string;
+    meaning: string;
     provenance: string;
   }[];
+  relations: { positions: string; cards: string; meaning: string; provenance: string }[];
+  triples: { positions: string; cards: string }[];
+  groups: { kind: string; label: string; positions: string; cards: string }[];
+  houses: { house: number; theme: string; card: string; cardId: number }[];
   combinationMeanings: ContextualCombinationMeaning[];
   questionAnalysis: {
     originalQuestion: string;
@@ -141,13 +117,12 @@ export interface AiContext {
     subject: string | null;
     intent: string | null;
     outcome: string | null;
-    orientation: string | null;
     options: string[];
     focus: { subject?: string | null; intent?: string | null } | null;
     understandingSource: string;
     understood: boolean;
   };
-  subjectRelevance: Record<string, number[]>;
+  topicCards: number[];
   plan: InterpretationPlan | null;
   source: "native";
   questionUnderstandingSource: "deepseek" | "native-neutral" | "traditional" | "native";
@@ -163,25 +138,24 @@ export interface AiContext {
 export function buildAiContext(input: AiContextInput): AiContext {
   const activeQuestion = input.followUpQuestion ?? input.question;
   const analysis = normalizedAnalysis(activeQuestion, input.plan?.analysis ?? input.analysis ?? null);
-  const facts = input.facts ?? buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
-  const domain = meaningDomain(analysis.subject);
-  const rel = input.relationGraph ?? buildRelationGraph(facts, analysis.subject ? [analysis.subject] : [], domain);
+  const facts =
+    input.facts ??
+    buildSpreadFacts(
+      input.spreadId,
+      input.cardIds,
+      input.significatorPreference ?? "both",
+    );
+  const rel = input.relationGraph ?? buildRelationGraph(facts);
   const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
   const relations = rel.edges.map((edge) => ({
     positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
     cards: `${name(edge.pair.cardA)} → ${name(edge.pair.cardB)}`,
-    direction: edge.pair.direction,
-    relation: edge.relation,
-    directionBand: edge.direction,
-    provenance: RELATION_PROVENANCE[edge.relation] ?? "ordered-combination",
+    meaning: edge.meaning,
+    provenance: edge.provenance,
   }));
-  const triples = rel.triples.map((triple) => ({
+  const triples = facts.triples.map((triple) => ({
     positions: triple.positions.join("-"),
     cards: triple.cardIds.map(name).join(" → "),
-    relation: triple.relation,
-    direction: triple.direction,
-    meaning: triple.meaning,
-    provenance: triple.provenance,
   }));
   const groups = facts.groups.map((group) => ({
     kind: group.kind,
@@ -189,31 +163,24 @@ export function buildAiContext(input: AiContextInput): AiContext {
     positions: group.positions.join("-"),
     cards: group.cardIds.map(name).join(" → "),
   }));
-  const houses = facts.houses.map((house) => ({
+  const houses = rel.houses.map((house) => ({
     house: house.house,
     theme: HOUSE_DEFINITIONS[house.house - 1]?.theme ?? "",
-    card: CARD_PROFILES[house.cardId]?.name ?? "",
+    card: house.cardName,
+    cardId: house.cardId,
   }));
-  const domainLabel = DOMAIN_LABELS[domain];
-  const cardMeanings = facts.cards.map((card) => {
-    const traditionalMeaning = KNOWLEDGE_BANK[`card.${card.cardId}`] ?? "No reviewed meaning is catalogued for this card.";
-    const contextual = contextualMeaning(card.cardId, domain);
-    return {
-      position: card.position,
-      name: card.name,
-      traditionalMeaning,
-      contextualMeaning: contextual.clause,
-      contextualDomain: domainLabel,
-      provenance: `${REVIEW_STATUS_LABELS["source-compared"]}; contextual meaning for ${domainLabel}`,
-    };
-  });
+  const cardMeanings = facts.cards.map((card) => ({
+    position: card.position,
+    name: card.name,
+    meaning: KNOWLEDGE_BANK[`card.${card.cardId}`] ?? "",
+    provenance: KNOWLEDGE_PROVENANCE.card(CARD_PROFILES[card.cardId]?.sourceIds ?? []),
+  }));
   const significators = facts.significators.map((sig) => ({
     position: sig.position,
     role: sig.role,
     name: CARD_PROFILES[sig.cardId]?.name ?? "",
   }));
   const preference = input.significatorPreference ?? "both";
-  const plan = input.plan ?? null;
   const understandingSource = analysis.understandingSource ?? "native-neutral";
   const markdownSource =
     understandingSource === "understanding-service"
@@ -223,6 +190,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
         : understandingSource === "rules"
           ? "traditional"
           : "native-neutral";
+
   return {
     version: AI_CONTEXT_VERSION,
     generatedAt: new Date().toISOString(),
@@ -236,23 +204,27 @@ export function buildAiContext(input: AiContextInput): AiContext {
       row: card.row,
       column: card.column,
     })),
-    relations,
-    triples,
-    groups,
-    houses,
-    significator: significators[0] ?? null,
     significators,
     significatorPreference: preference,
     focus: preference === "woman" ? "Woman" : preference === "man" ? "Man" : null,
     cardMeanings,
-    combinationMeanings: combinationMeaningsForGraph(rel, domain),
+    relations,
+    triples,
+    groups,
+    houses,
+    combinationMeanings: buildContextualCombinationMeanings({
+      spreadId: input.spreadId,
+      cardIds: input.cardIds,
+      facts,
+      relationGraph: rel,
+      significatorPreference: preference,
+    }),
     questionAnalysis: {
       originalQuestion: analysis.originalQuestion ?? activeQuestion,
       normalizedQuestion: analysis.normalizedQuestion ?? null,
       subject: analysis.subject ? SUBJECT_LABELS[analysis.subject] : null,
       intent: analysis.intent ? INTENT_LABELS[analysis.intent] : null,
       outcome: analysis.outcome ?? null,
-      orientation: analysis.orientation ?? null,
       options: analysis.options ?? [],
       focus: analysis.focus
         ? { subject: analysis.focus.subject ?? null, intent: analysis.focus.intent ?? null }
@@ -260,8 +232,8 @@ export function buildAiContext(input: AiContextInput): AiContext {
       understandingSource,
       understood: analysis.understood,
     },
-    subjectRelevance: analysis.subject ? { [analysis.subject]: SUBJECT_CARD_RELEVANCE[analysis.subject] } : {},
-    plan,
+    topicCards: analysis.subject ? (TOPIC_CARDS[analysis.subject] ?? []) : [],
+    plan: input.plan ?? null,
     source: "native",
     questionUnderstandingSource: markdownSource,
     answerSource: input.answerSource ?? input.narrativeSource ?? "native",
@@ -271,12 +243,12 @@ export function buildAiContext(input: AiContextInput): AiContext {
     nativeAnswer: input.nativeReading?.answer ?? null,
     nativeReading: input.nativeReading?.reading ?? null,
     instructions: [
-      "Read the cards as one connected story, using only the valid geometric relationships and sequences listed above.",
+      "Read the cards as one connected spread, using only the supplied geometric pairs, lines and houses.",
       "Answer the actual question; do not adopt the question's assumptions as facts.",
-      "Every interpretive claim must trace to the drawn cards and their stated positions.",
-      "Card meanings and combination meanings are quoted from the app's knowledge base; original-contextual combinations are the app's own readings, not historical doctrine.",
-      "Preserve conflicting evidence and uncertainty; do not claim more certainty than the cards support.",
-      "State the answer directly, then the reading.",
+      "Every interpretive claim must trace to a drawn card, a valid position and the documented knowledge-bank text supplied here.",
+      "Card core meanings are source-compared with expert review pending; pair notes and house themes are application-authored original-contextual texts, not historical claims.",
+      "Do not add semantic relation classes, polarity verdicts or card meanings not present here.",
+      "Preserve uncertainty and do not claim more than the documented texts support.",
     ],
   };
 }
@@ -305,7 +277,10 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push("");
   lines.push("## Question");
   lines.push(context.question);
-  if (context.questionAnalysis.normalizedQuestion && context.questionAnalysis.normalizedQuestion !== context.question) {
+  if (
+    context.questionAnalysis.normalizedQuestion &&
+    context.questionAnalysis.normalizedQuestion !== context.question
+  ) {
     lines.push("");
     lines.push(`Normalized question: ${context.questionAnalysis.normalizedQuestion}`);
   }
@@ -323,48 +298,49 @@ export function aiContextToMarkdown(context: AiContext): string {
     const at = card.row !== null ? ` (row ${card.row}, column ${card.column})` : "";
     lines.push(`- Position ${card.position}: ${card.name} (card ${card.cardId})${at}`);
   }
-  if (context.significator) {
-    lines.push(`- Significator: ${context.significator.name} at position ${context.significator.position} (${context.significator.role})`);
-  }
-  if (context.significators.length > 1) {
-    for (const sig of context.significators.slice(1)) {
-      lines.push(`- Additional significator: ${sig.name} at position ${sig.position} (${sig.role})`);
+  if (context.significators.length) {
+    for (const sig of context.significators) {
+      lines.push(`- Significator: ${sig.name} at position ${sig.position} (${sig.role})`);
     }
   }
   lines.push(`- Significator preference: ${context.significatorPreference}`);
   if (context.focus) lines.push(`- Reading focus: ${context.focus}.`);
   lines.push("");
-  lines.push("## Geometrical relationships (valid directed pairs only)");
+  lines.push("## Geometrical relationships (valid pairs only)");
   for (const relation of context.relations) {
-    lines.push(`- Positions ${relation.positions}: ${relation.cards} — ${relation.relation} (${relation.directionBand})${relation.direction ? `; ${relation.direction}` : ""}; provenance: ${relation.provenance}`);
+    lines.push(`- Positions ${relation.positions}: ${relation.cards} — ${relation.meaning} Provenance: ${relation.provenance}`);
   }
   if (context.triples.length) {
     lines.push("");
     lines.push("## Valid three-card sequences");
     for (const triple of context.triples) {
-      lines.push(`- Positions ${triple.positions}: ${triple.cards} — ${triple.relation} (${triple.direction}): ${triple.meaning} Provenance: ${triple.provenance}`);
+      lines.push(`- Positions ${triple.positions}: ${triple.cards}`);
     }
   }
   if (context.groups.length) {
     lines.push("");
     lines.push("## Spread lines and groups");
-    for (const group of context.groups) lines.push(`- ${group.label} [${group.kind}] positions ${group.positions}: ${group.cards}`);
+    for (const group of context.groups) {
+      lines.push(`- ${group.label} [${group.kind}] positions ${group.positions}: ${group.cards}`);
+    }
   }
   if (context.houses.length) {
     lines.push("");
     lines.push("## Houses (Grand Tableau)");
-    for (const house of context.houses) lines.push(`- House ${house.house} (${house.theme}): ${house.card}`);
+    for (const house of context.houses) {
+      lines.push(`- House ${house.house} (${house.theme}): ${house.card}`);
+    }
   }
   lines.push("");
-  lines.push("## Card meanings (traditional and contextual)");
+  lines.push("## Card meanings");
   for (const card of context.cardMeanings) {
-    lines.push(`- Position ${card.position} ${card.name}: ${card.traditionalMeaning} (${card.provenance}). Contextual [${card.contextualDomain}]: ${card.contextualMeaning}.`);
+    lines.push(`- Position ${card.position} ${card.name}: ${card.meaning} (${card.provenance})`);
   }
   if (context.combinationMeanings.length) {
     lines.push("");
-    lines.push("## Combination meanings used by the engine");
+    lines.push("## Pair meanings");
     for (const combination of context.combinationMeanings) {
-      lines.push(`- Positions ${combination.positions} ${combination.cards} — ${combination.relation} (${combination.directionBand}): ${combination.meaning} (${combination.provenance}).`);
+      lines.push(`- Positions ${combination.positions} ${combination.cards}: ${combination.meaning} (${combination.provenance})`);
     }
   }
   lines.push("");
@@ -374,7 +350,6 @@ export function aiContextToMarkdown(context: AiContext): string {
   lines.push(`- Subject: ${context.questionAnalysis.subject ?? "none"}`);
   lines.push(`- Intent: ${context.questionAnalysis.intent ?? "none"}`);
   lines.push(`- Asked outcome: ${context.questionAnalysis.outcome ?? "none"}`);
-  lines.push(`- Orientation: ${context.questionAnalysis.orientation ?? "none"}`);
   lines.push(`- Options: ${context.questionAnalysis.options.length ? context.questionAnalysis.options.join(" | ") : "none"}`);
   lines.push(`- Understood: ${context.questionAnalysis.understood ? "yes" : "no"}`);
   lines.push(
@@ -383,25 +358,17 @@ export function aiContextToMarkdown(context: AiContext): string {
       : `- Understanding source: ${context.questionAnalysis.understandingSource}`,
   );
   if (context.questionAnalysis.understandingSource === "native-neutral") {
-    lines.push("- Question analysis unavailable: neutral traditional card information only (no local question inference).");
+    lines.push("- Question analysis unavailable: neutral documented card information only (no local question inference).");
   }
   if (context.questionAnalysis.focus) {
     lines.push(`- Explicit focus: subject=${context.questionAnalysis.focus.subject ?? "auto"}, intent=${context.questionAnalysis.focus.intent ?? "auto"}`);
   }
-  if (Object.keys(context.subjectRelevance).length) {
-    lines.push("");
-    lines.push("## Cards the question makes relevant");
-    for (const [subject, cards] of Object.entries(context.subjectRelevance)) {
-      lines.push(`- ${subject}: ${cards.join(", ")}`);
-    }
+  if (context.topicCards.length) {
+    lines.push(`- Topic cards for this subject: ${context.topicCards.join(", ")}`);
   }
   lines.push("");
-  lines.push("## Interpretation plan (actual native plan)");
-  lines.push(`- Direction: ${context.plan?.direction ?? "not attached"}`);
-  lines.push(`- Core combinations: ${context.plan?.combinations.length ?? 0}`);
-  lines.push(`- Supporting combinations: ${context.plan?.supporting.length ?? 0}`);
-  lines.push(`- Counter-evidence combinations: ${context.plan?.contradicting.length ?? 0}`);
-  lines.push(`- Unresolved: ${context.plan?.unresolved.join("; ") || "none"}`);
+  lines.push("## Interpretation plan");
+  lines.push(`- Combination interpretations: ${context.plan?.combinations.length ?? 0}`);
   if (context.plan?.synthesis) {
     lines.push(`- Synthesis: ${context.plan.synthesis.summary}`);
     lines.push(`- Question focus: ${context.plan.synthesis.focus}`);

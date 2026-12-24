@@ -26,25 +26,22 @@ function allSources(dir: string, base = ""): string[] {
 }
 
 describe("combination explorer logic", () => {
-  it("reads the same two cards differently when their order is reversed", () => {
+  it("keeps card order in the explorer while exposing the authored pair note", () => {
     const forward = getCombinationReading(10, 33, "general")!;
     const reverse = getCombinationReading(33, 10, "general")!;
     expect(forward.first.name).toBe("Scythe");
     expect(reverse.first.name).toBe("Key");
-    expect(forward.relation).toBe("closure-then-renewal");
-    expect(reverse.relation).toBe("closure-threat");
-    expect(forward.direction).toBe("favourable");
-    expect(reverse.direction).toBe("unfavourable");
-    expect(forward.interpretation).not.toBe(reverse.interpretation);
-    expect(forward.reversed.differs).toBe(true);
+    expect(forward.interpretation).toBe(forward.knowledgeBank!.text);
+    expect(reverse.interpretation).toBe(reverse.knowledgeBank!.text);
+    expect(forward.interpretation).toBe(reverse.interpretation);
+    expect(forward.provenance).toContain("original-contextual");
   });
 
-  it("applies life-context domains to the contextual interpretation", () => {
+  it("keeps contextual life-area labels without replacing the documented meaning", () => {
     const general = getCombinationReading(24, 6, "general")!;
     const relationship = getCombinationReading(24, 6, "relationships")!;
-    expect(relationship.context.domain).toBe("relationships");
-    expect(relationship.interpretation).toBe(general.interpretation);
     expect(relationship.context.label).toBe("Love & relationships");
+    expect(relationship.interpretation).toBe(general.interpretation);
   });
 
   it("rejects selecting the same card and unknown context falls back to general", () => {
@@ -81,11 +78,11 @@ describe("Learn makes no AI or network calls", () => {
     }
   });
 
-  it("drives the explorer from the native engine primitives", () => {
+  it("drives the explorer from the documented knowledge bank", () => {
     const source = read("lib/learn/combinations.ts");
-    expect(source).toContain("classifyPairRelation");
-    expect(source).toContain("interpretPairContext");
     expect(source).toContain("KNOWLEDGE_BANK");
+    expect(source).toContain("getKnowledgeBankPairNote");
+    expect(source).not.toContain("classifyPairRelation");
     expect(read("app/learn/combinations/page.tsx")).toContain("getCombinationReading");
     expect(read("app/learn/card-combinations/page.tsx")).toContain("/learn/combinations");
   });

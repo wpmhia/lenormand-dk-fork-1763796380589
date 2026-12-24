@@ -45,10 +45,9 @@ describe("Learn visual and accessibility guardrails", () => {
     expect(explorer).toContain('htmlFor="combination-first"');
     expect(explorer).toContain('htmlFor="combination-second"');
     expect(explorer).toContain('htmlFor="combination-context"');
-    expect(explorer).toContain("Reverse order");
-    expect(explorer).toContain("If the order is reversed");
-    expect(explorer).toContain("Native knowledge bank");
-    expect(explorer).toContain("original contextual interpretation");
+    expect(explorer).toContain("Show ");
+    expect(explorer).toContain("Knowledge bank");
+    expect(explorer).toContain("original-contextual pair note");
     expect(explorer).toMatch(/no AI request is made/i);
   });
 

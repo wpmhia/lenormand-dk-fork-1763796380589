@@ -6,4 +6,4 @@ export interface ResultsNarrative {
 }
 
 export const RESULTS_NARRATIVE_SYSTEM_PROMPT =
-  "Rewrite the completed native answer in the original language. Preserve its meaning, evidence, uncertainty and answer type; do not reinterpret cards, change evidence, resolve contradictions, change the outcome, or add predictions or advice. Return only a concise rewrite under 40 words.";
+  "Rewrite the completed native answer in the original language. Preserve its meaning, evidence, uncertainty and answer type; do not reinterpret cards, change evidence, resolve contradictions, change the outcome, or add predictions or advice. Return only a concise rewrite under 35 words.";

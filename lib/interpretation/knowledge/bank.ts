@@ -46,6 +46,14 @@ const CARD_TEXTS: Record<string, string> = {
   "card.36": "The Cross weighs. Burden, hardship and duty belong to it, with faith or destiny as a secondary reading in some traditions. Where it stands, something must be carried, and the carrying is unavoidable.",
 };
 
+/** Honest provenance labels based on the existing source registries. */
+export const KNOWLEDGE_PROVENANCE = {
+  card: (sourceIds: string[]): string =>
+    `source-compared card meaning (${sourceIds.join(", ") || "source IDs pending"}); expert review pending; not a claim of independent expert approval`,
+  pair: "application-authored pair note (original-contextual; no historical source claim)",
+  house: "application-authored house theme (original-contextual; standard house-of-card-N construct; no historical source claim)",
+} as const;
+
 export const KNOWLEDGE_BANK: KnowledgeBank = {
   ...CARD_TEXTS,
   ...Object.fromEntries(Object.entries(PAIR_TEXTS_A).map(([k, v]) => [`pair.${k}`, v])),

@@ -1,55 +1,25 @@
 # Knowledge provenance — Lenormand Intelligence native knowledge base
 
-The knowledge base distinguishes what tradition documents from what this application authored.
 Nothing is labelled with a source it does not have.
 
-## Review statuses
+## Verified inventory (2026-12-24)
 
-| Status | Meaning | Where used |
+| Layer | Count | Verified provenance |
 | --- | --- | --- |
-| `source-compared` | Compared against the documented sources in `public/data/card-meaning-sources.json` (7 sources: 1799 Game of Hope tradition via Lenormand Reader, Lisa Boswell, etc.). Expert review of the comparison is still pending, as marked in cards.json. | Individual card general meanings (`cards.json`, mirrored in `lib/interpretation/knowledge/cards.ts` card profiles). |
-| `source-reviewed` | Combination checked against the sources we can verify. | A small set of pair overrides with well-documented traditional combinations (e.g. Mountain+Ship, Tree+Sun, Fish+Fox, Fox+Tower). |
-| `tradition-dependent` | Where traditions disagree, the text says so. | Noted inline where relevant (e.g. Cross secondary readings, Fox deception contexts). |
-| `original-contextual` | Authored for this application. Not a historical claim. | The vast majority of the 630 pair texts, pattern texts, question leads, answer patterns and house themes. |
-| `unreviewed` | Quarantined. Excluded from production selection. | The legacy pair dataset is **not** restored anywhere; it was treated as research material only. |
+| Card core meanings | 36/36 | `public/data/cards.json`: `source-compared; expert review pending`; per-card `sourceIds` point to `public/data/card-meaning-sources.json` (modern practitioner references and the 1799 game/deck artifact). Expert review is still pending. |
+| Pair notes | 630/630 unordered pairs | Application-authored `original-contextual` text in `knowledge/pairs/*`. `public/data/canonical-pairs.json` has **zero** source-reviewed pairs. No historical doctrine claim. |
+| House themes | 36/36 | Application-authored `original-contextual` wording of the standard house-of-card-N construct. No historical doctrine claim. |
+| Pair overrides | 0 | Removed. Every former override had `sourceIds: []` and `reviewStatus: original-contextual`; no source-supported knowledge was lost. |
 
-## What each layer contains
+## What remains in the native interpretation path
 
-- **Card profiles** (`knowledge/cards.ts`): concepts, semantic effects, polarity, tempo, subject
-  relevance, per-card provenance from the reviewed `cards.json` sources.
-- **Pair texts** (`knowledge/pairs/`): 630 authored paragraphs, one per unordered pair. Ordered
-  readings are supported by the geometry layer (lines carry direction; the text bank holds the
-  unordered meaning, with `pair.*` overrides in `pairs/overrides.ts` carrying relation direction
-  where it matters, e.g. Mountain→Key reads differently from Key→Mountain).
-- **House definitions** (`knowledge/houses.ts`): 36 house themes for the Grand Tableau. These are
-  the app's contextual phrasing of the standard house-of-card-N construct; they are marked
-  `original-contextual` and never presented as 19th-century doctrine.
-- **Patterns** (`knowledge/patterns.ts`): sequence signatures over card effect classes with authored
-  obstruction/resolution/renewal readings.
-- **Question and answer texts** (`knowledge/bank.ts`): 16 subjects × 14 intents leads, 4 directions ×
-  14 intents answer patterns, assumption and refusal texts.
+- `structured-facts.ts`: literal spread geometry — positions, draw order, valid adjacent pairs, rows, columns, diagonals, centre axis, significators and house positions.
+- `relation-graph.ts`: attaches the documented knowledge-bank pair note to each valid pair and the house/card texts to each Grand Tableau placement. No relation classes, directions, affinities or scores.
+- `card-subjects.ts`: explicit traditional topic cards (e.g. Ring for commitment, Heart for love, House for home, Fish for finances); no relevance scores.
+- `engine.ts`: selects the traditional focal evidence (line pairs; centre/topic lines for the Petit Tableau; significator neighbours, centre-axis/topic/significator houses in the Grand Tableau) and frames it against the question. No polarity verdict.
+- `contextual-narrative.ts`: deterministic presentation of the same authoritative meanings and geometry.
+- DeepSeek call 1: question understanding only (`question`, `subject`, `intent`, `outcome`, `options`). DeepSeek call 2: plain-text rewrite of the completed native answer only.
 
-## Open datasets investigated
+## Removed invented layers
 
-No maintained, permissively licensed dataset of documented Lenormand combination meanings was
-found. Existing compilations (practitioner websites, card-combination books) are copyrighted
-compilations and were not copied. All combination text is therefore originally written, and the
-app says so in the Copy-for-AI provenance labels and in `docs/interpretation/architecture-decisions.md`.
-
-## The quarantined legacy dataset
-
-`public/data/canonical-pairs.json` previously documented a quarantine with `legacyData` pointing
-at `lib/legacy-cards-unreviewed.json` (the content had already been deleted). The file remains
-empty of pairs; the native engine does not read it. No legacy pair text was restored to
-production.
-
-## Rules the bank lives by
-
-1. Every interpretive claim in a reading must trace to actual cards and valid relations in the
-   spread (enforced by the engine's evidence refs and tested in `engine.test.ts`).
-2. Missing keys are surfaced in `Plan.missing`, never silently filled (tested).
-3. The question determines relevance and context, never the answer (deception-suspected and
-   assumption tests).
-4. No timing dates, no invented persons, no confidence percentages (purity and machinery tests).
-5. Subject→card relevance maps (`SUBJECT_CARD_RELEVANCE`) are the app's own contextual mapping,
-   used only to choose which combinations the reading foregrounds.
+Relation classifications, `SymbolicDirection` and aggregation, favourable/unfavourable verdicts, generic semantic effects, the domain context replacement table, pair overrides, house affinity, reconstructed ordered/triple composition prose, artificial relevance scores/concept dictionaries, English question-classification regexes and intent-specific answer templates.

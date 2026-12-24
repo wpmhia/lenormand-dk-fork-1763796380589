@@ -5,7 +5,6 @@ import {
   QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
   normalizeQuestionIntent,
   normalizeQuestionOptions,
-  normalizeQuestionOrientation,
   normalizeQuestionSubject,
   type QuestionUnderstanding,
 } from "@/lib/interpretation/question-understanding";
@@ -182,16 +181,8 @@ async function fetchQuestionUnderstanding(
     normalizedQuestion,
     subject: normalizeQuestionSubject(envelope?.subject),
     intent: normalizeQuestionIntent(envelope?.intent),
-    outcome:
-      typeof envelope?.outcome === "string"
-        ? envelope.outcome.trim() || null
-        : typeof envelope?.propositionText === "string"
-          ? envelope.propositionText.trim() || null
-          : null,
-    orientation: normalizeQuestionOrientation(
-      envelope?.orientation ?? envelope?.outcomeOrientation ?? envelope?.propositionDesirability,
-    ),
-    options: normalizeQuestionOptions(envelope?.options ?? envelope?.alternatives),
+    outcome: typeof envelope?.outcome === "string" ? envelope.outcome.trim() || null : null,
+    options: normalizeQuestionOptions(envelope?.options),
     cached: false,
     fallback: false,
     meta:

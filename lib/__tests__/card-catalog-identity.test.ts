@@ -82,7 +82,6 @@ describe("card catalog: downstream registries use canonical names", () => {
     facts.houses.forEach((house, index) => {
       expect(house.house).toBe(index + 1);
       expect(house.cardId).toBe(shuffled[index].id);
-      expect(house.houseConcepts.length).toBeGreaterThan(0);
     });
   });
 });

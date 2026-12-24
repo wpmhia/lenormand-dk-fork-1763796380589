@@ -398,9 +398,6 @@ export default function PracticeReadingsPage() {
                         <p className="text-xs font-medium text-foreground">
                           {note.label}
                         </p>
-                        <Badge variant="outline" className="text-[10px]">
-                          {note.relationLabel}
-                        </Badge>
                       </div>
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         {note.text}

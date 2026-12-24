@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildNativeReading, buildFollowUpReading } from "@/lib/interpretation/narrative";
-import { interpretPairContext } from "@/lib/interpretation/contextual";
-import { CARD_CONTEXT, contextualMeaning, meaningDomain } from "@/lib/interpretation/knowledge/context";
+import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
+import { KNOWLEDGE_BANK, KNOWLEDGE_PROVENANCE } from "@/lib/interpretation/knowledge/bank";
 import { resolveQuestionAnalysis } from "@/lib/interpretation/question-router";
+import { TOPIC_CARDS } from "@/lib/interpretation/card-subjects";
 import type { QuestionSubject } from "@/lib/interpretation/schema";
-
-const DOMAINS: QuestionSubject[] = [
-  "love", "marriage", "attraction", "communication", "family", "friendship", "career",
-  "business", "money", "housing", "education", "travel", "development", "health", "decisions",
-];
 
 async function reading(
   question: string,
@@ -25,26 +21,24 @@ async function reading(
   });
 }
 
-describe("contextual card meanings", () => {
-  it("gives every card a structured meaning in every life domain", () => {
+describe("knowledge provenance and topic cards", () => {
+  it("gives every card a source-compared meaning while pair and house notes are clearly original-contextual", () => {
     for (let id = 1; id <= 36; id += 1) {
-      expect(CARD_CONTEXT[id], `card ${id}`).toBeDefined();
-      for (const subject of ["general", ...DOMAINS] as (QuestionSubject | "general")[]) {
-        const meaning = contextualMeaning(id, subject === "general" ? "general" : meaningDomain(subject));
-        expect(meaning.noun, `${id}/${subject} noun`).toBeTruthy();
-        expect(meaning.clause, `${id}/${subject} clause`).toBeTruthy();
-      }
+      expect(CARD_PROFILES[id]!.sourceIds.length).toBeGreaterThan(0);
+      expect(KNOWLEDGE_BANK[`card.${id}`]).toBeTruthy();
+      expect(KNOWLEDGE_PROVENANCE.card(CARD_PROFILES[id]!.sourceIds)).toContain("expert review pending");
     }
+    expect(KNOWLEDGE_PROVENANCE.pair).toContain("original-contextual");
+    expect(KNOWLEDGE_PROVENANCE.pair).toContain("no historical source claim");
+    expect(KNOWLEDGE_PROVENANCE.house).toContain("original-contextual");
   });
 
-  it("keeps traditional pair meaning stable across life domains while application changes", () => {
-    const love = interpretPairContext(14, 19, "continuation", "relationships");
-    const career = interpretPairContext(14, 19, "continuation", "career");
-    expect(love.text).toBe(career.text);
-    expect(love.text).toBe(interpretPairContext(14, 19, "continuation", "relationships").text);
-    expect(love.provenance).not.toBe(career.provenance);
-    expect(love.provenance).toContain("love and relationships");
-    expect(career.provenance).toContain("work and career");
+  it("identifies explicit traditional topic cards without relevance scores", () => {
+    expect(TOPIC_CARDS.marriage).toEqual(expect.arrayContaining([25, 24]));
+    expect(TOPIC_CARDS.love).toContain(24);
+    expect(TOPIC_CARDS.housing).toContain(4);
+    expect(TOPIC_CARDS.money).toContain(34);
+    expect(TOPIC_CARDS.friendship).toContain(18);
   });
 });
 
@@ -65,16 +59,16 @@ describe("controlled readings: question, cards and spread change the result", ()
     expect(heavy.answer).toContain("Mountain");
   });
 
-  it("reads reversed card sequences differently", async () => {
+  it("preserves draw order for reversed card sequences", async () => {
     const forward = await reading("Will my relationship improve?", [24, 21, 33]);
     const reversed = await reading("Will my relationship improve?", [33, 21, 24]);
-    expect(forward.plan.combinations.map((item) => item.relation)).not.toEqual(
-      reversed.plan.combinations.map((item) => item.relation),
+    expect(forward.plan.combinations.map((item) => item.cardIds)).not.toEqual(
+      reversed.plan.combinations.map((item) => item.cardIds),
     );
     expect(forward.reading).not.toBe(reversed.reading);
   });
 
-  it("keeps a follow-up on the same cards and inherits context", async () => {
+  it("keeps a follow-up on the same cards", async () => {
     const original = await reading("Will my relationship improve?", [24, 21, 33, 2, 25], "sentence-5");
     const followUp = await buildFollowUpReading({
       spreadId: "sentence-5",

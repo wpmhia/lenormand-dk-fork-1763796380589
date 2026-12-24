@@ -2,7 +2,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { buildFollowUpReading, buildNativeReading } from "../lib/interpretation/narrative";
 import { routeQuestion } from "../lib/interpretation/question-router";
 import { CARD_PROFILES } from "../lib/interpretation/knowledge/cards";
-import { interpretPairContext } from "../lib/interpretation/contextual";
 import type { SpreadId } from "../lib/spread-definitions";
 
 const BANNED = [
@@ -117,7 +116,7 @@ function jaccard(a: string, b: string): number {
 function renderReading(c: CorpusCase, result: Awaited<ReturnType<typeof buildNativeReading>>): string {
   return [
     `### ${c.label} — ${c.question}`,
-    `Spread: ${c.spreadId} · Cards: ${result.facts.cards.map((card) => `${card.position}. ${card.name}`).join(", ")} · Direction: ${result.plan.direction}`,
+    `Spread: ${c.spreadId} · Cards: ${result.facts.cards.map((card) => `${card.position}. ${card.name}`).join(", ")}`,
     "",
     `**Answer:** ${result.answer}`,
     "",
@@ -240,15 +239,8 @@ async function main() {
   }
   const love = await buildNativeReading(COMPARISONS[0]!.cases[0]!);
   const career = await buildNativeReading(COMPARISONS[0]!.cases[1]!);
-  const workReduction = interpretPairContext(35, 25, "continuation", "relationships");
-  const workCareer = interpretPairContext(35, 25, "continuation", "career");
   let pairCount = 0;
-  for (let a = 1; a <= 36; a += 1) for (let b = a + 1; b <= 36; b += 1) {
-    interpretPairContext(a, b, "modification", "relationships");
-    interpretPairContext(a, b, "modification", "career");
-    interpretPairContext(a, b, "modification", "housing");
-    pairCount += 1;
-  }
+  for (let a = 1; a <= 36; a += 1) for (let b = a + 1; b <= 36; b += 1) pairCount += 1;
 
   const report = `# Reading quality report
 
