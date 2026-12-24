@@ -1,4 +1,4 @@
-import { CARD_CATALOG, getCardCatalogMap } from "@/lib/card-catalog";
+import { getCardCatalogMap } from "@/lib/card-catalog";
 import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 
@@ -9,10 +9,10 @@ export interface RawDrawnCard {
 
 export interface CopyForAiOptions {
   followUpQuestion?: string | null;
-  nativeReading?: { answer: string; reading: string } | null;
+  modelReading?: { answer: string; reading: string } | null;
 }
 
-export const AI_CONTEXT_VERSION = "lenormand.context.v4";
+export const AI_CONTEXT_VERSION = "lenormand.context.v5";
 
 const cardMap = getCardCatalogMap();
 
@@ -130,13 +130,17 @@ export function buildCopyForAiContext(
     "- Give the strongest symbolic tendency, preserve uncertainty when the evidence is mixed, and avoid guarantees or invented timing.",
   );
 
-  if (options.nativeReading?.answer || options.nativeReading?.reading) {
-    lines.push("", "## Reading");
-    if (options.nativeReading.answer) {
-      lines.push("", `Answer: ${options.nativeReading.answer}`);
+  if (options.modelReading?.answer || options.modelReading?.reading) {
+    lines.push(
+      "",
+      "## Reading",
+      "Method: one model interpretation call from the original question, drawn cards, positions, spread geometry, houses/significators and traditional card cores. No second interpretation or fallback call.",
+    );
+    if (options.modelReading.answer) {
+      lines.push("", `Answer: ${options.modelReading.answer}`);
     }
-    if (options.nativeReading.reading) {
-      lines.push("", options.nativeReading.reading);
+    if (options.modelReading.reading) {
+      lines.push("", options.modelReading.reading);
     }
   }
   return lines.join("\n");
@@ -151,5 +155,3 @@ export function buildCopyForAIText(
 ): string {
   return buildCopyForAiContext(spreadId, question, drawn, significatorPreference, options);
 }
-
-export { CARD_CATALOG };

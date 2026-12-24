@@ -20,7 +20,7 @@ interface CopyForAIButtonProps {
   drawn: ReadingCard[];
   significatorPreference?: SignificatorPreference;
   followUpQuestion?: string | null;
-  nativeReading?: { answer: string; reading: string } | null;
+  modelReading?: { answer: string; reading: string } | null;
   compact?: boolean;
 }
 
@@ -37,7 +37,7 @@ export function CopyForAIButton({
   drawn,
   significatorPreference = "both",
   followUpQuestion = null,
-  nativeReading = null,
+  modelReading = null,
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [manualText, setManualText] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function CopyForAIButton({
     // Build the export at activation time so it always mirrors the currently displayed reading.
     const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
       followUpQuestion,
-      nativeReading,
+      modelReading,
     });
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });
     const ok = await copyTextToClipboard(text);

@@ -17,7 +17,7 @@ const LAYOUTS = [
   ["grand-tableau", 36],
 ] as const;
 
-describe("Copy for AI: self-contained context from D native facts", () => {
+describe("Copy for AI: self-contained context from native spread facts", () => {
   it.each(LAYOUTS)("%s carries question, spread and every card position", (spreadId, count) => {
     const text = buildCopyForAiContext(spreadId, "Will this work out?", drawn(count));
     expect(text).toContain("Will this work out?");
@@ -59,7 +59,7 @@ describe("Copy for AI: self-contained context from D native facts", () => {
       [24, 21, 33].map((id, position) => ({ id, position })),
       "both",
       {
-        nativeReading: {
+        modelReading: {
           answer: "Yes, with conditions.",
           reading: "Heart meets Mountain, then Key.",
         },
@@ -68,6 +68,7 @@ describe("Copy for AI: self-contained context from D native facts", () => {
     expect(text).toContain("Heart");
     expect(text).toContain("fixed pair doctrine");
     expect(text).toContain("Answer: Yes, with conditions.");
+    expect(text).toContain("one model interpretation call");
     expect(text).toContain("Heart meets Mountain, then Key.");
   });
 

@@ -14,6 +14,8 @@ An independent read-only review of the migration diff and review packet was comp
 - Review packet now includes the exact facts supplied to the model and a manual (not automated) checklist; report arithmetic and language-test wording were corrected.
 - Dead code/config cleanup: unused `jsonObjectMode`, unused structured-fact fields, unused constants, nonexistent test include, `ts-pattern` and `fast-check` dependencies removed. Lockfiles updated.
 - Prompt v7 clarifies orthogonal versus diagonal adjacency after review identified ambiguous “beside” wording on a 3×3 diagonal.
+- Copy for AI now uses `modelReading` and context version `lenormand.context.v5`, states the one-call method, and contains no native-engine or question-understanding terminology.
+- The reviewed migration commit `67ac29d` was verified; this follow-up commit only updates Copy-for-AI wording/version and review artifacts.
 
 ## Requirements check
 

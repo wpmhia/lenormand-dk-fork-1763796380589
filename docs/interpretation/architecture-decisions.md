@@ -31,7 +31,7 @@ Daily-card readings and local classic card meanings use no provider call. Provid
 - `lib/interpretation/client.ts`, `hooks/useReading.ts`: browser state for a reading and follow-ups.
 - `lib/interpretation/reading.ts`: technical details and static saved-reading reconstruction.
 - `lib/interpretation/structured-facts.ts`: grid geometry, positions, lines, significators, houses.
-- `lib/copy-for-ai.ts`: local self-contained clipboard export (context version `lenormand.context.v4`).
+- `lib/copy-for-ai.ts`: local self-contained clipboard export (context version `lenormand.context.v5`).
 - `lib/interpretation/relation-graph.ts`, `knowledge/bank.ts`, `knowledge/houses.ts`, `knowledge/pairs/*`: retained for Learn/reference material only.
 
 ## Decisions

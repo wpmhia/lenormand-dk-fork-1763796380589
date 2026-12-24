@@ -127,7 +127,7 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const aiCopied = await page.evaluate(() => navigator.clipboard.readText());
   expect(aiCopied).toContain("LENORMAND INTELLIGENCE");
-  expect(aiCopied).toContain("lenormand.context.v4");
+  expect(aiCopied).toContain("lenormand.context.v5");
   expect(aiCopied).toContain("Will my relationship improve?");
   expect(aiCopied).toContain("Heart");
   expect(aiCopied).toContain(displayedAnswer);

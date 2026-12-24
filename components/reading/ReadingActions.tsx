@@ -129,7 +129,7 @@ export function ReadingActions({
         drawn={drawn}
         significatorPreference={significatorPreference}
         followUpQuestion={followUpQuestion}
-        nativeReading={{ answer: reading.answer, reading: reading.reading }}
+        modelReading={{ answer: reading.answer, reading: reading.reading }}
         compact
       />
 
