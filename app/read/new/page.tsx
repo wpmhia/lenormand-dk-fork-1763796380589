@@ -9,7 +9,6 @@ import { BackLink } from "@/components/BackLink";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
-import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { significatorToPreference } from "@/lib/significator";
 import {
   TRADITIONAL_SPREADS,
@@ -28,7 +27,6 @@ import {
 } from "@/components/reading";
 import { ReaderRevealPortrait } from "@/components/ReaderRevealPortrait";
 import { DrawStage } from "@/components/reading/DrawStage";
-import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
 
 const PhysicalCardInput = dynamic(() =>
   import("@/components/reading").then((mod) => ({ default: mod.PhysicalCardInput })),
@@ -100,12 +98,6 @@ function NewReadingPageContent() {
     step === "results",
     significatorType,
   );
-
-  // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
-  const classicAnalysis = useMemo(() => {
-    if (step !== "results" || drawnCards.length === 0) return null;
-    return buildClassicAnalysis(selectedSpread.id, question, drawnCards, allCards);
-  }, [step, drawnCards, selectedSpread.id, question, allCards]);
 
   // A random id for the completed spread. It is created the first time these drawn cards are
   // shown and is reused on every later display of the same spread, so repeat visits never count
@@ -440,14 +432,6 @@ function NewReadingPageContent() {
                     />
                   </ErrorBoundary>
               </div>
-
-              {/* Traditional meanings and geometry, collapsed by default. */}
-              {classicAnalysis && (
-                <ErrorBoundary>
-                  <ClassicAnalysisDisclosure analysis={classicAnalysis} />
-                </ErrorBoundary>
-              )}
-
 
               <div className="flex justify-center pt-1">
                 <Button

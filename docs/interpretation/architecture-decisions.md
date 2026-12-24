@@ -9,7 +9,7 @@ The application is English-only in interface and output. A user question may be 
 - **Native facts:** cards, exact positions, spread method, grid lines, Grand Tableau houses/significators and source-compared card cores.
 - **Answer:** one concise DeepSeek Flash call understands the original question and returns an English Answer only. It receives unordered card names, significators present and traditional card cores; it is explicitly forbidden from making positional, directional, temporal, adjacency or house claims.
 - **Reading:** deterministic English NLG generated locally from native facts, card meanings, house definitions and geometry. No model call, semantic engine or plan.
-- **Local features:** Classic analysis, Daily Card content, Learn modules and Copy for AI make no provider call.
+- **Local features:** Daily Card content, Learn/reference card meanings, card interactions and Copy for AI make no provider call.
 
 ## Current pipeline
 

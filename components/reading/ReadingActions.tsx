@@ -27,7 +27,6 @@ export interface ReadingActionsProps {
     answer: string;
     reading: string;
   };
-  technical?: string[];
   followUpQuestion?: string | null;
   cards?: ExportCard[];
   compact?: boolean;
@@ -38,9 +37,8 @@ export function buildReadingExportData({
   question,
   drawn,
   reading,
-  technical,
   cards,
-}: Pick<ReadingActionsProps, "spreadId" | "question" | "drawn" | "reading" | "technical" | "cards">): ReadingExportData {
+}: Pick<ReadingActionsProps, "spreadId" | "question" | "drawn" | "reading" | "cards">): ReadingExportData {
   const exportCards =
     cards && cards.length > 0
       ? cards
@@ -57,7 +55,6 @@ export function buildReadingExportData({
     cards: exportCards,
     answer: reading.answer,
     reading: reading.reading,
-    technical,
   };
 }
 
@@ -67,7 +64,6 @@ export function ReadingActions({
   drawn,
   significatorPreference = "both",
   reading,
-  technical,
   followUpQuestion = null,
   cards,
 }: ReadingActionsProps) {
@@ -80,8 +76,8 @@ export function ReadingActions({
   }, []);
 
   const exportData = useMemo(
-    () => buildReadingExportData({ spreadId, question, drawn, reading, technical, cards }),
-    [spreadId, question, drawn, reading, technical, cards],
+    () => buildReadingExportData({ spreadId, question, drawn, reading, cards }),
+    [spreadId, question, drawn, reading, cards],
   );
 
   const handleCopy = async () => {

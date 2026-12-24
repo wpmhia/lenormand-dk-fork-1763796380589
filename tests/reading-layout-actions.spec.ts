@@ -34,8 +34,7 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
     const reading = document.querySelector('[data-testid="native-reading-body"]');
     const actions = document.querySelector('[data-testid="reading-actions"]');
     const followUp = document.querySelector('[data-testid="follow-up-block"]');
-    const technical = document.querySelector('[data-testid="classic-analysis-disclosure"]');
-    const elements = { question, cards, answer, reading, actions, followUp, technical };
+    const elements = { question, cards, answer, reading, actions, followUp };
     const positions = Object.fromEntries(Object.entries(elements).map(([key, el]) => [key, el ? el.getBoundingClientRect().top + window.scrollY : null]));
     const inOrder = (before: Element | null, after: Element | null) =>
       Boolean(before && after && (before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -47,7 +46,6 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
         answerBeforeReading: inOrder(answer, reading),
         readingBeforeActions: inOrder(reading, actions),
         actionsBeforeFollowUp: inOrder(actions, followUp),
-        followUpBeforeTechnical: inOrder(followUp, technical),
       },
     };
   });
@@ -58,8 +56,10 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
     answerBeforeReading: true,
     readingBeforeActions: true,
     actionsBeforeFollowUp: true,
-    followUpBeforeTechnical: true,
   });
+  await expect(page.getByTestId("classic-analysis-disclosure")).toHaveCount(0);
+  await expect(page.getByText("Reading details")).toHaveCount(0);
+  await expect(page.getByText("Full traditional card meanings")).toHaveCount(0);
 
   const actions = page.getByTestId("reading-actions");
   await expect(actions).toHaveClass(/justify-end/);

@@ -78,10 +78,6 @@ export function readingPdfLines(data: ReadingExportData): PdfLine[] {
       { text: "", size: 5 },
     ]),
   ];
-  if (data.technical?.length) {
-    lines.push({ text: "Reading Details", bold: true, size: 12, gapBefore: 8 });
-    for (const technicalLine of data.technical) lines.push({ text: `• ${technicalLine}`, size: 8.5 });
-  }
   return lines;
 }
 

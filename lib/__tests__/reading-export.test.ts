@@ -17,7 +17,6 @@ const DATA: ReadingExportData = {
   ],
   answer: "Yes, communication opens with warmth and a clear next step.",
   reading: "Letter opens the line, Heart brings warmth, and Key closes with an opening.",
-  technical: ["Spread: sentence-3 (3 cards)"],
 };
 
 describe("authoritative reading export, copy and PDF", () => {
@@ -29,15 +28,12 @@ describe("authoritative reading export, copy and PDF", () => {
     expect(plain).toContain("1. Letter (#27)");
     expect(plain).not.toContain("Reading Details");
 
-    const detailed = buildReadingPlainText(DATA, { includeDetails: true });
-    expect(detailed).toContain("Reading Details");
-    expect(detailed).toContain("Spread: sentence-3 (3 cards)");
-
-    const markdown = buildReadingMarkdown(DATA, { includeDetails: true });
+    const markdown = buildReadingMarkdown(DATA);
     expect(markdown).toContain("**Question:** Will communication improve?");
     expect(markdown).toContain("## Answer");
     expect(markdown).toContain("## Your Reading");
     expect(markdown).toContain(DATA.reading);
+    expect(markdown).not.toContain("Reading Details");
   });
 
   it("changes the export when the current reading changes, keeping question, cards and interpretation together", () => {
@@ -63,6 +59,7 @@ describe("authoritative reading export, copy and PDF", () => {
     expect(text).toContain("Key");
     expect(text).toContain("Yes, communication opens with warmth");
     expect(text).toContain("Letter opens the line");
+    expect(text).not.toContain("Reading Details");
   });
 
   it("handles a long Grand Tableau export across pages without throwing", () => {

@@ -61,7 +61,6 @@ describe("production headers and CSP", () => {
       "app/read/new/page.tsx",
       "app/read/shared/[encoded]/SharedReadingClient.tsx",
       "app/history/page.tsx",
-      "components/ClassicAnalysisPanel.tsx",
       "components/DailyCardModal.tsx",
       "components/CopyForAIButton.tsx",
       "components/ReadingViewer.tsx",

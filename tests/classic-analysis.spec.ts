@@ -28,7 +28,6 @@ test("@smoke one interpretation call appears automatically after the cards are d
 
   await expect(page.getByTestId("native-answer")).toContainText(ANSWER, { timeout: 15_000 });
   await expect(page.getByTestId("native-reading-body")).toContainText(READING);
-  await expect(page.getByText("Full traditional card meanings")).toBeVisible();
   expect(interpretationCalls).toBe(1);
 });
 
@@ -60,7 +59,6 @@ test("@smoke shared link requests one interpretation and shows Answer first", as
   const { encoded } = await share.json();
 
   await page.goto(`/read/shared/${encodeURIComponent(encoded)}`);
-  await expect(page.getByText("Full traditional card meanings")).toBeVisible();
   await page.getByRole("button", { name: "Interpret these cards", exact: true }).click();
   await expect(page.getByTestId("native-answer")).toContainText(ANSWER, { timeout: 15_000 });
   await expect(page.getByTestId("native-reading-body")).toContainText(READING);

@@ -3,7 +3,7 @@
 import { useEffect, useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, ChevronDown } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { trackEvent } from "@/lib/analytics";
 import { reportCompletion } from "@/lib/spread-completion";
@@ -205,7 +205,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           drawn={drawnCards}
           significatorPreference={significatorPreference}
           reading={{ answer: reading.answer, reading: reading.reading }}
-          technical={reading.technical}
         />
         {showFollowUp ? (
           <FollowUpBlock
@@ -218,19 +217,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           />
         ) : null}
 
-        <details className="interactive-card px-4 py-3">
-          <summary className="focus-ring flex cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-foreground">
-            Reading details
-            <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </summary>
-          <div className="rr-mask mt-3 space-y-2">
-            <ul className="space-y-1 font-mono text-[11px] leading-relaxed text-muted-foreground">
-              {reading.technical.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        </details>
+
       </div>
     </div>
   );

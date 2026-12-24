@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { ReadingViewer } from "@/components/ReadingViewer";
-import { ClassicAnalysisDisclosure, ClassicAnalysisWithInterpretation } from "@/components/ClassicAnalysisPanel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -10,7 +9,6 @@ import { BackLink } from "@/components/BackLink";
 import { XCircle } from "lucide-react";
 import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
-import { buildClassicAnalysis } from "@/lib/classic-analysis";
 import { requestInterpretation } from "@/lib/interpretation/client";
 import { createModelReading, createStoredModelReading } from "@/lib/interpretation/reading";
 import {
@@ -19,6 +17,9 @@ import {
 } from "@/lib/interpretation/types";
 import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { CopyForAIButton } from "@/components/CopyForAIButton";
+import { ActionInfoTooltip } from "@/components/ActionInfoTooltip";
+import { trackEvent } from "@/lib/analytics";
 import type { SpreadId } from "@/lib/spread-definitions";
 
 // Map layoutType (number of cards) to primary spread ID
@@ -194,14 +195,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     }
   }, [reading]);
 
-  // The classic analysis for the shared spread: deterministic, no model call.
-  const sharedClassicAnalysis = useMemo(() => {
-    if (!reading?.cards?.length || typeof reading.layoutType !== "number") return null;
-    const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
-    if (!spreadId) return null;
-    return buildClassicAnalysis(spreadId, reading.question ?? "", reading.cards, allCards);
-  }, [reading, allCards]);
-
   // Cleanup on unmount. Re-arm on mount: React strict mode runs this cleanup once during the first
   // mount, which would otherwise leave mountedRef false and silently block the AI request.
   useEffect(() => {
@@ -277,17 +270,38 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
 
         {/* Card meanings now accessed via hover on spread cards - removed redundant section */}
 
-        {/* Classic analysis and optional interpretation: starts only on the visitor's explicit press */}
+        {/* Optional interpretation starts only on the visitor's explicit press. */}
         <div className="mt-5">
-          {!nativeAttempted && sharedClassicAnalysis && (
+          {!nativeAttempted && reading && getSpreadIdFromLayoutType(reading.layoutType) && (
             <Card className="border-border/60 bg-card/50">
               <CardContent className="space-y-5 p-5">
-                <ClassicAnalysisWithInterpretation
-                  analysis={sharedClassicAnalysis}
-                  onInterpret={startSharedReading}
-                  // Reopening an existing spread must never count it again.
-                  countCompletion={false}
-                />
+                <div className="flex flex-col gap-6">
+                  <CopyForAIButton
+                    spreadId={getSpreadIdFromLayoutType(reading.layoutType)!}
+                    question={reading.question ?? ""}
+                    drawn={reading.cards}
+                    significatorPreference="both"
+                  />
+                  <div className="flex items-center justify-center gap-1 pt-1">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
+                        if (spreadId) {
+                          trackEvent("interpretation_requested", { spreadId });
+                        }
+                        void startSharedReading();
+                      }}
+                      className="h-10 text-sm"
+                    >
+                      Interpret these cards
+                    </Button>
+                    <ActionInfoTooltip
+                      action="Interpret these cards"
+                      text="Get a complete Lenormand reading that connects your cards, positions and question into a concise DeepSeek Answer and a local deterministic Reading."
+                    />
+                  </div>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -313,12 +327,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
               />
             </div>
           )}
-
-          {nativeReading && sharedClassicAnalysis ? (
-            <div className="mt-4">
-              <ClassicAnalysisDisclosure analysis={sharedClassicAnalysis} />
-            </div>
-          ) : null}
 
           {nativeError && !nativePending && (
             <div className="space-y-4 rounded-xl border border-border/60 bg-card/50 p-6 text-center">

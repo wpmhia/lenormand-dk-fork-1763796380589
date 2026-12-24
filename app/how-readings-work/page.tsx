@@ -30,8 +30,8 @@ export default function HowReadingsWorkPage() {
           Flash call understands the original question in any language and
           returns a concise English Answer. The English Reading is generated
           locally by deterministic NLG from the native cards, geometry and house
-          facts. The Classic analysis stays local, and the Daily Card uses local
-          editorial content.
+          facts. Traditional card meanings remain available in Learn and through
+          card interactions, and the Daily Card uses local editorial content.
         </p>
 
         <div className="space-y-12">
@@ -98,8 +98,9 @@ export default function HowReadingsWorkPage() {
                   narrative or deterministic conclusion is sent.
                 </p>
                 <p className="mt-3">
-                  The Classic analysis of each card and the spread geometry is
-                  computed locally and makes no provider request.
+                  Traditional card meanings and spread geometry remain available
+                  in Learn and through card interactions; they make no provider
+                  request.
                 </p>
               </div>
 

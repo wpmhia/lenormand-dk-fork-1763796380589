@@ -78,10 +78,11 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).not.toContain("Question type");
   });
 
-  it("offers Reading details as a secondary view", () => {
+  it("does not render Reading details or internal diagnostics", () => {
     const html = render({ reading: READING });
-    expect(html).toContain("Reading details");
-    expect(html).toContain("Spread: sentence-3 (3 cards)");
+    expect(html).not.toContain("Reading details");
+    expect(html).not.toContain("Spread: sentence-3 (3 cards)");
+    expect(html).not.toContain("deepseek");
   });
 
   it("offers the follow-up block", () => {

@@ -7,7 +7,7 @@ Status: hybrid English-only architecture. Updated 2026-12-24.
 - Native code supplies exact cards/positions, spread method, grid geometry, Grand Tableau houses/significators and source-compared card cores.
 - One concise DeepSeek Flash call receives the original question, unordered card names, significators present and card cores, and returns only an English Answer.
 - Deterministic English NLG generates the Reading locally from native facts and traditional knowledge. It never produces a second answer or verdict.
-- Daily Card, Classic analysis and Learn reference material make no model call.
+- Daily Card, card interactions and Learn reference material make no model call.
 
 ## Evidence
 
