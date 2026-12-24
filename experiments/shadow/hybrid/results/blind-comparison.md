@@ -1,10 +1,10 @@
-# Blind comparison — original NLG vs candidate D vs hybrid
+# Blind comparison — original NLG vs candidate D vs hybrid (English content)
 
-Three anonymous texts per case. Do not infer architecture from wording or length; score only the supplied text. Original NLG and candidate D are archived results; hybrid is the prototype. The Japanese hybrid Reading is explicitly an English fallback.
+Three anonymous texts per case. Score only the supplied text. Original NLG and candidate D are archived results; hybrid is the prototype. All prototype Answers and Readings are English; the original question may be in another language.
 
 ## whip-fox-relationship
 
-Question: Why does she act so coldly toward me?
+Original question: Why does she act so coldly toward me?
 
 Spread: sentence-3
 
@@ -26,7 +26,7 @@ For "Why does she act so coldly toward me?", the reading gives: Centre card Fox:
 
 ### H02-3
 
-Answer: Her coldness likely reflects tension and guardedness rather than simple indifference. Whip suggests repeated friction or unresolved conflict, while Fox points to self-protective strategy and caution about motives. Bear shows she may be asserting control or protecting her own position. The combination favors distance as a defensive stance, not a clear sign of hostility or reconciliation.
+Answer: Her coldness appears tied to conflict or repeated friction, with a guarded, strategic stance and a need to protect her own position or authority. She may be keeping control rather than showing warmth. This suggests caution and self-interest are shaping her behavior, not necessarily a clear sign of indifference.
 
 Reading: Overview
 
@@ -42,7 +42,7 @@ Fox meets Bear: Work or employment, strategy, self-interest, cunning, caution. R
 
 ## love-distant
 
-Question: Why does my partner feel distant?
+Original question: Why does my partner feel distant?
 
 Spread: sentence-5
 
@@ -60,7 +60,7 @@ For "Why does my partner feel distant?", the reading gives: Centre card Stars: T
 
 ### H04-2
 
-Answer: Your partner's distance seems tied to work or strategy (Fox) and a need for boundaries or isolation (Tower), not necessarily to you. Stars and Anchor suggest they are focused on long-term hopes and stability, holding steady rather than pulling away emotionally. Sun points to eventual clarity and warmth, so the distance looks more like preoccupation than loss of affection.
+Answer: Your partner's distance seems tied to work or strategy and a need for boundaries or solitude, rather than a clear emotional break. Hope and long-term stability remain present, and the Sun suggests eventual clarity and warmth. The cards point to pressure, self-protection, and persistence more than to loss of affection.
 
 Reading: Overview
 
@@ -86,7 +86,7 @@ Reading: The tension is between Tower's isolation and Anchor's loyalty—distanc
 
 ## reg-b-happy-divorce
 
-Question: Will Mahican ultimately be happy after a divorce?
+Original question: Will Mahican ultimately be happy after a divorce?
 
 Spread: comprehensive
 
@@ -118,7 +118,7 @@ Reading: Stars at the centre is flanked by Anchor and Coffin, so hope sits betwe
 
 ### H08-3
 
-Answer: Happiness is possible for Mahican, but not immediate or effortless. Clouds and Coffin point to lingering uncertainty and grief, while Mountain and Whip show obstacles and inner conflict that must be worked through. Still, Lily, Anchor and Stars suggest that steadier peace, emotional security and renewed hope can emerge with patience and time.
+Answer: Happiness is possible but not assured. Clouds and Whip show lingering confusion and conflict, while Coffin and Mountain mark real loss and delay. Yet Stars, Lily, Anchor and Moon point toward steadier emotional ground, peace and recognition over time. Fish suggests resources help. The outcome depends on working through the difficulty rather than expecting quick relief.
 
 Reading: Overview
 
@@ -148,7 +148,7 @@ Diagonal 2 (positions 3, 5, 7): Lily at position 3: Maturity, experience, peace,
 
 ## reg-d-divorce-restore
 
-Question: Will maintaining my boundary lead to divorce or restoration of the marriage?
+Original question: Will maintaining my boundary lead to divorce or restoration of the marriage?
 
 Spread: grand-tableau
 
@@ -210,7 +210,7 @@ Reading: The tension is between the Ring in Coffin, which points to an ending or
 
 ### H11-3
 
-Answer: The cards lean toward restoration, though not without strain. The Ring with Dog and Moon supports commitment, loyalty and emotional recognition, while Heart with Key and Birds points to honest conversation unlocking affection. Yet Whip, Scythe and Cross show the boundary will cut and hurt. Paths and Stork indicate real change is required; divorce is not the clear verdict.
+Answer: The cards do not show a clear divorce or a clear restoration. The boundary sits amid complication and uncertainty, with conflict and a sharp decision nearby, yet commitment, loyalty, and affection remain present. The outcome appears to depend on how the boundary is communicated and whether both partners engage with the underlying issues.
 
 Reading: Overview
 
@@ -218,9 +218,9 @@ This Grand Tableau contains all 36 cards. It is read through four rows, nine col
 
 Significators
 
-Woman is at position 11, in the house of Whip (conflict and repetition): Female person card; any specific identity depends on the current question or selected focus. Its nearest cards are Snake (1), Coffin (2), Paths (3), Garden (10), Letter (12), Rider (19), House (20), and Bear (21).
+Woman is at position 11, in the house of Whip (conflict and repetition): Female person card; any specific identity depends on the current question or selected focus. Its nearest cards are Snake (1), Coffin (2), Paths (3), Garden (10), Letter (12), Rider (19), House (20) and Bear (21).
 
-Man is at position 35, in the house of Anchor (stability and work): Male person card; any specific identity depends on the current question or selected focus. Its nearest cards are Whip (25), Scythe (26), Child (27), Sun (34), and Cross (36).
+Man is at position 35, in the house of Anchor (stability and work): Male person card; any specific identity depends on the current question or selected focus. Its nearest cards are Whip (25), Scythe (26), Child (27), Sun (34) and Cross (36).
 
 Rows
 
@@ -254,13 +254,13 @@ Column 9 (positions 9, 18, 27, 36): position 9 is Moon. position 18 is Birds. po
 
 ## grand-tableau-finance
 
-Question: What is the outlook for my finances?
+Original question: What is the outlook for my finances?
 
 Spread: grand-tableau
 
 ### H12-1
 
-Answer: The outlook is mixed but ultimately constructive. Early signals bring small opportunities and movement, though uncertainty, complications and a sudden cut or ending create financial pressure and worry. Later cards show clearer direction, support and recognition, with money and stability strengthened by a solution and steady persistence. Burdens remain, so caution and discipline are needed.
+Answer: The outlook is mixed but ultimately constructive. Early financial news and small opportunities are offset by uncertainty, complications and a sense of loss or depletion. Later cards show clearer direction, support, recognition and a solution, with money and stability prominent. Caution is still warranted: burdens and worry persist, so avoid overcommitting and verify details before deciding.
 
 Reading: Overview
 
@@ -268,9 +268,9 @@ This Grand Tableau contains all 36 cards. It is read through four rows, nine col
 
 Significators
 
-Man is at position 28, in the house of Man (a man in the situation): Male person card; any specific identity depends on the current question or selected focus. Its nearest cards are Tower (19), Garden (20), and Woman (29).
+Man is at position 28, in the house of Man (a man in the situation): Male person card; any specific identity depends on the current question or selected focus. Its nearest cards are Tower (19), Garden (20) and Woman (29).
 
-Woman is at position 29, in the house of Woman (a woman in the situation): Female person card; any specific identity depends on the current question or selected focus. Its nearest cards are Tower (19), Garden (20), Mountain (21), Man (28), and Lily (30).
+Woman is at position 29, in the house of Woman (a woman in the situation): Female person card; any specific identity depends on the current question or selected focus. Its nearest cards are Tower (19), Garden (20), Mountain (21), Man (28) and Lily (30).
 
 Rows
 
@@ -350,25 +350,25 @@ For "What is the outlook for my finances?", the reading gives: Significators: Ma
 
 ## multilingual-dutch
 
-Question: Worden we gelukkig in Nederland?
+Original question: Worden we gelukkig in Nederland?
 
 Spread: sentence-3
 
 ### H15-1
 
-Answer: Het geluk in Nederland is niet vanzelfsprekend: het Kruis wijst op een zware last of verantwoordelijkheid, terwijl de Maan draait om erkenning en stemmingen die kunnen wisselen. Het Boek geeft aan dat veel nog onbekend of onuitgesproken blijft. Er is dus ruimte voor geluk, maar het vraagt geduld en openheid; zekerheid is er nu niet.
+Answer: Happiness in the Netherlands looks uncertain and inward rather than openly joyful. The Cross suggests a real burden or hardship weighing on the situation, while the Moon points to emotional sensitivity and concern about how things are perceived. The Book indicates much remains unknown or unspoken, so the answer is not yet settled and depends on matters still hidden.
 
-Reading: Overzicht
+Reading: Overview
 
-Deze 3-kaartzin wordt van links naar rechts gelezen, van Kruis tot Boek; Maan is de brandpuntkaart op positie 2.
+This 3-Card Sentence reads from left to right, from Cross to Book; Moon is the focal card at position 2.
 
-Posities 1, 2, 3: Kruis, Maan, Boek.
+Positions 1, 2, 3: Cross, Moon, Book.
 
-Combinaties
+Combinations
 
-Kruis ontmoet Maan: Last, ontbering, lijden, plicht, moeilijke omstandigheden. Samen gelezen met Erkenning, reputatie, stemmingen, verbeelding, emotie.
+Cross meets Moon: Burden, hardship, suffering, duty, difficult circumstances. Read together with Recognition, reputation, moods, imagination, emotion.
 
-Maan ontmoet Boek: Erkenning, reputatie, stemmingen, verbeelding, emotie. Samen gelezen met Kennis, leren, studie, archieven, iets wat nog niet bekend is.
+Moon meets Book: Recognition, reputation, moods, imagination, emotion. Read together with Knowledge, learning, study, records, something not yet known.
 
 ### H16-2
 
@@ -388,7 +388,7 @@ Reading: Het Kruis naast de Maan wijst op belasting en stemming; de Maan naast h
 
 ## multilingual-spanish
 
-Question: ¿Seremos felices en los Países Bajos?
+Original question: ¿Seremos felices en los Países Bajos?
 
 Spread: sentence-3
 
@@ -404,19 +404,19 @@ For "Will we be happy in the Netherlands?", the reading gives: Centre card Moon:
 
 ### H19-2
 
-Answer: La felicidad en los Países Bajos no se presenta sencilla: la Cruz señala cargas y sacrificios, y la Luna sugiere que el bienestar dependerá mucho del reconocimiento y del equilibrio emocional. El Libro indica que aún hay mucho por descubrir y aprender. Habrá satisfacción posible, pero ligada a esfuerzo y a lo que todavía no conocen del lugar.
+Answer: Happiness in the Netherlands looks conditional rather than straightforward. The Cross suggests hardship or a heavy sense of duty, while the Moon points to emotional sensitivity and concern about recognition or belonging. The Book indicates that much remains unknown or unspoken. Emotional fulfilment is possible, but clarity and open communication are needed before you can judge it.
 
-Reading: Resumen
+Reading: Overview
 
-Esta Frase de 3 cartas se lee de izquierda a derecha, de Cruz a Libro; Luna es la carta focal en la posición 2.
+This 3-Card Sentence reads from left to right, from Cross to Book; Moon is the focal card at position 2.
 
-Posiciones 1, 2, 3: Cruz, Luna, Libro.
+Positions 1, 2, 3: Cross, Moon, Book.
 
-Combinaciones
+Combinations
 
-Cruz se encuentra con Luna: Carga, adversidad, sufrimiento, deber, circunstancias difíciles. Leído junto con Reconocimiento, reputación, estados de ánimo, imaginación, emoción.
+Cross meets Moon: Burden, hardship, suffering, duty, difficult circumstances. Read together with Recognition, reputation, moods, imagination, emotion.
 
-Luna se encuentra con Libro: Reconocimiento, reputación, estados de ánimo, imaginación, emoción. Leído junto con Conocimiento, aprendizaje, estudio, registros, algo aún desconocido.
+Moon meets Book: Recognition, reputation, moods, imagination, emotion. Read together with Knowledge, learning, study, records, something not yet known.
 
 ### H20-3
 
@@ -426,13 +426,13 @@ Reading: La Cruz abre con peso o deber; el centro, la Luna, habla de ánimo y re
 
 ## multilingual-japanese
 
-Question: 私たちはオランダで幸せになれますか？
+Original question: 私たちはオランダで幸せになれますか？
 
 Spread: sentence-3
 
 ### H21-1
 
-Answer: オランダでの幸せは、すぐに明るく開けるというより、重い負担や不安を抱えながら手探りで築いていく形になりそうです。感情や評判に揺れやすく、まだ分からない事情も残ります。ただし学びや記録を通じて理解を深める余地はあり、結論を急がず情報を集めることが鍵になります。
+Answer: The cards suggest happiness in the Netherlands is possible but not straightforward. The Cross points to burden or hardship, while the Moon brings emotional sensitivity and recognition; the Book indicates something still unknown or unlearned. Much depends on what remains undisclosed or unresolved, so clarity and patience are needed before a firm yes.
 
 Reading: Overview
 

@@ -2,48 +2,48 @@
   {
     "id": "real-world-nl",
     "ok": true,
-    "answer": "Relationele rust kan de band verzachten, maar maakt Mahican niet vanzelf weer verliefd. De Man ligt bij Doodskist en Berg: afstand en een afgesloten gevoelsleven. Hart bij Ooievaar wijst op mogelijke verandering, maar Wolken bij Paden en de Zeis bij de Man tonen twijfel en een scherpe grens. Rust schept ruimte, geen zekerheid.",
+    "answer": "More relational calm could help, but it does not clearly guarantee renewed romantic feelings. The Heart sits with the Stork, suggesting emotional change is possible, while the Ring meets the Scythe and the Man is linked to the Coffin—pointing to a break or absence. The Woman with the Whip and the Man with the Moon show tension and emotional distance still matter.",
     "usage": {
-      "inputTokens": 1293,
+      "inputTokens": 1216,
       "cachedInputTokens": 896,
-      "uncachedInputTokens": 397,
-      "outputTokens": 97
+      "uncachedInputTokens": 320,
+      "outputTokens": 78
     },
-    "costPeakUsd": 0.00024087599999999998,
-    "costOffpeakUsd": 0.00012043799999999999,
-    "latencyMs": 1406,
+    "costPeakUsd": 0.000194976,
+    "costOffpeakUsd": 0.000097488,
+    "latencyMs": 1339,
     "finishReason": "stop",
     "model": "deepseek-flash"
   },
   {
     "id": "reg-d-divorce-restore",
     "ok": true,
-    "answer": "The cards lean toward restoration, though not easily. The Ring with Dog and Anchor supports commitment and loyalty, while Heart with Key and Stars points to renewed affection and hope. Yet Mountain, Whip, Scythe and Cross show real strain and painful decisions. Maintaining the boundary may force change and conflict, but the evidence favors repair over divorce.",
+    "answer": "The cards lean toward restoration, but not easily. The Ring sits with the Coffin and Whip, showing strain and possible rupture in the commitment, while the Heart is paired with the Key and the Man with the Anchor, supporting enduring attachment and stability. The Woman is with the Whip, so the boundary involves conflict; clarity and persistence matter more than a guaranteed outcome.",
     "usage": {
-      "inputTokens": 1219,
+      "inputTokens": 1214,
       "cachedInputTokens": 896,
-      "uncachedInputTokens": 323,
-      "outputTokens": 71
+      "uncachedInputTokens": 318,
+      "outputTokens": 77
     },
-    "costPeakUsd": 0.000187476,
-    "costOffpeakUsd": 0.000093738,
-    "latencyMs": 849,
+    "costPeakUsd": 0.00019317599999999998,
+    "costOffpeakUsd": 0.00009658799999999999,
+    "latencyMs": 884,
     "finishReason": "stop",
     "model": "deepseek-flash"
   },
   {
     "id": "grand-tableau-finance",
     "ok": true,
-    "answer": "The outlook is mixed but ultimately constructive. Early signals bring small opportunities and movement, yet uncertainty, complications and a sudden cut or loss appear before improvement. Later cards favor clarity, solutions, money flow and stability, though burdens and worry persist. Overall, finances can strengthen through careful decisions, but setbacks and ongoing strain should not be underestimated.",
+    "answer": "The outlook is mixed but ultimately constructive. Early signals bring small opportunities and movement, yet uncertainty, complications and a sudden cut or loss appear before stability returns. Later cards show recognition, a solution, money and resources, and lasting security. The main caution is gradual depletion or worry; the strongest support is the eventual combination of clarity, financial flow and stability.",
     "usage": {
-      "inputTokens": 1214,
+      "inputTokens": 1209,
       "cachedInputTokens": 896,
-      "uncachedInputTokens": 318,
-      "outputTokens": 69
+      "uncachedInputTokens": 313,
+      "outputTokens": 73
     },
-    "costPeakUsd": 0.000183576,
-    "costOffpeakUsd": 0.000091788,
-    "latencyMs": 904,
+    "costPeakUsd": 0.00018687599999999996,
+    "costOffpeakUsd": 0.00009343799999999998,
+    "latencyMs": 1101,
     "finishReason": "stop",
     "model": "deepseek-flash"
   }
