@@ -1,10 +1,7 @@
-import { gridRelations, SPREAD_GEOMETRY, type Direction } from "@/lib/grid-relations";
+import { gridRelations, SPREAD_GEOMETRY } from "@/lib/grid-relations";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 import { getCardCatalogMap } from "@/lib/card-catalog";
-import {
-  GRAND_TABLEAU_CENTRE_AXIS_INDICES,
-  GRAND_TABLEAU_CENTRE_CONVENTION_INDICES,
-} from "@/lib/grand-tableau-geometry";
+import { GRAND_TABLEAU_CENTRE_AXIS_INDICES } from "@/lib/grand-tableau-geometry";
 import { SIGNIFICATOR_CARDS } from "@/lib/spreads";
 
 export interface PlacedCard {
@@ -20,13 +17,6 @@ export interface PairFact {
   cardB: number;
   positionA: number;
   positionB: number;
-  /** Literal geometric direction (left/right/above/below or forward on a line). */
-  direction: string | null;
-  /** How card order is used: draw-order sequence on a line, spatial neighbourhood on a grid. */
-  order: "sequential" | "spatial";
-  /** Geometry never asserts chronological progression by itself. */
-  temporal: "not-temporal";
-  relationType: "adjacent-pair";
 }
 
 export interface GroupFact {
@@ -55,21 +45,13 @@ export interface SpreadFacts {
   layout: "single" | "line" | "grid";
   rows: number | null;
   columns: number | null;
-  hasHouses: boolean;
   cards: PlacedCard[];
-  orderModel: {
-    geometry: "line" | "grid" | "single";
-    semanticOrder: "draw-order" | "spatial-neighbourhood" | "none";
-    temporal: "not-implied";
-  };
   pairs: PairFact[];
   triples: { positions: number[]; cardIds: number[] }[];
   groups: GroupFact[];
   /** Mathematical centre: one card (3x3/line) or the exact centre-axis cards (positions 14 and 23 for 4x9). */
   centre: PlacedCard | null;
   centreAxis: PlacedCard[];
-  /** Separately documented 4-cell reference convention (positions 14, 15, 23, 24) — not the mathematical centre. */
-  centreConvention: PlacedCard[];
   houses: HouseFact[];
   /** Every significator present in the draw; the primary one first. */
   significators: SignificatorFact[];
@@ -109,50 +91,24 @@ export function buildSpreadFacts(
   }));
 
   const pairs: PairFact[] = [];
-  const addPair = (a: number, b: number, direction: string | null) => {
+  const addPair = (a: number, b: number) => {
     pairs.push({
       cardA: cardIds[a - 1],
       cardB: cardIds[b - 1],
       positionA: a,
       positionB: b,
-      direction,
-      order: geometry.kind === "line" ? "sequential" : "spatial",
-      temporal: "not-temporal",
-      relationType: "adjacent-pair",
     });
   };
 
   if (geometry.kind === "line") {
     for (let i = 0; i < cardIds.length - 1; i++) {
-      addPair(i + 1, i + 2, "forward");
+      addPair(i + 1, i + 2);
     }
   } else if (isGrid) {
     for (const cell of relations) {
-      for (const direction of Object.keys(cell.neighbours) as Direction[]) {
-        const neighbour = cell.neighbours[direction];
-        if (!neighbour) continue;
-        if (neighbour.position < cell.position) continue;
-        const reverse: Record<Direction, string> = {
-          left: "to the left of",
-          right: "to the right of",
-          above: "above",
-          below: "below",
-          upperLeft: "lower right of",
-          upperRight: "lower left of",
-          lowerLeft: "upper right of",
-          lowerRight: "upper left of",
-        };
-        const forward: Record<Direction, string> = {
-          left: "has to its left",
-          right: "has to its right",
-          above: "has above it",
-          below: "has below it",
-          upperLeft: "has upper left",
-          upperRight: "has upper right",
-          lowerLeft: "has lower left",
-          lowerRight: "has lower right",
-        };
-        addPair(cell.position, neighbour.position, `${forward[direction]} / ${reverse[direction]}`);
+      for (const neighbour of Object.values(cell.neighbours)) {
+        if (!neighbour || neighbour.position < cell.position) continue;
+        addPair(cell.position, neighbour.position);
       }
     }
   }
@@ -182,8 +138,7 @@ export function buildSpreadFacts(
     }
   }
 
-  // Every methodologically valid three-card line of the spread. These same objects drive the
-  // semantic aggregation and the narrative: one interpretation process, not two.
+  // Every methodologically valid three-card line of the spread, used by study material.
   const triples: SpreadFacts["triples"] = [];
   if (geometry.kind === "line") {
     for (let i = 0; i < cardIds.length - 2; i++) {
@@ -228,12 +183,6 @@ export function buildSpreadFacts(
         : geometry.kind === "grid"
           ? [cards[Math.floor((geometry.rows * geometry.columns) / 2)]].filter((card): card is PlacedCard => Boolean(card))
           : [];
-  const centreConvention =
-    geometry.kind === "grid" && geometry.rows === 4 && geometry.columns === 9
-      ? GRAND_TABLEAU_CENTRE_CONVENTION_INDICES
-          .map((index) => cards[index])
-          .filter((card): card is PlacedCard => Boolean(card))
-      : centreAxis;
   const centre = centreAxis[0] ?? null;
 
   const houses: HouseFact[] = "houses" in geometry && geometry.houses
@@ -261,19 +210,12 @@ export function buildSpreadFacts(
     layout: geometry.kind,
     rows,
     columns,
-    hasHouses: "houses" in geometry && Boolean(geometry.houses),
     cards,
-    orderModel: {
-      geometry: geometry.kind,
-      semanticOrder: geometry.kind === "line" ? "draw-order" : geometry.kind === "grid" ? "spatial-neighbourhood" : "none",
-      temporal: "not-implied",
-    },
     pairs,
     triples,
     groups,
     centre,
     centreAxis,
-    centreConvention,
     houses,
     significators,
     significator,

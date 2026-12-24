@@ -77,7 +77,7 @@ describe("card catalog: downstream registries use canonical names", () => {
     const shuffled = [...CARD_CATALOG].sort((a, b) => (b.id * 7) % 36 - (a.id * 7) % 36);
     const facts = buildSpreadFacts("grand-tableau", shuffled.map((card) => card.id));
 
-    expect(facts.hasHouses).toBe(true);
+    expect(facts.houses.length).toBeGreaterThan(0);
     expect(facts.houses).toHaveLength(36);
     facts.houses.forEach((house, index) => {
       expect(house.house).toBe(index + 1);

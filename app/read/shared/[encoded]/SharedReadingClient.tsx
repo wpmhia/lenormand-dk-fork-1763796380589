@@ -50,7 +50,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const sharedRunIdRef = useRef(0);
   const sharedAbortRef = useRef<AbortController | null>(null);
 
-  // Native interpretation state: the engine runs on this device, so "loading" is one tick.
+  // Interpretation result for the shared spread. Stored readings need no provider call.
   const [nativeReading, setNativeReading] = useState<ModelReading | null>(null);
   const [nativePending, setNativePending] = useState(false);
   const [nativeError, setNativeError] = useState<string | null>(null);
@@ -309,6 +309,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 drawnCards={reading.cards}
                 significatorPreference="both"
                 completionId={null}
+                showFollowUp={false}
               />
             </div>
           )}

@@ -78,12 +78,17 @@ describe("Learn makes no AI or network calls", () => {
     }
   });
 
-  it("drives the explorer from the documented knowledge bank", () => {
+  it("drives the explorer from the documented knowledge bank without promising order effects", () => {
     const source = read("lib/learn/combinations.ts");
+    const page = read("app/learn/combinations/page.tsx");
     expect(source).toContain("KNOWLEDGE_BANK");
     expect(source).toContain("getKnowledgeBankPairNote");
     expect(source).not.toContain("classifyPairRelation");
-    expect(read("app/learn/combinations/page.tsx")).toContain("getCombinationReading");
+    expect(page).toContain("getCombinationReading");
+    expect(page).toContain("unordered reference note");
+    expect(page).not.toMatch(/reverse order|same native engine|ordered relationship/i);
     expect(read("app/learn/card-combinations/page.tsx")).toContain("/learn/combinations");
+    expect(read("components/ReadingViewer.tsx")).toContain("getKnowledgeBankPairNote");
+    expect(read("components/ReadingViewer.tsx")).not.toContain("No source-reviewed pair note");
   });
 });

@@ -57,7 +57,7 @@ describe("shared DeepSeek provider transport", () => {
     }
   });
 
-  it("returns one JSON-object request with disabled thinking and parses usage", async () => {
+  it("returns one plain-text request with disabled thinking and parses usage", async () => {
     let sent: Record<string, unknown> | null = null;
     const result = await request(async (_url, init) => {
       sent = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -65,7 +65,7 @@ describe("shared DeepSeek provider transport", () => {
         choices: [{ message: { content: "{\"ok\":true}" }, finish_reason: "stop" }],
         usage: { prompt_tokens: 120, completion_tokens: 40 },
       }), { status: 200, headers: { "Content-Type": "application/json" } });
-    }, { jsonObjectMode: true, temperature: 0.4 });
+    }, { temperature: 0.4 });
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.content).toBe("{\"ok\":true}");
@@ -83,7 +83,6 @@ describe("shared DeepSeek provider transport", () => {
       stream: false,
       temperature: 0.4,
       max_tokens: 700,
-      response_format: { type: "json_object" },
     });
   });
 

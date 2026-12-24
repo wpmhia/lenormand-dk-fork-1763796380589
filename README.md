@@ -1,24 +1,25 @@
 # Lenormand Intelligence
 
-A Lenormand card reading web application built with Next.js 15.5 and TypeScript. The architecture separates question understanding, interpretation and presentation: DeepSeek Flash is the sole question-understanding layer, the native Lenormand engine and NLG own all card interpretation and the complete reading, and DeepSeek Flash may only polish the completed native Answer as plain text without changing its meaning, conclusion, uncertainty or personal names. The editor never receives the question, cards, meanings, combinations, plan or extended reading. Blank questions and daily cards stay entirely native; question-understanding failures surface as an explicit retryable error. There is no local NLP fallback and no AI interpretation.
+A Lenormand card reading web application built with Next.js 15.5 and TypeScript. Native code supplies only the original question, drawn cards and exact spread facts, source-compared card cores, and the applicable method/geometry. For a question-based reading, one DeepSeek Flash call understands the question, interprets the spread and writes the Answer and Reading in the original question language. There is no second provider call, repair call, question-understanding cache or fallback interpretation engine.
+
+Daily Card readings use local editorial content and call no provider. If the provider is unavailable, disabled or returns incomplete output, the UI shows a retryable error.
 
 ## Features
 
-- 36 Lenormand cards with traditional meanings and a 630-pair knowledge bank
-- Single card, daily card, three-card and five-card lines, Petit Tableau and Grand Tableau
-- One lightweight DeepSeek question-understanding call (English + multilingual input)
-- Blank questions and daily cards stay native with no provider call; provider failure is retryable
-- Context-sensitive card and combination semantics across life domains
-- Whole-spread narrative planner and natural-language realisation
-- Follow-up questions on the same cards and optional Copy for AI
-- Learning modules and a refined dark editorial theme
+- 36 source-compared Lenormand card cores and exact spread geometry
+- Single card, daily card, 3- and 5-card lines, Petit Tableau and Grand Tableau
+- One DeepSeek interpretation call per question-based reading
+- Answer and Reading in the user's original language
+- Exact Grand Tableau houses, significators and grid facts
+- Local history, shared readings, follow-ups and Copy for AI
+- Learn modules, cards, flashcards, practice readings and the contextual pair reference bank
+- Self-hosted Umami analytics and existing event tracking
 
 ## Tech Stack
 
-- Next.js 15.5 (App Router, security-patched direct dependencies; React 18.3.1)
-- TypeScript
-- Tailwind CSS + shadcn/ui (Radix UI, class-variance-authority, tailwind-merge)
-- Zod, react-markdown + remark-gfm, Upstash Redis + Ratelimit, sharp
+- Next.js 15.5 (App Router), React 18.3.1, TypeScript
+- Tailwind CSS + shadcn/ui
+- Zod, react-markdown, Upstash Redis + Ratelimit, sharp
 
 ## Getting Started
 
@@ -32,31 +33,39 @@ A Lenormand card reading web application built with Next.js 15.5 and TypeScript.
 bun install
 ```
 
-When a server-side `DEEPSEEK_API_KEY` (or legacy `DEEPSEEK_API`) is configured, one lightweight question-understanding call converts any non-empty user question into validated structured English context; `QUESTION_UNDERSTANDING_KILL_SWITCH=true` disables provider calls immediately. Without a key or when the provider fails, the reading request shows a retryable error instead of a fallback interpretation. Daily cards and blank questions stay native and never call a provider.
+Copy `.env.example` to `.env` and set `DEEPSEEK_API_KEY` (legacy alias `DEEPSEEK_API` is supported). `INTERPRETATION_KILL_SWITCH=true` disables provider calls immediately and makes question-based readings return a retryable error. `QUESTION_UNDERSTANDING_KILL_SWITCH=true` and `DEEPSEEK_QUESTION_KILL_SWITCH=true` remain honoured as migration-safe disable aliases.
 
 ### Development
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 Open http://localhost:4000
 
 ## Scripts
 
-- `npm run dev` — start the dev server
-- `npm run build` — production build
-- `npm run lint` — ESLint
-- `npm run test -- --run` — unit and integration tests
-- `npm run test:typecheck` — test TypeScript check
-- `bun run scripts/reading-quality-review.ts` — regenerate reading corpus and quality report
-- `bun run benchmark:architecture` — compare the simplified pipeline with the captured baseline on identical questions/cards for relevance, traditional correctness, narrative quality, latency and cost
-- `bun x tsx scripts/benchmark-multilingual.ts` — live 10-language semantic-equivalence benchmark (requires `DEEPSEEK_API_KEY`)
-- `bun run release-audit` — deterministic release checks for the mandatory regression, geometry, coverage, question-understanding configuration and exports
+- `bun run dev` — start the dev server
+- `bun run build` — production build
+- `bun run lint` — ESLint
+- `bun run test -- --run` — unit and integration tests
+- `bun run test:typecheck` / `bun run tsc --noEmit` — TypeScript checks
+- `bun run test:e2e:smoke` — focused Chromium smoke run
+- `bun run smoke:interpretation` — live one-call deployment smoke test
+- `bun run smoke:deployment` — alias for the deployment smoke test
 
 ## Architecture
 
-`lib/question-understanding-service.ts` owns the single server-only DeepSeek call and its cache/metrics/limits, sharing one schema and validation path with the browser client in `lib/interpretation/question-understanding.ts`. The validated understanding is the only semantic question analysis used for real questions and is mapped directly into the native analysis without local semantic repair or reconstruction; the browser hook reuses it when cards, significator or manual focus change. DeepSeek rewrites only the completed native Answer as plain text; the question, cards, plan and extended explanation are never sent to it, and no JSON contract or semantic validator is used. The native engine, knowledge bank, relation graph and NLG live under `lib/interpretation/` and never call a provider. The obsolete interpretation brief, response validators and full-reading rewrite have been removed, along with the obsolete local NLP.js and language-detection packages. See `docs/interpretation/architecture-decisions.md`, `docs/interpretation/quality-report.md`, `docs/modernization/architecture-benchmark.md`, `docs/modernization/architecture-baseline.json`, `docs/modernization/multilingual-benchmark.json`, `docs/modernization/release-audit.json` and `docs/modernization/saas-readiness-gap-analysis.md` for architecture, measured comparisons, multilingual equivalence, release checks and the 2027 SaaS gap analysis. Production auth/billing/cloud-sync are not yet enabled; legal and commercial approvals are required before launch.
+- `app/api/readings/interpretation/route.ts`: the single server route; validates request shape and maps failures to retryable errors.
+- `lib/interpretation/service.ts`: performs exactly one provider call per successful reading; no repair or fallback call.
+- `lib/interpretation/prompt.ts`: stable instructions, 36 card cores, and compact per-spread facts (positions, grid lines, houses, significators).
+- `lib/interpretation/config.ts`: provider/model/pricing/timeout configuration and kill switch.
+- `lib/interpretation/client.ts` + `hooks/useReading.ts`: browser client and reading/follow-up state.
+- `lib/interpretation/structured-facts.ts`: deterministic native geometry only.
+- `lib/interpretation/relation-graph.ts`, `knowledge/bank.ts`, `knowledge/houses.ts`, `pairs/*`: educational reference material for Learn; not inputs to production generation.
+- `lib/copy-for-ai.ts`: local self-contained clipboard context; makes no network request.
+
+See `docs/interpretation/architecture-decisions.md` for the current decisions, `docs/interpretation/quality-report.md` for validation evidence, and `experiments/shadow/migration-report.md` for the migration record.
 
 ## License
 

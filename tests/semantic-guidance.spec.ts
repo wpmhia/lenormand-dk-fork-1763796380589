@@ -1,133 +1,68 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { interpretationPayload, mockInterpretation } from "./support/interpretation";
 
 const QUESTION = "Hoe moet ik me vandaag reageren na de autorit?";
 const CARDS = "14, 18, 27, 13, 6";
+const ANSWER = "Reageer vandaag rustig en check eerst wat de ander werkelijk bedoelt.";
+const READING =
+  "De Brief in het centrum vraagt om duidelijke communicatie; Vos en Hond wijzen op belang en loyaliteit.";
 
-const STRUCTURED = {
-  source: "ai",
-  originalQuestion: QUESTION,
-  normalizedQuestion: "How should I react today after the car ride?",
-  language: "nl",
-  isEnglish: false,
-  semanticTarget: "action",
-  propositionText: "the querent should react today after the car ride",
-  propositionKind: "action",
-  subject: "communication",
-  subjects: ["communication"],
-  intent: "behavioral-guidance",
-  intents: ["behavioral-guidance", "retrospective"],
-  requestedAnswerType: "guidance",
-  temporalOrientation: "mixed",
-  temporalAspect: "event",
-  temporalContext: "the car ride",
-  timeframe: "today",
-  referencedEvents: ["the car ride"],
-  reportedFacts: [],
-  implicitSubjects: ["communication"],
-  embeddedAssumptions: [],
-  unresolvedAmbiguities: [],
-  missingInformation: [],
-  semanticConfidence: 0.92,
-  semanticRoles: {
-    actor: "the querent",
-    recipient: null,
-    action: "react",
-    purpose: null,
-    temporalContext: "after the car ride",
-    outcome: null,
-  },
-  geographicConstraints: [],
-  uncertain: false,
-  negation: false,
-  negationScope: "none",
-  conditional: false,
-  modality: "recommendation",
-  stakes: null,
-  alternatives: [],
-  entities: [],
-  assumption: null,
-  isProposition: false,
-  propositionDesirability: "neutral",
-  propositionConcepts: [],
-  actionPhrase: "react",
-  actionStance: "descriptive",
-  cached: false,
-  fallback: false,
-};
+test("multilingual behavioural question travels to one call and Copy for AI exports the new context", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const requestBodies: Record<string, unknown>[] = [];
+  let providerCalls = 0;
+  await mockInterpretation(page, {
+    answer: ANSWER,
+    reading: READING,
+    onRequest: (body) => {
+      requestBodies.push(body);
+      providerCalls += 1;
+    },
+  });
 
-async function openFiveCardReading(page: Page, question: string, cards: string) {
   await page.goto("/read/new");
-  await page.getByLabel("Your Question").fill(question);
+  await page.getByLabel("Your Question").fill(QUESTION);
   await page.getByRole("radio", { name: "My own cards" }).click();
   await page.getByRole("button", { name: "Enter My Cards", exact: true }).click();
-  await page.getByLabel("Enter your cards").fill(cards);
+  await page.getByLabel("Enter your cards").fill(CARDS);
   await page.getByRole("button", { name: "Start Reading", exact: true }).click();
-  await page.getByTestId("native-answer").waitFor({ state: "visible", timeout: 15000 });
-}
 
-test("multilingual guidance runs through real UI, native engine and Copy for AI export", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  let understandingRequests = 0;
-  let providerRequests = 0;
-  page.on("request", (request) => {
-    if (/api\.deepseek\.com|api\.openai\.com|anthropic\.com/i.test(request.url())) providerRequests += 1;
-  });
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    understandingRequests += 1;
-    const body = route.request().postDataJSON() as { question?: string };
-    expect(body.question).toBe(QUESTION);
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(STRUCTURED),
-    });
-  });
+  await expect(page.getByTestId("native-answer")).toContainText(ANSWER, { timeout: 15_000 });
+  await expect(page.getByTestId("native-reading-body")).toContainText(READING);
+  expect(providerCalls).toBe(1);
+  expect(requestBodies[0]?.question).toBe(QUESTION);
+  expect(requestBodies[0]?.cardIds).toEqual([14, 18, 27, 13, 6]);
+  expect(requestBodies[0]?.spreadId).toBe("sentence-5");
+  expect(JSON.stringify(requestBodies)).not.toMatch(/normalizedQuestion|subject|intent|polarity|account|history/i);
 
-  await openFiveCardReading(page, QUESTION, CARDS);
-
-  const answer = await page.getByTestId("native-answer").innerText();
-  const reading = await page.getByTestId("native-reading-body").innerText();
-  expect(understandingRequests).toBe(1);
-  expect(answer).toMatch(/react(?:ing)? today after the car ride/i);
-  expect(`${answer}\n${reading}`).toMatch(/Letter at the centre/i);
-  expect(answer).toMatch(/cards do not point to a single course|cards point toward/i);
-  expect(answer).not.toMatch(/Respond with caution|rephras|general picture|does not name/i);
-  expect(reading).toMatch(/A loyal colleague\. Friendship and work overlap/i);
-  expect(reading).toMatch(/Fox \(work, self-interest, caution\) → Dog \(loyalty, friendship, support\)/);
-  expect(reading).toMatch(/Letter \(message-written, information, document\) → Child \(beginning, smallness, person-child\)/);
-  expect(reading).toMatch(/Clouds \(uncertainty, doubt\)/);
-  for (const name of ["Fox", "Dog", "Letter", "Child", "Clouds"]) expect(reading).toContain(name);
-  expect(`${answer}\n${reading}`).not.toMatch(/second card changes the emphasis|keeps both currents in view/i);
-  expect(providerRequests).toBe(0);
-
-  const copyForAi = page.getByRole("button", { name: "Copy for AI" });
-  await copyForAi.click();
+  await page.getByRole("button", { name: "Copy for AI" }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain("lenormand.ai-context.v3");
-  expect(copied).toContain(`Original question: ${QUESTION}`);
-  expect(copied).toContain("Normalized question: How should I react today after the car ride?");
-  expect(copied).toContain("Fox → Dog — modification");
-  expect(copied).toContain("Ordered reading:");
-  expect(copied).toContain(answer);
-  expect(copied).not.toContain("No reviewed meaning is catalogued");
+  expect(copied).toContain("lenormand.context.v4");
+  expect(copied).toContain(`## Question\n${QUESTION}`);
+  expect(copied).toContain("Fox");
+  expect(copied).toContain("Dog");
+  expect(copied).toContain("fixed pair doctrine");
+  expect(copied).toContain(`Answer: ${ANSWER}`);
+  expect(copied).toContain(READING);
+  expect(copied).not.toMatch(/Normalized question|Ordered reading|AI-edited/);
 });
 
-test("malformed multilingual understanding surfaces a retryable error and recovers on retry", async ({ page }) => {
+test("malformed interpretation response surfaces a retryable error and recovers on retry", async ({ page }) => {
   let calls = 0;
-  await page.route("**/api/readings/question-understanding", async (route) => {
+  await page.route("**/api/readings/interpretation", async (route) => {
     calls += 1;
     if (calls === 1) {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ source: "ai", normalizedQuestion: "" }),
+        body: JSON.stringify({ source: "deepseek", answer: "Missing reading" }),
       });
       return;
     }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(STRUCTURED),
+      body: JSON.stringify(interpretationPayload(ANSWER, READING)),
     });
   });
 
@@ -138,17 +73,14 @@ test("malformed multilingual understanding surfaces a retryable error and recove
   await page.getByLabel("Enter your cards").fill(CARDS);
   await page.getByRole("button", { name: "Start Reading", exact: true }).click();
 
+  await expect(page.getByTestId("reading-error")).toContainText(
+    "We couldn't generate this reading right now. Please try again.",
+  );
   await expect(page.getByTestId("native-answer")).toHaveCount(0);
-  await expect(
-    page.getByText("Question understanding is temporarily unavailable. Please try again."),
-  ).toBeVisible();
   expect(calls).toBe(1);
 
   await page.getByRole("button", { name: "Try again" }).click();
-  await page.getByTestId("native-answer").waitFor({ state: "visible", timeout: 15000 });
+  await expect(page.getByTestId("native-answer")).toContainText(ANSWER, { timeout: 15_000 });
+  await expect(page.getByTestId("native-reading-body")).toContainText(READING);
   expect(calls).toBe(2);
-  const answer = await page.getByTestId("native-answer").innerText();
-  expect(answer).toMatch(/react(?:ing)? today after the car ride/i);
-  expect(await page.getByTestId("native-reading-body").innerText()).toMatch(/Letter at the centre/i);
-  expect(answer).not.toMatch(/Respond with caution/i);
 });

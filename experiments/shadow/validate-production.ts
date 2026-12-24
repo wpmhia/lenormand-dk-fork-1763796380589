@@ -3,7 +3,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readInterpretationConfig } from "../../lib/interpretation/config";
 import { generateInterpretation } from "../../lib/interpretation/service";
-import { INTERPRETATION_PROMPT_VERSION } from "../../lib/interpretation/prompt";
+import {
+  INTERPRETATION_PROMPT_VERSION,
+  buildInterpretationPrompt,
+} from "../../lib/interpretation/prompt";
 import type { InterpretationRequest } from "../../lib/interpretation/types";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -226,21 +229,28 @@ async function main() {
   for (const id of regressionIds) {
     const item = corpus.find((entry) => entry.id === id)!;
     const row = sequential.find((entry) => entry.id === id)!;
-    const names = row.cardIds.join(", ");
+    const prompt = buildInterpretationPrompt({
+      spreadId: item.spreadId,
+      question: item.question,
+      originalQuestion: item.originalQuestion,
+      cardIds: item.cardIds,
+    });
     packet.push(
       `## ${id}`,
       "",
       `Question: ${item.question}`,
       "",
-      `Spread: ${item.spreadId}`,
+      "Native facts supplied to the model:",
       "",
-      `Cards (position order): ${names}`,
+      "```text",
+      prompt.userPrompt,
+      "```",
       "",
       `Answer: ${row.answer}`,
       "",
       `Explanation: ${row.reading}`,
       "",
-      "Review checks: direct answer; faithful card cores; complete sequence; correct geometry/houses; natural language; no unsupported cause/fact; calibrated uncertainty.",
+      "Reviewer checklist (manual, not an automated pass): direct answer; faithful card cores; complete sequence; correct geometry/houses; natural language; no unsupported cause/fact; calibrated uncertainty.",
       "",
     );
   }

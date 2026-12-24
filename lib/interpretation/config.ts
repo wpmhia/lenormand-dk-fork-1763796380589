@@ -2,7 +2,7 @@ export const DEEPSEEK_MODEL_DEFAULT = "deepseek-flash";
 export const DEEPSEEK_BASE_URL_DEFAULT = "https://api.deepseek.com";
 export const DEFAULT_INTERPRETATION_TIMEOUT_MS = 30_000;
 export const MIN_INTERPRETATION_TIMEOUT_MS = 5_000;
-export const MAX_INTERPRETATION_TIMEOUT_MS = 50_000;
+export const MAX_INTERPRETATION_TIMEOUT_MS = 30_000;
 
 export interface DeepSeekPricing {
   cacheHitInputPerMillionUsd: number;

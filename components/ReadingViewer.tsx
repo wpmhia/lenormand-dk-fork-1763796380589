@@ -3,10 +3,10 @@
 import { useState, useMemo, useCallback, memo } from "react";
 import { Reading, ReadingCard, Card as CardType } from "@/lib/types";
 import {
-  getCombinationMeaning,
   getLinearAdjacentCards,
   getGrandTableauAdjacentCards,
 } from "@/lib/data";
+import { getKnowledgeBankPairNote } from "@/lib/learn/combinations";
 import { getDefinition } from "@/lib/spread-definitions";
 import type { SpreadId } from "@/lib/spread-definitions";
 import { getDiagonalCards, SignificatorType, SIGNIFICATOR_CARDS } from "@/lib/spreads";
@@ -201,13 +201,13 @@ export const ReadingViewer = memo(function ReadingViewer({
                   {adjacentCards.length > 0 && (
                     <div>
                       <h4 className="mb-2 text-xs font-medium text-muted-foreground">
-                        Adjacent cards · documented pair notes
+                        Adjacent cards · contextual reference notes
                       </h4>
                       <div className="space-y-2">
                         {adjacentCards.map((adjCard, index) => {
                           const card = getCardByIdMemo(adjCard.id);
                           if (!card) return null;
-                          const pairMeaning = getCombinationMeaning(selectedCard, card);
+                          const pairNote = getKnowledgeBankPairNote(selectedCard.id, card.id);
                           return (
                             <div
                               key={index}
@@ -223,11 +223,11 @@ export const ReadingViewer = memo(function ReadingViewer({
                                   {selectedCard.name} → {card.name}
                                 </div>
                                 <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-primary/80">
-                                  Source-reviewed pair note
+                                  Original-contextual pair note
                                 </div>
                                 <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                                  {pairMeaning ??
-                                    "No source-reviewed pair note is available for this pair."}
+                                  {pairNote?.text ??
+                                    "No contextual reference note is recorded for this pair."}
                                 </div>
                               </div>
                             </div>

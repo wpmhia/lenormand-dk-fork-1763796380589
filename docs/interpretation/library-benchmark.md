@@ -1,5 +1,7 @@
 # Library selection benchmark — question understanding
 
+> Historical benchmark. The two-call question-understanding/rewrite architecture and local semantic engine described here have since been replaced by the single-call candidate D architecture. See `docs/interpretation/architecture-decisions.md`.
+
 Per the specification, candidate NLP libraries were benchmarked against the ported AstroDroid
 router before committing to an approach. Reference: AstroDroid commit
 `f0dd0cff2792235597fd8cf48b0a33d8ba991325`.

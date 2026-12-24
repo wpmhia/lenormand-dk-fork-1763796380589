@@ -31,6 +31,7 @@ interface NativeReadingDisplayProps {
   drawnCards: ReadingCard[];
   significatorPreference: SignificatorPreference;
   completionId?: string | null;
+  showFollowUp?: boolean;
 }
 
 function FollowUpBlock({
@@ -145,6 +146,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   drawnCards,
   significatorPreference,
   completionId,
+  showFollowUp = true,
 }: NativeReadingDisplayProps) {
   const [completionReported, setCompletionReported] = useState(false);
 
@@ -205,14 +207,16 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           reading={{ answer: reading.answer, reading: reading.reading }}
           technical={reading.technical}
         />
-        <FollowUpBlock
-          followUpReading={followUpReading}
-          followUpPending={followUpPending}
-          followUpError={followUpError}
-          onRetryFollowUp={onRetryFollowUp}
-          followUpHistory={followUpHistory}
-          onFollowUp={onFollowUp}
-        />
+        {showFollowUp ? (
+          <FollowUpBlock
+            followUpReading={followUpReading}
+            followUpPending={followUpPending}
+            followUpError={followUpError}
+            onRetryFollowUp={onRetryFollowUp}
+            followUpHistory={followUpHistory}
+            onFollowUp={onFollowUp}
+          />
+        ) : null}
 
         <details className="interactive-card px-4 py-3">
           <summary className="focus-ring flex cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-foreground">

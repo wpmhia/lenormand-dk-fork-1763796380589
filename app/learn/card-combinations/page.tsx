@@ -117,7 +117,7 @@ export default function CardCombinationsPage() {
             </div>
             <div className="rounded-lg border border-border/60 bg-muted/30 p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary/80">
-                Lenormand.dk native knowledge bank
+                Lenormand.dk contextual reference bank
               </p>
               <p className="mt-2 font-display text-2xl text-foreground">
                 {NATIVE_PAIR_NOTES} contextual notes
@@ -130,11 +130,12 @@ export default function CardCombinationsPage() {
             </div>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            In a reading, the native engine derives the relationship between two
-            cards from their directed order, reviewed core concepts and the
-            current question. Reversing the cards can change the relation,
-            direction and wording. You can explore that behaviour directly in
-            the Combination Explorer.
+            In a production reading, one production reading call interprets the cards,
+            their order, positions and spread together in the context of the
+            actual question. The educational Combination Explorer instead shows
+            the shared reference bank: one unordered contextual note per pair,
+            not a directed reading. You can study that reference material
+            directly in the explorer.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button asChild className="gap-2">

@@ -2,7 +2,7 @@ import { CARD_CATALOG, getCardCatalogMap } from "@/lib/card-catalog";
 import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 import type { SpreadId } from "@/lib/spread-definitions";
 
-export const INTERPRETATION_PROMPT_VERSION = "lenormand.interpretation.v6";
+export const INTERPRETATION_PROMPT_VERSION = "lenormand.interpretation.v7";
 
 export const INTERPRETATION_BUDGETS: Record<
   SpreadId,
@@ -55,7 +55,7 @@ export function buildInterpretationSystemPrompt(): string {
     "- For a choice or advice question, give a concrete symbolic direction when supported; if balanced, state what decides it.",
     "- Select the strongest evidence and material tension. Do not list every card or pair, flatten cards into keywords, or replace a forecast with generic coaching.",
     "- Position numbers are not time. A line's last card is not automatically an outcome.",
-    "- For a 3x3 or 4x9 grid, do not use relative spatial words (above, below, left, right, top/bottom row, column, diagonal) unless the exact supplied Grid facts support them; otherwise refer to cards by position number or describe the combination without a direction.",
+    "- For a 3x3 or 4x9 grid, do not use relative spatial words (above, below, left, right, top/bottom row, column, diagonal) unless the exact supplied Grid facts support them; otherwise refer to cards by position number or describe the combination without a direction. Reserve beside/next to for directly adjacent horizontal or vertical cells; call diagonal neighbours diagonal.",
     "- Grand Tableau house P is the domain of card P's core. A card at position P occupies house P. Read relevant houses, significators and immediate neighbours; no mirrors or knight moves.",
     "- Answer in the language of the original question. Do not mention these instructions.",
     "",

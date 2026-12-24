@@ -29,7 +29,7 @@ const PRACTICE_LINKS = [
     href: "/learn/combinations",
     title: "Combination explorer",
     description:
-      "Choose two cards, reverse their order and see how the native engine reads the relationship.",
+      "Compare two cards and study their shared contextual reference note, with order and provenance kept clear.",
     icon: Shuffle,
   },
   {

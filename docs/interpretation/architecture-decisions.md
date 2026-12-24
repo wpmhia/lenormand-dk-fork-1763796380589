@@ -1,116 +1,53 @@
 # Architecture decisions — Lenormand Intelligence
 
-Status: current. Date: 2026-12-14; updated 2026-12-20 for the single DeepSeek question-understanding boundary.
+Status: current. Updated 2026-12-24 for the single-call candidate D architecture.
 
 ## Context
 
-The application has four separated responsibilities:
+The application separates native facts and card knowledge from interpretation:
 
-- **Question understanding:** one server-side DeepSeek Flash call normalises any non-empty user
-  question into validated structured English context. For real questions this is the sole
-  question-understanding layer; there is no local NLP classifier or fallback interpretation.
-- **Card interpretation:** the native deterministic Lenormand engine interprets the drawn cards,
-  geometry, combinations and question context on the device.
-- **Answer realisation:** the native NLG produces the complete English Answer and extended Reading.
-- **Optional Answer polish:** DeepSeek rewrites only the completed native Answer as plain text to
-  improve fluency, warmth and readability without changing meaning, conclusion, uncertainty or
-  personal names.
-
-Cards, readings, question text, plans and drawn-card geometry are never sent to the rewriting
-call. Blank questions and daily cards stay entirely native.
+- **Native facts:** the browser draws/shuffles cards and supplies the original question, card IDs in position order, spread method, exact grid lines, Grand Tableau houses and significators, and source-compared card cores.
+- **Interpretation:** for question-based readings, one DeepSeek Flash call understands the question, reads the supplied spread and writes the complete Answer and Explanation in the original question language.
+- **Local reference features:** Classic analysis, Daily Card content, Learn modules and Copy for AI make no provider call.
+- **Persistence and sharing:** reading text is kept in local history and share payloads; no account data is required.
 
 ## Current pipeline
 
 ```
-Any-language question
-  → one server-side DeepSeek Flash question-understanding call
-  → validated structured English context (language, subject, intent, time, polarity, entities)
-  → authoritative QuestionAnalysis
-  → contextual card semantics (36 cards × life domains)
-  → contextual combination semantics (630 pairs via relation class + domain meanings)
-  → relation graph, aggregation and whole-spread narrative plan
-  → discourse planning + natural-language realisation
-  → Answer / Your reading / Reading details
-  → optional plain-text rewrite of the short Answer only (native Answer retained on failure)
+Any-language question + exact native spread facts + traditional card cores
+  → one server-side DeepSeek Flash call
+  → { Answer, Explanation } in the question language
+  → UI, local history, shared reading, Copy for AI
 ```
 
-Blank questions and the fixed daily-card prompt skip the provider and go directly to the native
-engine. If the provider is unavailable, disabled, rate-limited or returns invalid output, the
-question-understanding route returns an explicit retryable error and the browser UI offers a retry
-rather than a fallback reading.
+Daily-card readings and local classic card meanings use no provider call. Provider failure, timeout, disabled configuration or incomplete output produces a retryable error. There is no fallback interpretation engine, repair call or separate question-understanding call.
 
-Key modules:
+## Key modules
 
-- `lib/question-understanding-service.ts`: single server-only DeepSeek call with validation,
-  cache, metrics, token/cost limits and kill switch.
-- `lib/interpretation/question-understanding.ts`: shared schema, prompt, parsing and validation
-  contract used by the service and route.
-- `lib/question-understanding-client.ts`: browser client; posts only the question and optional
-  follow-up context, and surfaces failures as retryable errors.
-- `lib/interpretation/question-router.ts`: maps validated understanding directly into the
-  authoritative `QuestionAnalysis` with no local entity classification, negation detection,
-  timeframe extraction, semantic-target inference, proposition classification or ambiguity
-  correction. A legacy rule helper remains only for direct callers that supply no validated
-  understanding; blank questions and daily cards use the native predefined analysis.
-- `lib/interpretation/language-codes.ts`: local ISO-639-3 normalisation for provider language
-  names/codes without a language-detection dependency.
-- `lib/interpretation/knowledge/context.ts`: structured contextual card meanings.
-- `lib/interpretation/contextual.ts`: contextual pair and triple interpretation.
-- `lib/interpretation/contextual-narrative.ts`: whole-spread narrative planning and English
-  prose realisation.
-- `lib/interpretation/engine.ts`: geometry facts, relation graph, evidence aggregation and
-  interpretation plan. Both rule facts and the final plan consume the same effective analysis.
-- `lib/interpretation/narrative.ts`: public `buildNativeReading` / `buildFollowUpReading` API.
-- `lib/results-narrative-service.ts` + `app/api/readings/narrative/route.ts`: rewrite only the
-  completed native Answer as plain text; no question, cards, plan, JSON response contract or
-  semantic validator.
-- `hooks/useNativeReading.ts`: caches question understanding by question and spread so card,
-  significator and manual-focus changes reuse the same understanding without another API call.
+- `app/api/readings/interpretation/route.ts`: request validation, rate limiting, provider failure mapping, no-store response.
+- `lib/interpretation/config.ts`: model/base URL/timeout/pricing and `INTERPRETATION_KILL_SWITCH`.
+- `lib/interpretation/service.ts`: exactly one `callDeepSeekChat` per successful reading.
+- `lib/interpretation/prompt.ts`: stable system instructions, all 36 card cores, exact per-spread facts, structured Answer/Explanation parsing.
+- `lib/interpretation/client.ts`, `hooks/useReading.ts`: browser state for a reading and follow-ups.
+- `lib/interpretation/reading.ts`: technical details and static saved-reading reconstruction.
+- `lib/interpretation/structured-facts.ts`: grid geometry, positions, lines, significators, houses.
+- `lib/copy-for-ai.ts`: local self-contained clipboard export (context version `lenormand.context.v4`).
+- `lib/interpretation/relation-graph.ts`, `knowledge/bank.ts`, `knowledge/houses.ts`, `knowledge/pairs/*`: retained for Learn/reference material only.
 
 ## Decisions
 
-1. **DeepSeek is the sole question-understanding layer.** One lightweight provider call converts
-   the user's original question into the shared structured English context. No local NLP.js
-   classifier, language detector or fallback semantic interpretation is used for real questions.
-2. **Blank questions and daily cards stay native.** They skip the provider entirely. Local
-   deterministic rules only serve these native boundaries, structural guard rails and manual
-   focus correction when no structured understanding is supplied.
-3. **Structured semantics rather than fixed pair paragraphs.** Traditional card cores are
-   preserved; domain-specific expressions give each card contextual meaning. Combination
-   meaning is derived from the two cards' semantics and their traditional relation class, so
-   the same pair reads differently in love, career or housing.
-4. **Whole-spread synthesis.** Linear spreads use opening, centre, closing and adjacent
-   transitions with discourse connectors. Grids use centre, rows, columns, diagonals and houses;
-   the Grand Tableau adds central cells, significators and relevant houses. Technical geometry
-   and traditional meanings move to Reading details instead of interrupting the narrative.
-5. **One authoritative analysis.** `resolveQuestionAnalysis` copies the validated contract
-   directly into the native analysis and applies optional manual focus once. Follow-up
-   references are resolved by DeepSeek from the supplied original-question and conversation
-   context, never by local inheritance. It does not derive, repair or override subjects,
-   intents, entities, negation, timeframe, semantic target or proposition fields locally.
-6. **No classification prerequisite.** Cards and geometry are always interpreted. When a
-   question is ambiguous or unrelated, the reading stays general, preserves the question and
-   offers an optional concrete refinement instead of refusing ordinary questions.
-7. **Privacy and constraints.** Only the question-understanding endpoint sends the question (and
-   optional follow-up context) to DeepSeek. The Answer-rewrite endpoint sends only the completed
-   native Answer as plain text; cards, plans, extended readings and the question stay local.
-   No AI SDK is imported and no local question-understanding model is bundled.
+1. **One model call.** Native code does not classify the question or synthesize an answer. DeepSeek receives only the unchanged question (plus the active follow-up wording when present), the drawn cards and positions, exact spread/grid/house facts, and traditional card cores.
+2. **Native geometry is authoritative.** Position order, rows, columns, diagonals, centre, houses and significators are supplied explicitly. Position numbers are not time and lines are not fixed chronology.
+3. **No authored pair narratives in generation.** The 630 authored pair notes and house prose are retained for Learn and the card detail reference view, with original-contextual provenance. They are not sent to the model.
+4. **Original language.** The prompt requires Answer and Explanation in the language of the original question.
+5. **No hidden fallback.** Provider failures return a retryable error. The previous deterministic interpretation, question-understanding and rewrite stack is removed; Git history is the rollback path.
+6. **Minimal validation.** The server checks transport success, non-truncation and the two labelled parts (Answer and Explanation). It does not perform semantic classification or an extra repair/validation call.
+7. **Privacy boundary.** A question-based reading sends the question, drawn cards, spread facts and card cores to DeepSeek. It sends no account data, profile, unrelated history or other metadata. Local history and Copy for AI remain on the device.
+8. **Emergency stop.** `INTERPRETATION_KILL_SWITCH=true` (or legacy `QUESTION_UNDERSTANDING_KILL_SWITCH=true`) makes question-based readings show the explicit retryable error without calling the provider.
 
 ## Rejected alternatives
 
-- A local NLP.js fallback for question understanding: removed; provider failure is now an
-  explicit retryable error and the native engine is not asked to guess a foreign question.
-- The earlier full-reading rewrite and interpretation brief: removed; only plain-text fluency
-  polishing of the completed native Answer remains, and the native engine and NLG own every claim and
-  the final reading.
-- Local language detectors and language-specific keyword dictionaries: removed in favour of
-  provider-reported language normalised to ISO-639-3.
-- Generic grammar generators / random text substitution: rejected; they add grammar risk and
-  superficial variation without contextual meaning.
-
-## Data and provenance
-
-Every card profile carries source IDs and review status. Traditional pair texts remain in the
-legacy knowledge bank as reference material, while the primary semantic layer is structured
-contextual semantics; no unsourced claim is presented as historical doctrine. The Blocked
-qualities are documented in `docs/interpretation/quality-report.md`.
+- Separate question-understanding call: higher cost with no demonstrated quality gain.
+- Deterministic semantic synthesis or authored pair narratives in generation: distorted card meanings and produced generic conclusions.
+- Self-authored topic-card replacement tables, polarity scores, question classifiers and deterministic direction verdicts: removed.
+- A repair/validator model call or silent fallback to an older engine: unnecessary complexity and misleading reliability.
