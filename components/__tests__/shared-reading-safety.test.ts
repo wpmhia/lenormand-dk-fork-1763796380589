@@ -13,12 +13,14 @@ describe("shared reading: safety", () => {
     expect(shared).toContain("We couldn&apos;t interpret this spread");
   });
 
-  it("uses the shared local orchestration and cancels superseded runs cleanly", () => {
-    expect(shared).not.toMatch(/fetch\("\/api\/readings\/interpret"/);
-    expect(shared).toContain("executeReadingStage(");
-    expect(shared).toContain("finalizeReadingWithNarrative(");
+  it("uses the interpretation client for a missing saved reading and cancels superseded runs", () => {
+    expect(shared).toContain("requestInterpretation(");
+    expect(shared).toContain("createModelReading(");
+    expect(shared).toContain("setNativeReading(");
     expect(shared).toContain("sharedAbortRef.current?.abort()");
     expect(shared).toMatch(/finally \{[\s\S]*?setNativePending\(false\)/);
+    expect(shared).not.toContain("executeReadingStage");
+    expect(shared).not.toContain("finalizeReadingWithNarrative");
   });
 
   it("maps only the supported layouts 1, 3, 5, 9 and 36, with no silent reinterpretation", () => {

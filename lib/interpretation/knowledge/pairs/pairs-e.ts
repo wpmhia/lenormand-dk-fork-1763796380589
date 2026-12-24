@@ -1,6 +1,4 @@
-import { pairBankSchema } from "@/lib/interpretation/schema";
-
-export const PAIR_TEXTS_E = pairBankSchema.parse({
+export const PAIR_TEXTS_E = {
   "27.28": "A man and a message. He sends, receives or is described in writing, and the communication involves him directly.",
   "27.29": "A woman and a message. She sends, receives or is described in writing, and the communication involves her directly.",
   "27.30": "A peaceful message. The written word carries calm, and the communication is mature and considered.",
@@ -46,4 +44,4 @@ export const PAIR_TEXTS_E = pairBankSchema.parse({
   "34.35": "Flow anchored. Abundance is stable, and the resources endure.",
   "34.36": "Flow under weight. Abundance coexists with hardship, and the resources are carried at a cost.",
   "35.36": "Stability under weight. Endurance coexists with hardship, and what holds does so while bearing much.",
-});
+};

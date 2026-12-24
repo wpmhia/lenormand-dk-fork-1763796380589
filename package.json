@@ -22,11 +22,8 @@
     "test:e2e:smoke": "playwright test --project=chromium --grep @smoke --workers=1",
     "test:e2e:ui": "playwright test --ui",
     "check-language": "tsx scripts/check-language.ts",
-    "benchmark:architecture": "tsx scripts/benchmark-architecture.ts",
-    "release-audit": "tsx scripts/release-audit.ts",
-    "smoke:question-understanding": "bun scripts/smoke-question-understanding.ts",
-    "smoke:deployment": "bun scripts/smoke-question-understanding.ts",
-    "measure:cost": "bun scripts/measure-cost.ts"
+    "smoke:deployment": "bun scripts/smoke-interpretation.ts",
+    "smoke:interpretation": "bun scripts/smoke-interpretation.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.1",

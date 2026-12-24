@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-12-24T14:22:22.820Z",
+  "promptVersion": "lenormand.interpretation.v6",
+  "mode": "cold-first-call / partially warm provider cache",
+  "firstCallCacheObservation": {
+    "cachedInputTokens": 0,
+    "inputTokens": 1137
+  },
+  "overall": {
+    "attempts": 41,
+    "completed": 41,
+    "failed": 0,
+    "avgInputTokens": 1151,
+    "avgCachedInputTokens": 890,
+    "avgUncachedInputTokens": 262,
+    "cachedInputShare": 0.773,
+    "avgOutputTokens": 121,
+    "avgCostPeakUsd": 0.0002288927,
+    "avgCostOffpeakUsd": 0.0001144463,
+    "costPer10000PeakUsd": 2.2889,
+    "costPer10000OffpeakUsd": 1.1445
+  },
+  "totalCostPeakUsd": 0.0093846,
+  "totalCostOffpeakUsd": 0.0046923,
+  "note": "Cold-path failures/success and uncached accounting are covered by interpretation-service tests; live cold cache could not be forced because provider cache is shared."
+}

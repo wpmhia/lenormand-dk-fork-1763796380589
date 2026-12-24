@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAILY_CARD_CONTENT, getDailyCardContent } from "@/lib/daily-card-content";
 import { DAILY_TEXTS } from "@/lib/interpretation/knowledge/daily";
-import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 
 const cardsById = new Map(CARD_CATALOG.map((card) => [card.id, card]));
@@ -71,24 +70,12 @@ describe("authoritative daily card content", () => {
     expect(cross.interpretation).not.toMatch(/amazing|wonderful|perfect|guaranteed/i);
   });
 
-  it("uses the same content for the knowledge bank and the native daily narrative", async () => {
+  it("uses the same content for the knowledge bank and the local daily-card path", () => {
     for (let id = 1; id <= 36; id += 1) {
       const content = DAILY_CARD_CONTENT[id]!;
       expect(DAILY_TEXTS[`daily.${id}`]).toBe(content.interpretation);
-      const reading = await buildNativeReading({
-        spreadId: "daily-card",
-        question: "What does today hold for me?",
-        cardIds: [id],
-      });
-      expect(reading.answer).toBe(`${content.headline} ${content.interpretation}`);
-      expect(reading.reading).toContain(content.title);
-      expect(reading.reading).toContain(content.headline);
-      expect(reading.reading).toContain(content.interpretation);
-      expect(reading.reading).toContain(content.focus);
-      expect(reading.reading).not.toMatch(
-        /the card drawn for today|because this is a one-card draw|keep the day's emphasis/i,
-      );
-      expect(reading.plan.analysis.understandingSource).toBe("native-predefined");
+      expect(content.focus.trim().length).toBeGreaterThan(12);
     }
   });
+
 });

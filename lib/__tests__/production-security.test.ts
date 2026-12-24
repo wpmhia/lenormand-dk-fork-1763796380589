@@ -108,10 +108,12 @@ describe("privacy, indexing and input hardening", () => {
     expect(robots).toContain('"/read/shared/"');
   });
 
-  it("describes DeepSeek question understanding and essential cookies accurately", () => {
+  it("describes the single DeepSeek interpretation request and essential cookies accurately", () => {
     const privacy = read("app/privacy/page.tsx");
     expect(privacy).toMatch(/DeepSeek/);
-    expect(privacy).toMatch(/does not receive your drawn cards/i);
+    expect(privacy).toMatch(/drawn cards and their\s+positions/i);
+    expect(privacy).toMatch(/DeepSeek[\s\S]{0,40}one request/i);
+    expect(privacy).not.toMatch(/does not receive your drawn cards/i);
     expect(privacy).toMatch(/reading_session/);
     expect(privacy).not.toMatch(/Your question and cards are not sent to any AI service/i);
     expect(privacy).not.toMatch(/does NOT use cookies/i);

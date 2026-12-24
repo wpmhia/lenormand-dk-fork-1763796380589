@@ -1,6 +1,4 @@
-import { pairBankSchema } from "@/lib/interpretation/schema";
-
-export const PAIR_TEXTS_B = pairBankSchema.parse({
+export const PAIR_TEXTS_B = {
   "6.7": "Doubt with a twist in it. Uncertainty is fed by complication, and what looks like one concern may actually be several woven together.",
   "6.8": "Uncertainty deepens into a heavy pause. Confusion and stillness feed each other, and clarity will not return until the situation is allowed to rest.",
   "6.9": "A kind gesture cuts through doubt. Pleasantness brings momentary relief to confusion, though the underlying fog needs more than courtesy to lift.",
@@ -115,4 +113,4 @@ export const PAIR_TEXTS_B = pairBankSchema.parse({
   "9.34": "Abundance shows its generous side. Money or business brings a pleasant bonus, and flow comes with something extra.",
   "9.35": "A pleasant, lasting arrangement. Appreciation anchors a stable situation, and the good thing here has staying power.",
   "9.36": "Kindness within hardship. A warm gesture lightens a burden, and grace is found precisely where it is least expected.",
-});
+};

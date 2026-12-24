@@ -19,12 +19,12 @@ describe("significator choice: one mapping, carried into the copied prompt", () 
     { id: clover, position: 2 },
   ];
 
-  it("includes 'Reading focus: Woman.' when the woman focus is chosen", () => {
+  it("includes the Woman significator position when the woman focus is chosen", () => {
     const text = buildCopyForAIText("sentence-3", "Q", cards, significatorToPreference("anima"));
-    expect(text).toContain("Reading focus: Woman.");
+    expect(text).toContain("Significator: Woman at position 1 (anima)");
   });
 
-  it("includes no focus line when no significator is chosen", () => {
+  it("includes no Reading focus label when no significator is chosen", () => {
     const text = buildCopyForAIText("sentence-3", "Q", cards, significatorToPreference("none"));
     expect(text).not.toContain("Reading focus");
   });

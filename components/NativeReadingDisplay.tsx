@@ -11,26 +11,16 @@ import { ReadingActions } from "@/components/reading/ReadingActions";
 import { AnswerSection } from "@/components/AnswerSection";
 import { ReadingPreparation } from "@/components/ReadingPreparation";
 import type { Card as CardType, ReadingCard } from "@/lib/types";
-import type { NativeReading } from "@/lib/interpretation/narrative";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { SpreadId } from "@/lib/spread-definitions";
-import {
-  SUBJECT_LABELS,
-  INTENT_LABELS,
-  QUESTION_SUBJECTS,
-  QUESTION_INTENTS,
-  type QuestionIntent,
-  type QuestionSubject,
-} from "@/lib/interpretation/schema";
+import type { ModelReading } from "@/lib/interpretation/types";
 
 interface NativeReadingDisplayProps {
-  reading: NativeReading | null;
+  reading: ModelReading | null;
   isPending: boolean;
   error: string | null;
   onRetry?: () => void;
-  onContinueTraditional?: () => void;
-  degradedMode?: boolean;
-  followUpReading: NativeReading | null;
+  followUpReading: ModelReading | null;
   followUpPending: boolean;
   followUpError: string | null;
   onRetryFollowUp?: () => void;
@@ -41,8 +31,6 @@ interface NativeReadingDisplayProps {
   drawnCards: ReadingCard[];
   significatorPreference: SignificatorPreference;
   completionId?: string | null;
-  focus?: { subject?: QuestionSubject; intent?: QuestionIntent } | null;
-  onFocusChange?: (focus: { subject?: QuestionSubject; intent?: QuestionIntent } | null) => void;
 }
 
 function FollowUpBlock({
@@ -146,8 +134,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   isPending,
   error,
   onRetry,
-  onContinueTraditional,
-  degradedMode = false,
   followUpReading,
   followUpPending,
   followUpError,
@@ -159,8 +145,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   drawnCards,
   significatorPreference,
   completionId,
-  focus,
-  onFocusChange,
 }: NativeReadingDisplayProps) {
   const [completionReported, setCompletionReported] = useState(false);
 
@@ -190,18 +174,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
                 Try again
               </Button>
             )}
-            {onContinueTraditional && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onContinueTraditional}
-                className="rounded-full"
-                data-testid="continue-traditional-reading"
-              >
-                Continue with a traditional reading
-              </Button>
-            )}
           </div>
         </AlertDescription>
       </Alert>
@@ -212,21 +184,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
 
   return (
     <div className="reading-crossfade-in space-y-4 sm:space-y-6" data-testid="native-reading">
-      {degradedMode && (
-        <Alert className="mx-auto max-w-[48rem] border-primary/30 bg-card/70" data-testid="degraded-reading-notice">
-          <AlertDescription className="flex flex-col gap-3 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              Question-specific understanding is temporarily unavailable. This is a traditional,
-              question-independent reading based only on the drawn cards.
-            </span>
-            {onRetry && (
-              <Button type="button" variant="outline" size="sm" onClick={onRetry} className="shrink-0 rounded-full">
-                Try again
-              </Button>
-            )}
-          </AlertDescription>
-        </Alert>
-      )}
       <article className="reading-surface mx-auto max-w-[48rem] space-y-5 px-3 py-4 sm:space-y-8 sm:px-8 sm:py-8">
         <AnswerSection testId="native-answer">
           <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
@@ -245,24 +202,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           question={question}
           drawn={drawnCards}
           significatorPreference={significatorPreference}
-          reading={{
-            answer: reading.answer,
-            reading: reading.reading,
-            narrativeSource: reading.narrativeSource,
-            answerSource: reading.answerSource,
-            explanationSource: reading.explanationSource,
-            narrativeFallbackReason: reading.narrativeFallbackReason,
-          }}
+          reading={{ answer: reading.answer, reading: reading.reading }}
           technical={reading.technical}
-          analysis={reading.plan.analysis}
-          plan={reading.plan}
-          facts={reading.facts}
-          relationGraph={reading.relationGraph}
-          cards={reading.facts.cards.map((card) => ({
-            id: card.cardId,
-            name: card.name,
-            position: card.position,
-          }))}
         />
         <FollowUpBlock
           followUpReading={followUpReading}
@@ -272,63 +213,6 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           followUpHistory={followUpHistory}
           onFollowUp={onFollowUp}
         />
-
-        {onFocusChange && (
-          <details className="interactive-card px-4 py-3">
-            <summary className="focus-ring cursor-pointer rounded-md text-sm font-medium text-foreground">
-              Advanced: correct reading focus
-            </summary>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Adjust the area or question type if the automatic reading missed your intent. The same cards are re-read.
-            </p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs text-muted-foreground">
-                Life area
-                <select
-                  value={focus?.subject ?? ""}
-                  onChange={(event) =>
-                    onFocusChange({
-                      ...focus,
-                      subject: event.target.value
-                        ? (event.target.value as QuestionSubject)
-                        : undefined,
-                    })
-                  }
-                  className="h-10 w-full rounded-lg border border-input bg-card/55 px-2 text-sm text-foreground transition-colors hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
-                >
-                  <option value="">Automatic</option>
-                  {QUESTION_SUBJECTS.filter((subject) => subject !== "general").map((subject) => (
-                    <option key={subject} value={subject}>
-                      {SUBJECT_LABELS[subject]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-1 text-xs text-muted-foreground">
-                Question type
-                <select
-                  value={focus?.intent ?? ""}
-                  onChange={(event) =>
-                    onFocusChange({
-                      ...focus,
-                      intent: event.target.value
-                        ? (event.target.value as QuestionIntent)
-                        : undefined,
-                    })
-                  }
-                  className="h-10 w-full rounded-lg border border-input bg-card/55 px-2 text-sm text-foreground transition-colors hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
-                >
-                  <option value="">Automatic</option>
-                  {QUESTION_INTENTS.filter((intent) => intent !== "general").map((intent) => (
-                    <option key={intent} value={intent}>
-                      {INTENT_LABELS[intent]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </details>
-        )}
 
         <details className="interactive-card px-4 py-3">
           <summary className="focus-ring flex cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-foreground">

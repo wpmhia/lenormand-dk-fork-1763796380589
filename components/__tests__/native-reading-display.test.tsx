@@ -15,40 +15,8 @@ const QUESTION = "Will my project advance this year?";
 const READING = {
   answer: "The cards favour the project.",
   reading: "The project paragraph. The road paragraph.",
-  sections: [],
-  plan: {
-    question: QUESTION,
-    spreadId: "sentence-3",
-    analysis: { subject: "career", subjects: ["career"], intent: "yes-no", intents: ["yes-no"], negation: false, conditional: false, assumption: null, ambiguous: false, understood: true },
-    primaryTheme: { concept: "work", label: "Fox" },
-    dominant: null,
-    combinations: [],
-    supporting: [],
-    contradicting: [],
-    secondary: [],
-    unresolved: [],
-    direction: "favourable" as const,
-    conclusion: { key: "answer.favourable.yes-no", evidence: [] },
-    coverage: { selected: 1, missingKeys: [] },
-  },
-  missing: [],
-  wordCount: 10,
-  engineVersion: "lenormand-native.v1",
-  facts: {
-    spreadId: "sentence-3" as const,
-    cardCount: 3,
-    layout: "line" as const,
-    rows: 1,
-    columns: 3,
-    hasHouses: false,
-    cards: [],
-    pairs: [],
-    triples: [],
-    groups: [],
-    centre: null,
-    houses: [],
-    significator: null,
-  },
+  source: "deepseek" as const,
+  model: "deepseek-flash",
   technical: ["Spread: sentence-3 (3 cards)"],
 };
 
@@ -83,29 +51,13 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).not.toContain("Reading your cards");
   });
 
-  it("shows the error state with retry and traditional-reading options", () => {
-    const html = render({
-      error: "boom",
-      reading: null,
-      onRetry: () => {},
-      onContinueTraditional: () => {},
-    });
+  it("shows the error state with a plain retry and no old-engine fallback", () => {
+    const html = render({ error: "boom", reading: null, onRetry: () => {} });
     expect(html).toContain("boom");
     expect(html).toContain("Try again");
-    expect(html).toContain("Continue with a traditional reading");
-    expect(html).toContain('data-testid="continue-traditional-reading"');
-  });
-
-  it("discloses degraded traditional readings without claiming question-specific understanding", () => {
-    const html = render({
-      reading: READING,
-      degradedMode: true,
-      onRetry: () => {},
-    });
-    expect(html).toContain('data-testid="degraded-reading-notice"');
-    expect(html).toContain("Question-specific understanding is temporarily unavailable");
-    expect(html).toContain("traditional, question-independent reading");
-    expect(html).toContain("The cards favour the project.");
+    expect(html).not.toContain("Continue with a traditional reading");
+    expect(html).not.toContain('data-testid="continue-traditional-reading"');
+    expect(html).not.toContain("degraded-reading-notice");
   });
 
   it("renders the Answer above Your reading", () => {
@@ -119,17 +71,11 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(titleAt).toBeLessThan(readingAt);
   });
 
-  it("keeps manual correction optional after the reading", () => {
-    const without = render({ reading: READING });
-    expect(without).not.toContain("correct reading focus");
-    const withCorrection = render({
-      reading: READING,
-      focus: null,
-      onFocusChange: () => {},
-    });
-    expect(withCorrection).toContain("Advanced: correct reading focus");
-    expect(withCorrection).toContain("Life area");
-    expect(withCorrection).toContain("Question type");
+  it("has no manual classification controls in the D reading view", () => {
+    const html = render({ reading: READING });
+    expect(html).not.toContain("correct reading focus");
+    expect(html).not.toContain("Life area");
+    expect(html).not.toContain("Question type");
   });
 
   it("offers Reading details as a secondary view", () => {
@@ -154,7 +100,7 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).toContain("The follow-up answer.");
     expect(html).toContain("And later?");
   });
-  it("hides the internal native answer while a text rewrite is pending", () => {
+  it("hides the Answer while the one interpretation call is pending", () => {
     const html = render({ isPending: true, reading: READING });
     expect(html).toContain('data-testid="reading-preparing"');
     expect(html).not.toContain("The cards favour the project.");

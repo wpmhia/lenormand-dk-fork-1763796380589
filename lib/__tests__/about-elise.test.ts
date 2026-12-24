@@ -92,10 +92,10 @@ describe("Élise Laurent editorial About page", () => {
   it("keeps detailed reading architecture on How Readings Work and preserves legal/privacy links", () => {
     const how = read("app/how-readings-work/page.tsx");
     for (const phrase of [
-      "AI question understanding",
-      "Deterministic Lenormand interpretation",
-      "AI-assisted Answer polish",
-      "never the question",
+      "Native facts and traditional knowledge",
+      "One DeepSeek interpretation call",
+      "no separate understanding",
+      "question language",
       "DeepSeek",
       "Copy for AI",
       "Daily Card",

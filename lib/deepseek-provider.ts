@@ -32,7 +32,7 @@ export interface DeepSeekChatRequest {
   maxOutputTokens: number;
   timeoutMs: number;
   temperature: number;
-  /** JSON-object mode for the question-understanding contract. */
+  /** Optional provider JSON-object mode for structured callers. */
   jsonObjectMode?: boolean;
   fetchImpl?: typeof fetch;
   now?: () => number;

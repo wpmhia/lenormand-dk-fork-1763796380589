@@ -17,7 +17,7 @@ import {
   Spread,
   SignificatorType,
 } from "@/lib/spreads";
-import { useNativeReading } from "@/hooks/useNativeReading";
+import { useReading } from "@/hooks/useReading";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -29,7 +29,6 @@ import {
 import { ReaderRevealPortrait } from "@/components/ReaderRevealPortrait";
 import { DrawStage } from "@/components/reading/DrawStage";
 import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
-import { ReadingDiagnostics } from "@/components/ReadingDiagnostics";
 
 const PhysicalCardInput = dynamic(() =>
   import("@/components/reading").then((mod) => ({ default: mod.PhysicalCardInput })),
@@ -82,33 +81,24 @@ function NewReadingPageContent() {
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
   const [readingSaved, setReadingSaved] = useState(false);
   const [significatorType, setSignificatorType] = useState<SignificatorType>("none");
-  // Optional manual correction available after the reading; never a prerequisite.
-  const [focus, setFocus] = useState<{ subject?: import("@/lib/interpretation/schema").QuestionSubject; intent?: import("@/lib/interpretation/schema").QuestionIntent } | null>(null);
-
-  // Native reading: deterministic, generated on this device as soon as the cards are placed.
   const {
     reading: nativeReading,
     isPending: nativePending,
     error: nativeError,
     retry: retryNativeReading,
     reset: resetNativeReading,
-    degradedMode: nativeDegradedMode,
-    canContinueTraditional,
-    continueWithTraditionalReading,
     followUpReading,
     followUpPending,
     followUpError,
     retryFollowUp,
     followUpHistory,
     submitFollowUp,
-    understanding: questionUnderstanding,
-  } = useNativeReading(
+  } = useReading(
     question,
     drawnCards,
     selectedSpread.id,
     step === "results",
     significatorType,
-    focus,
   );
 
   // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
@@ -163,7 +153,6 @@ function NewReadingPageContent() {
       setError("");
       setReadingSaved(false);
       setSignificatorType("none");
-      setFocus(null);
 
       resetNativeReading();
 
@@ -265,11 +254,9 @@ function NewReadingPageContent() {
     [allCards],
   );
 
-  // Share the completed reading (including its finished Answer and Reading) so a visitor
-  // can view it without paying for question understanding or a rewrite again.
+  // Share the completed reading so a visitor can view it without another provider call.
   const handleShare = useCallback(async () => {
     if (!nativeReading) return;
-    const analysis = nativeReading.plan.analysis;
     const payload = {
       t: "Lenormand Reading",
       q: question,
@@ -278,10 +265,7 @@ function NewReadingPageContent() {
       s: selectedSpread.id,
       a: nativeReading.answer,
       r: nativeReading.reading,
-      v: nativeReading.answerSource ?? (nativeReading.narrativeSource === "ai" ? "ai" : "native"),
-      u: {
-        normalizedQuestion: analysis.normalizedQuestion ?? question,
-      },
+      v: "ai",
     };
     const response = await fetch("/api/readings/share", {
       method: "POST",
@@ -370,7 +354,6 @@ function NewReadingPageContent() {
                 question={question}
                 onQuestionChange={(value) => {
                   setQuestion(value);
-                  setFocus(null);
                   setError((current) => clearQuestionValidationError(current));
                 }}
                 spread={selectedSpread}
@@ -428,10 +411,6 @@ function NewReadingPageContent() {
                   spreadId={selectedSpread.id}
                   significatorType={significatorType}
                   onSignificatorChange={setSignificatorType}
-                  plan={nativeReading?.plan ?? null}
-                  facts={nativeReading?.facts ?? null}
-                  relationGraph={nativeReading?.relationGraph ?? null}
-                  analysis={nativeReading?.plan.analysis ?? null}
                   onShare={nativeReading && !nativePending ? handleShare : undefined}
                 />
               ) : (
@@ -447,8 +426,6 @@ function NewReadingPageContent() {
                       isPending={nativePending}
                       error={nativeError}
                       onRetry={retryNativeReading}
-                      degradedMode={nativeDegradedMode}
-                      onContinueTraditional={canContinueTraditional ? continueWithTraditionalReading : undefined}
                       followUpReading={followUpReading}
                       followUpPending={followUpPending}
                       followUpError={followUpError}
@@ -460,8 +437,6 @@ function NewReadingPageContent() {
                       drawnCards={drawnCards}
                       significatorPreference={significatorToPreference(significatorType)}
                       completionId={completionId}
-                      focus={focus}
-                      onFocusChange={setFocus}
                     />
                   </ErrorBoundary>
               </div>
@@ -473,12 +448,6 @@ function NewReadingPageContent() {
                 </ErrorBoundary>
               )}
 
-              {process.env.NODE_ENV !== "production" ? (
-                <ReadingDiagnostics
-                  reading={nativeReading}
-                  understanding={questionUnderstanding}
-                />
-              ) : null}
 
               <div className="flex justify-center pt-1">
                 <Button

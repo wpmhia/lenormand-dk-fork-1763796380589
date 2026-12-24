@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Keep the deterministic E2E server off the DEV preview port and give it an isolated
-// Next.js dist directory. E2E runs intentionally set the question-understanding kill
-// switch for cost-free mocks; they must never bind port 4000 or overwrite DEV's .next.
+// Next.js dist directory. E2E runs intentionally set the interpretation kill switch
+// for cost-free mocks; they must never bind port 4000 or overwrite DEV's .next.
 const E2E_PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4100);
 const E2E_BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${E2E_PORT}`;
 const E2E_DIST_DIR = process.env.PLAYWRIGHT_DIST_DIR ?? ".next-e2e";
@@ -80,12 +80,12 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
     // Keep E2E deterministic, cost-free and isolated from production and DEV state:
-    // disable external question understanding unless E2E_LIVE_AI=1, never write to the
+    // disable external interpretation unless E2E_LIVE_AI=1, never write to the
     // production Redis counter/rate-limit data, and isolate the build cache/port.
     env: {
       ...process.env,
       NEXT_DIST_DIR: E2E_DIST_DIR,
-      QUESTION_UNDERSTANDING_KILL_SWITCH: process.env.E2E_LIVE_AI === "1" ? "false" : "true",
+      INTERPRETATION_KILL_SWITCH: process.env.E2E_LIVE_AI === "1" ? "false" : "true",
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",
     },

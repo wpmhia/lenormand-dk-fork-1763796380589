@@ -77,50 +77,77 @@ describe("spread completion reporting resilience", () => {
   });
 });
 
-describe("question-understanding route limits and disabled fallback", () => {
+describe("interpretation route limits and explicit provider failure", () => {
   it("rejects oversized request bodies", async () => {
-    const { POST } = await import("@/app/api/readings/question-understanding/route");
+    const { POST } = await import("@/app/api/readings/interpretation/route");
     const response = await POST(
-      new Request("https://lenormand.dk/api/readings/question-understanding", {
+      new Request("https://lenormand.dk/api/readings/interpretation", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-forwarded-for": `understanding-body-limit-${Date.now()}`,
+          "x-forwarded-for": `interpretation-body-limit-${Date.now()}`,
         },
-        body: JSON.stringify({ question: "x".repeat(9_000) }),
+        body: JSON.stringify({ question: "x".repeat(13_000) }),
       }),
     );
     expect(response.status).toBe(413);
   });
 
-  it("returns an explicit degraded fallback while disabled without calling a provider", async () => {
-    const previous = process.env.QUESTION_UNDERSTANDING_KILL_SWITCH;
-    process.env.QUESTION_UNDERSTANDING_KILL_SWITCH = "true";
+  it("rejects mismatched cards and duplicate cards structurally", async () => {
+    const { POST } = await import("@/app/api/readings/interpretation/route");
+    const wrongCount = await POST(
+      new Request("https://lenormand.dk/api/readings/interpretation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": `interpretation-card-count-${Date.now()}`,
+        },
+        body: JSON.stringify({ spreadId: "sentence-3", question: "Q?", cardIds: [24, 21] }),
+      }),
+    );
+    expect(wrongCount.status).toBe(400);
+    const duplicate = await POST(
+      new Request("https://lenormand.dk/api/readings/interpretation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": `interpretation-duplicate-${Date.now()}`,
+        },
+        body: JSON.stringify({ spreadId: "sentence-3", question: "Q?", cardIds: [24, 24, 33] }),
+      }),
+    );
+    expect(duplicate.status).toBe(400);
+  });
+
+  it("returns an explicit retryable error when the provider is disabled; no old-engine fallback", async () => {
+    const previous = process.env.INTERPRETATION_KILL_SWITCH;
+    process.env.INTERPRETATION_KILL_SWITCH = "true";
     try {
-      const { POST } = await import("@/app/api/readings/question-understanding/route");
+      const { POST } = await import("@/app/api/readings/interpretation/route");
       const response = await POST(
-        new Request("https://lenormand.dk/api/readings/question-understanding", {
+        new Request("https://lenormand.dk/api/readings/interpretation", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-forwarded-for": `understanding-disabled-${Date.now()}`,
+            "x-forwarded-for": `interpretation-disabled-${Date.now()}`,
           },
-          body: JSON.stringify({ question: "Will this move forward?" }),
+          body: JSON.stringify({
+            spreadId: "sentence-3",
+            question: "Will this move forward?",
+            cardIds: [24, 21, 33],
+          }),
         }),
       );
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(503);
       const body = await response.json();
-      expect(body.source).toBe("native-neutral");
-      expect(body.fallback).toBe(true);
-      expect(body.degraded).toBe(true);
-      expect(body.failureKind).toBe("configuration");
-      expect(body.reason).toBe("kill-switch");
-      expect(body.error).toMatch(/temporarily unavailable|try again/i);
       expect(body.retryable).toBe(true);
+      expect(body.error).toMatch(/couldn.t generate this reading|try again/i);
+      expect(body.reason).toBe("kill-switch");
       expect(JSON.stringify(body)).not.toContain("Will this move forward?");
+      expect(body.answer).toBeUndefined();
     } finally {
-      if (previous === undefined) delete process.env.QUESTION_UNDERSTANDING_KILL_SWITCH;
-      else process.env.QUESTION_UNDERSTANDING_KILL_SWITCH = previous;
+      if (previous === undefined) delete process.env.INTERPRETATION_KILL_SWITCH;
+      else process.env.INTERPRETATION_KILL_SWITCH = previous;
     }
   });
 });

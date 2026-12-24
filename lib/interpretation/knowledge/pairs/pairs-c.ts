@@ -1,6 +1,4 @@
-import { pairBankSchema } from "@/lib/interpretation/schema";
-
-export const PAIR_TEXTS_C = pairBankSchema.parse({
+export const PAIR_TEXTS_C = {
   "10.11": "A sharp cut and then the friction of its aftermath. A decisive break triggers repeated conflict, and settling what was severed takes more than one round.",
   "10.12": "A sudden decision amid anxious talk. The cut is discussed nervously, and words around it fly faster than they can be weighed.",
   "10.13": "A clean cut makes room for something small and new. The decisive ending clears space, and what starts afterwards is fresh and manageable.",
@@ -162,4 +160,4 @@ export const PAIR_TEXTS_C = pairBankSchema.parse({
   "16.34": "Hope that pays. Abundance follows the aspiration, and the vision has practical flow behind it.",
   "16.35": "A vision anchored. Hope is stable rather than flighty, and the goal is built to last.",
   "16.36": "Hope carried through hardship. Aspiration persists under weight, and the burden does not extinguish the light.",
-});
+};

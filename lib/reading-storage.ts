@@ -1,8 +1,4 @@
 import { SavedReading } from "@/lib/types/reading";
-import {
-  interpretationPlanSchema,
-  planAnalysisSchema,
-} from "@/lib/interpretation/schema";
 
 const STORAGE_KEY = "lenormand_readings";
 const MAX_READINGS = 30;
@@ -33,7 +29,6 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
     : [];
 
   const clean: SavedReading = {
-    ...raw,
     id: raw.id,
     timestamp: raw.timestamp,
     question: typeof raw.question === "string" ? raw.question : "",
@@ -45,28 +40,8 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
       typeof raw.interpretationPreview === "string" ? raw.interpretationPreview : undefined,
     interpretationFull:
       typeof raw.interpretationFull === "string" ? raw.interpretationFull : undefined,
-    readingSource:
-      raw.readingSource === "native" || raw.readingSource === "ai" ? raw.readingSource : undefined,
-    answerSource:
-      raw.answerSource === "native" || raw.answerSource === "ai" ? raw.answerSource : undefined,
-    explanationSource:
-      raw.explanationSource === "native-deterministic" ? raw.explanationSource : undefined,
-    narrativeFallbackReason:
-      typeof raw.narrativeFallbackReason === "string" && raw.narrativeFallbackReason.trim()
-        ? raw.narrativeFallbackReason
-        : undefined,
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
-    analysis: undefined,
-    plan: undefined,
   };
-  if (raw.analysis !== undefined) {
-    const parsedAnalysis = planAnalysisSchema.safeParse(raw.analysis);
-    if (parsedAnalysis.success) clean.analysis = parsedAnalysis.data;
-  }
-  if (raw.plan !== undefined) {
-    const parsedPlan = interpretationPlanSchema.safeParse(raw.plan);
-    if (parsedPlan.success) clean.plan = parsedPlan.data;
-  }
   return clean;
 }
 
@@ -122,12 +97,6 @@ export async function attachAIInterpretation(
   interpretation: {
     preview: string;
     full: string;
-    analysis?: unknown;
-    plan?: unknown;
-    readingSource?: "native" | "ai";
-    answerSource?: "native" | "ai";
-    explanationSource?: "native-deterministic";
-    narrativeFallbackReason?: string | null;
   },
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
@@ -140,32 +109,6 @@ export async function attachAIInterpretation(
   target.interpretationPreview = preview;
   target.interpretationFull = full;
   target.hasAIInterpretation = true;
-  if (interpretation.analysis !== undefined) {
-    const parsedAnalysis = planAnalysisSchema.safeParse(interpretation.analysis);
-    if (parsedAnalysis.success) target.analysis = parsedAnalysis.data;
-  }
-  if (interpretation.plan !== undefined) {
-    const parsedPlan = interpretationPlanSchema.safeParse(interpretation.plan);
-    if (parsedPlan.success) target.plan = parsedPlan.data;
-  }
-  if (interpretation.readingSource) target.readingSource = interpretation.readingSource;
-  if (interpretation.answerSource) target.answerSource = interpretation.answerSource;
-  if (interpretation.explanationSource) {
-    target.explanationSource = interpretation.explanationSource;
-  }
-  if (
-    interpretation.readingSource === "ai" ||
-    interpretation.narrativeFallbackReason === null ||
-    (typeof interpretation.narrativeFallbackReason === "string" &&
-      interpretation.narrativeFallbackReason.trim().length === 0)
-  ) {
-    delete target.narrativeFallbackReason;
-  } else if (
-    typeof interpretation.narrativeFallbackReason === "string" &&
-    interpretation.narrativeFallbackReason.trim()
-  ) {
-    target.narrativeFallbackReason = interpretation.narrativeFallbackReason.trim();
-  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
   } catch {

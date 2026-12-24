@@ -1,6 +1,4 @@
-import { pairBankSchema } from "@/lib/interpretation/schema";
-
-export const PAIR_TEXTS_D = pairBankSchema.parse({
+export const PAIR_TEXTS_D = {
   "17.18": "A change carried by friendship. Movement or transition happens with loyal company, and the shift is easier for the support around it.",
   "17.19": "A change sanctioned by institutions. Movement passes through formal channels, or the transition brings distance and structure with it.",
   "17.20": "A change in public view. Movement happens in community or company, and the transition is witnessed.",
@@ -146,4 +144,4 @@ export const PAIR_TEXTS_D = pairBankSchema.parse({
   "26.34": "Knowledge that pays. Learning or information has value, and what is known brings resources.",
   "26.35": "Knowledge anchored. What is learned is kept and stable, and the record endures.",
   "26.36": "Knowledge carried as a burden. What is known weighs, and the hidden truth is heavy.",
-});
+};

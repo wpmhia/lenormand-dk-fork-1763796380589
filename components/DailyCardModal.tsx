@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { CardImage } from "@/components/CardImage";
 import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { CardBack } from "@/components/CardBack";
@@ -46,7 +45,6 @@ export function DailyCardModal({
 }: DailyCardModalProps) {
   const [viewState, setViewState] = useState<ViewState>("draw");
   const [card, setCard] = useState<CardType | null>(null);
-  const [dailyReading, setDailyReading] = useState<{ cardId: number; answer: string; reading: string } | null>(null);
   const drawTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawResolveRef = useRef<(() => void) | null>(null);
   const drawTokenRef = useRef<symbol | null>(null);
@@ -69,7 +67,6 @@ export function DailyCardModal({
     if (!open) {
       // Closing mid-"drawing" cancels the pending draw so the day is not marked drawn unseen
       cancelPendingDraw();
-      setDailyReading(null);
       completionIdRef.current = null;
       completionReportedRef.current = false;
       return;
@@ -90,30 +87,6 @@ export function DailyCardModal({
     completionIdRef.current = null;
     completionReportedRef.current = false;
   }, [open, cards]);
-
-  // Keep the native daily-card path aligned with the shared daily content source for
-  // whichever card is on screen, including a cached card reopened later the same day.
-  useEffect(() => {
-    if (!open || viewState !== "result" || !card) return;
-    if (dailyReading?.cardId === card.id) return;
-    let cancelled = false;
-    buildNativeReading({
-      spreadId: "daily-card",
-      question: "What does today hold for me?",
-      cardIds: [card.id],
-    })
-      .then((result) => {
-        if (!cancelled) {
-          setDailyReading({ cardId: card.id, answer: result.answer, reading: result.reading });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setDailyReading(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, viewState, card, dailyReading?.cardId]);
 
   // A newly drawn daily card is one completed new spread. Reopening the cached card of the day
   // leaves completionIdRef empty, so refreshes and revisits are never counted again.
@@ -154,7 +127,6 @@ export function DailyCardModal({
     }
 
     drawTokenRef.current = null;
-    setDailyReading(null);
     completionIdRef.current = createCompletionId();
     completionReportedRef.current = false;
     setCard(drawnCard);
@@ -226,10 +198,7 @@ export function DailyCardModal({
 
   const renderResultState = () => {
     if (!card) return null;
-    const fallbackReading =
-      dailyReading && dailyReading.cardId === card.id
-        ? dailyReading.reading || dailyReading.answer
-        : "";
+    const fallbackReading = card.uprightMeaning || card.meaning?.general || "";
 
     return (
       <div className="p-5 sm:p-7 md:p-8" data-testid="daily-card-result">

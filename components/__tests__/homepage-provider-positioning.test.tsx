@@ -60,10 +60,9 @@ describe("homepage: the technical note about local interpretation sits below the
 
   it("explains the true privacy boundary and Copy for AI further down the page", () => {
     const below = home.slice(home.indexOf("{/* Choose a Spread */}"));
-    expect(below).toMatch(/interpreted on your own device/i);
+    expect(below).toMatch(/sent to DeepSeek in one call/i);
     expect(below).toMatch(/Copy for AI/i);
-    expect(below).toMatch(/question-understanding\s+service/i);
-    expect(below).toMatch(/cards, positions\s+and readings are never sent/i);
+    expect(below).toMatch(/account information, profiles and unrelated history are never\s+sent/i);
     expect(below).not.toMatch(/Nothing is sent to a model/i);
   });
 });

@@ -11,7 +11,7 @@ Model: `deepseek-flash`. Pricing: peak input cache-hit `$0.006/M`, cache-miss `$
 - **C — one model call:** native facts/card cores → DeepSeek question understanding, interpretation and answer in one call.
 - **D — minimal facts, one model call:** native supplies only the unchanged question, drawn cards and positions, concise card cores, spread method/geometry, exact houses and significators. DeepSeek does everything else in one call. No question classification, normalized question, contextual card meanings, polarity, conclusions or evidence labels.
 
-D's final prompt is `lenormand.shadow-d.v4`. Full prompts and every user prompt are in `results-d/prompts.json`. Representative outputs: `results-d/representative-outputs.md`. Runner: `run-d.ts`.
+D's final prompt is `lenormand.shadow-d.v4`. Full prompts and every user prompt are in `results-d/prompts.json`. Representative outputs: `results-d/representative-outputs.md`. The historical experiment runner was removed with the obsolete architectures and is recoverable from git history.
 
 ## Quality evaluation
 

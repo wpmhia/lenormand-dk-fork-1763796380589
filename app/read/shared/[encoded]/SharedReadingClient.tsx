@@ -11,19 +11,12 @@ import { XCircle } from "lucide-react";
 import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
 import { buildClassicAnalysis } from "@/lib/classic-analysis";
-import type { NativeReading } from "@/lib/interpretation/narrative";
+import { requestInterpretation } from "@/lib/interpretation/client";
+import { createModelReading, createStoredModelReading } from "@/lib/interpretation/reading";
 import {
-  applyTraditionalReadingFallback,
-  executeReadingStage,
-  finalizeReadingWithNarrative,
-  isAbortError,
-} from "@/lib/reading-orchestration";
-import { requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
-import {
-  QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
-  createNeutralQuestionUnderstanding,
-} from "@/lib/interpretation/question-understanding";
-import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+  INTERPRETATION_UNAVAILABLE_MESSAGE,
+  type ModelReading,
+} from "@/lib/interpretation/types";
 import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import type { SpreadId } from "@/lib/spread-definitions";
@@ -58,18 +51,14 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const sharedAbortRef = useRef<AbortController | null>(null);
 
   // Native interpretation state: the engine runs on this device, so "loading" is one tick.
-  const [nativeReading, setNativeReading] = useState<NativeReading | null>(null);
+  const [nativeReading, setNativeReading] = useState<ModelReading | null>(null);
   const [nativePending, setNativePending] = useState(false);
   const [nativeError, setNativeError] = useState<string | null>(null);
   const [nativeAttempted, setNativeAttempted] = useState(false);
-  const [nativeDegradedMode, setNativeDegradedMode] = useState(false);
-  const [sharedUnderstandingFailed, setSharedUnderstandingFailed] = useState(false);
   const [storedCompletion, setStoredCompletion] = useState<{
     answer: string;
     reading: string;
-    answerSource?: "native" | "ai";
     spreadId?: string;
-    understanding?: Record<string, unknown>;
   } | null>(null);
   const storedLoadedRef = useRef(false);
 
@@ -86,8 +75,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     setNativeAttempted(false);
     setNativePending(false);
     setNativeError(null);
-    setNativeDegradedMode(false);
-    setSharedUnderstandingFailed(false);
 
     let cancelled = false;
     const loadData = async () => {
@@ -126,9 +113,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
           setStoredCompletion({
             answer: storedAnswer,
             reading: storedReading,
-            answerSource: decodedData.answerSource,
             spreadId: decodedData.spreadId,
-            understanding: decodedData.understanding,
           });
           setNativeAttempted(true);
           setNativePending(true);
@@ -149,8 +134,8 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     };
   }, [encoded]);
 
-  // A shared link that already carries its completed native Answer is displayed as stored.
-  // Local reconstruction is deterministic and makes no question-understanding or rewrite call.
+  // A shared link that carries its completed Answer is displayed as saved, with local
+  // geometry rebuilt from the cards. No provider call is made.
   useEffect(() => {
     if (!reading || !storedCompletion || storedLoadedRef.current) return;
     storedLoadedRef.current = true;
@@ -160,51 +145,27 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         ? (storedCompletion.spreadId as SpreadId)
         : getSpreadIdFromLayoutType(reading.layoutType)) ?? null;
     if (!spreadId) return;
-    let cancelled = false;
-    const question = reading.question ?? "";
-    const understanding = storedCompletion.understanding
-      ? (storedCompletion.understanding as never)
-      : createNeutralQuestionUnderstanding(question, "shared-stored");
-    executeReadingStage(
-      {
+    setNativeReading(
+      createStoredModelReading({
         spreadId,
-        question,
         cardIds: reading.cards.map((card) => card.id),
-        understanding,
-      },
-      {},
-    )
-      .then((result) => {
-        if (cancelled) return;
-        setNativeReading({
-          ...result,
-          answer: storedCompletion.answer || result.answer,
-          reading: storedCompletion.reading || result.reading,
-          narrativeSource: storedCompletion.answerSource ?? "native",
-          answerSource: storedCompletion.answerSource ?? "native",
-          explanationSource: "native-deterministic",
-          narrativeFallbackReason: null,
-        });
-        setNativeAttempted(true);
-        setNativePending(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setNativePending(false);
-        setNativeError("We couldn't display this shared reading right now.");
-      });
-    return () => {
-      cancelled = true;
-    };
+        answer: storedCompletion.answer,
+        reading: storedCompletion.reading,
+      }),
+    );
+    setNativeAttempted(true);
+    setNativePending(false);
   }, [reading, storedCompletion]);
 
-  // The native interpretation runs on this device from the shared cards. Only a non-blank
-  // question calls the question-understanding endpoint; cards and the reading stay local.
-  const startSharedReading = useCallback(async (options?: { traditional?: boolean }) => {
+  const startSharedReading = useCallback(async () => {
     if (!reading?.cards?.length) return;
     const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
     if (!spreadId) return;
-    const traditional = options?.traditional === true;
+    const questionText = reading.question?.trim() ?? "";
+    if (!questionText) {
+      setNativeError("This shared reading has no question to interpret.");
+      return;
+    }
     sharedAbortRef.current?.abort();
     const controller = new AbortController();
     sharedAbortRef.current = controller;
@@ -214,73 +175,19 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     setNativeAttempted(true);
     setNativePending(true);
     setNativeError(null);
-    setSharedUnderstandingFailed(false);
-    setNativeDegradedMode(traditional);
+    const input = {
+      spreadId,
+      question: questionText,
+      cardIds: reading.cards.map((card) => card.id),
+      significatorPreference: "both" as const,
+    };
     try {
-      const questionText = reading.question?.trim() ?? "";
-      const readingQuestion = questionText;
-      let understanding = null;
-      if (questionText) {
-        if (traditional) {
-          understanding = createNeutralQuestionUnderstanding(questionText, "traditional-reading");
-        } else {
-          try {
-            understanding = await requestQuestionUnderstanding(questionText, controller.signal);
-            if (!understanding || understanding.source !== "ai") {
-              throw new Error("Question understanding unavailable");
-            }
-          } catch (error) {
-            if (!isActive() || isAbortError(error)) return;
-            setNativeReading(null);
-            setSharedUnderstandingFailed(true);
-            setNativeError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
-            setNativePending(false);
-            return;
-          }
-        }
-      }
-      const cardIds = reading.cards.map((card) => card.id);
-      const result = await executeReadingStage(
-        {
-          spreadId,
-          question: readingQuestion,
-          cardIds,
-          understanding,
-        },
-        { signal: controller.signal },
-      );
+      const result = await requestInterpretation(input, controller.signal);
       if (!isActive()) return;
-      const displayed = traditional ? applyTraditionalReadingFallback(result) : result;
-      // The plan is available immediately for the in-place card reveal; the final Answer
-      // and extended explanation are revealed together once the text rewrite settles.
-      setNativeReading(displayed);
-      if (questionText && !traditional) {
-        try {
-          const finalized = await finalizeReadingWithNarrative(
-            result,
-            requestResultsNarrativeAttempt,
-            { signal: controller.signal, isActive },
-          );
-          if (!isActive()) return;
-          setNativeReading(finalized.reading);
-        } catch (answerError) {
-          if (!isActive() || isAbortError(answerError)) return;
-          setNativeReading({
-            ...result,
-            narrativeSource: "native",
-            answerSource: "native",
-            explanationSource: "native-deterministic",
-            narrativeFallbackReason: "answer-rewrite-failed",
-          });
-        }
-      }
+      setNativeReading(createModelReading(input, result));
     } catch (error) {
-      if (!isActive() || isAbortError(error)) return;
-      setNativeError(
-        reading.question?.trim()
-          ? QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE
-          : "We couldn't interpret this spread right now. Please try again.",
-      );
+      if (!isActive() || (error instanceof Error && error.name === "AbortError")) return;
+      setNativeError(INTERPRETATION_UNAVAILABLE_MESSAGE);
     } finally {
       if (sharedAbortRef.current === controller) sharedAbortRef.current = null;
       if (isActive()) setNativePending(false);
@@ -366,8 +273,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
           showReadingHeader={false}
           significatorType="none"
           onSignificatorChange={() => {}}
-          plan={nativeReading?.plan ?? null}
-          analysis={nativeReading?.plan.analysis ?? null}
         />
 
         {/* Card meanings now accessed via hover on spread cards - removed redundant section */}
@@ -392,8 +297,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
               <NativeReadingDisplay
                 reading={nativeReading}
                 isPending={nativePending}
-                error={null}
-                degradedMode={nativeDegradedMode}
+                error={nativeError}
                 onRetry={() => startSharedReading()}
                 followUpReading={null}
                 followUpPending={false}
@@ -425,15 +329,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 <Button onClick={() => reading?.cards && startSharedReading()}>
                   Try Again
                 </Button>
-                {sharedUnderstandingFailed && (
-                  <Button
-                    variant="outline"
-                    data-testid="continue-traditional-reading"
-                    onClick={() => reading?.cards && startSharedReading({ traditional: true })}
-                  >
-                    Continue with a traditional reading
-                  </Button>
-                )}
               </div>
             </div>
           )}

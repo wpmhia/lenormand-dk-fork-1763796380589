@@ -331,10 +331,11 @@ export function HomeClient({
         <div className="container-section !py-8 md:!py-10">
           <div className="mx-auto max-w-3xl space-y-3 text-sm leading-relaxed text-muted-foreground">
             <p>
-              Your cards, spread and reading are interpreted on your own device.
-              A non-empty question is sent only to the question-understanding
-              service so it can be understood in any language; cards, positions
-              and readings are never sent.
+              Card meanings, positions and spread geometry are assembled in your
+              browser. For a question-based reading, the question and drawn-card
+              facts are sent to DeepSeek in one call for the interpretation;
+              account information, profiles and unrelated history are never
+              sent.
             </p>
             <p>
               To bring a reading with you,{" "}

@@ -106,7 +106,7 @@ export const DIRECTIONAL_ZONES: Record<string, DirectionalZone> = {
   },
 };
 
-export { SIGNIFICATOR_CARDS } from "@/lib/interpretation/card-subjects";
+export const SIGNIFICATOR_CARDS = { anima: 29, animus: 28 } as const;
 
 export function getGrandTableauPosition(index: number): GrandTableauPosition {
   const row = Math.floor(index / GRAND_TABLEAU_COLUMNS);

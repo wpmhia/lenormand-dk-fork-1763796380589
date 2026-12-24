@@ -1,12 +1,11 @@
 import { gridRelations, SPREAD_GEOMETRY, type Direction } from "@/lib/grid-relations";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
-import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
+import { getCardCatalogMap } from "@/lib/card-catalog";
 import {
   GRAND_TABLEAU_CENTRE_AXIS_INDICES,
   GRAND_TABLEAU_CENTRE_CONVENTION_INDICES,
 } from "@/lib/grand-tableau-geometry";
-import { SIGNIFICATOR_CARDS } from "@/lib/interpretation/card-subjects";
-import type { RelationType } from "@/lib/interpretation/schema";
+import { SIGNIFICATOR_CARDS } from "@/lib/spreads";
 
 export interface PlacedCard {
   position: number;
@@ -27,7 +26,7 @@ export interface PairFact {
   order: "sequential" | "spatial";
   /** Geometry never asserts chronological progression by itself. */
   temporal: "not-temporal";
-  relationType: RelationType;
+  relationType: "adjacent-pair";
 }
 
 export interface GroupFact {
@@ -77,8 +76,10 @@ export interface SpreadFacts {
   significator: SignificatorFact | null;
 }
 
+const cardCatalog = getCardCatalogMap();
+
 function nameOf(cardId: number): string {
-  return CARD_PROFILES[cardId]?.name ?? `Card ${cardId}`;
+  return cardCatalog.get(cardId)?.name ?? `Card ${cardId}`;
 }
 
 export function buildSpreadFacts(
@@ -108,7 +109,7 @@ export function buildSpreadFacts(
   }));
 
   const pairs: PairFact[] = [];
-  const addPair = (a: number, b: number, relationType: RelationType, direction: string | null) => {
+  const addPair = (a: number, b: number, direction: string | null) => {
     pairs.push({
       cardA: cardIds[a - 1],
       cardB: cardIds[b - 1],
@@ -117,13 +118,13 @@ export function buildSpreadFacts(
       direction,
       order: geometry.kind === "line" ? "sequential" : "spatial",
       temporal: "not-temporal",
-      relationType,
+      relationType: "adjacent-pair",
     });
   };
 
   if (geometry.kind === "line") {
     for (let i = 0; i < cardIds.length - 1; i++) {
-      addPair(i + 1, i + 2, "adjacent-pair", "forward");
+      addPair(i + 1, i + 2, "forward");
     }
   } else if (isGrid) {
     for (const cell of relations) {
@@ -151,7 +152,7 @@ export function buildSpreadFacts(
           lowerLeft: "has lower left",
           lowerRight: "has lower right",
         };
-        addPair(cell.position, neighbour.position, "adjacent-pair", `${forward[direction]} / ${reverse[direction]}`);
+        addPair(cell.position, neighbour.position, `${forward[direction]} / ${reverse[direction]}`);
       }
     }
   }

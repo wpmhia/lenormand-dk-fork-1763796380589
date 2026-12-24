@@ -1,6 +1,4 @@
-import { pairBankSchema } from "@/lib/interpretation/schema";
-
-export const PAIR_TEXTS_A = pairBankSchema.parse({
+export const PAIR_TEXTS_A = {
   "1.2": "News arrives with a small stroke of luck attached. An opening appears at just the right moment, though it rewards a quick response more than long preparation.",
   "1.3": "Movement comes from two directions at once: word from afar and a journey or shipment that carries the situation beyond its current surroundings.",
   "1.4": "News reaches the home front. Something arriving affects the household or family situation, and the news, whatever its tone, concerns the place you belong.",
@@ -166,4 +164,4 @@ export const PAIR_TEXTS_A = pairBankSchema.parse({
   "5.34": "Flow supports growth. Money, business or abundance nourishes development, and resources keep the process alive.",
   "5.35": "Deep stability in growth. What is developing is anchored for the long term, and endurance is the quiet strength here.",
   "5.36": "A heavy stretch in long growth. Hardship accompanies development, and the weight is carried slowly rather than thrown off.",
-});
+};

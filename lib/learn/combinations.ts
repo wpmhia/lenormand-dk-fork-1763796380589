@@ -1,14 +1,13 @@
 import { CARD_CATALOG, getCardCatalogMap } from "@/lib/card-catalog";
 import { KNOWLEDGE_BANK } from "@/lib/interpretation/knowledge/bank";
 import { pairKey } from "@/lib/interpretation/structured-facts";
-import type { QuestionSubject } from "@/lib/interpretation/schema";
 import type { Card } from "@/lib/types";
 
 export interface CombinationContext {
   id: string;
   label: string;
   description: string;
-  subjects: QuestionSubject[];
+  subjects: string[];
 }
 
 export const COMBINATION_CONTEXTS: readonly CombinationContext[] = [

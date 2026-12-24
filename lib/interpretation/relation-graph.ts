@@ -1,4 +1,4 @@
-import { CARD_PROFILES } from "./knowledge/cards";
+import { getCardCatalogMap } from "@/lib/card-catalog";
 import { KNOWLEDGE_BANK, KNOWLEDGE_PROVENANCE } from "./knowledge/bank";
 import { HOUSE_DEFINITIONS } from "./knowledge/houses";
 import { pairKey, type SpreadFacts } from "./structured-facts";
@@ -26,6 +26,8 @@ export interface RelationGraph {
   houses: HouseMeaning[];
 }
 
+const cardCatalog = getCardCatalogMap();
+
 function pairMeaning(cardA: number, cardB: number): string {
   const key = pairKey(cardA, cardB);
   return (
@@ -47,7 +49,7 @@ export function buildRelationGraph(facts: SpreadFacts): RelationGraph {
 
   const houses: HouseMeaning[] = facts.houses.map((house) => {
     const definition = HOUSE_DEFINITIONS[house.house - 1]!;
-    const cardName = CARD_PROFILES[house.cardId]?.name ?? `Card ${house.cardId}`;
+    const cardName = cardCatalog.get(house.cardId)?.name ?? `Card ${house.cardId}`;
     const cardMeaning = KNOWLEDGE_BANK[`card.${house.cardId}`] ?? "";
     return {
       position: house.position,

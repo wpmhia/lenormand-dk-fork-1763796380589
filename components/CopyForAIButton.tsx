@@ -21,14 +21,6 @@ interface CopyForAIButtonProps {
   significatorPreference?: SignificatorPreference;
   followUpQuestion?: string | null;
   nativeReading?: { answer: string; reading: string } | null;
-  analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
-  plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
-  facts?: import("@/lib/interpretation/structured-facts").SpreadFacts | null;
-  relationGraph?: import("@/lib/interpretation/relation-graph").RelationGraph | null;
-  narrativeSource?: "native" | "ai";
-  answerSource?: "native" | "ai";
-  explanationSource?: "native-deterministic";
-  narrativeFallbackReason?: string | null;
   compact?: boolean;
 }
 
@@ -46,14 +38,6 @@ export function CopyForAIButton({
   significatorPreference = "both",
   followUpQuestion = null,
   nativeReading = null,
-  analysis = null,
-  plan = null,
-  facts = null,
-  relationGraph = null,
-  narrativeSource,
-  answerSource,
-  explanationSource,
-  narrativeFallbackReason,
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [manualText, setManualText] = useState<string | null>(null);
@@ -68,14 +52,6 @@ export function CopyForAIButton({
     const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
       followUpQuestion,
       nativeReading,
-      analysis,
-      plan,
-      facts,
-      relationGraph,
-      narrativeSource,
-      answerSource,
-      explanationSource,
-      narrativeFallbackReason,
     });
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });
     const ok = await copyTextToClipboard(text);

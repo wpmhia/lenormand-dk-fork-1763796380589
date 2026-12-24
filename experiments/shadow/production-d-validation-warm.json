@@ -1,0 +1,1243 @@
+{
+  "generatedAt": "2026-12-24T14:23:10.520Z",
+  "promptVersion": "lenormand.interpretation.v6",
+  "model": "deepseek-flash",
+  "pricing": {
+    "cacheHitInputPerMillionUsd": 0.006,
+    "cacheMissInputPerMillionUsd": 0.3,
+    "outputPerMillionUsd": 1.2,
+    "offPeakMultiplier": 0.5
+  },
+  "firstCallCacheObservation": {
+    "cachedInputTokens": 896,
+    "inputTokens": 1137,
+    "note": "Live provider cache state is shared across runs and cannot be forced cold here; cold-cache accounting is exercised separately with mocked provider usage."
+  },
+  "sequential": {
+    "attempts": 30,
+    "completed": 30,
+    "failed": 0,
+    "avgInputTokens": 1160,
+    "avgCachedInputTokens": 943,
+    "avgUncachedInputTokens": 217,
+    "cachedInputShare": 0.813,
+    "avgOutputTokens": 109,
+    "avgCostPeakUsd": 0.00020169,
+    "avgCostOffpeakUsd": 0.0001008447,
+    "costPer10000PeakUsd": 2.0169,
+    "costPer10000OffpeakUsd": 1.0084
+  },
+  "bySpread": {
+    "sentence-5": {
+      "attempts": 5,
+      "completed": 5,
+      "failed": 0,
+      "avgInputTokens": 1132,
+      "avgCachedInputTokens": 896,
+      "avgUncachedInputTokens": 236,
+      "cachedInputShare": 0.791,
+      "avgOutputTokens": 121,
+      "avgCostPeakUsd": 0.00022168,
+      "avgCostOffpeakUsd": 0.00011084,
+      "costPer10000PeakUsd": 2.2168,
+      "costPer10000OffpeakUsd": 1.1084
+    },
+    "comprehensive": {
+      "attempts": 3,
+      "completed": 3,
+      "failed": 0,
+      "avgInputTokens": 1184,
+      "avgCachedInputTokens": 1024,
+      "avgUncachedInputTokens": 160,
+      "cachedInputShare": 0.865,
+      "avgOutputTokens": 124,
+      "avgCostPeakUsd": 0.00020334,
+      "avgCostOffpeakUsd": 0.00010167,
+      "costPer10000PeakUsd": 2.0334,
+      "costPer10000OffpeakUsd": 1.0167
+    },
+    "grand-tableau": {
+      "attempts": 2,
+      "completed": 2,
+      "failed": 0,
+      "avgInputTokens": 1542,
+      "avgCachedInputTokens": 1407,
+      "avgUncachedInputTokens": 136,
+      "cachedInputShare": 0.912,
+      "avgOutputTokens": 153,
+      "avgCostPeakUsd": 0.00023209,
+      "avgCostOffpeakUsd": 0.00011604,
+      "costPer10000PeakUsd": 2.3209,
+      "costPer10000OffpeakUsd": 1.1604
+    },
+    "sentence-3": {
+      "attempts": 18,
+      "completed": 18,
+      "failed": 0,
+      "avgInputTokens": 1126,
+      "avgCachedInputTokens": 896,
+      "avgUncachedInputTokens": 230,
+      "cachedInputShare": 0.796,
+      "avgOutputTokens": 103,
+      "avgCostPeakUsd": 0.00019803,
+      "avgCostOffpeakUsd": 0.000099015,
+      "costPer10000PeakUsd": 1.9803,
+      "costPer10000OffpeakUsd": 0.9901
+    },
+    "single-card": {
+      "attempts": 1,
+      "completed": 1,
+      "failed": 0,
+      "avgInputTokens": 1119,
+      "avgCachedInputTokens": 896,
+      "avgUncachedInputTokens": 223,
+      "cachedInputShare": 0.801,
+      "avgOutputTokens": 65,
+      "avgCostPeakUsd": 0.00015028,
+      "avgCostOffpeakUsd": 0.00007514,
+      "costPer10000PeakUsd": 1.5028,
+      "costPer10000OffpeakUsd": 0.7514
+    },
+    "daily-card": {
+      "attempts": 1,
+      "completed": 1,
+      "failed": 0,
+      "avgInputTokens": 1121,
+      "avgCachedInputTokens": 896,
+      "avgUncachedInputTokens": 225,
+      "cachedInputShare": 0.799,
+      "avgOutputTokens": 67,
+      "avgCostPeakUsd": 0.00015328,
+      "avgCostOffpeakUsd": 0.00007664,
+      "costPer10000PeakUsd": 1.5328,
+      "costPer10000OffpeakUsd": 0.7664
+    }
+  },
+  "multilingual": {
+    "summary": {
+      "attempts": 10,
+      "completed": 10,
+      "failed": 0,
+      "avgInputTokens": 1127,
+      "avgCachedInputTokens": 896,
+      "avgUncachedInputTokens": 231,
+      "cachedInputShare": 0.795,
+      "avgOutputTokens": 145,
+      "avgCostPeakUsd": 0.00024865,
+      "avgCostOffpeakUsd": 0.000124325,
+      "costPer10000PeakUsd": 2.4865,
+      "costPer10000OffpeakUsd": 1.2432
+    },
+    "scriptChecks": [
+      {
+        "id": "nl",
+        "passesScript": true
+      },
+      {
+        "id": "es",
+        "passesScript": true
+      },
+      {
+        "id": "de",
+        "passesScript": true
+      },
+      {
+        "id": "fr",
+        "passesScript": true
+      },
+      {
+        "id": "it",
+        "passesScript": true
+      },
+      {
+        "id": "pt",
+        "passesScript": true
+      },
+      {
+        "id": "ja",
+        "passesScript": true
+      },
+      {
+        "id": "ko",
+        "passesScript": true
+      },
+      {
+        "id": "ar",
+        "passesScript": true
+      },
+      {
+        "id": "tr",
+        "passesScript": true
+      }
+    ],
+    "rows": [
+      {
+        "id": "multilingual-nl",
+        "spreadId": "sentence-3",
+        "question": "Zal mijn relatie verbeteren?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "Er is zeker ruimte voor verbetering, maar niet vanzelf: de liefde stuit op een blokkade die eerst benoemd en aangepakt moet worden. De sleutel wijst op een oplossing die binnen bereik ligt, mits er een bewuste keuze of doorbraak volgt.",
+        "reading": "Hart (1) toont de affectie die er is; Berg (2) als focus duidt op een hardnekkige hindernis, afstand of uitstel tussen jullie. Sleutel (3) geeft hoop op toegang tot een antwoord. De spanning: gevoel is aanwezig, maar de blokkade vraagt een concrete stap.",
+        "usage": {
+          "inputTokens": 1126,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 230,
+          "outputTokens": 149
+        },
+        "costPeakUsd": 0.00025318,
+        "costOffpeakUsd": 0.00012659,
+        "latencyMs": 1641,
+        "cached": true
+      },
+      {
+        "id": "multilingual-es",
+        "spreadId": "sentence-3",
+        "question": "¿Mejorará mi relación?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "Sí, hay una tendencia favorable: la relación puede mejorar, aunque no de forma inmediata ni sin esfuerzo. La clave está en resolver un bloqueo concreto más que en esperar un cambio espontáneo.",
+        "reading": "El Corazón (1) muestra que el vínculo afectivo sigue presente; la Montaña (2), como foco, señala un obstáculo o distancia que pesa ahora; la Llave (3) indica que existe una solución accesible. La tensión es real, pero la Llave sugiere que el bloqueo puede abrirse si se aborda directamente.",
+        "usage": {
+          "inputTokens": 1125,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 229,
+          "outputTokens": 134
+        },
+        "costPeakUsd": 0.00023488,
+        "costOffpeakUsd": 0.00011744,
+        "latencyMs": 1207,
+        "cached": true
+      },
+      {
+        "id": "multilingual-de",
+        "spreadId": "sentence-3",
+        "question": "Wird sich meine Beziehung verbessern?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "Ja, eine Verbesserung ist möglich, aber nicht ohne Überwindung. Die Beziehung trägt starke Zuneigung in sich, steht jedoch vor einem deutlichen Hindernis oder einer Phase der Distanz. Der Schlüssel zeigt, dass eine Lösung erreichbar ist – sie verlangt aber eine bewusste Entscheidung und aktives Handeln.",
+        "reading": "Herz (1) als Ausgangspunkt der Gefühle, Berg (2) als zentrale Blockade und Schlüssel (3) als Zugang zur Lösung. Die Spannung liegt zwischen vorhandener Liebe und stockender Klärung; der Schlüssel verspricht Öffnung, nicht automatisch Heilung.",
+        "usage": {
+          "inputTokens": 1128,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 232,
+          "outputTokens": 148
+        },
+        "costPeakUsd": 0.00025258,
+        "costOffpeakUsd": 0.00012629,
+        "latencyMs": 1398,
+        "cached": true
+      },
+      {
+        "id": "multilingual-fr",
+        "spreadId": "sentence-3",
+        "question": "Ma relation va-t-elle s'améliorer ?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "Oui, une amélioration est possible, mais elle passera par un obstacle à franchir plutôt que par un changement spontané. La solution existe ; elle demande un effort délibéré pour débloquer ce qui pèse.",
+        "reading": "Le Cœur (1) place l'affection au centre de la question, mais la Montagne (2), position focale, indique un blocage, une distance ou un retard qui pèse sur la relation. La Clé (3) montre qu'une issue est accessible : le déblocage dépend d'une démarche concrète, pas de l'attente.",
+        "usage": {
+          "inputTokens": 1128,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 232,
+          "outputTokens": 130
+        },
+        "costPeakUsd": 0.00023098,
+        "costOffpeakUsd": 0.00011549,
+        "latencyMs": 1240,
+        "cached": true
+      },
+      {
+        "id": "multilingual-it",
+        "spreadId": "sentence-3",
+        "question": "La mia relazione migliorerà?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "Sì, la relazione ha una possibilità concreta di migliorare, ma non senza sforzo: il blocco che percepite è reale e va affrontato, non aggirato. La chiave sta nel parlarne con chiarezza e nel trovare una soluzione condivisa.",
+        "reading": "Cuore al centro del tema affettivo, seguito da Montagna: ostacolo, distanza o silenzio pesante tra voi. La Chiave chiude la linea indicando accesso e soluzione, ma solo dopo aver riconosciuto l'ostacolo. La tensione è tra il sentimento presente e la difficoltà concreta da sciogliere.",
+        "usage": {
+          "inputTokens": 1125,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 229,
+          "outputTokens": 148
+        },
+        "costPeakUsd": 0.00025168,
+        "costOffpeakUsd": 0.00012584,
+        "latencyMs": 1331,
+        "cached": true
+      },
+      {
+        "id": "multilingual-pt",
+        "spreadId": "sentence-3",
+        "question": "Meu relacionamento vai melhorar?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "Sim, há uma tendência de melhora, mas ela passa por um obstáculo concreto que precisa ser enfrentado e resolvido, não contornado.",
+        "reading": "O Coração (1) mostra que o vínculo afetivo ainda é o centro da questão; a Montanha (2), como foco, indica bloqueio, distância ou dificuldade persistente entre vocês; a Chave (3) aponta para uma solução acessível, desde que haja disposição para encarar o que está travado. A tensão está entre o sentimento existente e a dificuldade real de destravá-lo.",
+        "usage": {
+          "inputTokens": 1126,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 230,
+          "outputTokens": 140
+        },
+        "costPeakUsd": 0.00024238,
+        "costOffpeakUsd": 0.00012119,
+        "latencyMs": 1231,
+        "cached": true
+      },
+      {
+        "id": "multilingual-ja",
+        "spreadId": "sentence-3",
+        "question": "私の恋愛関係は改善しますか？",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "改善する可能性は十分にあります。ただし自然に良くなるというより、障害に正面から向き合い、解決の糸口を掴むことが鍵になります。",
+        "reading": "中心の山は、感情の行き詰まりや距離、越えにくい障壁を示します。心と山の組み合わせは愛情が妨げられている状態、山と鍵はその障害を解く手がかりの存在を示唆します。鍵は解決と確信のカードであり、停滞が続くより打開の方向が強い読みです。",
+        "usage": {
+          "inputTokens": 1129,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 233,
+          "outputTokens": 124
+        },
+        "costPeakUsd": 0.00022408,
+        "costOffpeakUsd": 0.00011204,
+        "latencyMs": 1343,
+        "cached": true
+      },
+      {
+        "id": "multilingual-ko",
+        "spreadId": "sentence-3",
+        "question": "제 관계가 좋아질까요?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "관계가 좋아질 가능성은 있지만, 지금은 감정이 막혀 있는 상태로 보입니다. 핵심은 이 장애를 어떻게 풀어낼지에 달려 있습니다.",
+        "reading": "중심의 산은 마음(하트) 앞에 놓인 정체와 거리감을 보여줍니다. 그러나 마지막 열쇠는 해결의 실마리와 접근 가능성을 시사해, 막힘이 영구적이기보다 풀어야 할 과제임을 드러냅니다.",
+        "usage": {
+          "inputTokens": 1127,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 231,
+          "outputTokens": 128
+        },
+        "costPeakUsd": 0.00022828,
+        "costOffpeakUsd": 0.00011414,
+        "latencyMs": 1246,
+        "cached": true
+      },
+      {
+        "id": "multilingual-ar",
+        "spreadId": "sentence-3",
+        "question": "هل ستتحسن علاقتي؟",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "نعم، هناك ميل واضح نحو تحسّن العلاقة، لكنه يمرّ أولًا عبر عقبة أو فترة جمود، ثم يأتي الحلّ.",
+        "reading": "القلب (1) يضع المشاعر في صميم السؤال، والجبل (2) في الموضع المحوري يشير إلى تباطؤ أو انسداد أو مسافة تعيق هذا القرب. لكن المفتاح (3) يفتح ما أغلقه الجبل، فيبدو أن تجاوز العقبة ممكن عبر صراحة أو خطوة حاسمة. التوتر بين الجبل والمفتاح هو جوهر القراءة: التحسّن مرجّح لا مضمون.",
+        "usage": {
+          "inputTokens": 1126,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 230,
+          "outputTokens": 151
+        },
+        "costPeakUsd": 0.00025558,
+        "costOffpeakUsd": 0.00012779,
+        "latencyMs": 1398,
+        "cached": true
+      },
+      {
+        "id": "multilingual-tr",
+        "spreadId": "sentence-3",
+        "question": "İlişkim düzelecek mi?",
+        "cardIds": [
+          24,
+          21,
+          33
+        ],
+        "status": "completed",
+        "answer": "İlişkinin düzelmesi mümkün görünüyor, ancak bu kendiliğinden değil; aradaki engelin aşılması için net bir çözüm ya da kararlı bir adım gerekiyor.",
+        "reading": "Kalp sevginin hâlâ canlı olduğunu, Dağ ise ilişkinin önündeki ciddi tıkanmayı ve gecikmeyi gösteriyor. Anahtar, bu engelin çözülebilir olduğuna ve önemli bir açılımın mümkün olduğuna işaret ediyor. Gerilim şurada: duygu güçlü, fakat engel gerçek; anahtarın açtığı kapıyı kullanmak için somut bir çaba şart.",
+        "usage": {
+          "inputTokens": 1129,
+          "cachedInputTokens": 896,
+          "uncachedInputTokens": 233,
+          "outputTokens": 198
+        },
+        "costPeakUsd": 0.00031288,
+        "costOffpeakUsd": 0.00015644,
+        "latencyMs": 1533,
+        "cached": true
+      }
+    ]
+  },
+  "followUp": {
+    "attempts": 1,
+    "completed": 1,
+    "failed": 0,
+    "avgInputTokens": 1139,
+    "avgCachedInputTokens": 896,
+    "avgUncachedInputTokens": 243,
+    "cachedInputShare": 0.787,
+    "avgOutputTokens": 143,
+    "avgCostPeakUsd": 0.00024988,
+    "avgCostOffpeakUsd": 0.00012494,
+    "costPer10000PeakUsd": 2.4988,
+    "costPer10000OffpeakUsd": 1.2494
+  },
+  "overall": {
+    "attempts": 41,
+    "completed": 41,
+    "failed": 0,
+    "avgInputTokens": 1151,
+    "avgCachedInputTokens": 930,
+    "avgUncachedInputTokens": 221,
+    "cachedInputShare": 0.808,
+    "avgOutputTokens": 119,
+    "avgCostPeakUsd": 0.000214319,
+    "avgCostOffpeakUsd": 0.0001071593,
+    "costPer10000PeakUsd": 2.1432,
+    "costPer10000OffpeakUsd": 1.0716
+  },
+  "totalCostPeakUsd": 0.00878708,
+  "totalCostOffpeakUsd": 0.00439353,
+  "sequentialRows": [
+    {
+      "id": "reg-a-mahican-why",
+      "spreadId": "sentence-5",
+      "question": "Why is Mahican being so awful to me this week?",
+      "cardIds": [
+        11,
+        14,
+        15,
+        12,
+        10
+      ],
+      "status": "completed",
+      "answer": "The cards point to friction and a clash of wills rather than a clear motive. Whip and Birds suggest repeated arguments and tense talk; Fox hints at self-interest or guarded strategy, while Bear shows someone asserting power or control. Scythe suggests a sharp cut or abrupt decision is near.",
+      "reading": "Whip–Fox–Bear–Birds–Scythe reads as conflict driven by strategy and authority, voiced through anxious or heated exchanges, ending in a sudden break. The tension is between control (Bear) and guarded self-interest (Fox); the cards don't confirm deliberate cruelty, only escalating friction.",
+      "usage": {
+        "inputTokens": 1137,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 241,
+        "outputTokens": 124
+      },
+      "costPeakUsd": 0.00022648,
+      "costOffpeakUsd": 0.00011324,
+      "latencyMs": 1314,
+      "cached": true
+    },
+    {
+      "id": "reg-b-happy-divorce",
+      "spreadId": "comprehensive",
+      "question": "Will Mahican ultimately be happy after a divorce?",
+      "cardIds": [
+        6,
+        34,
+        30,
+        35,
+        16,
+        8,
+        21,
+        32,
+        11
+      ],
+      "status": "completed",
+      "answer": "The cards suggest happiness is possible for Mahican, but not immediate or effortless. Stars at the centre points to hope and guidance, and Lily beside it suggests eventual peace and maturity. Yet Coffin and Whip show grief and conflict still to be worked through, and Mountain signals delay.",
+      "reading": "Clouds-Fish-Lily links uncertainty and emotional flow to a calmer, more settled state; Anchor-Stars-Coffin sets steady hope against an ending that still weighs. Moon and Whip show feelings and friction needing time. The tension is between Stars' clarity and the burden of Coffin, Mountain and Whip — recovery looks gradual rather than assured.",
+      "usage": {
+        "inputTokens": 1181,
+        "cachedInputTokens": 1024,
+        "uncachedInputTokens": 157,
+        "outputTokens": 133
+      },
+      "costPeakUsd": 0.00021284,
+      "costOffpeakUsd": 0.00010642,
+      "latencyMs": 1379,
+      "cached": true
+    },
+    {
+      "id": "reg-c-another-woman",
+      "spreadId": "comprehensive",
+      "question": "Should I look for another woman?",
+      "cardIds": [
+        15,
+        25,
+        29,
+        33,
+        28,
+        7,
+        34,
+        30,
+        2
+      ],
+      "status": "completed",
+      "answer": "Not clearly. The spread leans toward staying with the existing bond rather than seeking someone new, but the pull is not decisive.",
+      "reading": "The Woman sits beside the Ring, and the Man is flanked by the Key and the Snake — commitment and access on one side, complication and desire on the other. Bear–Man–Clover offers a brief, lucky opening, while Woman–Man–Fish suggests the current tie still carries value and flow. Lily and Clover add a wish for peace and a short-lived chance. The tension is real: the Snake's complication competes with the Ring's commitment, so the cards favour clarifying the present relationship before turning elsewhere.",
+      "usage": {
+        "inputTokens": 1186,
+        "cachedInputTokens": 1024,
+        "uncachedInputTokens": 162,
+        "outputTokens": 136
+      },
+      "costPeakUsd": 0.00021794,
+      "costOffpeakUsd": 0.00010897,
+      "latencyMs": 1191,
+      "cached": true
+    },
+    {
+      "id": "reg-d-divorce-restore",
+      "spreadId": "grand-tableau",
+      "question": "Will maintaining my boundary lead to divorce or restoration of the marriage?",
+      "cardIds": [
+        7,
+        8,
+        22,
+        17,
+        30,
+        35,
+        18,
+        25,
+        32,
+        20,
+        29,
+        27,
+        23,
+        34,
+        21,
+        24,
+        33,
+        12,
+        1,
+        4,
+        15,
+        3,
+        2,
+        26,
+        11,
+        10,
+        13,
+        9,
+        6,
+        16,
+        5,
+        14,
+        19,
+        31,
+        28,
+        36
+      ],
+      "status": "completed",
+      "answer": "The cards do not promise either divorce or restoration. The strongest tendency is that holding the boundary exposes a real fracture rather than settling it: the Woman sits in Whip (11), with Clouds in her house (29), so the boundary is entangled with conflict and doubt. The Ring lies in Coffin (8), and Whip occupies the Ring's house (25) — the commitment is under strain and argument. Yet Heart in Stars (16) and Key in Stork (17) keep hope and change alive. What decides it is whether the couple can move from repeated confrontation to a genuine new agreement.",
+      "reading": "Man at 35 in Anchor shows a partner valuing stability, but Mountain in Bear (15) and Cross at 36 signal heavy, blocked duty. The tension is between endurance and erosion, not a clear verdict.",
+      "usage": {
+        "inputTokens": 1545,
+        "cachedInputTokens": 1408,
+        "uncachedInputTokens": 137,
+        "outputTokens": 169
+      },
+      "costPeakUsd": 0.00025235,
+      "costOffpeakUsd": 0.00012617,
+      "latencyMs": 1358,
+      "cached": true
+    },
+    {
+      "id": "whip-fox-relationship",
+      "spreadId": "sentence-3",
+      "question": "Why does she act so coldly toward me?",
+      "cardIds": [
+        11,
+        14,
+        15
+      ],
+      "status": "completed",
+      "answer": "Her coldness looks more like guarded strategy than simple dislike: she may be protecting her position or resources and keeping control of the exchange.",
+      "reading": "Whip shows friction and repeated tension in the contact; Fox suggests caution and self-interest in how she handles it; Bear points to authority, power or protecting what matters to her. The tension is between conflict and self-protection—she may be defending her ground rather than signalling rejection.",
+      "usage": {
+        "inputTokens": 1129,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 233,
+        "outputTokens": 88
+      },
+      "costPeakUsd": 0.00018088,
+      "costOffpeakUsd": 0.00009044,
+      "latencyMs": 995,
+      "cached": true
+    },
+    {
+      "id": "whip-fox-work",
+      "spreadId": "sentence-3",
+      "question": "Will my new job work out?",
+      "cardIds": [
+        11,
+        14,
+        15
+      ],
+      "status": "completed",
+      "answer": "It looks workable, but not smooth. The job itself carries real weight and authority, yet the early stretch is likely to involve friction, pressure and office politics. Expect to need strategy and caution rather than assuming goodwill.",
+      "reading": "Whip–Fox shows conflict or repeated strain around workplace tactics; Fox–Bear suggests that strategy meets power and resources. The tension is between friction and the job's solid backing — the Bear supports it, but the Whip warns of ongoing strain.",
+      "usage": {
+        "inputTokens": 1126,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 230,
+        "outputTokens": 98
+      },
+      "costPeakUsd": 0.00019198,
+      "costOffpeakUsd": 0.00009599,
+      "latencyMs": 1103,
+      "cached": true
+    },
+    {
+      "id": "love-improve",
+      "spreadId": "sentence-3",
+      "question": "Will my relationship improve?",
+      "cardIds": [
+        24,
+        21,
+        33
+      ],
+      "status": "completed",
+      "answer": "Yes, improvement is likely, but it comes through a deliberate breakthrough rather than a natural easing. The affection is real; the obstacle is real too. The Key suggests a solution exists, though it may require a decision or effort to unlock it.",
+      "reading": "Heart shows genuine feeling at the start, but Mountain in the focal position places a blockage or delay at the centre of the matter. Key closes the line, pointing to access and resolution — the tension is that warmth is currently blocked, and the opening depends on actively finding the way through.",
+      "usage": {
+        "inputTokens": 1123,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 227,
+        "outputTokens": 110
+      },
+      "costPeakUsd": 0.00020548,
+      "costOffpeakUsd": 0.00010274,
+      "latencyMs": 1125,
+      "cached": true
+    },
+    {
+      "id": "love-distant",
+      "spreadId": "sentence-5",
+      "question": "Why does my partner feel distant?",
+      "cardIds": [
+        14,
+        19,
+        16,
+        35,
+        31
+      ],
+      "status": "completed",
+      "answer": "The distance seems to come from work or duty pulling your partner inward rather than from a loss of warmth. Fox and Tower suggest they are absorbed in obligations and keeping a boundary around themselves; Stars and Anchor show they still hold long-term hopes and a steady commitment, with Sun indicating genuine warmth underneath.",
+      "reading": "The tension sits between Tower's isolation and Sun's openness — the cards point to preoccupation and self-protection, not estrangement. Anchor and Stars suggest the bond is intact; the distance looks more like a phase of guarded focus than a withdrawal of feeling.",
+      "usage": {
+        "inputTokens": 1129,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 233,
+        "outputTokens": 115
+      },
+      "costPeakUsd": 0.00021328,
+      "costOffpeakUsd": 0.00010664,
+      "latencyMs": 1321,
+      "cached": true
+    },
+    {
+      "id": "marriage-survive",
+      "spreadId": "sentence-3",
+      "question": "Is my marriage going to survive?",
+      "cardIds": [
+        25,
+        21,
+        33
+      ],
+      "status": "completed",
+      "answer": "The cards lean toward survival, but only through a real decision rather than passive endurance. The bond is still the central fact; the obstacle is serious and slow to move, yet a solution or turning point is available if it is actively sought.",
+      "reading": "Ring shows the commitment itself, Mountain a heavy blockage or delay in the marriage, and Key the possibility of access and resolution. The tension is that the blockage is real and the key is not automatic — it must be turned.",
+      "usage": {
+        "inputTokens": 1125,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 229,
+        "outputTokens": 97
+      },
+      "costPeakUsd": 0.00019048,
+      "costOffpeakUsd": 0.00009524,
+      "latencyMs": 1141,
+      "cached": true
+    },
+    {
+      "id": "send-message",
+      "spreadId": "sentence-3",
+      "question": "Should I send him a message?",
+      "cardIds": [
+        27,
+        6,
+        21
+      ],
+      "status": "completed",
+      "answer": "Not yet—or not as things stand. The cards point to a message that would meet confusion and a blocked response, so waiting until the situation clears is the stronger symbolic direction.",
+      "reading": "Letter (1) is the message itself, but Clouds (2) sits at the centre: doubt and unclear motives surround it. Mountain (3) adds delay or an obstacle on the other side. The tension is between the wish to reach out and a contact that likely stalls; clarity, not sending, decides it.",
+      "usage": {
+        "inputTokens": 1125,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 229,
+        "outputTokens": 104
+      },
+      "costPeakUsd": 0.00019888,
+      "costOffpeakUsd": 0.00009944,
+      "latencyMs": 1194,
+      "cached": true
+    },
+    {
+      "id": "stay-or-leave",
+      "spreadId": "sentence-3",
+      "question": "Should I stay or leave?",
+      "cardIds": [
+        22,
+        6,
+        2
+      ],
+      "status": "completed",
+      "answer": "Leaving looks like the more supported direction, though the choice is still clouded. The Paths card puts the decision itself at the centre of the matter, and Clover at the end suggests a brief opening or small piece of luck if you move — not a guaranteed outcome.",
+      "reading": "Paths (1) shows genuine alternatives; Clouds (2) is the focal card, so confusion and doubt dominate the decision right now. Clover (3) offers only a short-lived chance, so clarity matters more than speed.",
+      "usage": {
+        "inputTokens": 1126,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 230,
+        "outputTokens": 106
+      },
+      "costPeakUsd": 0.00020158,
+      "costOffpeakUsd": 0.00010079,
+      "latencyMs": 1068,
+      "cached": true
+    },
+    {
+      "id": "single-love",
+      "spreadId": "single-card",
+      "question": "Does he still love me?",
+      "cardIds": [
+        16
+      ],
+      "status": "completed",
+      "answer": "The Stars suggest hope and a warm, idealised feeling still attached to you, but they do not confirm love as a settled fact.",
+      "reading": "Stars speaks of aspiration, longing and emotional clarity rather than commitment. The tension is between genuine fondness and distance — the feeling may be more about hope than present closeness.",
+      "usage": {
+        "inputTokens": 1119,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 223,
+        "outputTokens": 65
+      },
+      "costPeakUsd": 0.00015028,
+      "costOffpeakUsd": 0.00007514,
+      "latencyMs": 822,
+      "cached": true
+    },
+    {
+      "id": "daily-card",
+      "spreadId": "daily-card",
+      "question": "What does today hold for me?",
+      "cardIds": [
+        9
+      ],
+      "status": "completed",
+      "answer": "Today carries a pleasant, sociable tone — a small gift, an invitation, or a moment of ease and goodwill coming your way.",
+      "reading": "Bouquet alone suggests grace, appreciation and light social pleasure rather than anything heavy. It is a brief, gentle brightness, so enjoy it without expecting it to carry the whole day.",
+      "usage": {
+        "inputTokens": 1121,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 225,
+        "outputTokens": 67
+      },
+      "costPeakUsd": 0.00015328,
+      "costOffpeakUsd": 0.00007664,
+      "latencyMs": 920,
+      "cached": true
+    },
+    {
+      "id": "five-card-relationship",
+      "spreadId": "sentence-5",
+      "question": "Where is this relationship going?",
+      "cardIds": [
+        24,
+        21,
+        33,
+        2,
+        25
+      ],
+      "status": "completed",
+      "answer": "The relationship is moving toward a committed, defined bond, but only after a real obstacle is worked through. The Key at the centre suggests a solution or turning point is available; Clover and Ring point to a modest, fortunate step into commitment rather than a dramatic leap.",
+      "reading": "Heart opens with genuine affection, yet Mountain shows blockage or delay standing between feeling and resolution. Key indicates clarity or access can be found, and Clover offers a brief opening that Ring turns into an agreement or cycle. The tension is between the weight of Mountain and the smallness of Clover's chance.",
+      "usage": {
+        "inputTokens": 1129,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 233,
+        "outputTokens": 119
+      },
+      "costPeakUsd": 0.00021808,
+      "costOffpeakUsd": 0.00010904,
+      "latencyMs": 1100,
+      "cached": true
+    },
+    {
+      "id": "petit-career",
+      "spreadId": "comprehensive",
+      "question": "What does the next stretch of my career look like?",
+      "cardIds": [
+        4,
+        22,
+        17,
+        8,
+        33,
+        2,
+        25,
+        31,
+        35
+      ],
+      "status": "completed",
+      "answer": "The next stretch looks like a genuine turning point rather than a slow drift: a decision about direction (Paths) leads to change or relocation (Stork), and the centre Key suggests a solution or opening becomes available. Sun and Anchor point to solid achievement and stability once the shift settles.",
+      "reading": "The tension is Coffin beside Key and Ring: something ends or is let go before the new commitment holds. Clover offers only a brief opening, so the gain depends on acting on the decision rather than waiting.",
+      "usage": {
+        "inputTokens": 1185,
+        "cachedInputTokens": 1024,
+        "uncachedInputTokens": 161,
+        "outputTokens": 104
+      },
+      "costPeakUsd": 0.00017924,
+      "costOffpeakUsd": 0.00008962,
+      "latencyMs": 1121,
+      "cached": true
+    },
+    {
+      "id": "grand-tableau-finance",
+      "spreadId": "grand-tableau",
+      "question": "What is the outlook for my finances?",
+      "cardIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "status": "completed",
+      "answer": "The outlook is mixed but workable. Money flow is supported by Fish in its own house and Key in its own house, so resources and solutions are genuinely available. Yet Mice in its own house and the centre axis Fox–Mice point to leakage, worry and erosion of funds, and Cross in its own house signals burden or duty around money. Stability is real but not effortless.",
+      "reading": "Anchor in its own house and Bear in its own house give a base of security and resource. The tension is between that solid ground and the slow drain of Mice, with Fox suggesting careful strategy is needed. Clarity and access exist; vigilance over small losses decides the balance.",
+      "usage": {
+        "inputTokens": 1539,
+        "cachedInputTokens": 1405,
+        "uncachedInputTokens": 134,
+        "outputTokens": 136
+      },
+      "costPeakUsd": 0.00021183,
+      "costOffpeakUsd": 0.00010591,
+      "latencyMs": 1275,
+      "cached": true
+    },
+    {
+      "id": "unseen-name",
+      "spreadId": "sentence-3",
+      "question": "How does Casey feel about me?",
+      "cardIds": [
+        24,
+        18,
+        25
+      ],
+      "status": "completed",
+      "answer": "Casey's feelings toward you read as warm, loyal, and committed. Heart and Dog together suggest genuine affection and steady friendship; Dog with Ring points to a bond Casey values and wants to keep. The tendency is sincere attachment rather than passing interest.",
+      "reading": "Heart at position 1 sets an affectionate tone, Dog at position 2 centres it on loyalty and companionship, and Ring at position 3 frames that bond as lasting commitment. The tension is that Ring can also mean obligation, so warmth may carry a sense of duty.",
+      "usage": {
+        "inputTokens": 1125,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 229,
+        "outputTokens": 107
+      },
+      "costPeakUsd": 0.00020248,
+      "costOffpeakUsd": 0.00010124,
+      "latencyMs": 1558,
+      "cached": true
+    },
+    {
+      "id": "ambiguous",
+      "spreadId": "sentence-3",
+      "question": "Will it work out?",
+      "cardIds": [
+        2,
+        31,
+        33
+      ],
+      "status": "completed",
+      "answer": "Yes, the signs point strongly toward success. A brief opportunity (Clover) is illuminated by clarity and achievement (Sun), and the Key confirms a solution or opening is within reach. The outlook is genuinely favourable.",
+      "reading": "Clover offers a short-lived chance, Sun brings vitality and clear success, and Key signals access and certainty. The tension is that Clover's luck is fleeting, so the opening may need to be seized promptly rather than assumed to last.",
+      "usage": {
+        "inputTokens": 1124,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 228,
+        "outputTokens": 95
+      },
+      "costPeakUsd": 0.00018778,
+      "costOffpeakUsd": 0.00009389,
+      "latencyMs": 1016,
+      "cached": true
+    },
+    {
+      "id": "unrelated-mars",
+      "spreadId": "sentence-3",
+      "question": "How is the weather on Mars?",
+      "cardIds": [
+        2,
+        31,
+        33
+      ],
+      "status": "completed",
+      "answer": "The cards suggest favorable, clear conditions — a brief stroke of luck, bright sunshine, and a clear opening. But this is a symbolic reading, not a meteorological report, so it cannot confirm actual Martian weather.",
+      "reading": "Clover brings a short-lived chance, Sun clarity and vitality, Key a solution or access. The tension is that Clover's luck is brief, so any brightness may be temporary rather than settled.",
+      "usage": {
+        "inputTokens": 1126,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 230,
+        "outputTokens": 86
+      },
+      "costPeakUsd": 0.00017758,
+      "costOffpeakUsd": 0.00008879,
+      "latencyMs": 1104,
+      "cached": true
+    },
+    {
+      "id": "opposing-negative",
+      "spreadId": "sentence-3",
+      "question": "Is my relationship falling apart?",
+      "cardIds": [
+        24,
+        21,
+        33
+      ],
+      "status": "completed",
+      "answer": "It looks strained rather than finished. Heart followed by Mountain shows real affection blocked by a heavy obstacle or distance, but Key closes the line: the block is solvable, and the relationship's direction hinges on finding that solution.",
+      "reading": "Heart–Mountain is the tension: love meeting difficulty, delay or emotional distance. Mountain–Key suggests the obstacle is not final but needs a decisive answer or access point. The cards support strain and blockage, not collapse.",
+      "usage": {
+        "inputTokens": 1124,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 228,
+        "outputTokens": 94
+      },
+      "costPeakUsd": 0.00018658,
+      "costOffpeakUsd": 0.00009329,
+      "latencyMs": 1680,
+      "cached": true
+    },
+    {
+      "id": "reversed-sequence",
+      "spreadId": "sentence-3",
+      "question": "Will my relationship improve?",
+      "cardIds": [
+        33,
+        21,
+        24
+      ],
+      "status": "completed",
+      "answer": "Improvement is possible but not assured. The way forward is blocked for now, and the emotional bond is what's at stake. A solution exists, yet an obstacle stands between it and the heart.",
+      "reading": "Key at position 1 points to an available answer or access; Mountain at position 2, the focal card, shows delay and blockage; Heart at position 3 places affection at the centre of the matter. The tension is that the key and the heart are separated by the mountain — clarity and feeling are not yet connected.",
+      "usage": {
+        "inputTokens": 1123,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 227,
+        "outputTokens": 108
+      },
+      "costPeakUsd": 0.00020308,
+      "costOffpeakUsd": 0.00010154,
+      "latencyMs": 1548,
+      "cached": true
+    },
+    {
+      "id": "heavy-relationship",
+      "spreadId": "sentence-3",
+      "question": "Will my relationship improve?",
+      "cardIds": [
+        21,
+        23,
+        36
+      ],
+      "status": "completed",
+      "answer": "The cards do not show improvement right now. They point to a relationship weighed down by blockage, slow erosion of trust or energy, and a sense of burden or duty.",
+      "reading": "Mountain at position 1 sets a heavy obstacle in the way; Mice at position 2, the focal card, shows worry and gradual depletion eating at the connection; Cross at position 3 adds hardship and obligation. The tension is between endurance and exhaustion — staying may feel dutiful rather than nourishing.",
+      "usage": {
+        "inputTokens": 1123,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 227,
+        "outputTokens": 99
+      },
+      "costPeakUsd": 0.00019228,
+      "costOffpeakUsd": 0.00009614,
+      "latencyMs": 1172,
+      "cached": true
+    },
+    {
+      "id": "same-cards-career",
+      "spreadId": "sentence-5",
+      "question": "Will my career improve?",
+      "cardIds": [
+        14,
+        19,
+        16,
+        35,
+        31
+      ],
+      "status": "completed",
+      "answer": "Yes, the spread leans toward improvement, though it comes through structure and persistence rather than a sudden leap. Your work situation (Fox) is tied to an institution or rigid boundary (Tower), and the focal Stars point to clearer goals and guidance emerging from that constraint. Anchor and Sun suggest steady consolidation and visible success if you hold your course.",
+      "reading": "Tower and Stars show ambition pressing against institutional limits; Anchor and Sun reward endurance. The tension is between restriction and hope — patience, not a quick break, decides it.",
+      "usage": {
+        "inputTokens": 1127,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 231,
+        "outputTokens": 107
+      },
+      "costPeakUsd": 0.00020308,
+      "costOffpeakUsd": 0.00010154,
+      "latencyMs": 1866,
+      "cached": true
+    },
+    {
+      "id": "multilingual-dutch",
+      "spreadId": "sentence-3",
+      "question": "Worden we gelukkig in Nederland?",
+      "cardIds": [
+        36,
+        32,
+        26
+      ],
+      "status": "completed",
+      "answer": "De kaarten geven geen duidelijk ja of nee. Er is een zware ondertoon, maar ook erkenning en iets wat nog niet bekend is; of dat samen geluk oplevert, blijft open.",
+      "reading": "Kruis (1) wijst op last en plicht, Maan (2) op emotie en reputatie, Boek (3) op wat nog verborgen of onbekend is. De spanning tussen belasting en het onbekende maakt een stellig antwoord niet houdbaar.",
+      "usage": {
+        "inputTokens": 1127,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 231,
+        "outputTokens": 111
+      },
+      "costPeakUsd": 0.00020788,
+      "costOffpeakUsd": 0.00010394,
+      "latencyMs": 1154,
+      "cached": true
+    },
+    {
+      "id": "multilingual-spanish",
+      "spreadId": "sentence-3",
+      "question": "¿Seremos felices en los Países Bajos?",
+      "cardIds": [
+        36,
+        32,
+        26
+      ],
+      "status": "completed",
+      "answer": "La felicidad en los Países Bajos no se ve como algo seguro ni inmediato: el Cross indica una carga o dificultad de fondo, y el Book señala que aún hay mucho por descubrir. El Moon, en el centro, sugiere que lo emocional y el reconocimiento pesarán mucho, pero con cierta confusión.",
+      "reading": "Cross–Moon–Book: la tensión entre el peso inicial y la esperanza emocional queda abierta; el Book pide tiempo y conocimiento antes de concluir.",
+      "usage": {
+        "inputTokens": 1130,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 234,
+        "outputTokens": 113
+      },
+      "costPeakUsd": 0.00021118,
+      "costOffpeakUsd": 0.00010559,
+      "latencyMs": 1137,
+      "cached": true
+    },
+    {
+      "id": "multilingual-japanese",
+      "spreadId": "sentence-3",
+      "question": "私たちはオランダで幸せになれますか？",
+      "cardIds": [
+        36,
+        32,
+        26
+      ],
+      "status": "completed",
+      "answer": "幸せへの道は開けていますが、まだ確実とは言えません。重い負担や不安を抱えながらも、感情的な満たしさや評価への願いは強く働いており、その行方はまだ明らかになっていません。",
+      "reading": "十字架は試練や義務、月は感情と評価、本は未知の要素を示します。負担と希望が同居し、結論はまだ閉じたままです。",
+      "usage": {
+        "inputTokens": 1132,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 236,
+        "outputTokens": 103
+      },
+      "costPeakUsd": 0.00019978,
+      "costOffpeakUsd": 0.00009989,
+      "latencyMs": 1148,
+      "cached": true
+    },
+    {
+      "id": "follow-up-obstacle",
+      "spreadId": "sentence-5",
+      "question": "What stands in the way?",
+      "cardIds": [
+        24,
+        21,
+        33,
+        2,
+        25
+      ],
+      "status": "completed",
+      "answer": "The main obstacle is emotional distance and a sense of blockage between you — affection is there, but it isn't reaching the other person. What stands in the way is a heavy, stuck feeling around the heart, not a lack of love. The Key suggests the blockage can be addressed, and Clover with Ring points to a small, real chance of renewed commitment if that distance is named.",
+      "reading": "Heart is hemmed in by Mountain at position 2, so feeling is present but obstructed. Key at the centre says the obstacle is workable; Clover and Ring offer a brief opening toward agreement. The tension: warmth exists, yet it stays blocked unless the barrier is spoken about.",
+      "usage": {
+        "inputTokens": 1139,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 243,
+        "outputTokens": 141
+      },
+      "costPeakUsd": 0.00024748,
+      "costOffpeakUsd": 0.00012374,
+      "latencyMs": 1418,
+      "cached": true
+    },
+    {
+      "id": "opposing-stay-married",
+      "spreadId": "sentence-3",
+      "question": "Will we stay married?",
+      "cardIds": [
+        8,
+        33,
+        2
+      ],
+      "status": "completed",
+      "answer": "The cards point toward a real possibility of staying married, but only through a decisive turn rather than by drifting along. Something in the marriage has to end or be released for the door to open.",
+      "reading": "Coffin (1) shows an ending, loss or a period of rest and absence weighing on the marriage. Key (2), the focal card, offers a solution and access — a definite choice or unlocking. Clover (3) adds a brief, modest chance of relief. The tension: the opening is real but short-lived, so it must be acted on rather than assumed.",
+      "usage": {
+        "inputTokens": 1125,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 229,
+        "outputTokens": 120
+      },
+      "costPeakUsd": 0.00021808,
+      "costOffpeakUsd": 0.00010904,
+      "latencyMs": 1006,
+      "cached": true
+    },
+    {
+      "id": "opposing-divorced",
+      "spreadId": "sentence-3",
+      "question": "Will we get divorced?",
+      "cardIds": [
+        8,
+        33,
+        2
+      ],
+      "status": "completed",
+      "answer": "The cards don't point clearly to divorce. They suggest an ending or painful phase that opens a way forward, followed by a brief relief or small opportunity — but that ending may not be the marriage itself.",
+      "reading": "Coffin (1) signals loss or closure, yet Key (2) at the centre turns it toward a solution or access, and Clover (3) offers only a short-lived chance. The tension is between real ending-energy and a small, fragile opening; the spread supports resolution more than separation.",
+      "usage": {
+        "inputTokens": 1125,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 229,
+        "outputTokens": 106
+      },
+      "costPeakUsd": 0.00020128,
+      "costOffpeakUsd": 0.00010064,
+      "latencyMs": 1252,
+      "cached": true
+    },
+    {
+      "id": "health-surgery",
+      "spreadId": "sentence-3",
+      "question": "Will my surgery go well?",
+      "cardIds": [
+        5,
+        8,
+        31
+      ],
+      "status": "completed",
+      "answer": "The spread leans toward a good result, though the middle card counsels caution rather than certainty. Tree and Sun frame the reading with vitality and recovery; Coffin between them marks the surgery itself as a serious interruption.",
+      "reading": "Tree (health, vitality) leads into Coffin (ending, rest, absence), which gives way to Sun (success, clarity, restored strength). The tension is real—Coffin sits at the focal position—but it is flanked by growth and recovery, suggesting the procedure's disruption is followed by improvement.",
+      "usage": {
+        "inputTokens": 1125,
+        "cachedInputTokens": 896,
+        "uncachedInputTokens": 229,
+        "outputTokens": 111
+      },
+      "costPeakUsd": 0.00020728,
+      "costOffpeakUsd": 0.00010364,
+      "latencyMs": 1110,
+      "cached": true
+    }
+  ],
+  "followUpRow": {
+    "id": "follow-up-validation",
+    "spreadId": "sentence-5",
+    "question": "What stands in the way?",
+    "cardIds": [
+      24,
+      21,
+      33,
+      2,
+      25
+    ],
+    "status": "completed",
+    "answer": "The main obstacle is emotional distance and a sense of blockage between you—affection is present, but something heavy and unresolved sits in the middle, making closeness feel hard to reach. The good news is that this blockage is not final: a solution or opening exists, and a brief chance to reconnect is available if it is acted on rather than waited out.",
+    "reading": "Heart shows genuine feeling, but Mountain at the focal position marks the real barrier—delay, distance, or a difficulty that has hardened. Key suggests the obstacle can be unlocked, and Clover offers a short-lived opening; Ring shows the commitment worth protecting. The tension is between real affection and a blockage that needs a deliberate, timely move.",
+    "usage": {
+      "inputTokens": 1139,
+      "cachedInputTokens": 896,
+      "uncachedInputTokens": 243,
+      "outputTokens": 143
+    },
+    "costPeakUsd": 0.00024988,
+    "costOffpeakUsd": 0.00012494,
+    "latencyMs": 1438,
+    "cached": true
+  }
+}

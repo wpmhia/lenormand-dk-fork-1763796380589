@@ -24,8 +24,8 @@ describe("handoff: the full context is copied, never truncated, never put in a U
 
   it("the copied context carries the interpretation instructions and the version marker", () => {
     const text = buildCopyForAIText("sentence-3", QUESTION, drawn(3));
-    expect(text).toContain("Interpretation instructions");
-    expect(text).toContain("lenormand.ai-context");
+    expect(text).toContain("Interpretation rules for the external assistant");
+    expect(text).toContain("lenormand.context.v4");
   });
 
   it("a failed clipboard keeps the user on the page and shows the manual-copy fallback", () => {
@@ -40,7 +40,7 @@ describe("handoff: the full context is copied, never truncated, never put in a U
     });
     expect(text).toContain("Geometrical relationships");
     expect(text).toContain("Houses (Grand Tableau)");
-    expect(text).toContain("The application's own interpretation");
+    expect(text).toContain("Answer: Native answer text.");
     expect(text).toContain("Native answer text.");
     expect(text).toContain("Native reading text.");
   });

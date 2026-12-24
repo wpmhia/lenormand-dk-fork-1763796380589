@@ -68,12 +68,11 @@ describe("daily card modal lifecycle regressions", () => {
     expect(modalSource).toContain("if (drawTokenRef.current !== token) return;");
   });
 
-  it("regenerates the local reading for cached cards and clears stale readings on close", () => {
-    expect(modalSource).toMatch(
-      /if \(!open \|\| viewState !== "result" \|\| !card\) return;/,
-    );
-    expect(modalSource).toContain("dailyReading?.cardId === card.id");
-    expect(modalSource).toContain("setDailyReading(null);");
-    expect(modalSource).toContain("dailyReading.cardId === card.id");
+  it("uses local editorial content for cached cards and makes no provider request", () => {
+    expect(modalSource).toContain("getDailyCardContent(card.id)");
+    expect(modalSource).toContain("const fallbackReading = card.uprightMeaning");
+    expect(modalSource).not.toContain("buildNativeReading");
+    expect(modalSource).not.toMatch(/fetch\(|requestInterpretation|useReading/);
   });
+
 });

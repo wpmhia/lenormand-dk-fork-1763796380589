@@ -41,9 +41,9 @@ export default function TermsPage() {
               <p>
                 By using Lenormand at lenormand.dk, you agree to these terms. The
                 service provides traditional Lenormand card readings, card meanings and learning
-                content. Readings are generated on your device by a deterministic native engine;
-                a lightweight question-understanding call may convert a non-empty question into
-                structured English context.
+                content. Card facts and traditional meanings are assembled locally; for a
+                question-based reading the question and drawn-card facts are sent to DeepSeek in
+                one call for the interpretation. Daily cards use local editorial content.
               </p>
               <p>
                 You must be at least 18 years old, or have permission from a parent or guardian,

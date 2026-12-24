@@ -66,7 +66,7 @@ The cost target cannot be met robustly by any candidate at 140 words at current 
 
 ## Files and reproduction boundary
 
-- Experiment runner: [`run.ts`](run.ts) (uses existing provider, question-understanding, native-reading and results-narrative infrastructure).
+- Experiment runner: removed with the obsolete architectures; the original runner is recoverable from git history. Results and reports remain.
 - Fixed input: [`corpus.json`](corpus.json).
 - Final artifacts: [`results/`](results/).
 - Archived preflight runs: [`results-pilot-v1/`](results-pilot-v1/) and [`results-pilot-v2/`](results-pilot-v2/).
