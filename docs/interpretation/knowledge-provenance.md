@@ -14,8 +14,9 @@ Nothing is labelled with a source it does not have.
 ## Production interpretation path
 
 - `structured-facts.ts`: literal spread geometry — positions, draw order, valid adjacent pairs, rows, columns, diagonals, centre/axis, significators and house positions.
-- `prompt.ts`: 36 source-compared card cores plus exact supplied facts; output rules require the original question language and no invented cards, positions, houses or unsupported claims.
-- `service.ts`: one DeepSeek call and structural validation only (named Answer + Explanation present, not truncated).
+- `prompt.ts`: 36 source-compared card cores, original question, unordered card names and significators; Answer must be English and avoid unsupported positions, directions, timing and houses.
+- `service.ts`: one DeepSeek call for the concise Answer, then local deterministic English NLG Reading; no second model call.
+- `nlg.ts`: deterministic Reading from spread geometry, card cores and house themes; no authored pair notes or verdicts.
 - The 630 authored pair notes, house prose, `relation-graph.ts` and Learn helpers are **not** imported by production generation. They are retained for Learn and the contextual reference display, labelled original-contextual.
 
 ## Educational/reference-only material

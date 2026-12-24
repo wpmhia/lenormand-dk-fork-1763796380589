@@ -93,9 +93,9 @@ describe("Élise Laurent editorial About page", () => {
     const how = read("app/how-readings-work/page.tsx");
     for (const phrase of [
       "Native facts and traditional knowledge",
-      "One DeepSeek interpretation call",
+      "One DeepSeek Answer call and a local Reading",
       "no separate understanding",
-      "question language",
+      "concise English Answer",
       "DeepSeek",
       "Copy for AI",
       "Daily Card",

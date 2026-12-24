@@ -13,10 +13,7 @@ function providerResponse(
   finishReason = "stop",
 ) {
   return new Response(
-    JSON.stringify({
-      choices: [{ message: { content }, finish_reason: finishReason }],
-      usage,
-    }),
+    JSON.stringify({ choices: [{ message: { content }, finish_reason: finishReason }], usage }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
 }
@@ -27,8 +24,8 @@ const input = {
   cardIds: [24, 21, 33],
 };
 
-describe("D interpretation service: one provider call, no repair/fallback", () => {
-  it("makes exactly one provider call and returns complete Answer + Reading in the question language", async () => {
+describe("hybrid service: one Answer call, deterministic Reading, no repair/fallback", () => {
+  it("requests one concise English Answer and builds the Reading locally", async () => {
     const bodies: Record<string, unknown>[] = [];
     const result = await generateInterpretation(
       { ...input, question: "Zal mijn relatie verbeteren?" },
@@ -36,7 +33,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
         config,
         fetchImpl: (async (_url, init) => {
           bodies.push(JSON.parse(String(init?.body ?? "{}")));
-          return providerResponse("Answer: Ja, met voorwaarden.\n\nReading: Hart ontmoet Berg, dan Sleutel.");
+          return providerResponse("Answer: Improvement is possible with effort.");
         }) as typeof fetch,
       },
     );
@@ -44,35 +41,34 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(bodies).toHaveLength(1);
-    expect(result.value.answer).toBe("Ja, met voorwaarden.");
-    expect(result.value.reading).toBe("Hart ontmoet Berg, dan Sleutel.");
+    expect(result.value.answer).toBe("Improvement is possible with effort.");
+    expect(result.value.readingSource).toBe("deterministic");
+    expect(result.value.reading).toContain("Heart");
+    expect(result.value.reading).toContain("Mountain");
+    expect(result.value.reading).toContain("Key");
+    expect(result.value.reading).not.toContain("Improvement is possible");
     expect(result.value.usage).toEqual({
       inputTokens: 1000,
       cachedInputTokens: 900,
       uncachedInputTokens: 100,
       outputTokens: 80,
     });
-    expect(JSON.stringify(bodies[0]?.messages)).toContain("Zal mijn relatie verbeteren?");
-    expect(JSON.stringify(bodies[0]?.messages)).toContain("Heart, Mountain, Key");
-    expect(bodies[0]?.max_tokens).toBe(240);
+    const prompt = JSON.stringify(bodies[0]?.messages);
+    expect(prompt).toContain("Zal mijn relatie verbeteren?");
+    expect(prompt).toContain("Heart, Key, Mountain");
+    expect(bodies[0]?.max_tokens).toBe(260);
   });
 
-  it("handles both cold (uncached) and warm (cached) usage without changing behaviour", async () => {
+  it("handles cold and warm cache usage without changing behaviour", async () => {
     const cold = await generateInterpretation(input, {
       config,
       fetchImpl: (async () =>
-        providerResponse(
-          "Answer: Yes.\n\nReading: Heart to Key.",
-          { prompt_tokens: 1000, completion_tokens: 70, prompt_cache_hit_tokens: 0, prompt_cache_miss_tokens: 1000 },
-        )) as typeof fetch,
+        providerResponse("Answer: Yes.", { prompt_tokens: 1000, completion_tokens: 70, prompt_cache_hit_tokens: 0, prompt_cache_miss_tokens: 1000 })) as typeof fetch,
     });
     const warm = await generateInterpretation(input, {
       config,
       fetchImpl: (async () =>
-        providerResponse(
-          "Answer: Yes.\n\nReading: Heart to Key.",
-          { prompt_tokens: 1000, completion_tokens: 70, prompt_cache_hit_tokens: 900, prompt_cache_miss_tokens: 100 },
-        )) as typeof fetch,
+        providerResponse("Answer: Yes.", { prompt_tokens: 1000, completion_tokens: 70, prompt_cache_hit_tokens: 900, prompt_cache_miss_tokens: 100 })) as typeof fetch,
     });
     expect(cold.ok && warm.ok).toBe(true);
     if (!cold.ok || !warm.ok) return;
@@ -96,7 +92,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
               const prompt = JSON.stringify(body.messages);
               const index = questions.findIndex((q) => prompt.includes(q));
               await new Promise((resolve) => setTimeout(resolve, 4 - index));
-              return providerResponse(`Answer: Answer ${index + 1}.\n\nReading: Explanation ${index + 1}.`);
+              return providerResponse(`Answer: Answer ${index + 1}.`);
             }) as typeof fetch,
           },
         ),
@@ -105,7 +101,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
     expect(results.every((result) => result.ok)).toBe(true);
     results.forEach((result, index) => {
       expect(result.ok && result.value.answer).toBe(`Answer ${index + 1}.`);
-      expect(result.ok && result.value.reading).toBe(`Explanation ${index + 1}.`);
+      expect(result.ok && result.value.readingSource).toBe("deterministic");
     });
   });
 
@@ -125,11 +121,11 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
     expect(result.meta.providerCalled).toBe(true);
   });
 
-  it("treats truncated and structurally incomplete output as failures", async () => {
+  it("rejects truncated, empty or model-generated Reading output", async () => {
     for (const [content, finishReason] of [
-      ["Answer: partial", "stop"],
+      ["", "stop"],
       ["Answer: partial...", "length"],
-      ["Answer: full.\n\nReading:", "stop"],
+      ["Answer: full.\n\nReading: model text", "stop"],
     ] as const) {
       let calls = 0;
       const result = await generateInterpretation(input, {
@@ -148,7 +144,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
     let calls = 0;
     const fetchImpl = (async () => {
       calls += 1;
-      return providerResponse("Answer: X.\n\nReading: Y.");
+      return providerResponse("Answer: X.");
     }) as typeof fetch;
     const empty = await generateInterpretation({ ...input, question: "  " }, { config, fetchImpl });
     const disabled = await generateInterpretation(input, {
@@ -161,7 +157,6 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
     );
     expect(empty.ok || disabled.ok || invalid.ok).toBe(false);
     expect(calls).toBe(0);
-    expect(!disabled.ok && disabled.meta.providerCalled).toBe(false);
   });
 
   it("surfaces network errors without retrying", async () => {

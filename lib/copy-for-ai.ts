@@ -12,7 +12,7 @@ export interface CopyForAiOptions {
   modelReading?: { answer: string; reading: string } | null;
 }
 
-export const AI_CONTEXT_VERSION = "lenormand.context.v5";
+export const AI_CONTEXT_VERSION = "lenormand.context.v6";
 
 const cardMap = getCardCatalogMap();
 
@@ -134,7 +134,7 @@ export function buildCopyForAiContext(
     lines.push(
       "",
       "## Reading",
-      "Method: one model interpretation call from the original question, drawn cards, positions, spread geometry, houses/significators and traditional card cores. No second interpretation or fallback call.",
+      "Method: the Answer is one concise DeepSeek Flash call using the original question, drawn cards, significators and traditional card cores. The Reading is generated locally by deterministic English NLG from the full spread geometry, card cores and house references. No second model call or fallback engine.",
     );
     if (options.modelReading.answer) {
       lines.push("", `Answer: ${options.modelReading.answer}`);

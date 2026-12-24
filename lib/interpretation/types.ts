@@ -29,6 +29,7 @@ export interface InterpretationMeta {
 
 export interface InterpretationSuccess {
   source: "deepseek";
+  readingSource: "deterministic";
   answer: string;
   reading: string;
   usage: InterpretationUsage;

@@ -52,7 +52,7 @@ describe("Copy for AI: self-contained context from native spread facts", () => {
     expect(text).not.toMatch(/application-authored house theme|historical source claim/);
   });
 
-  it("includes card cores and the completed D Answer and Reading", () => {
+  it("includes card cores and the completed hybrid Answer and Reading", () => {
     const text = buildCopyForAiContext(
       "sentence-3",
       "Will my relationship improve?",
@@ -68,7 +68,8 @@ describe("Copy for AI: self-contained context from native spread facts", () => {
     expect(text).toContain("Heart");
     expect(text).toContain("fixed pair doctrine");
     expect(text).toContain("Answer: Yes, with conditions.");
-    expect(text).toContain("one model interpretation call");
+    expect(text).toContain("one concise DeepSeek Flash call");
+    expect(text).toContain("deterministic English NLG");
     expect(text).toContain("Heart meets Mountain, then Key.");
   });
 

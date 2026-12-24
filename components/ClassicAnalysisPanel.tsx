@@ -84,7 +84,7 @@ export function ClassicAnalysisWithInterpretation({
           </Button>
           <ActionInfoTooltip
             action="Interpret these cards"
-            text="Get a complete Lenormand reading that connects your cards, positions and question into one clear interpretation, generated in a single DeepSeek call."
+            text="Get a complete Lenormand reading that connects your cards, positions and question into a concise DeepSeek Answer and a local deterministic Reading."
           />
         </div>
       </div>

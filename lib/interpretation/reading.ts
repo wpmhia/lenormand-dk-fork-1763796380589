@@ -30,10 +30,10 @@ export function createModelReading(
     model: success.meta.model,
     technical: [
       ...spreadTechnicalLines(input),
-      `Model: ${success.meta.model}; one provider call`,
+      `Answer: ${success.meta.model}; one provider call`,
+      `Reading: deterministic English NLG (no provider call)`,
       `Usage: ${success.usage.inputTokens} input (${success.usage.cachedInputTokens} cached), ${success.usage.outputTokens} output tokens`,
       `Latency: ${success.meta.latencyMs} ms`,
-      `Source: ${success.meta.model}; original question, drawn cards, positions and traditional card cores.`,
     ],
   };
 }

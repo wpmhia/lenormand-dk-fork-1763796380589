@@ -109,6 +109,7 @@ export async function POST(request: Request) {
     return json(
       {
         source: result.value.source,
+        readingSource: result.value.readingSource,
         answer: result.value.answer,
         reading: result.value.reading,
         model: result.value.meta.model,

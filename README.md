@@ -1,6 +1,6 @@
 # Lenormand Intelligence
 
-A Lenormand card reading web application built with Next.js 15.5 and TypeScript. Native code supplies only the original question, drawn cards and exact spread facts, source-compared card cores, and the applicable method/geometry. For a question-based reading, one DeepSeek Flash call understands the question, interprets the spread and writes the Answer and Reading in the original question language. There is no second provider call, repair call, question-understanding cache or fallback interpretation engine.
+A Lenormand card reading web application built with Next.js 15.5 and TypeScript. The interface, DeepSeek Answer and deterministic NLG Reading are English-only. The original question may be written in any language and is preserved in history/Copy for AI. One concise DeepSeek Flash call understands the question and returns an English Answer; native deterministic NLG builds the English Reading from spread geometry, card cores, significators and houses. There is no second provider call, language detection, translation, repair call, question-understanding cache or fallback engine.
 
 Daily Card readings use local editorial content and call no provider. If the provider is unavailable, disabled or returns incomplete output, the UI shows a retryable error.
 
@@ -8,8 +8,8 @@ Daily Card readings use local editorial content and call no provider. If the pro
 
 - 36 source-compared Lenormand card cores and exact spread geometry
 - Single card, daily card, 3- and 5-card lines, Petit Tableau and Grand Tableau
-- One DeepSeek interpretation call per question-based reading
-- Answer and Reading in the user's original language
+- One concise DeepSeek English Answer call per question-based reading
+- English DeepSeek Answer + deterministic English NLG Reading
 - Exact Grand Tableau houses, significators and grid facts
 - Local history, shared readings, follow-ups and Copy for AI
 - Learn modules, cards, flashcards, practice readings and the contextual pair reference bank
@@ -57,8 +57,9 @@ Open http://localhost:4000
 ## Architecture
 
 - `app/api/readings/interpretation/route.ts`: the single server route; validates request shape and maps failures to retryable errors.
-- `lib/interpretation/service.ts`: performs exactly one provider call per successful reading; no repair or fallback call.
-- `lib/interpretation/prompt.ts`: stable instructions, 36 card cores, and compact per-spread facts (positions, grid lines, houses, significators).
+- `lib/interpretation/service.ts`: one provider call for the concise English Answer, then local deterministic Reading generation; no repair/fallback call.
+- `lib/interpretation/prompt.ts`: compact English Answer prompt using the original question, unordered card names, significators present and 36 card cores.
+- `lib/interpretation/nlg.ts`: deterministic English NLG Reading from native facts and traditional knowledge.
 - `lib/interpretation/config.ts`: provider/model/pricing/timeout configuration and kill switch.
 - `lib/interpretation/client.ts` + `hooks/useReading.ts`: browser client and reading/follow-up state.
 - `lib/interpretation/structured-facts.ts`: deterministic native geometry only.

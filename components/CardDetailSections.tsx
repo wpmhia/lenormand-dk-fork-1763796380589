@@ -325,10 +325,12 @@ export function ComboSection({ combos, getCardName, cardName }: ComboSectionProp
             <Badge variant="secondary">Contextual</Badge>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            In a production reading, one DeepSeek call interprets pairs from the
-            actual cards, order, spread and question. This study reference lists
-            original contextual writing from the shared pair bank; it is not
-            source-reviewed historical doctrine and does not assign direction.
+            In a production reading, the concise English Answer comes from one
+            DeepSeek call using the question and card themes, while the local
+            deterministic Reading explains the cards, positions and geometry.
+            This study reference lists original contextual writing from the shared
+            pair bank; it is not source-reviewed historical doctrine and does not
+            assign direction.
           </p>
           <Button asChild variant="outline" size="sm" className="mt-3 rounded-full">
             <Link href="/learn/card-combinations">How combinations are read</Link>

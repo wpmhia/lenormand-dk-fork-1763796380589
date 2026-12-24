@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const metadata: Metadata = {
   title: "Privacy Notice | Lenormand",
   description:
-    "How Lenormand processes questions, cards, reading history and the single DeepSeek interpretation request.",
+    "How Lenormand processes questions, cards, reading history and the single DeepSeek Answer request.",
   openGraph: {
     title: "Privacy Notice | Lenormand",
     description:
@@ -42,16 +42,17 @@ export default function PrivacyPage() {
               <ul className="ml-4 list-inside list-disc space-y-2">
                 <li>
                   <strong>Question-based readings:</strong> When you ask a
-                  question, the original question text, the drawn cards and their
-                  positions, the selected spread method and geometry, applicable
-                  house and significator positions, and the card core meanings
-                  used for the reading are sent from your browser to our server
-                  and then to DeepSeek in one request. For a follow-up, the
-                  original question and the active follow-up question are sent
-                  with the same fixed spread. No account information, user
-                  profile, unrelated reading history or other personal metadata is
-                  sent. Daily-card readings and the local classic card meanings do
-                  not call DeepSeek.
+                  question, the original question text, the drawn card names,
+                  significator names and traditional card core meanings are sent
+                  from your browser to our server and then to DeepSeek in one
+                  request to produce a concise English Answer. Card positions,
+                  grid geometry, houses and the deterministic English Reading are
+                  handled locally on our server and are not sent to DeepSeek. For
+                  a follow-up, the original question and the active follow-up
+                  question are sent with the same fixed draw. No account
+                  information, user profile, unrelated reading history or other
+                  personal metadata is sent. Daily-card readings and the local
+                  classic card meanings do not call DeepSeek.
                 </li>
                 <li>
                   <strong>Cards and local history:</strong> Cards are drawn and
@@ -60,12 +61,14 @@ export default function PrivacyPage() {
                   stored in your browser&apos;s local storage on your device.
                 </li>
                 <li>
-                  <strong>Reading result:</strong> DeepSeek returns the two-part
-                  Answer and Reading generated from the supplied question, cards
-                  and traditional card cores. The result is displayed and may be
-                  saved in your local history. Lenormand.dk does not add a second
-                  interpretation engine or silently fall back to an older reading
-                  if the provider is unavailable; the app shows a retryable error.
+                  <strong>Reading result:</strong> DeepSeek returns the concise
+                  English Answer generated from the supplied question, cards and
+                  traditional card cores. Our server then builds the deterministic
+                  English Reading locally from native spread facts, card meanings
+                  and house definitions. No second model call is made. The result
+                  is displayed and may be saved in your local history.
+                  Lenormand.dk does not silently fall back to an older reading if
+                  the provider is unavailable; the app shows a retryable error.
                   Provider prompt caches, where offered, are governed by DeepSeek&apos;s
                   service terms.
                 </li>
@@ -127,16 +130,16 @@ export default function PrivacyPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <p>
-                DeepSeek is used for a single interpretation request on
-                question-based readings. It receives the original question, the
-                drawn cards and their positions, the spread method and geometry,
-                applicable house and significator positions, and the traditional
-                card core meanings used for the reading. It does not receive
-                account information, profiles, unrelated reading history or other
-                personal metadata. Its processing may take place outside your
-                country, including outside the European Economic Area. Provider
-                terms, data-residency options and appropriate transfer safeguards
-                must be confirmed by the service operator before commercial launch.
+                DeepSeek is used for one concise English Answer request on
+                question-based readings. It receives the original question, drawn
+                card names, significator names and traditional card core meanings.
+                It does not receive positions, spread geometry, houses, the
+                deterministic Reading, account information, profiles, unrelated
+                reading history or other personal metadata. Its processing may take
+                place outside your country, including outside the European Economic
+                Area. Provider terms, data-residency options and appropriate
+                transfer safeguards must be confirmed by the service operator
+                before commercial launch.
               </p>
               <p>
                 Umami Analytics and its session recorder run on self-hosted

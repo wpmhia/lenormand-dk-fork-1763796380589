@@ -5,6 +5,7 @@ import {
   readInterpretationConfig,
   type InterpretationConfig,
 } from "@/lib/interpretation/config";
+import { buildDeterministicReading } from "@/lib/interpretation/nlg";
 import {
   buildInterpretationPrompt,
   parseInterpretationOutput,
@@ -142,10 +143,10 @@ export async function generateInterpretation(
       meta: metaBase,
     };
   }
-  const parsed = providerResult.content
+  const answer = providerResult.content
     ? parseInterpretationOutput(providerResult.content)
     : null;
-  if (!parsed) {
+  if (!answer) {
     return {
       ok: false,
       reason: providerResult.content?.trim() ? "structure-missing" : "empty-response",
@@ -156,12 +157,18 @@ export async function generateInterpretation(
       meta: metaBase,
     };
   }
+  const deterministic = buildDeterministicReading({
+    spreadId: input.spreadId,
+    cardIds: input.cardIds,
+    significatorPreference: input.significatorPreference ?? "both",
+  });
   return {
     ok: true,
     value: {
       source: "deepseek",
-      answer: parsed.answer,
-      reading: parsed.reading,
+      readingSource: "deterministic",
+      answer,
+      reading: deterministic.reading,
       usage,
       meta: metaBase,
     },

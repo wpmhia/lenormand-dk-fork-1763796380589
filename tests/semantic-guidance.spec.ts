@@ -37,7 +37,7 @@ test("multilingual behavioural question travels to one call and Copy for AI expo
 
   await page.getByRole("button", { name: "Copy for AI" }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain("lenormand.context.v5");
+  expect(copied).toContain("lenormand.context.v6");
   expect(copied).toContain(`## Question\n${QUESTION}`);
   expect(copied).toContain("Fox");
   expect(copied).toContain("Dog");

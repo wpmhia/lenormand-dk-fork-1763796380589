@@ -332,10 +332,11 @@ export function HomeClient({
           <div className="mx-auto max-w-3xl space-y-3 text-sm leading-relaxed text-muted-foreground">
             <p>
               Card meanings, positions and spread geometry are assembled in your
-              browser. For a question-based reading, the question and drawn-card
-              facts are sent to DeepSeek in one call for the interpretation;
-              account information, profiles and unrelated history are never
-              sent.
+              browser. For a question-based reading, the original question with
+              the card names and significators is sent to DeepSeek in one call
+              for a concise English Answer; the English Reading is generated
+              locally from the native spread facts. Account information, profiles
+              and unrelated history are never sent.
             </p>
             <p>
               To bring a reading with you,{" "}

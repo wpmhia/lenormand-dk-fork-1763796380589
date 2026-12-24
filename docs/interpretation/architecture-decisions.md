@@ -1,57 +1,45 @@
 # Architecture decisions — Lenormand Intelligence
 
-Status: current. Updated 2026-12-24 for the single-call candidate D architecture.
+Status: current. Updated 2026-12-24 for the English-only hybrid architecture.
 
 ## Context
 
-The application separates native facts and card knowledge from interpretation:
+The application is English-only in interface and output. A user question may be written in any language and is preserved unchanged in history and Copy for AI.
 
-- **Native facts:** the browser draws/shuffles cards and supplies the original question, card IDs in position order, spread method, exact grid lines, Grand Tableau houses and significators, and source-compared card cores.
-- **Interpretation:** for question-based readings, one DeepSeek Flash call understands the question, reads the supplied spread and writes the complete Answer and Reading in the original question language.
-- **Local reference features:** Classic analysis, Daily Card content, Learn modules and Copy for AI make no provider call.
-- **Persistence and sharing:** reading text is kept in local history and share payloads; no account data is required.
+- **Native facts:** cards, exact positions, spread method, grid lines, Grand Tableau houses/significators and source-compared card cores.
+- **Answer:** one concise DeepSeek Flash call understands the original question and returns an English Answer only. It receives unordered card names, significators present and traditional card cores; it is explicitly forbidden from making positional, directional, temporal, adjacency or house claims.
+- **Reading:** deterministic English NLG generated locally from native facts, card meanings, house definitions and geometry. No model call, semantic engine or plan.
+- **Local features:** Classic analysis, Daily Card content, Learn modules and Copy for AI make no provider call.
 
 ## Current pipeline
 
 ```
-Any-language question + exact native spread facts + traditional card cores
-  → one server-side DeepSeek Flash call
-  → { Answer, Reading } in the question language
+Any-language question + unordered card names + significators + traditional card cores
+  → one concise DeepSeek Flash call → English Answer
+Native facts + card knowledge → deterministic English NLG → English Reading
   → UI, local history, shared reading, Copy for AI
 ```
 
-Daily-card readings and local classic card meanings use no provider call. Provider failure, timeout, disabled configuration or incomplete output produces a retryable error. There is no fallback interpretation engine, repair call or separate question-understanding call.
+No language detection, translation, locale packs or interface localization exist. Provider failure, timeout, disabled configuration or incomplete Answer produces a retryable error. No fallback engine, repair call or second model call exists.
 
 ## Key modules
 
 - `app/api/readings/interpretation/route.ts`: request validation, rate limiting, provider failure mapping, no-store response.
 - `lib/interpretation/config.ts`: model/base URL/timeout/pricing and `INTERPRETATION_KILL_SWITCH`.
-- `lib/interpretation/service.ts`: exactly one `callDeepSeekChat` per successful reading.
-- `lib/interpretation/prompt.ts`: stable system instructions, all 36 card cores, exact per-spread facts, structured Answer/Reading parsing.
-- `lib/interpretation/client.ts`, `hooks/useReading.ts`: browser state for a reading and follow-ups.
-- `lib/interpretation/reading.ts`: technical details and static saved-reading reconstruction.
-- `lib/interpretation/structured-facts.ts`: grid geometry, positions, lines, significators, houses.
-- `lib/copy-for-ai.ts`: local self-contained clipboard export (context version `lenormand.context.v5`).
+- `lib/interpretation/service.ts`: exactly one `callDeepSeekChat` for the concise Answer, then local deterministic Reading generation.
+- `lib/interpretation/prompt.ts`: compact English Answer prompt and Answer-only parser.
+- `lib/interpretation/nlg.ts`: deterministic English NLG Reading for single, line, Petit Tableau and Grand Tableau.
+- `lib/interpretation/client.ts`, `hooks/useReading.ts`: browser state for reading/follow-ups.
+- `lib/interpretation/reading.ts`: technical details and saved-reading reconstruction.
+- `lib/interpretation/structured-facts.ts`: geometry, positions, lines, significators and houses.
+- `lib/copy-for-ai.ts`: local clipboard export (context version `lenormand.context.v6`).
 - `lib/interpretation/relation-graph.ts`, `knowledge/bank.ts`, `knowledge/houses.ts`, `knowledge/pairs/*`: retained for Learn/reference material only.
 
 ## Decisions
 
-1. **One model call.** Native code does not classify the question or synthesize an answer. DeepSeek receives only the unchanged question (plus the active follow-up wording when present), the drawn cards and positions, exact spread/grid/house facts, and traditional card cores.
-2. **Native geometry is authoritative.** Position order, rows, columns, diagonals, centre, houses and significators are supplied explicitly. Position numbers are not time and lines are not fixed chronology.
-3. **No authored pair narratives in generation.** The 630 authored pair notes and house prose are retained for Learn and the card detail reference view, with original-contextual provenance. They are not sent to the model.
-4. **Original language.** The prompt requires Answer and Reading in the language of the original question.
-5. **No hidden fallback.** Provider failures return a retryable error. The previous deterministic interpretation, question-understanding and rewrite stack is removed; Git history is the rollback path.
-6. **Minimal validation.** The server checks transport success, non-truncation and the two labelled parts (Answer and Reading). It does not perform semantic classification or an extra repair/validation call.
-7. **Privacy boundary.** A question-based reading sends the question, drawn cards, spread facts and card cores to DeepSeek. It sends no account data, profile, unrelated history or other metadata. Local history and Copy for AI remain on the device.
-8. **Emergency stop.** `INTERPRETATION_KILL_SWITCH=true` (or legacy `QUESTION_UNDERSTANDING_KILL_SWITCH=true`) makes question-based readings show the explicit retryable error without calling the provider.
-
-## Grand Tableau depth contract
-
-The Grand Tableau uses a 900-word target and 3,200 max output tokens. The Answer stays concise; the Reading must integrate all 36 cards and cover the overarching structure, both significators, all four rows, all nine columns, relevant diagonals, meaningful house interactions, supporting/challenging evidence and an integrated synthesis. House facts are supplied as `House N (definition: house-card) — occupant: card` and may only be cited from that fact list. This raises GT output cost separately from shorter spreads; see `experiments/shadow/gt-depth-report.md`.
-
-## Rejected alternatives
-
-- Separate question-understanding call: higher cost with no demonstrated quality gain.
-- Deterministic semantic synthesis or authored pair narratives in generation: distorted card meanings and produced generic conclusions.
-- Self-authored topic-card replacement tables, polarity scores, question classifiers and deterministic direction verdicts: removed.
-- A repair/validator model call or silent fallback to an older engine: unnecessary complexity and misleading reliability.
+1. **English-only product.** Interface, Answer and Reading are English. Original questions are preserved unchanged; no language detection/translation is performed.
+2. **One Answer call.** DeepSeek generates only the concise Answer from overall card themes. It does not write the Reading or enumerate positions/houses.
+3. **Local Reading.** Deterministic NLG generates the English Reading from full native facts and traditional knowledge. It never receives the question or generates a verdict/answer.
+4. **Grand Tableau coverage.** The Reading covers all 36 cards through four rows, nine columns, both significators and card-house interactions. No unverified GT diagonal method is added; GT diagonals require source research first.
+5. **Knowledge separation.** Source-compared card cores and house definitions drive generated Reading. Authored contextual pair notes remain for Learn/reference and are not injected automatically.
+6. **No hidden fallback.** Provider failures return a retryable error. Emergency stop: `INTERPRETATION_KILL_SWITCH=true` (legacy aliases honoured).

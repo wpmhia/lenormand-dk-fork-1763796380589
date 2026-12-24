@@ -4,7 +4,7 @@
 
 Each generation is independent. Its only interpretive inputs are the current question, the cards actually drawn, their order/positions/spread geometry, exact house and significator facts where applicable, and the source-compared card cores. Reading history remains a user-facing feature but is not sent to generation. Follow-ups receive the fixed spread, original question and active follow-up question; previous turns remain client-side display state only.
 
-For a question-based reading, one DeepSeek Flash call performs question understanding, contextual spread interpretation and answer formulation. It writes both the Answer and Reading in the language of the original question. There is no separate question-understanding call, English-only normalisation, semantic classifier or second rewrite call.
+For a question-based reading, one concise DeepSeek Flash call understands the original question (in any language) and returns an English Answer using unordered card names, significators and traditional card cores. A deterministic English NLG Reading is generated locally from the full native spread facts and traditional knowledge. There is no language detection, translation, locale pack, second model call, semantic classifier or rewrite call.
 
 Do not infer that two readings concern the same person or event. Do not use prior predictions, outcomes, notes, profiles or relationship history. No individual outcome is learned back into the system.
 
@@ -42,7 +42,7 @@ For line spreads, preserve order and read left-to-right. Choose the strongest co
 
 ## Output and validation boundary
 
-The production endpoint returns `{ answer, reading }`. The interface renders Answer above Reading. The server validates transport success, non-truncation and that both labelled parts are non-empty. It performs no repair call, semantic regex check or second validation model. The bounded regression, prompt and live validation tests are separate from this structural check.
+The production endpoint returns `{ answer, reading }`. The Answer is a concise English DeepSeek response; the Reading is deterministic English NLG. The interface renders Answer above Reading. The server validates transport success, non-truncation and a non-empty Answer, then generates the Reading locally. It performs no repair call, semantic regex check or second validation model.
 
 Provider failure, timeout, disabled configuration or incomplete output returns a retryable error. There is no fallback interpretation engine and no silent switch to an older reading. The temporary kill switch is `INTERPRETATION_KILL_SWITCH=true` (legacy alias supported).
 

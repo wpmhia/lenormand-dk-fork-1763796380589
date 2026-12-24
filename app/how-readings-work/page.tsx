@@ -11,7 +11,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "How Readings Work | Lenormand",
   description:
-    "How Lenormand.dk combines exact native spread facts and traditional card cores with one DeepSeek interpretation call.",
+    "How Lenormand.dk combines one concise DeepSeek English Answer with a native deterministic English Reading.",
   alternates: {
     canonical: "/how-readings-work",
   },
@@ -26,10 +26,12 @@ export default function HowReadingsWorkPage() {
         </h1>
         <p className="mb-12 text-lg text-muted-foreground">
           Lenormand.dk uses exact native spread facts and source-compared
-          traditional card cores. For a question-based reading, DeepSeek
-          understands the question, interprets the supplied spread and writes
-          the Answer and Explanation in one call. The Classic analysis stays
-          local, and the Daily Card uses local editorial content.
+          traditional card cores. For a question-based reading, one DeepSeek
+          Flash call understands the original question in any language and
+          returns a concise English Answer. The English Reading is generated
+          locally by deterministic NLG from the native cards, geometry and house
+          facts. The Classic analysis stays local, and the Daily Card uses local
+          editorial content.
         </p>
 
         <div className="space-y-12">
@@ -85,11 +87,14 @@ export default function HowReadingsWorkPage() {
                   1. Native facts and traditional knowledge
                 </h3>
                 <p>
-                  Your cards are drawn in your browser. The app supplies the
-                  original question, the drawn cards and their exact positions,
-                  the selected spread method and geometry, applicable houses and
+                  Your cards are drawn in your browser. The app holds the original
+                  question, the drawn cards and their exact positions, the
+                  selected spread method and geometry, applicable houses and
                   significator positions, and concise source-compared card
-                  meanings. No question classification, polarity score, pair
+                  meanings. These full facts stay in the application and drive
+                  the local deterministic Reading; only the question, card names,
+                  significators and card cores go to DeepSeek for the concise
+                  Answer. No question classification, polarity score, pair
                   narrative or deterministic conclusion is sent.
                 </p>
                 <p className="mt-3">
@@ -100,15 +105,18 @@ export default function HowReadingsWorkPage() {
 
               <div>
                 <h3 className="mb-2 text-lg font-medium text-foreground">
-                  2. One DeepSeek interpretation call
+                  2. One DeepSeek Answer call and a local Reading
                 </h3>
                 <p>
-                  The server sends those facts to DeepSeek Flash in one request.
-                  DeepSeek handles question understanding, contextual
-                  interpretation of the complete spread and answer formulation.
-                  The Answer and Explanation are returned in the original
-                  question language. The app makes no separate understanding,
-                  repair or validation call.
+                  The server sends the original question, the card names,
+                  significators and traditional card cores to DeepSeek Flash in
+                  one request. DeepSeek understands the question directly and
+                  returns a concise English Answer; no positions, geometry,
+                  houses or long card explanation are requested. A deterministic
+                  English NLG Reading then explains the cards, rows, columns,
+                  significators and house relationships locally without a
+                  provider call. There is no separate understanding, translation,
+                  repair or second model call.
                 </p>
                 <p className="mt-3">
                   If the provider is unavailable, times out or returns incomplete

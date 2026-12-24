@@ -25,7 +25,7 @@ describe("handoff: the full context is copied, never truncated, never put in a U
   it("the copied context carries the interpretation instructions and the version marker", () => {
     const text = buildCopyForAIText("sentence-3", QUESTION, drawn(3));
     expect(text).toContain("Interpretation rules for the external assistant");
-    expect(text).toContain("lenormand.context.v5");
+    expect(text).toContain("lenormand.context.v6");
   });
 
   it("a failed clipboard keeps the user on the page and shows the manual-copy fallback", () => {

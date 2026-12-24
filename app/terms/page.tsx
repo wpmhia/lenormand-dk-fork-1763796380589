@@ -41,9 +41,11 @@ export default function TermsPage() {
               <p>
                 By using Lenormand at lenormand.dk, you agree to these terms. The
                 service provides traditional Lenormand card readings, card meanings and learning
-                content. Card facts and traditional meanings are assembled locally; for a
-                question-based reading the question and drawn-card facts are sent to DeepSeek in
-                one call for the interpretation. Daily cards use local editorial content.
+                content. Native facts and traditional meanings are assembled locally; for a
+                question-based reading the original question, card names and significators are
+                sent to DeepSeek in one call for a concise English Answer, while the English
+                Reading is generated locally by deterministic NLG. Daily cards use local
+                editorial content and make no provider call.
               </p>
               <p>
                 You must be at least 18 years old, or have permission from a parent or guardian,
@@ -110,7 +112,7 @@ export default function TermsPage() {
                 <li>Do not attempt to disrupt, overload, scrape or bypass security controls or rate limits.</li>
                 <li>Do not resell or redistribute the service or its content without permission.</li>
                 <li>
-                  The card artwork, knowledge bank, interpretation engine, text and branding are
+                  The card artwork, knowledge bank, deterministic reading text, application text and branding are
                   protected by applicable intellectual-property laws. You may use your own
                   generated readings for personal purposes.
                 </li>

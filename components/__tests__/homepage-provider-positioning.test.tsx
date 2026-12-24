@@ -62,7 +62,7 @@ describe("homepage: the technical note about local interpretation sits below the
     const below = home.slice(home.indexOf("{/* Choose a Spread */}"));
     expect(below).toMatch(/sent to DeepSeek in one call/i);
     expect(below).toMatch(/Copy for AI/i);
-    expect(below).toMatch(/account information, profiles and unrelated history are never\s+sent/i);
+    expect(below).toMatch(/account information, profiles\s+and unrelated history are never\s+sent/i);
     expect(below).not.toMatch(/Nothing is sent to a model/i);
   });
 });

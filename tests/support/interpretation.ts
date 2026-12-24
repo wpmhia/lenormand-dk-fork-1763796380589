@@ -9,6 +9,7 @@ export function interpretationPayload(
 ) {
   return {
     source: "deepseek",
+    readingSource: "deterministic",
     answer,
     reading,
     model: "deepseek-flash",

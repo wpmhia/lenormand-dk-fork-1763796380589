@@ -35,7 +35,7 @@ function parseSuccess(data: unknown): InterpretationSuccess | null {
   const answer = typeof raw.answer === "string" ? raw.answer.trim() : "";
   const reading = typeof raw.reading === "string" ? raw.reading.trim() : "";
   const model = typeof raw.model === "string" ? raw.model.trim() : "";
-  if (!answer || !reading || !model || raw.source !== "deepseek") return null;
+  if (!answer || !reading || !model || raw.source !== "deepseek" || raw.readingSource !== "deterministic") return null;
   const usageRaw =
     raw.usage && typeof raw.usage === "object" && !Array.isArray(raw.usage)
       ? (raw.usage as Record<string, unknown>)
@@ -70,7 +70,7 @@ function parseSuccess(data: unknown): InterpretationSuccess | null {
       ? Number(metaRaw.estimatedCostUsd)
       : 0,
   };
-  return { source: "deepseek", answer, reading, usage, meta };
+  return { source: "deepseek", readingSource: "deterministic", answer, reading, usage, meta };
 }
 
 export async function requestInterpretation(
