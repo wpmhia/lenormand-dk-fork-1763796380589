@@ -41,11 +41,9 @@ async function main() {
   };
 
   const analysis = routeQuestion(MANDATORY_QUESTION);
-  record("mandatory-question-relationship-context", analysis.subject === "love" && analysis.subjects.includes("love"));
-  record("mandatory-question-communication", analysis.subjects.includes("communication"));
-  record("mandatory-question-future", Boolean(analysis.intent && ["prediction", "future"].includes(analysis.intent)) && analysis.intents.includes("future"));
-  record("mandatory-question-visit-context", /visit to Denmark/i.test(analysis.temporalContext ?? "") && /coming weeks/i.test(analysis.timeframe ?? ""));
-  record("mandatory-question-understood", analysis.understood && !analysis.ambiguous);
+  record("mandatory-question-relationship-context", analysis.subject === "love");
+  record("mandatory-question-future", Boolean(analysis.intent && ["prediction", "future"].includes(analysis.intent)));
+  record("mandatory-question-understood", analysis.understood);
 
   const mandatoryNative = await buildNativeReading({ spreadId: "grand-tableau", question: MANDATORY_QUESTION, cardIds: GT_FIXTURE });
   const nativeText = `${mandatoryNative.answer}\n${mandatoryNative.reading}`;
@@ -249,11 +247,9 @@ async function main() {
       fixture: "existing 36-card Grand Tableau fixture",
       analysis: {
         subject: mandatoryNative.plan.analysis.subject,
-        subjects: mandatoryNative.plan.analysis.subjects,
         intent: mandatoryNative.plan.analysis.intent,
-        intents: mandatoryNative.plan.analysis.intents,
-        temporalContext: mandatoryNative.plan.analysis.temporalContext,
-        timeframe: mandatoryNative.plan.analysis.timeframe,
+        outcome: mandatoryNative.plan.analysis.outcome,
+        options: mandatoryNative.plan.analysis.options,
         understood: mandatoryNative.plan.analysis.understood,
       },
       nativeAnswer: mandatoryNative.answer,

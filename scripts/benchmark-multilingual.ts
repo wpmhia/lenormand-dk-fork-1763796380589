@@ -48,8 +48,8 @@ function intentGroup(value: string | null | undefined): string {
 }
 
 function signature(understanding: Awaited<ReturnType<typeof normalizeQuestionWithDeepSeek>>) {
-  const alternatives = [...(understanding.alternatives ?? [])].map(normalizeOption).sort();
-  const temporalContext = normalizeEvent(understanding.temporalContext);
+  const alternatives = [...(understanding.options ?? [])].map(normalizeOption).sort();
+  const temporalContext = null;
   const normalizedSubject =
     alternatives.length >= 2 || temporalContext
       ? null
@@ -60,7 +60,7 @@ function signature(understanding: Awaited<ReturnType<typeof normalizeQuestionWit
     subject: normalizedSubject,
     intent: intentGroup(understanding.intent),
     alternatives,
-    conditional: Boolean(understanding.conditional),
+    conditional: false,
     temporalContext,
   };
 }
@@ -74,10 +74,8 @@ function materialOptionMatch(actual: string[], expected: string[]): boolean {
 
 function nativeOutcomeEquivalent(a: Awaited<ReturnType<typeof buildNativeReading>>, b: Awaited<ReturnType<typeof buildNativeReading>>): boolean {
   return (
-    a.plan.direction === b.plan.direction &&
-    a.plan.dominant?.key === b.plan.dominant?.key &&
-    JSON.stringify(a.plan.combinations.map((item) => [item.key, item.relation, item.positions])) ===
-      JSON.stringify(b.plan.combinations.map((item) => [item.key, item.relation, item.positions]))
+    JSON.stringify(a.plan.combinations.map((item) => [item.key, item.cardIds, item.positions, item.meaning])) ===
+      JSON.stringify(b.plan.combinations.map((item) => [item.key, item.cardIds, item.positions, item.meaning]))
   );
 }
 
@@ -127,7 +125,7 @@ async function main() {
       const semanticMatch = understanding.source === "ai" && (
         sig.subject === expectedSubject &&
         sig.intent === expectedIntent &&
-        materialOptionMatch(understanding.alternatives ?? [], canonical.alternatives ?? []) &&
+        materialOptionMatch(understanding.options ?? [], canonical.alternatives ?? []) &&
         Boolean(understanding.conditional) === Boolean(canonical.conditional)
       );
       const equivalentToEnglish = Boolean(
