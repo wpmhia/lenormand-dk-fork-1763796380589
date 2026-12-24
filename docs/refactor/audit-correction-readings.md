@@ -13,9 +13,9 @@ No semantic relation classes, symbolic direction, polarity verdicts, domain-cont
 
 ## Remaining limitation
 
-No documented traditional rule maps the authored knowledge bank to a propositional yes/no or favourable/unfavourable verdict. The engine therefore does not invent one: it presents the traditionally focal documented meanings (centre card, ordered pairs, topic-card lines, significator neighbours, centres and houses) framed against the question.
+No documented traditional rule maps the authored knowledge bank to a propositional yes/no or favourable/unfavourable verdict. The engine therefore does not invent one: it presents the traditionally focal documented meanings (centre card, ordered pairs, topic-card lines, significator neighbours, centres and houses) framed against the question. DeepSeek 2 is constrained to wording only and must not add yes/no, likelihood, advice or conclusions.
 
-## A | ai | subject=general intent=explanation outcome="understand Mahican's behavior" options=[]
+## A | ai | subject=general intent=explanation outcome="understand why Mahican is treating me badly this week" options=[]
 
 **Native answer**
 
@@ -23,7 +23,7 @@ No documented traditional rule maps the authored knowledge bank to a proposition
 
 **DeepSeek rewrite**
 
-> The reading suggests workplace conflict and self-interest, backed by authority or resources, with nervous talk before power and a sudden decision amid anxious discussion.
+> Mahican's awfulness may stem from work conflict involving self-interest and strategy, backed by authority or resources, with nervous talk before power and a sudden decision amid anxious chatter.
 
 **Native extended explanation**
 
@@ -40,7 +40,7 @@ No documented traditional rule maps the authored knowledge bank to a proposition
 
 **DeepSeek rewrite**
 
-> Yes, likely. The reading centers on Stars, indicating stable hope that survives endings and obstacles, though conflict and a mountain must be crossed.
+> The reading says hope is stable and built to last, survives endings, and has practical flow, though obstacles and conflict remain part of finding direction.
 
 **Native extended explanation**
 
@@ -61,7 +61,7 @@ No documented traditional rule maps the authored knowledge bank to a proposition
 
 **DeepSeek rewrite**
 
-> Should I look for another woman? The reading centers on the Man and Woman facing each other, with binding agreements (Bear→Ring, Ring→Woman, Ring→Man) and indirect paths (Man→Snake, Woman→Snake). It does not clearly answer yes or no.
+> The reading centers on the man and woman facing each other, with commitments, indirect paths, and a twist attached to any opportunity.
 
 **Native extended explanation**
 
@@ -84,7 +84,7 @@ No documented traditional rule maps the authored knowledge bank to a proposition
 
 **DeepSeek rewrite**
 
-> Maintaining the boundary may lead to divorce or restoration; the reading shows endings, conflict, hope, and stability, without resolving which outcome.
+> Maintaining your boundary leads to divorce or restoration of the marriage, with the Ring closing at endings, the Woman in conflict, the Heart as hope, and the Man anchored in stability.
 
 **Native extended explanation**
 

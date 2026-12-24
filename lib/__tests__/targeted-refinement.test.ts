@@ -33,9 +33,9 @@ describe("targeted semantic refinement", () => {
   it("uses the six-line comprehension contract and the plain-answer rewrite prompt", () => {
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/question: <English question>/);
     expect(QUESTION_UNDERSTANDING_SYSTEM_PROMPT).toMatch(/frame: <short asked outcome/);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Rewrite the completed native answer/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/do not reinterpret cards/i);
-    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Return only a concise rewrite under 35 words/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Rewrite only the wording of the completed native answer/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/Do not reinterpret cards/i);
+    expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toMatch(/under 30 words/i);
   });
 ;
 });
