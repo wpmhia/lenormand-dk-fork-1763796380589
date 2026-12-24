@@ -1,0 +1,50 @@
+[
+  {
+    "id": "real-world-nl",
+    "ok": true,
+    "answer": "Relationele rust kan de band verzachten, maar maakt Mahican niet vanzelf weer verliefd. De Man ligt bij Doodskist en Berg: afstand en een afgesloten gevoelsleven. Hart bij Ooievaar wijst op mogelijke verandering, maar Wolken bij Paden en de Zeis bij de Man tonen twijfel en een scherpe grens. Rust schept ruimte, geen zekerheid.",
+    "usage": {
+      "inputTokens": 1293,
+      "cachedInputTokens": 896,
+      "uncachedInputTokens": 397,
+      "outputTokens": 97
+    },
+    "costPeakUsd": 0.00024087599999999998,
+    "costOffpeakUsd": 0.00012043799999999999,
+    "latencyMs": 1406,
+    "finishReason": "stop",
+    "model": "deepseek-flash"
+  },
+  {
+    "id": "reg-d-divorce-restore",
+    "ok": true,
+    "answer": "The cards lean toward restoration, though not easily. The Ring with Dog and Anchor supports commitment and loyalty, while Heart with Key and Stars points to renewed affection and hope. Yet Mountain, Whip, Scythe and Cross show real strain and painful decisions. Maintaining the boundary may force change and conflict, but the evidence favors repair over divorce.",
+    "usage": {
+      "inputTokens": 1219,
+      "cachedInputTokens": 896,
+      "uncachedInputTokens": 323,
+      "outputTokens": 71
+    },
+    "costPeakUsd": 0.000187476,
+    "costOffpeakUsd": 0.000093738,
+    "latencyMs": 849,
+    "finishReason": "stop",
+    "model": "deepseek-flash"
+  },
+  {
+    "id": "grand-tableau-finance",
+    "ok": true,
+    "answer": "The outlook is mixed but ultimately constructive. Early signals bring small opportunities and movement, yet uncertainty, complications and a sudden cut or loss appear before improvement. Later cards favor clarity, solutions, money flow and stability, though burdens and worry persist. Overall, finances can strengthen through careful decisions, but setbacks and ongoing strain should not be underestimated.",
+    "usage": {
+      "inputTokens": 1214,
+      "cachedInputTokens": 896,
+      "uncachedInputTokens": 318,
+      "outputTokens": 69
+    },
+    "costPeakUsd": 0.000183576,
+    "costOffpeakUsd": 0.000091788,
+    "latencyMs": 904,
+    "finishReason": "stop",
+    "model": "deepseek-flash"
+  }
+]
