@@ -43,7 +43,8 @@ describe("combination explorer logic", () => {
     const general = getCombinationReading(24, 6, "general")!;
     const relationship = getCombinationReading(24, 6, "relationships")!;
     expect(relationship.context.domain).toBe("relationships");
-    expect(relationship.interpretation).not.toBe(general.interpretation);
+    expect(relationship.interpretation).toBe(general.interpretation);
+    expect(relationship.context.label).toBe("Love & relationships");
   });
 
   it("rejects selecting the same card and unknown context falls back to general", () => {

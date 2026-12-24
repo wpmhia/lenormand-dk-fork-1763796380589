@@ -264,7 +264,7 @@ export function getCombinationReading(
 export function getCombinationContextDescription(
   context: CombinationContext,
 ): string {
-  return `${context.label}: ${context.description} The contextual wording is drawn for ${DOMAIN_LABELS[context.domain]}.`;
+  return `${context.label}: ${context.description} The reading is applied to ${DOMAIN_LABELS[context.domain]}.`;
 }
 
 export const ALL_CARD_IDS: readonly number[] = CARD_CATALOG.map((card) => card.id);

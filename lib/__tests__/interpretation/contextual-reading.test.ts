@@ -37,11 +37,14 @@ describe("contextual card meanings", () => {
     }
   });
 
-  it("keeps the same pair contextual to its life domain", () => {
+  it("keeps traditional pair meaning stable across life domains while application changes", () => {
     const love = interpretPairContext(14, 19, "continuation", "relationships");
     const career = interpretPairContext(14, 19, "continuation", "career");
-    expect(love.text).not.toBe(career.text);
+    expect(love.text).toBe(career.text);
     expect(love.text).toBe(interpretPairContext(14, 19, "continuation", "relationships").text);
+    expect(love.provenance).not.toBe(career.provenance);
+    expect(love.provenance).toContain("love and relationships");
+    expect(career.provenance).toContain("work and career");
   });
 });
 

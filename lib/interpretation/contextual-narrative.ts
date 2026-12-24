@@ -78,44 +78,11 @@ function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): str
 }
 
 function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain): string {
-  const { plan } = input;
-  const intent = plan.analysis.intent ?? "general";
-  const base = plan.synthesis?.summary ?? spreadBeat(input, domain);
-  const sentences: string[] = [];
-  const add = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const sentence = /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-    if (!sentences.some((existing) => existing.toLowerCase() === sentence.toLowerCase())) sentences.push(sentence);
-  };
-
-  if (!plan.analysis.understood) {
-    add(base);
-    add("Rephrasing the question more concretely will sharpen the reading");
-  } else if (
-    intent === "behavioral-guidance" ||
-    intent === "communication-guidance" ||
-    intent === "advice" ||
-    intent === "action"
-  ) {
-    add(`Guidance from these combinations: ${base}`);
-  } else if (intent === "timing") {
-    const keyCard = input.facts.centre ?? input.facts.cards[Math.floor((input.facts.cardCount - 1) / 2)] ?? input.facts.cards[0]!;
-    const tempo = CARD_PROFILES[keyCard.cardId]?.tempo ?? "moderate";
-    const pace = tempo === "fast" ? "fast" : tempo === "slow" ? "slow" : "steady";
-    add(`The pace is ${pace}, with ${keyCard.name} (${contextualMeaning(keyCard.cardId, domain).noun}) carrying the tempo: ${base}`);
-  } else {
-    add(base);
-  }
-
-  if (input.facts.cardCount === 1) {
-    const card = input.facts.cards[0]!;
-    add(`${card.name} is the whole spread in a one-card draw, so its emphasis on ${contextualMeaning(card.cardId, domain).noun} is the point the reading returns to`);
-  }
+  const base = input.plan.synthesis?.summary ?? spreadBeat(input, domain);
   if (input.originalQuestion && input.originalQuestion.trim() !== input.question.trim()) {
-    sentences.unshift("The same cards are read from this new angle; no new cards are drawn and the positions stay fixed.");
+    return `The same cards are read from this new angle; no new cards are drawn and the positions stay fixed. ${base}`;
   }
-  return sentences.join(" ");
+  return base;
 }
 
 function section(id: string, title: string, paragraphs: string[], keys: string[]): Section {
@@ -152,7 +119,7 @@ function lineSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
 
   const overview = [
     `This ${countName} line runs from ${opening.name} to ${closing.name}, with ${centre.name} at the centre.`,
-    `${centre.name} holds the centre: ${centreMeaning.noun}, where ${centreMeaning.clause}.`,
+    `${centre.name} holds the centre with its documented themes of ${centreMeaning.noun}.`,
     `Read as one connected line for ${question ? `the question "${question}"` : "this reading"}.`,
   ].join(" ");
 
@@ -214,12 +181,15 @@ function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
     .join(" and ");
   const overviewParts = [
     `This ${isPetit ? "nine-card tableau" : "Grand Tableau"} is read against ${question ? `the question "${question}"` : "this reading"}.`,
-    `${axisText} ${centreAxis.length > 1 ? "form the centre axis" : `holds the centre, where ${centreMeaning.clause}`}.`,
+    `${axisText} ${centreAxis.length > 1 ? "form the centre axis" : "holds the centre"}.`,
   ];
   const significatorFrame = describeSignificatorFrame(input);
   if (significatorFrame) overviewParts.push(significatorFrame);
 
-  const selectedLines = tripleCombinations(plan);
+  const allLines = tripleCombinations(plan);
+  const isGrand = facts.spreadId === "grand-tableau";
+  const selectedLines = isGrand ? allLines.filter((item) => item.priority === 0) : allLines;
+  const remainingLines = isGrand ? allLines.filter((item) => item.priority !== 0) : [];
   const seen = new Set<string>();
   const lineSentences = selectedLines
     .map((item) => capitalized(item.meaning.trim().replace(/[.]+$/, "") + "."))
@@ -229,6 +199,12 @@ function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
       seen.add(key);
       return true;
     });
+  if (remainingLines.length) {
+    const briefs = [...new Set(remainingLines.map((item) => item.brief.replace(/[.]+$/, "")))];
+    lineSentences.push(
+      `All other valid lines are preserved in the full interpretation (${briefs.join("; ")}).`,
+    );
+  }
   const lineParagraphs: string[] = [];
   for (let index = 0; index < lineSentences.length; index += 2) {
     lineParagraphs.push(lineSentences.slice(index, index + 2).join(" "));
@@ -239,7 +215,12 @@ function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
   ];
   if (lineParagraphs.length) {
     sections.push(
-      section("movement", "The lines through the spread", lineParagraphs, selectedLines.map((_, index) => `grid.line.${index}`)),
+      section(
+        "movement",
+        "The lines through the spread",
+        lineParagraphs,
+        Array.from({ length: lineSentences.length }, (_, index) => `grid.line.${index}`),
+      ),
     );
   }
   const houseCombinations = allCombinations(plan).filter((item) => item.group === "houses");
@@ -281,16 +262,12 @@ function buildTechnicalDetails(input: ContextualNarrativeInput, domain: MeaningD
       facts.cards.map((card) => `${card.position}. ${card.name} — ${CARD_PROFILES[card.cardId]?.concepts.join(", ") ?? ""}`).join("; "),
   );
   lines.push(
-    "Contextual meanings: " +
-      facts.cards.map((card) => `${card.position}. ${card.name} — ${contextualMeaning(card.cardId, domain).noun}`).join("; "),
-  );
-  lines.push(
     "Provenance: card, pair and house meanings marked traditional come from the documented knowledge base; ordered compositions are original contextual interpretations.",
   );
   for (const group of facts.groups) {
     lines.push(`Geometry ${group.label}: ${group.positions.join("-")} (${group.cardIds.map((id) => CARD_PROFILES[id]?.name).join(", ")})`);
   }
-  for (const house of facts.houses.slice(0, 12)) {
+  for (const house of facts.houses) {
     lines.push(`House ${house.house} (${HOUSE_THEMES[house.house]}): ${CARD_PROFILES[house.cardId]?.name}`);
   }
   lines.push(`Symbolic direction: ${plan.direction}`);

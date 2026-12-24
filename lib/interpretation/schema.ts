@@ -210,6 +210,8 @@ export const plannedCombinationSchema = z.object({
   domain: z.string(),
   /** The single authoritative interpretation of this combination in the reading's domain. */
   meaning: z.string().default(""),
+  /** Compact presentation of the same interpretation. */
+  brief: z.string().default(""),
   /** Separates documented traditional meanings from original contextual composition. */
   provenance: z.string().default(""),
   evidence: evidenceRefSchema,

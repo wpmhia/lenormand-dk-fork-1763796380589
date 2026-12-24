@@ -1,13 +1,13 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { createQuestionAnalysis, resolveQuestionAnalysis, type QuestionAnalysis } from "./question-router";
-import { SUBJECT_CARD_RELEVANCE, SIGNIFICATOR_CARDS } from "./card-subjects";
+import { SIGNIFICATOR_CARDS } from "./card-subjects";
 import type { QuestionUnderstandingHint } from "./question-understanding";
 import { SUBJECT_PHRASES } from "./knowledge/answers";
 import { buildSpreadFacts, pairKey, type SpreadFacts } from "./structured-facts";
-import { buildRelationGraph, isCardRelevantToSubjects, type RelationGraph } from "./relation-graph";
+import { buildRelationGraph, type RelationGraph } from "./relation-graph";
 import { classifyPairRelation, classifyTriple, combineDirections } from "./engine-relations";
-import { contextualMeaning, DOMAIN_LABELS, meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { DOMAIN_LABELS, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import {
   type QuestionSubject,
   type QuestionIntent,
@@ -38,7 +38,7 @@ export interface PlannedUnit {
   relationType: PlannedCombination["relationType"];
   relation: string;
   direction: SymbolicDirection;
-  role: "core" | "movement" | "tension" | "houses";
+  role: "core" | "movement" | "houses";
   /** Authoritative meaning copied from the semantic combination; never re-interpreted later. */
   meaning: string;
   brief: string;
@@ -58,6 +58,7 @@ function toCombination(unit: PlannedUnit): PlannedCombination {
     group: unit.role === "houses" ? "houses" : null,
     domain: unit.role,
     meaning: unit.meaning,
+    brief: unit.brief,
     provenance: unit.provenance,
     evidence: unit.evidence,
   };
@@ -65,30 +66,27 @@ function toCombination(unit: PlannedUnit): PlannedCombination {
 
 function cardMeaningText(cardId: number, domain: MeaningDomain): string {
   const profile = CARD_PROFILES[cardId];
-  const meaning = contextualMeaning(cardId, domain);
   const documented = KNOWLEDGE_BANK[`card.${cardId}`];
-  return `${profile?.name ?? "The card"}: ${documented ?? ""} Contextual reading for ${DOMAIN_LABELS[domain]}: ${meaning.clause}.`.trim();
+  if (documented) return documented;
+  return `${profile?.name ?? "The card"}: ${profile?.concepts.join(", ") ?? "its documented themes"}. Applied to ${DOMAIN_LABELS[domain]}.`;
 }
 
-function cardBrief(cardId: number, domain: MeaningDomain): string {
+function cardBrief(cardId: number): string {
   const profile = CARD_PROFILES[cardId];
-  const meaning = contextualMeaning(cardId, domain);
-  return `${profile?.name ?? "the card"} (${profile?.concepts.slice(0, 3).join(", ") ?? "theme"}; ${meaning.noun})`;
+  return `${profile?.name ?? "the card"} (${profile?.concepts.slice(0, 3).join(", ") ?? "theme"})`;
 }
 
 function cardProvenance(cardId: number, domain: MeaningDomain): string {
   const sources = CARD_PROFILES[cardId]?.sourceIds.join(", ") ?? "traditional card profile";
-  return `documented traditional card meaning (${sources}) + original contextual meaning for ${DOMAIN_LABELS[domain]}`;
+  return `documented traditional card meaning (${sources}); applied to ${DOMAIN_LABELS[domain]}`;
 }
 
 function tripleRelationType(facts: SpreadFacts, positions: number[]): PlannedCombination["relationType"] {
-  const group = facts.groups.find(
-    (item) => item.positions.length === positions.length && item.positions.every((p, index) => p === positions[index]),
-  );
+  const group = facts.groups.find((item) => positions.every((position) => item.positions.includes(position)));
   if (group?.kind === "row") return "row";
   if (group?.kind === "column") return "column";
   if (group?.kind === "diagonal") return "diagonal";
-  return facts.layout === "line" ? "sequence" : "sequence";
+  return "sequence";
 }
 
 function pushTripleUnit(
@@ -146,19 +144,33 @@ function pushPairUnit(
   });
 }
 
-function isTensionRelation(relation: string): boolean {
-  return relation === "contradiction" || relation === "escalation";
+function pushHouseUnit(units: PlannedUnit[], house: RelationGraph["houses"][number]) {
+  units.push({
+    key: `house.relation.${house.house}`,
+    cardIds: [house.cardId],
+    positions: [house.position],
+    relationType: "house-relation",
+    relation: `card-in-house-${house.affinity}`,
+    direction: "unclear",
+    role: "houses",
+    meaning: house.text,
+    brief: `${house.cardName || CARD_PROFILES[house.cardId]?.name || "The card"} in House ${house.house} (${house.houseTheme})`,
+    provenance: house.provenance,
+    evidence: {
+      cards: [house.cardId],
+      positions: [house.position],
+      relationType: "house-relation",
+      description: house.evidence.scope,
+    },
+  });
 }
 
 function buildUnits(
   input: EngineInput,
   facts: SpreadFacts,
   rel: RelationGraph,
-  intent: QuestionIntent | null,
   domain: MeaningDomain,
-  relevantCards: Set<number>,
 ): PlannedUnit[] {
-  const guidanceIntent = intent === "behavioral-guidance" || intent === "communication-guidance";
   const units: PlannedUnit[] = [];
 
   if (facts.layout === "single") {
@@ -172,7 +184,7 @@ function buildUnits(
       direction: "unclear",
       role: "core",
       meaning: cardMeaningText(cardId, domain),
-      brief: cardBrief(cardId, domain),
+      brief: cardBrief(cardId),
       provenance: cardProvenance(cardId, domain),
       evidence: { cards: [cardId], positions: [1], relationType: "single-card", description: "the single drawn card" },
     });
@@ -187,195 +199,234 @@ function buildUnits(
     }
     for (const triple of rel.triples) {
       if (triple === centralTriple) continue;
-      pushTripleUnit(
-        units,
-        facts,
-        triple,
-        triple.direction === "unfavourable" ? "tension" : "movement",
-        "the three-card sequence at",
-      );
+      pushTripleUnit(units, facts, triple, "movement", "the three-card sequence at");
     }
     for (const edge of rel.edges) {
-      pushPairUnit(
-        units,
-        edge,
-        guidanceIntent ? "core" : isTensionRelation(edge.relation) ? "tension" : "movement",
-        "directed-pair",
-        "the adjacent pair at",
-      );
+      pushPairUnit(units, edge, "movement", "directed-pair", "the adjacent pair at");
     }
     return units;
   }
 
   if (facts.spreadId === "grand-tableau") {
-    const sigPositions = facts.significators.map((sig) => sig.position);
-    const anchors = new Set<number>([
-      ...sigPositions,
+    const focalPositions = new Set<number>([
+      ...facts.significators.map((sig) => sig.position),
       ...facts.centreAxis.map((card) => card.position),
     ]);
-    const outsetRelevant = facts.cards
-      .filter((card) => relevantCards.has(card.cardId))
-      .map((card) => card.position);
-    for (const position of outsetRelevant.slice(0, 6)) anchors.add(position);
+    const roleFor = (positions: number[]): PlannedUnit["role"] =>
+      positions.some((position) => focalPositions.has(position)) ? "core" : "movement";
 
-    const tripleUnits: PlannedUnit[] = [];
-    const pairUnits: PlannedUnit[] = [];
-    const houseUnits: PlannedUnit[] = [];
-    const columns = facts.columns ?? 9;
-
-    for (const anchor of anchors) {
-      const isSig = sigPositions.includes(anchor);
-      for (const edge of rel.edges) {
-        if (!edge.evidence.positions.includes(anchor)) continue;
-        pushPairUnit(
-          pairUnits,
-          edge,
-          isTensionRelation(edge.relation) ? "tension" : isSig ? "core" : "movement",
-          "adjacent-pair",
-          "the neighbouring pair at",
-        );
-      }
-      for (const kind of ["row", "column"] as const) {
-        const windows = rel.triples.filter((triple) => {
-          if (!triple.positions.includes(anchor)) return false;
-          if (kind === "row") {
-            return (
-              triple.positions[1] === triple.positions[0]! + 1 &&
-              triple.positions[2] === triple.positions[0]! + 2 &&
-              Math.floor((triple.positions[0]! - 1) / columns) ===
-                Math.floor((triple.positions[1]! - 1) / columns)
-            );
-          }
-          return (
-            triple.positions[1] === triple.positions[0]! + columns &&
-            triple.positions[2] === triple.positions[0]! + columns * 2
-          );
-        });
-        for (const window of windows.slice(0, 2)) {
-          pushTripleUnit(
-            tripleUnits,
-            facts,
-            window,
-            isSig && kind === "row" ? "core" : "movement",
-            `the ${kind} through position ${anchor} at`,
-          );
-        }
-      }
+    // Every valid geometric relation is preserved. Traditional focal positions (significators
+    // and centre axis) determine interpretive importance; houses are all preserved as placements.
+    for (const triple of rel.triples) {
+      pushTripleUnit(units, facts, triple, roleFor(triple.positions), "the line at");
     }
-
-    const selectedHouses = rel.houses
-      .filter((house) => house.focal > 0 || house.relevance > 0)
-      .sort((a, b) => b.focal + b.relevance - (a.focal + a.relevance) || a.house - b.house)
-      .slice(0, 6);
-    for (const house of selectedHouses) {
-      houseUnits.push({
-        key: `house.relation.${house.house}`,
-        cardIds: [house.cardId],
-        positions: [house.position],
-        relationType: "house-relation",
-        relation: `card-in-house-${house.affinity}`,
-        direction: "unclear",
-        role: "houses",
-        meaning: house.text,
-        brief: `${house.cardName || CARD_PROFILES[house.cardId]?.name || "The card"} in House ${house.house} (${house.houseTheme})`,
-        provenance: house.provenance,
-        evidence: {
-          cards: [house.cardId],
-          positions: [house.position],
-          relationType: "house-relation",
-          description: house.evidence.scope,
-        },
-      });
+    for (const edge of rel.edges) {
+      pushPairUnit(units, edge, roleFor(edge.evidence.positions), "adjacent-pair", "the neighbouring pair at");
     }
-
-    const dedupe = (items: PlannedUnit[]) => {
-      const seen = new Set<string>();
-      return items.filter((item) => {
-        const key = `${item.key}@${item.positions.join("-")}@${item.cardIds.join(",")}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-    };
-    // Anchors are visited in traditional order: significators, centre axis, then question-relevant
-    // cards. Selection keeps that order rather than inventing an outcome score.
-    return [
-      ...dedupe(tripleUnits).slice(0, 8),
-      ...dedupe(pairUnits).slice(0, 12),
-      ...houseUnits,
-    ];
+    for (const house of rel.houses) {
+      pushHouseUnit(units, house);
+    }
+    return units;
   }
 
   const centrePos = facts.centre?.position ?? 5;
   for (const triple of rel.triples) {
-    const role: PlannedUnit["role"] = triple.positions.includes(centrePos)
-      ? "core"
-      : triple.direction === "unfavourable"
-        ? "tension"
-        : "movement";
-    pushTripleUnit(units, facts, triple, role, "the line at");
+    pushTripleUnit(
+      units,
+      facts,
+      triple,
+      triple.positions.includes(centrePos) ? "core" : "movement",
+      "the line at",
+    );
   }
   for (const edge of rel.edges) {
-    pushPairUnit(
-      units,
-      edge,
-      isTensionRelation(edge.relation) ? "tension" : "movement",
-      "adjacent-pair",
-      "the adjacent pair at",
-    );
+    pushPairUnit(units, edge, "movement", "adjacent-pair", "the adjacent pair at");
   }
   return units;
 }
 
 function directionOf(units: PlannedUnit[]): SymbolicDirection {
-  const semantic = units.filter((unit) => unit.role !== "houses");
   let direction: SymbolicDirection = "unclear";
-  for (const unit of semantic) {
+  for (const unit of units) {
+    if (unit.role === "houses") continue;
     direction = combineDirections(direction, unit.direction);
   }
   return direction;
 }
 
-function summaryUnits(units: PlannedUnit[], facts: SpreadFacts): PlannedUnit[] {
-  const pairs = units.filter(
-    (unit) => unit.relationType === "directed-pair" || unit.relationType === "adjacent-pair",
-  );
-  if (facts.layout === "single") return units.filter((unit) => unit.role !== "houses");
-  if (facts.layout === "line") {
-    return pairs.length ? pairs : units.filter((unit) => unit.role !== "houses");
-  }
+function answerUnits(units: PlannedUnit[], facts: SpreadFacts): PlannedUnit[] {
+  const semantic = units.filter((unit) => unit.role !== "houses");
+  if (facts.layout === "single") return semantic;
+  const pairs = semantic
+    .filter((unit) => unit.relationType === "directed-pair" || unit.relationType === "adjacent-pair")
+    .sort((a, b) => a.positions[0]! - b.positions[0]!);
+  if (facts.layout === "line") return pairs.length ? pairs : semantic;
+  const triples = semantic
+    .filter((unit) => ["row", "column", "diagonal", "sequence"].includes(unit.relationType))
+    .sort((a, b) => a.positions[0]! - b.positions[0]!);
   if (facts.spreadId === "grand-tableau") {
-    const triples = units.filter((unit) => ["row", "column", "sequence"].includes(unit.relationType));
-    const houses = units.filter((unit) => unit.role === "houses");
-    const chosen = triples.length ? triples : pairs;
-    return [...chosen, ...houses];
+    const focal = [
+      ...new Set([
+        ...facts.significators.map((sig) => sig.position),
+        ...facts.centreAxis.map((card) => card.position),
+      ]),
+    ];
+    const focalTriples = triples.filter((unit) => unit.positions.some((position) => focal.includes(position)));
+    const focalHouses = units.filter(
+      (unit) => unit.role === "houses" && unit.positions.some((position) => focal.includes(position)),
+    );
+    if (focalTriples.length || focalHouses.length) return [...focalTriples, ...focalHouses];
+    const focalPairs = pairs.filter((unit) => unit.positions.some((position) => focal.includes(position)));
+    return focalPairs.length ? focalPairs : [...triples, ...pairs];
   }
-  const triples = units.filter((unit) => ["row", "column", "diagonal", "sequence"].includes(unit.relationType));
-  return triples.length ? triples : pairs.length ? pairs : units;
+  return triples.length ? triples : pairs.length ? pairs : semantic;
 }
 
-function buildSummary(
+function directionSentence(direction: SymbolicDirection): string {
+  if (direction === "favourable") return "The symbolic lean is favourable.";
+  if (direction === "unfavourable") return "The symbolic lean is unfavourable.";
+  if (direction === "mixed") return "The symbolic evidence genuinely pulls both ways.";
+  return "The combinations do not settle into a clear outcome either way.";
+}
+
+function compactLabel(unit: PlannedUnit): { text: string; suffix: string } {
+  if (unit.role === "houses" || unit.relationType === "house-relation") {
+    return { text: unit.brief.replace(/[.]+$/, "").trim(), suffix: "" };
+  }
+  const names = unit.cardIds
+    .map((cardId) => {
+      const profile = CARD_PROFILES[cardId];
+      if (!profile) return "card";
+      const concepts = profile.concepts.slice(0, 2).join(", ");
+      return `${profile.name} (${concepts})`;
+    })
+    .join(" → ");
+  const split = unit.brief.lastIndexOf(": ");
+  const suffix = split > 0 ? unit.brief.slice(split + 2).trim() : "";
+  return { text: names, suffix };
+}
+
+function joinBriefs(units: PlannedUnit[], fallback: string): string {
+  if (units.length === 0) return fallback;
+  const groups = new Map<string, string[]>();
+  const seen = new Set<string>();
+  for (const unit of units) {
+    const { text, suffix } = compactLabel(unit);
+    const key = `${text.toLowerCase()}|${suffix.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const list = groups.get(suffix) ?? [];
+    list.push(text);
+    groups.set(suffix, list);
+  }
+  return [...groups.entries()]
+    .map(([suffix, prefixes]) =>
+      suffix ? `${prefixes.join("; ")} — ${suffix}` : prefixes.join("; "),
+    )
+    .join("; ");
+}
+
+/**
+ * Compose the actual native answer from the question, traditional meanings, selected
+ * combinations and spread structure. The answer preserves the requested outcome as stated in
+ * the question; DeepSeek later only rewrites this completed answer.
+ */
+function buildAnswerText(
   analysis: QuestionAnalysis,
   facts: SpreadFacts,
   units: PlannedUnit[],
+  direction: SymbolicDirection,
   subjectPhrase: string,
-): { focus: string; summary: string } {
+  fallback: string,
+): string {
   const rawQuestion = (analysis.normalizedQuestion ?? analysis.question ?? "").trim();
+  const quoted = rawQuestion.replace(/[?.!]+$/, "");
   const focus = rawQuestion || subjectPhrase;
-  const focusRef = rawQuestion ? `the question "${rawQuestion.replace(/[?.!]+$/, "")}"` : focus;
-  const seen = new Set<string>();
-  const briefs = summaryUnits(units, facts)
-    .map((unit) => unit.brief.replace(/[.]+$/, "").trim())
-    .filter((brief) => {
-      const key = brief.toLowerCase();
-      if (!brief || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  const body = briefs.length
-    ? briefs.join("; ")
-    : "the drawn cards offer no separate combination beyond the card itself";
-  return { focus, summary: `For ${focusRef}, ${body}.` };
+  const evidence = answerUnits(units, facts);
+  const evidenceText = joinBriefs(evidence, fallback);
+  const favourable = joinBriefs(evidence.filter((unit) => unit.direction === "favourable"), "");
+  const difficult = joinBriefs(
+    evidence.filter((unit) => unit.direction === "unfavourable" || unit.direction === "mixed"),
+    "",
+  );
+  const intent: QuestionIntent = analysis.intent ?? "general";
+  const hasAlternatives = /\bor\b/i.test(quoted);
+  const startsAsChoiceQuestion = /^(?:will|would|can|could|should|do|does|did|is|are|am|have|has|was|were)\b/i.test(quoted);
+  const directChoice =
+    intent === "yes-no" || intent === "prediction" || intent === "future" ||
+    intent === "conditions" || intent === "opportunities" || intent === "relationship-dynamics" ||
+    ((intent === "decision" || intent === "advice" || intent === "action" ||
+      intent === "behavioral-guidance" || intent === "communication-guidance") &&
+      (startsAsChoiceQuestion || hasAlternatives));
+  const framing = quoted ? `Regarding "${quoted}"` : `For ${subjectPhrase}`;
+  const guidanceIntent =
+    intent === "advice" || intent === "action" || intent === "behavioral-guidance" ||
+    intent === "communication-guidance" || intent === "decision";
+
+  const outcomeLead = (): string => {
+    if (directChoice && hasAlternatives) {
+      if (direction === "favourable") return `${framing}, the cards lean toward the constructive, resolving alternative rather than the ending one.`;
+      if (direction === "unfavourable") return `${framing}, the cards lean toward the ending alternative rather than the resolving one.`;
+      if (direction === "mixed") return `${framing}, the cards hold both alternatives rather than settling between them:`;
+      return `${framing}, the cards do not settle between the alternatives.`;
+    }
+    if (directChoice) {
+      if (direction === "favourable") return `Yes — ${framing}, the cards lean toward that outcome:`;
+      if (direction === "unfavourable") return `No — ${framing}, the cards lean against that outcome:`;
+      if (direction === "mixed") return `The cards are genuinely mixed on "${quoted || subjectPhrase}":`;
+      return `The cards are not decisive on "${quoted || subjectPhrase}":`;
+    }
+    if (guidanceIntent) {
+      if (direction === "favourable") return `${framing}, the cards point toward a constructive course:`;
+      if (direction === "unfavourable") return `${framing}, the cards advise against forcing the matter:`;
+      if (direction === "mixed") return `${framing}, the cards do not support a simple course:`;
+      return `${framing}, the cards do not point to a single course:`;
+    }
+    return `${framing}, the cards show:`;
+  };
+
+  const reason = (): string => {
+    const cause = direction === "mixed" && favourable && difficult
+      ? `${favourable} sits alongside ${difficult}, so the cause is not one-sided.`
+      : direction === "unclear"
+        ? `${evidenceText}. No single combination is decisive; these are contributing themes.`
+        : `${evidenceText}. These are the symbolic factors the cards show.`;
+    return `${framing}, symbolically the cards point to ${cause}`;
+  };
+
+  if (!analysis.understood) {
+    return `${framing}, the cards show ${evidenceText}. Rephrasing the question more concretely will sharpen the reading.`;
+  }
+  if (intent === "explanation" || intent === "retrospective" || intent === "event-interpretation") {
+    return reason();
+  }
+  if (intent === "obstacles") {
+    return `${framing}, the main obstacle the cards show is ${evidenceText}. ${directionSentence(direction)}`;
+  }
+  if (intent === "timing") {
+    const keyCard =
+      facts.centre ?? facts.cards[Math.floor((facts.cardCount - 1) / 2)] ?? facts.cards[0]!;
+    const tempo = CARD_PROFILES[keyCard.cardId]?.tempo ?? "moderate";
+    const pace = tempo === "fast" ? "fast" : tempo === "slow" ? "slow" : "steady";
+    return `${framing}, the pace is ${pace}, carried by ${keyCard.name}: ${evidenceText}. ${directionSentence(direction)}`;
+  }
+
+  const lead = outcomeLead();
+  if (direction === "mixed") {
+    const contrast = favourable && difficult
+      ? `the favourable side (${favourable}) pulls toward that outcome, while (${difficult}) keeps the contrary side active.`
+      : `${evidenceText}. Support and strain both remain, so the outcome is not one-sided.`;
+    return `${lead} ${contrast}`;
+  }
+  if (direction === "unclear") {
+    return `${lead} ${evidenceText}. The combinations qualify one another without a clear favourable or adverse turn, so the answer remains open.`;
+  }
+  const noun = guidanceIntent ? "course" : "outcome";
+  const conclusion =
+    direction === "favourable"
+      ? `Taken together, they support that ${noun} rather than opposing it.`
+      : `Taken together, they keep the difficulty active rather than clearing it.`;
+  return `${lead} ${evidenceText}. ${conclusion}`;
 }
 
 function buildSynthesis(
@@ -385,7 +436,16 @@ function buildSynthesis(
   direction: SymbolicDirection,
   subjectPhrase: string,
 ): PlanSynthesis {
-  const { focus, summary } = buildSummary(analysis, facts, units, subjectPhrase);
+  const rawQuestion = (analysis.normalizedQuestion ?? analysis.question ?? "").trim();
+  const focus = rawQuestion || subjectPhrase;
+  const summary = buildAnswerText(
+    analysis,
+    facts,
+    units,
+    direction,
+    subjectPhrase,
+    "the drawn cards offer no separate combination beyond the card itself",
+  );
   const seen = new Set<string>();
   const evidence: EvidenceRef[] = [];
   for (const unit of units) {
@@ -435,14 +495,7 @@ export function buildInterpretationPlan(input: EngineInput): PlanResult {
   const subjects = analysisSubject && analysisSubject !== "general" ? [analysisSubject] : [];
   const domain = cardDomain(analysis);
   const rel = buildRelationGraph(facts, subjects, domain);
-  const relevantCards = new Set<number>();
-  for (const subject of subjects) {
-    for (const id of SUBJECT_CARD_RELEVANCE[subject]) relevantCards.add(id);
-  }
-  for (const card of facts.cards) {
-    if (isCardRelevantToSubjects(card.cardId, subjects)) relevantCards.add(card.cardId);
-  }
-  const units = buildUnits(input, facts, rel, analysis.intent, domain, relevantCards);
+  const units = buildUnits(input, facts, rel, domain);
   const direction = directionOf(units);
   const planned: PlannedCombination[] = units.map((unit) => toCombination(unit));
   const questionContext =

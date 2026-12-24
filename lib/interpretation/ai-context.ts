@@ -196,7 +196,7 @@ export function buildAiContext(input: AiContextInput): AiContext {
       position: card.position,
       name: card.name,
       traditionalMeaning,
-      contextualMeaning: `${contextual.noun}: ${contextual.clause}`,
+      contextualMeaning: contextual.clause,
       contextualDomain: domainLabel,
       provenance: `${REVIEW_STATUS_LABELS["source-compared"]}; contextual meaning for ${domainLabel}`,
     };

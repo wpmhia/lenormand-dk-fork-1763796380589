@@ -34,7 +34,7 @@ describe("native engine: contextual relations and synthesis", () => {
       understanding: { normalizedQuestion: "How does he desire me?", subject: "attraction", intent: "current", source: "ai" },
     });
     expect(desire.plan.direction).not.toBe("unfavourable");
-    expect(desire.plan.synthesis?.summary).toContain("passion");
+    expect(desire.plan.synthesis?.summary).toMatch(/desire|affection|connection-emotional/);
   });
 
   it("keeps linked combinations rather than collapsing to one dominant card", () => {

@@ -32,7 +32,7 @@ describe("targeted semantic refinement", () => {
 
   it("uses the minimal answer-formulation prompt for question plus native findings", () => {
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toBe(
-      "Rewrite the native answer for the original question in the question's original language. Preserve its card evidence, meaning, uncertainty and answer type; do not add new cards, predictions or advice. Return only the concise rewritten answer.",
+      "Rewrite the completed native answer in the original question's language. Preserve its meaning, card evidence, uncertainty and answer type. Do not reinterpret cards, select different evidence, resolve contradictions, or change the outcome. Do not add predictions or advice. Return only a concise rewrite under 55 words.",
     );
   });
 });

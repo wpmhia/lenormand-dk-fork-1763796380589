@@ -1,7 +1,7 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
 import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
-import { DOMAIN_LABELS, contextualMeaning, type MeaningDomain } from "./knowledge/context";
+import { DOMAIN_LABELS, type MeaningDomain } from "./knowledge/context";
 import { pairKey } from "./structured-facts";
 import { relationDirection, type TripleSemantics } from "./engine-relations";
 import type { SymbolicDirection } from "./schema";
@@ -16,28 +16,10 @@ export interface ContextualCombination {
   brief: string;
   /** Documented traditional pair note (canonical, unordered), when the knowledge base has one. */
   traditional: string | null;
-  /** Original ordered composition in the question's life domain. */
+  /** Original ordered relation composition, added only to preserve order and relation. */
   composition: string;
   /** Clearly separates documented traditional meanings from original composition. */
   provenance: string;
-}
-
-const PLURAL_CARD_NAMES = /^(?:Birds|Paths|Mice)$/;
-const PLURAL_VERBS: Record<string, string> = {
-  brings: "bring", leaves: "leave", follows: "follow", adds: "add", offers: "offer",
-  gives: "give", closes: "close", opens: "open", keeps: "keep", holds: "hold",
-  makes: "make", takes: "take", turns: "turn", points: "point", supplies: "supply",
-  meets: "meet", introduces: "introduce", marks: "mark", shows: "show", has: "have",
-  is: "are", was: "were", does: "do", sets: "set", comes: "come", enters: "enter",
-  reinforces: "reinforce", stands: "stand", remains: "remain", carries: "carry",
-  creates: "create", echoes: "echo", completes: "complete", supports: "support",
-};
-
-function agreePluralCardNames(text: string): string {
-  return text.replace(/\b(Birds|Paths|Mice)\s+([a-z]+)\b/g, (match, name: string, verb: string) => {
-    const replacement = PLURAL_VERBS[verb];
-    return replacement && PLURAL_CARD_NAMES.test(name) ? `${name} ${replacement}` : match;
-  });
 }
 
 function nameOf(cardId: number): string {
@@ -48,65 +30,7 @@ function conceptsOf(cardId: number, limit = 3): string {
   return (CARD_PROFILES[cardId]?.concepts ?? []).slice(0, limit).join(", ");
 }
 
-interface PairTokens {
-  A: string;
-  B: string;
-  a: string;
-  b: string;
-}
-
-type PairFrame = (t: PairTokens) => string;
-
-/**
- * Original ordered composition. Each frame states only what the ordered relation contributes;
- * the cards' own traditional and contextual meanings supply the specific content. Neutral
- * relations never imply mitigation, and support never automatically implies resolution.
- */
-const PAIR_FRAMES: Record<string, PairFrame> = {
-  "adverse-resolved": ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} answers with ${b}. The obstacle and the later opening belong to the same line.`,
-  "closure-then-renewal": ({ A, B, a, b }) =>
-    `${A} closes a chapter through ${a}, and ${B} opens the next with ${b}. The ending clears the ground rather than ending the story.`,
-  "clarity-after-doubt": ({ A, B, a, b }) =>
-    `${A} brings ${a} first, and ${B} follows with ${b}. What was obscured begins to clear as the line moves on.`,
-  reopening: ({ A, B, a, b }) =>
-    `${A} carries ${a} into a pause, and ${B} adds ${b}. Something that looked closed begins to open again.`,
-  "resolution-blocked": ({ A, B, a, b }) =>
-    `${A} opens through ${a}, but ${B} follows with ${b}. The way through is real yet held back for now.`,
-  "closure-threat": ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} adds ${b}. The earlier movement is cut toward closure before it can settle.`,
-  contradiction: ({ A, B, a, b }) =>
-    `${A} and ${B} pull in different directions: ${a} against ${b}. Both are present, and neither cancels the other.`,
-  "adverse-standing": ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} adds ${b}. The pressure stays active rather than resolving.`,
-  "obstruction-standing": ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} keeps ${b} beside it. The obstruction remains in place rather than lifting.`,
-  transformation: ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} turns it toward ${b}. The situation changes form rather than simply continuing.`,
-  escalation: ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} adds ${b}. The two pressures compound and the situation tightens.`,
-  diminishment: ({ A, B, a, b }) =>
-    `${A} brings ${a}, while ${B} adds ${b}. Something is worn down gradually and the loss accumulates.`,
-  "support-under-strain": ({ A, B, a, b }) =>
-    `${A} offers ${a}, and ${B} adds ${b}. Support is present but tested by the pressure around it.`,
-  "adverse-mitigated": ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} offers ${b}. The difficulty is softened by what follows without being erased.`,
-  reinforcement: ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} reinforces it with ${b}. The two cards confirm one another rather than dividing.`,
-  "opportunity-firming": ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} adds ${b}, making the opening firmer than it first looked.`,
-  "person-context": ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} brings ${b}. The person card marks a focal participant without adding adversity or virtue on its own.`,
-  "persons-meet": ({ A, B, a, b }) =>
-    `${A} and ${B} stand in the same frame: ${a} and ${b}. Their connection is the point of the pair, not a private verdict about either person.`,
-  continuation: ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} continues the same register with ${b}. The theme carries on without a sharp turn.`,
-  modification: ({ A, B, a, b }) =>
-    `${A} brings ${a}, and ${B} adds ${b}. The two themes meet as one qualified movement without one displacing the other.`,
-};
-
-
-/** Short relation phrase used in the compact synthesis of the same pair interpretation. */
+/** Short original relation phrase; it qualifies the traditional meanings without replacing them. */
 const RELATION_BRIEFS: Record<string, string> = {
   "adverse-resolved": "difficulty answered by a later opening",
   "closure-then-renewal": "ending clears the ground for renewal",
@@ -130,15 +54,20 @@ const RELATION_BRIEFS: Record<string, string> = {
   modification: "qualified movement, neither replaces the other",
 };
 
+function relationBrief(relation: string): string {
+  return RELATION_BRIEFS[relation] ?? "ordered relationship";
+}
+
 function provenanceForPair(cardA: number, cardB: number, domain: MeaningDomain): string {
   const domainLabel = DOMAIN_LABELS[domain];
   const override = PAIR_OVERRIDES[`${cardA}.${cardB}`];
+  const traditionalNote = KNOWLEDGE_BANK[`pair.${pairKey(cardA, cardB)}`] ? "knowledge-bank pair note" : "card profiles";
   if (override) {
     const status =
       override.reviewStatus === "source-reviewed"
         ? "source-reviewed ordered pair override"
         : "original-contextual ordered pair override (not a historical source claim)";
-    return `${status}; documented traditional pair note where available; interpreted for ${domainLabel}`;
+    return `${traditionalNote} and documented traditional card meanings remain authoritative; ${status}; applied to ${domainLabel}`;
   }
   const sources = [
     ...new Set([
@@ -146,14 +75,13 @@ function provenanceForPair(cardA: number, cardB: number, domain: MeaningDomain):
       ...(CARD_PROFILES[cardB]?.sourceIds ?? []),
     ]),
   ].join(", ");
-  return `traditional card meanings (${sources}) composed into an original ordered interpretation; not a historical source claim; interpreted for ${domainLabel}`;
+  return `${traditionalNote} and documented traditional card meanings (${sources}) remain authoritative; ordered relation composition is an original contextual interpretation (not a historical source claim); applied to ${domainLabel}`;
 }
 
 /**
- * Contextual interpretation of an ordered pair. The traditional pair note from the knowledge
- * base and the original ordered composition are both kept: the first is documented and
- * unordered, the second preserves order, domain and relation. This is the single authoritative
- * semantic representation used by the relation graph, plan, narrative, viewer and Copy for AI.
+ * Contextual interpretation of an ordered pair. The documented pair note and card meanings
+ * remain authoritative; the original composition only adds order and relation. Context selects
+ * where the reading applies, never a new meaning for either card.
  */
 export function interpretPairContext(
   cardA: number,
@@ -162,41 +90,27 @@ export function interpretPairContext(
   domain: MeaningDomain,
   _variantOffset = 0,
 ): ContextualCombination {
-  const a = contextualMeaning(cardA, domain);
-  const b = contextualMeaning(cardB, domain);
   const direction = relationDirection(relation);
-  const frame = PAIR_FRAMES[relation];
   const A = nameOf(cardA);
   const B = nameOf(cardB);
-  const composition = agreePluralCardNames(
-    frame
-      ? frame({ A, B, a: a.noun, b: b.noun })
-      : `${A} brings ${a.noun}, and ${B} brings ${b.noun}. The two cards remain distinct rather than forcing an unknown relation.`,
-  );
   const traditional = KNOWLEDGE_BANK[`pair.${pairKey(cardA, cardB)}`] ?? null;
-  const domainLabel = DOMAIN_LABELS[domain];
+  const composition = `${A} (${conceptsOf(cardA)}) → ${B} (${conceptsOf(cardB)}): ${relationBrief(relation)}`;
   const text = traditional
-    ? `${traditional} Ordered reading for ${domainLabel}: ${composition}`
-    : composition;
-  const brief = agreePluralCardNames(
-    `${A} (${conceptsOf(cardA, 2)}; ${a.noun}) → ${B} (${conceptsOf(cardB, 2)}): ${RELATION_BRIEFS[relation] ?? "ordered relationship"}`,
-  );
+    ? `${traditional} Ordered reading: ${composition}.`
+    : `${composition}.`;
   return {
     relation,
     direction,
     proposition: `${relation}:${direction}:${domain}:${cardA}.${cardB}`,
     text,
-    brief,
+    brief: composition,
     traditional,
     composition,
     provenance: provenanceForPair(cardA, cardB, domain),
   };
 }
 
-function tripleClosure(
-  semantics: TripleSemantics,
-  mode: "sequence" | "grid",
-): string {
+function tripleClosure(semantics: TripleSemantics, mode: "sequence" | "grid"): string {
   const [first, second] = semantics.adjacentRelations;
   const d1 = relationDirection(first);
   const d2 = relationDirection(second);
@@ -274,17 +188,16 @@ export function interpretTripleContext(
     mode === "grid"
       ? `${A}, ${B} and ${C} form one line:`
       : `${A} → ${B} → ${C} read as one connected sequence:`;
-  const text = agreePluralCardNames(`${opening} ${first.text} ${second.text} ${closure}`);
-  const brief = agreePluralCardNames(`${A}–${B}–${C}: ${tripleClosureBrief(semantics)}`);
+  const text = `${opening} ${first.text} ${second.text} ${closure}`;
   return {
     relation: semantics.relation,
     direction: semantics.direction,
     proposition: `${semantics.relation}:${semantics.direction}:${domain}:${cardIds.join(".")}`,
     text,
-    brief,
+    brief: `${A}–${B}–${C}: ${tripleClosureBrief(semantics)}`,
     traditional: null,
     composition: text,
-    provenance: `original compositional interpretation from two adjacent ordered pair meanings (each with its documented traditional pair note where available); interpreted for ${DOMAIN_LABELS[domain]}`,
+    provenance: `original compositional interpretation from two adjacent ordered pair meanings (each retaining its documented traditional pair note and card meanings); applied to ${DOMAIN_LABELS[domain]}`,
   };
 }
 
