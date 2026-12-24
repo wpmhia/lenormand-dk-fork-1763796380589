@@ -1,4 +1,4 @@
-export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-answer.v12";
+export const RESULTS_NARRATIVE_PROMPT_VERSION = "lenormand.results-answer.v13";
 
 /** DeepSeek returns plain answer text only; the native engine owns the interpretation. */
 export interface ResultsNarrative {
@@ -6,4 +6,4 @@ export interface ResultsNarrative {
 }
 
 export const RESULTS_NARRATIVE_SYSTEM_PROMPT =
-  "Answer the original question in its language using the supplied Lenormand findings. Connect the findings naturally, preserve their meaning and uncertainty, and do not invent unsupported conclusions. Return only the answer.";
+  "Rewrite the native answer for the original question in the question's original language. Preserve its card evidence, meaning, uncertainty and answer type; do not add new cards, predictions or advice. Return only the concise rewritten answer.";

@@ -3,8 +3,6 @@ import { buildNativeReading } from "@/lib/interpretation/narrative";
 import { buildInterpretationPlan } from "@/lib/interpretation/engine";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { buildRelationGraph } from "@/lib/interpretation/relation-graph";
-import { aggregateEvidence } from "@/lib/interpretation/engine";
-import { KNOWLEDGE_BANK } from "@/lib/interpretation/knowledge/bank";
 
 const REPORTED = {
   spreadId: "sentence-5" as const,
@@ -46,8 +44,8 @@ describe("five-card line: whole-sequence interpretation", () => {
   it("keeps linked evidence without forcing one dominant conclusion", async () => {
     const facts = buildSpreadFacts("sentence-5", REPORTED.cardIds);
     const rel = buildRelationGraph(facts, ["love"]);
-    const aggregation = aggregateEvidence(rel);
-    expect(aggregation.clusters.length).toBeGreaterThan(1);
+    expect(rel.edges.length).toBeGreaterThan(1);
+    expect(rel.edges.every((edge) => edge.meaning.length > 20)).toBe(true);
     const { plan } = buildInterpretationPlan(REPORTED);
     expect(plan.synthesis?.evidence.length).toBeGreaterThan(1);
     expect(plan.synthesis?.summary).toContain("Sun");
@@ -68,11 +66,4 @@ describe("five-card line: whole-sequence interpretation", () => {
     expect(threeKeys.filter((key) => key.startsWith("line.transition."))).toHaveLength(2);
   });
 
-  it("covers all sixteen whole-line shape keys in the knowledge bank", () => {
-    for (const open of ["favourable", "mixed", "unfavourable", "unclear"]) {
-      for (const close of ["favourable", "mixed", "unfavourable", "unclear"]) {
-        expect(KNOWLEDGE_BANK[`shape.${open}.${close}`], `shape.${open}.${close}`).toBeTruthy();
-      }
-    }
-  });
 });

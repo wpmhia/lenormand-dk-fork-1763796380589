@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T19:40:12.711Z",
+  "generatedAt": "2026-12-24T00:30:27.680Z",
   "model": "deepseek-flash",
   "pricing": {
     "cacheHitInputPerMillionUsd": 0.006,
@@ -12,24 +12,24 @@
   "providerSuccesses": 10,
   "combinedProviderCalls": 20,
   "tokens": {
-    "input": 2407,
+    "input": 2750,
     "cachedInput": 0,
-    "uncachedInput": 2407,
-    "output": 714,
+    "uncachedInput": 2750,
+    "output": 665,
     "questionOutput": 177,
-    "rewriteOutput": 537,
-    "avgInputPerReading": 241,
-    "avgOutputPerReading": 71,
+    "rewriteOutput": 488,
+    "avgInputPerReading": 275,
+    "avgOutputPerReading": 67,
     "avgQuestionOutput": 18,
-    "avgRewriteOutput": 54
+    "avgRewriteOutput": 49
   },
   "responseChars": {
-    "avgNativeAnswer": 313,
-    "avgRewrite": 252
+    "avgNativeAnswer": 348,
+    "avgRewrite": 232
   },
   "cost": {
-    "totalUsd": 0.00078945,
-    "perReadingUsd": 0.000078945,
-    "per10000ReadingsUsd": 0.7894
+    "totalUsd": 0.0008115,
+    "perReadingUsd": 0.00008115,
+    "per10000ReadingsUsd": 0.8115
   }
 }

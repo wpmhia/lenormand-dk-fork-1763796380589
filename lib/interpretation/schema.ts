@@ -157,7 +157,6 @@ export interface CardProfile {
   name: string;
   concepts: string[];
   effects: SemanticEffect[];
-  polarity: "supportive" | "neutral" | "challenging" | "mixed";
   /** Subject the card speaks to most directly, used for question relevance. */
   subjects: QuestionSubject[];
   tempo: "fast" | "moderate" | "slow";
@@ -182,19 +181,6 @@ export const pairBankSchema = z.record(z.string().min(3), pairTextSchema);
 export const symbolicDirectionSchema = z.enum(["favourable", "mixed", "unfavourable", "unclear"]);
 export type SymbolicDirection = z.infer<typeof symbolicDirectionSchema>;
 
-export const synthesisKindSchema = z.enum([
-  "resolution",
-  "obstruction",
-  "closure",
-  "opportunity",
-  "mitigation",
-  "support",
-  "mixed",
-  "develops",
-  "single",
-]);
-export type SynthesisKind = z.infer<typeof synthesisKindSchema>;
-
 export const evidenceRefSchema = z.object({
   cards: z.array(z.number().int().min(1).max(36)),
   positions: z.array(z.number().int().min(1).max(36)),
@@ -203,33 +189,14 @@ export const evidenceRefSchema = z.object({
 });
 export type EvidenceRef = z.infer<typeof evidenceRefSchema>;
 
-export const synthesisCardSchema = z.object({
-  cardId: z.number().int().min(1).max(36),
-  name: z.string(),
-  noun: z.string(),
-  position: z.number().int().min(1).max(36),
-  relation: z.string().nullable(),
-});
-export type SynthesisCard = z.infer<typeof synthesisCardSchema>;
-
 export const planSynthesisSchema = z.object({
   direction: symbolicDirectionSchema,
   focus: z.string(),
+  /** The authoritative native synthesis, composed from the selected combination meanings. */
   summary: z.string(),
-  obstruction: synthesisCardSchema.nullable(),
-  resolution: synthesisCardSchema.nullable(),
-  opportunity: synthesisCardSchema.nullable(),
-  supportive: z.array(synthesisCardSchema),
   evidence: z.array(evidenceRefSchema),
 });
 export type PlanSynthesis = z.infer<typeof planSynthesisSchema>;
-
-export const planGuidanceSchema = z.object({
-  approach: z.string(),
-  caution: z.string().nullable(),
-});
-export type PlanGuidance = z.infer<typeof planGuidanceSchema>;
-
 
 export const plannedCombinationSchema = z.object({
   key: z.string(),
@@ -237,9 +204,14 @@ export const plannedCombinationSchema = z.object({
   positions: z.array(z.number().int().min(1).max(36)),
   relationType: relationTypeSchema,
   relation: z.string(),
+  direction: symbolicDirectionSchema.default("unclear"),
   priority: z.union([z.literal(0), z.literal(1), z.literal(2)]),
   group: z.string().nullable(),
   domain: z.string(),
+  /** The single authoritative interpretation of this combination in the reading's domain. */
+  meaning: z.string().default(""),
+  /** Separates documented traditional meanings from original contextual composition. */
+  provenance: z.string().default(""),
   evidence: evidenceRefSchema,
 });
 export type PlannedCombination = z.infer<typeof plannedCombinationSchema>;
@@ -270,7 +242,6 @@ export const interpretationPlanSchema = z.object({
   unresolved: z.array(z.string()),
   coverage: z.object({ selected: z.number().int().min(0), missingKeys: z.array(z.string()) }),
   synthesis: planSynthesisSchema.optional(),
-  guidance: planGuidanceSchema.optional(),
   gridLines: z.array(z.array(z.number().int())).optional(),
 });
 export type InterpretationPlan = z.infer<typeof interpretationPlanSchema>;

@@ -3,87 +3,53 @@ import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
 import type { CardProfile, QuestionSubject, SymbolicDirection } from "./schema";
 
 /**
- * Relational semantics derive from explicit ordered pair combinations and card concepts.
- * Traditional card polarity/effects are metadata only; they never decide whether a card or
- * combination is favourable or adverse to the question.
+ * One authoritative table for ordered pair relations. Geometry creates valid pairs; this table
+ * gives each pair its semantic relation, direction and provenance. Nothing here interprets a
+ * full reading, and nothing downstream reclassifies a relation into a separate outcome bucket.
  */
-export const RELATION_DIRECTION: Record<string, SymbolicDirection> = {
-  "triple-resolves": "favourable",
-  "triple-confirms": "favourable",
-  "triple-reinforces": "favourable",
-  "triple-interrupted-renewal": "mixed",
-  "triple-fragile-renewal": "mixed",
-  "triple-adverse-mitigated": "mixed",
-  "triple-closure": "unfavourable",
-  "triple-compounds": "unfavourable",
-  "triple-develops": "unclear",
-  "adverse-resolved": "favourable",
-  "closure-then-renewal": "favourable",
-  "clarity-after-doubt": "favourable",
-  "reinforcement": "favourable",
-  "opportunity-firming": "favourable",
-  "persons-meet": "favourable",
-  "person-context": "unclear",
-  "resolution-blocked": "mixed",
-  "contradiction": "mixed",
-  "support-under-strain": "mixed",
-  "adverse-mitigated": "mixed",
-  "closure-threat": "unfavourable",
-  "escalation": "unfavourable",
-  "diminishment": "unfavourable",
-  "adverse-standing": "unfavourable",
-  "obstruction-standing": "unfavourable",
-  "reopening": "favourable",
-  "transformation": "unclear",
-  "continuation": "unclear",
-  "modification": "unclear",
+export interface RelationDefinition {
+  direction: SymbolicDirection;
+  label: string;
+}
+
+export const RELATION_DEFINITIONS: Record<string, RelationDefinition> = {
+  "adverse-resolved": { direction: "favourable", label: "Difficulty met by a resolution" },
+  "closure-then-renewal": { direction: "favourable", label: "Closure followed by renewal" },
+  "clarity-after-doubt": { direction: "favourable", label: "Clarity following doubt" },
+  reopening: { direction: "favourable", label: "Reopening" },
+  "resolution-blocked": { direction: "mixed", label: "Resolution held back" },
+  "closure-threat": { direction: "unfavourable", label: "Closure or interruption" },
+  contradiction: { direction: "mixed", label: "Tension or contradiction" },
+  "adverse-standing": { direction: "unfavourable", label: "Difficulty left standing" },
+  "obstruction-standing": { direction: "unfavourable", label: "Obstruction left in place" },
+  transformation: { direction: "unclear", label: "Transformation" },
+  escalation: { direction: "unfavourable", label: "Escalation" },
+  diminishment: { direction: "unfavourable", label: "Gradual diminishment" },
+  "support-under-strain": { direction: "mixed", label: "Support under strain" },
+  "adverse-mitigated": { direction: "mixed", label: "Difficulty softened" },
+  reinforcement: { direction: "favourable", label: "Reinforcement" },
+  "opportunity-firming": { direction: "favourable", label: "Opportunity made firmer" },
+  "persons-meet": { direction: "favourable", label: "Two person cards meet" },
+  "person-context": { direction: "unclear", label: "Person in context" },
+  continuation: { direction: "unclear", label: "Continuation" },
+  modification: { direction: "unclear", label: "Modification" },
 };
 
-export const RELATION_PROVENANCE: Record<string, string> = Object.fromEntries(
-  Object.keys(RELATION_DIRECTION).map((relation) => [relation, relation.startsWith("triple-") ? "contextual-triple" : "ordered-combination"]),
+export const RELATION_DIRECTION: Record<string, SymbolicDirection> = Object.fromEntries(
+  Object.entries(RELATION_DEFINITIONS).map(([relation, definition]) => [relation, definition.direction]),
 );
 
-export const RELATION_PRIORITY: string[] = [
-  "adverse-resolved",
-  "closure-then-renewal",
-  "clarity-after-doubt",
-  "reopening",
-  "obstruction-standing",
-  "transformation",
-  "resolution-blocked",
-  "closure-threat",
-  "contradiction",
-  "adverse-standing",
-  "escalation",
-  "diminishment",
-  "support-under-strain",
-  "adverse-mitigated",
-  "reinforcement",
-  "opportunity-firming",
-  "persons-meet",
-  "person-context",
-  "continuation",
-  "modification",
-];
+export const RELATION_PROVENANCE: Record<string, string> = Object.fromEntries(
+  Object.keys(RELATION_DEFINITIONS).map((relation) => [relation, "ordered-combination"]),
+);
 
-const ADVERSE_RELATIONS = new Set([
-  "escalation",
-  "diminishment",
-  "adverse-standing",
-  "obstruction-standing",
-  "closure-threat",
-  "resolution-blocked",
-  "adverse-mitigated",
-  "support-under-strain",
-  "contradiction",
-]);
-const RESOLUTION_RELATIONS = new Set([
-  "adverse-resolved",
-  "clarity-after-doubt",
-  "closure-then-renewal",
-  "reopening",
-]);
-const SUPPORT_RELATIONS = new Set(["reinforcement", "opportunity-firming", "persons-meet"]);
+export const RELATION_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(RELATION_DEFINITIONS).map(([relation, definition]) => [relation, definition.label]),
+);
+
+export function relationDirection(relation: string): SymbolicDirection {
+  return RELATION_DIRECTION[relation] ?? "unclear";
+}
 
 function sharesConcept(a: CardProfile, b: CardProfile): boolean {
   return a.concepts.some((concept) => b.concepts.includes(concept));
@@ -123,209 +89,43 @@ export function classifyPairRelation(
   return "modification";
 }
 
+export function combineDirections(
+  left: SymbolicDirection,
+  right: SymbolicDirection,
+): SymbolicDirection {
+  if (left === "unclear") return right;
+  if (right === "unclear") return left;
+  if (left === right) return left;
+  return "mixed";
+}
+
 export interface TripleSemantics {
+  /** Ordered composition of the two adjacent pair relations, never a separate polarity count. */
   relation: string;
   direction: SymbolicDirection;
-  difficultyAt: number | null;
-  adverseAt: number[];
-  resolutionAt: number | null;
-  resolutionIndexes: number[];
-  renewalAt: number | null;
-  hasMitigation: boolean;
-  closureAt: number | null;
   adjacentRelations: [string, string];
-  difficultyConcept: string | null;
-  resolutionConcept: string | null;
-  sharedConcept: string | null;
-  hasDifficulty: boolean;
-  hasResolution: boolean;
-  allSupportive: boolean;
 }
 
 /**
- * A triple is composed from its two ordered adjacent pair relations. No card is treated as
- * intrinsically positive or negative; only the ordered relations and shared concepts speak.
+ * A triple has no independent classification of its cards. It is composed from the two
+ * ordered adjacent pair relations that geometry already established.
  */
 export function classifyTriple(cardIds: number[], subjects: QuestionSubject[] = []): TripleSemantics {
-  const profiles = cardIds.map((id) => CARD_PROFILES[id]);
-  const empty: TripleSemantics = {
-    relation: "triple-develops",
-    direction: "unclear",
-    difficultyAt: null,
-    adverseAt: [],
-    resolutionAt: null,
-    resolutionIndexes: [],
-    renewalAt: null,
-    hasMitigation: false,
-    closureAt: null,
-    adjacentRelations: ["modification", "modification"],
-    difficultyConcept: null,
-    resolutionConcept: null,
-    sharedConcept: null,
-    hasDifficulty: false,
-    hasResolution: false,
-    allSupportive: false,
-  };
-  if (cardIds.length !== 3 || profiles.some((profile) => !profile)) return empty;
-  const [a, b, c] = profiles as [CardProfile, CardProfile, CardProfile];
+  const valid = cardIds.length === 3 && cardIds.every((id) => Boolean(CARD_PROFILES[id]));
+  if (!valid) {
+    return { relation: "modification+modification", direction: "unclear", adjacentRelations: ["modification", "modification"] };
+  }
   const adjacentRelations: [string, string] = [
     classifyPairRelation(cardIds[0]!, cardIds[1]!, subjects),
     classifyPairRelation(cardIds[1]!, cardIds[2]!, subjects),
   ];
-  const adverse = new Set<number>();
-  const resolutions = new Set<number>();
-  let closureAt: number | null = null;
-  let renewalAt: number | null = null;
-
-  adjacentRelations.forEach((relation, edge) => {
-    const left = edge;
-    const right = edge + 1;
-    if (relation === "adverse-resolved") {
-      adverse.add(left);
-      resolutions.add(right);
-    } else if (relation === "resolution-blocked") {
-      resolutions.add(left);
-      adverse.add(right);
-    } else if (relation === "closure-then-renewal" || relation === "reopening") {
-      if (relation === "closure-then-renewal") closureAt = left;
-      renewalAt = right;
-      resolutions.add(right);
-    } else if (relation === "clarification-after-doubt" || relation === "clarity-after-doubt") {
-      adverse.add(left);
-      resolutions.add(right);
-    } else if (relation === "closure-threat") {
-      closureAt = left;
-      adverse.add(right);
-    } else if (relation === "support-under-strain" || relation === "adverse-mitigated") {
-      adverse.add(right);
-    } else if (relation === "opportunity-firming") {
-      renewalAt = right;
-      resolutions.add(right);
-    } else if (ADVERSE_RELATIONS.has(relation)) {
-      adverse.add(left);
-      adverse.add(right);
-    }
-  });
-
-  const adverseAt = [...adverse].sort((x, y) => x - y);
-  const resolutionIndexes = [...resolutions].sort((x, y) => x - y);
-  const adverseEdges = adjacentRelations.filter((relation) => ADVERSE_RELATIONS.has(relation)).length;
-  const resolutionEdges = adjacentRelations.filter((relation) => RESOLUTION_RELATIONS.has(relation)).length;
-  const supportEdges = adjacentRelations.filter((relation) => SUPPORT_RELATIONS.has(relation)).length;
-  let relation = "triple-develops";
-  let direction: SymbolicDirection = "unclear";
-
-  if (adverseEdges > 0 && resolutionEdges > 0) {
-    if (RESOLUTION_RELATIONS.has(adjacentRelations[0]) && ADVERSE_RELATIONS.has(adjacentRelations[1])) {
-      relation = "triple-interrupted-renewal";
-      direction = "mixed";
-    } else {
-      relation = "triple-resolves";
-      direction = "favourable";
-    }
-  } else if (resolutionEdges > 0) {
-    relation = resolutionEdges >= 2 ? "triple-reinforces" : "triple-confirms";
-    direction = "favourable";
-  } else if (adverseEdges > 0) {
-    if (adjacentRelations.includes("support-under-strain") || adjacentRelations.includes("adverse-mitigated")) {
-      relation = "triple-adverse-mitigated";
-      direction = "mixed";
-    } else if (adjacentRelations[1] === "closure-threat" || closureAt !== null) {
-      relation = "triple-closure";
-      direction = "unfavourable";
-    } else {
-      relation = "triple-compounds";
-      direction = "unfavourable";
-    }
-  } else if (supportEdges > 0) {
-    relation = supportEdges >= 2 ? "triple-reinforces" : "triple-confirms";
-    direction = "favourable";
-  }
-
-  const difficultyAt = adverseAt.length ? adverseAt[0]! : null;
-  const resolutionAt = resolutionIndexes.length ? resolutionIndexes[resolutionIndexes.length - 1]! : null;
-  const sharedConcept =
-    a.concepts.find((concept) => b.concepts.includes(concept) || c.concepts.includes(concept)) ??
-    b.concepts.find((concept) => c.concepts.includes(concept)) ??
-    null;
-
+  const direction = combineDirections(
+    relationDirection(adjacentRelations[0]),
+    relationDirection(adjacentRelations[1]),
+  );
   return {
-    relation,
+    relation: adjacentRelations.join("+"),
     direction,
-    difficultyAt,
-    adverseAt,
-    resolutionAt,
-    resolutionIndexes,
-    renewalAt,
-    hasMitigation: relation === "triple-adverse-mitigated",
-    closureAt,
     adjacentRelations,
-    difficultyConcept: difficultyAt !== null ? CARD_PROFILES[cardIds[difficultyAt]!]?.concepts[0] ?? null : null,
-    resolutionConcept: resolutionAt !== null ? CARD_PROFILES[cardIds[resolutionAt]!]?.concepts[0] ?? null : null,
-    sharedConcept,
-    hasDifficulty: adverseAt.length > 0,
-    hasResolution: resolutionIndexes.length > 0,
-    allSupportive: supportEdges === 2,
   };
-}
-
-function namesFor(cardIds: number[]): string[] {
-  return cardIds.map((id) => CARD_PROFILES[id]?.name ?? "the card");
-}
-
-function listNames(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? "";
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
-const PLURAL_CARD_NAMES = /^(?:Birds|Crossroads|Mice)$/;
-const PLURAL_VERBS: Record<string, string> = {
-  brings: "bring", leaves: "leave", follows: "follow", adds: "add", offers: "offer",
-  gives: "give", closes: "close", opens: "open", keeps: "keep", holds: "hold",
-  makes: "make", takes: "take", turns: "turn", points: "point", supplies: "supply",
-  meets: "meet", introduces: "introduce", answers: "answer", marks: "mark", shows: "show",
-  has: "have", is: "are", was: "were", does: "do", sets: "set", comes: "come",
-  enters: "enter", reinforces: "reinforce", presses: "press", reaches: "reach",
-  sits: "sit", tells: "tell", cuts: "cut", carries: "carry", creates: "create",
-};
-
-function agreePluralCardNames(text: string): string {
-  return text.replace(/\b(Birds|Crossroads|Mice)\s+([a-z]+)\b/g, (match, name: string, verb: string) => {
-    const replacement = PLURAL_VERBS[verb];
-    return replacement && PLURAL_CARD_NAMES.test(name) ? `${name} ${replacement}` : match;
-  });
-}
-
-export function tripleText(semantics: TripleSemantics, cardIds: number[]): string {
-  const names = namesFor(cardIds);
-  const concepts = cardIds.map((id) => CARD_PROFILES[id]?.concepts[0] ?? "theme");
-  const [a, b, c] = names as [string, string, string];
-  const [ca, cb, cc] = concepts as [string, string, string];
-  const adverseNames = semantics.adverseAt.map((index) => names[index]!);
-  const resolutionName = semantics.resolutionAt !== null ? names[semantics.resolutionAt]! : null;
-  const text = (() => {
-    switch (semantics.relation) {
-      case "triple-resolves":
-      case "triple-confirms":
-      case "triple-reinforces":
-        return `${listNames(adverseNames.length ? adverseNames : [a])} and ${listNames(names.filter((name) => name !== resolutionName))} bring ${joinConcepts(concepts)} together, and ${resolutionName ?? c} supplies ${semantics.resolutionConcept ?? cc}.`;
-      case "triple-interrupted-renewal":
-      case "triple-fragile-renewal":
-        return `${a} brings ${ca}, ${b} adds ${cb}, and ${c} brings ${cc}; the opening is real but qualified by the surrounding pressure.`;
-      case "triple-adverse-mitigated":
-        return `${a} brings ${ca}, ${b} adds ${cb}, and ${c} brings ${cc}; the pressure meets a partial counterweight rather than a clean resolution.`;
-      case "triple-closure":
-        return `${a} brings ${ca}, ${b} adds ${cb}, and ${c} brings ${cc}; the sequence closes rather than reopening.`;
-      case "triple-compounds":
-        return `${a} brings ${ca}, ${b} adds ${cb}, and ${c} brings ${cc}; the pressure carries through without a counterweight.`;
-      default:
-        return `${a} brings ${ca}, ${b} brings ${cb}, and ${c} brings ${cc}; the sequence develops without a fixed verdict.`;
-    }
-  })();
-  return agreePluralCardNames(text);
-}
-
-function joinConcepts(concepts: string[]): string {
-  return concepts.join(", ");
 }

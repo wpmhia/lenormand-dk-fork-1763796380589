@@ -48,22 +48,6 @@ export const HOUSE_TEXTS: Record<string, string> = Object.fromEntries(
   HOUSE_DEFINITIONS.map((h) => [`house.${h.house}`, `${h.text} ${h.theme.charAt(0).toUpperCase() + h.theme.slice(1)} colour what lands in it.`]),
 );
 
-export const HOUSE_CARD_ADVERB: Record<string, string> = {
-  "supportive.in.obstructive": "against the grain of",
-  "supportive.in.supportive": "happily within",
-  "challenging.in.supportive": "uninvited in",
-  "challenging.in.obstructive": "doubly resisted in",
-  "neutral.in.supportive": "carried along in",
-  "neutral.in.obstructive": "slowed within",
-  "supportive.in.neutral": "at work in",
-  "challenging.in.neutral": "at work in",
-  "neutral.in.neutral": "resting in",
-  "supportive.in.challenging": "out of place in",
-  "neutral.in.challenging": "adrift in",
-  "challenging.in.challenging": "compounding in",
-};
-
-
 /** Canonical house theme map derived from the one house definition list. */
 export const HOUSE_THEMES: Record<number, string> = Object.fromEntries(
   HOUSE_DEFINITIONS.map((house) => [house.house, house.theme]),

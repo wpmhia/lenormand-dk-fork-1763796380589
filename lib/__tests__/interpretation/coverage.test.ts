@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { CARD_PROFILES } from "@/lib/interpretation/knowledge/cards";
 import { KNOWLEDGE_BANK } from "@/lib/interpretation/knowledge/bank";
 import { HOUSE_DEFINITIONS } from "@/lib/interpretation/knowledge/houses";
-import { PATTERNS } from "@/lib/interpretation/knowledge/patterns";
 import { PAIR_OVERRIDES } from "@/lib/interpretation/knowledge/pairs/overrides";
 import { QUESTION_SUBJECTS, QUESTION_INTENTS, reviewStatusSchema } from "@/lib/interpretation/schema";
 import { pairKey } from "@/lib/interpretation/structured-facts";
@@ -56,24 +55,9 @@ describe("knowledge base coverage", () => {
     }
   });
 
-  it("covers every direction-intent verdict, every assumption key and every context key", () => {
-    for (const key of ["question.unknown", "question.negated", "question.conditional", "question.ambiguous", "question.assumption.deception-suspected", "question.assumption.loss-feared", "question.assumption.reconciliation-hoped", "question.assumption.success-assumed", "stakes.medical", "stakes.legal", "stakes.financial"]) {
-      expect(KNOWLEDGE_BANK[key], key).toBeTruthy();
-    }
-    for (const direction of ["favourable", "mixed", "unfavourable", "unclear"] as const) {
-      for (const intent of QUESTION_INTENTS) {
-        expect(KNOWLEDGE_BANK[`answer.verdict.${direction}.${intent}`], `verdict ${direction}.${intent}`).toBeTruthy();
-      }
-    }
-    for (const relation of ["adverse-resolved", "closure-then-renewal", "clarity-after-doubt", "resolution-blocked", "closure-threat", "contradiction", "adverse-standing", "escalation", "diminishment", "support-under-strain", "adverse-mitigated", "reinforcement", "opportunity-firming", "persons-meet", "continuation", "modification"]) {
-      expect(KNOWLEDGE_BANK[`answer.story.${relation}`], `story ${relation}`).toBeTruthy();
-    }
-  });
-
-  it("covers every pattern text and answer", () => {
-    for (const pattern of PATTERNS) {
-      expect(KNOWLEDGE_BANK[`pattern.${pattern.id}`]).toBeTruthy();
-      expect(KNOWLEDGE_BANK[`pattern.answer.${pattern.id}`]).toBeTruthy();
+  it("keeps documented card, pair, house and daily notes without generic synthesis templates", () => {
+    for (const key of Object.keys(KNOWLEDGE_BANK)) {
+      expect(key, key).toMatch(/^(?:card\.|pair\.|house\.|daily\.)/);
     }
   });
 

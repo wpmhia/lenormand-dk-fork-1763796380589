@@ -1,13 +1,11 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { HOUSE_DEFINITIONS } from "./knowledge/houses";
 import { KNOWLEDGE_BANK } from "./knowledge/bank";
-import { PAIR_OVERRIDES } from "./knowledge/pairs/overrides";
 import { createQuestionAnalysis, type QuestionAnalysis } from "./question-router";
 import { SUBJECT_CARD_RELEVANCE } from "./card-subjects";
 import { buildSpreadFacts, type SpreadFacts } from "./structured-facts";
 import { buildRelationGraph, type RelationGraph } from "./relation-graph";
-import { RELATION_DIRECTION, RELATION_PROVENANCE } from "./engine-relations";
-import { interpretPairContext } from "./contextual";
+import { RELATION_PROVENANCE, relationDirection } from "./engine-relations";
 import { contextualMeaning, DOMAIN_LABELS, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { SUBJECT_LABELS, INTENT_LABELS, type InterpretationPlan, type QuestionSubject } from "./schema";
 import type { SpreadId } from "@/lib/spread-definitions";
@@ -52,22 +50,15 @@ export interface ContextualCombinationMeaning {
 function combinationMeaningsForGraph(rel: RelationGraph, domain: MeaningDomain): ContextualCombinationMeaning[] {
   const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
   const domainLabel = DOMAIN_LABELS[domain];
-  return rel.edges.map((edge) => {
-    const { cardA, cardB } = edge.pair;
-    const directedOverride = PAIR_OVERRIDES[`${cardA}.${cardB}`];
-    const provenance = directedOverride
-      ? REVIEW_STATUS_LABELS[directedOverride.reviewStatus] ?? directedOverride.reviewStatus
-      : `ordered semantics derived from card concepts (${RELATION_PROVENANCE[edge.relation] ?? "ordered-combination"}); not a historical source claim`;
-    return {
-      positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
-      cards: `${name(cardA)} → ${name(cardB)}`,
-      relation: edge.relation,
-      directionBand: RELATION_DIRECTION[edge.relation] ?? edge.direction,
-      contextualDomain: domainLabel,
-      meaning: interpretPairContext(cardA, cardB, edge.relation, domain, 0).text,
-      provenance: `${provenance}; interpreted in ${domainLabel}`,
-    };
-  });
+  return rel.edges.map((edge) => ({
+    positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
+    cards: `${name(edge.pair.cardA)} → ${name(edge.pair.cardB)}`,
+    relation: edge.relation,
+    directionBand: relationDirection(edge.relation) ?? edge.direction,
+    contextualDomain: domainLabel,
+    meaning: edge.meaning,
+    provenance: `${edge.provenance} (${RELATION_PROVENANCE[edge.relation] ?? "ordered-combination"}); interpreted in ${domainLabel}`,
+  }));
 }
 
 export interface ContextualCombinationInput {
@@ -84,9 +75,10 @@ export interface ContextualCombinationInput {
 /** Shared authoritative combination meanings for ReadingViewer and Copy for AI. */
 export function buildContextualCombinationMeanings(input: ContextualCombinationInput): ContextualCombinationMeaning[] {
   const analysis = input.plan?.analysis ?? input.analysis ?? null;
+  const domain = meaningDomain(analysis?.subject ?? null);
   const facts = input.facts ?? buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
-  const rel = input.relationGraph ?? buildRelationGraph(facts, analysis?.subject ? [analysis.subject] : []);
-  return combinationMeaningsForGraph(rel, meaningDomain(analysis?.subject ?? null));
+  const rel = input.relationGraph ?? buildRelationGraph(facts, analysis?.subject ? [analysis.subject] : [], domain);
+  return combinationMeaningsForGraph(rel, domain);
 }
 
 type AnalysisSource = Partial<Omit<QuestionAnalysis, "understandingSource">> & { understandingSource?: string };
@@ -124,7 +116,7 @@ export interface AiContext {
     directionBand: string;
     provenance: string;
   }[];
-  triples: { positions: string; cards: string; relation: string; direction: string; provenance: string }[];
+  triples: { positions: string; cards: string; relation: string; direction: string; meaning: string; provenance: string }[];
   groups: { kind: string; label: string; positions: string; cards: string }[];
   houses: { house: number; theme: string; card: string }[];
   significator: { position: number; role: string; name: string } | null;
@@ -166,7 +158,8 @@ export function buildAiContext(input: AiContextInput): AiContext {
   const activeQuestion = input.followUpQuestion ?? input.question;
   const analysis = normalizedAnalysis(activeQuestion, input.plan?.analysis ?? input.analysis ?? null);
   const facts = input.facts ?? buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
-  const rel = input.relationGraph ?? buildRelationGraph(facts, analysis.subject ? [analysis.subject] : []);
+  const domain = meaningDomain(analysis.subject);
+  const rel = input.relationGraph ?? buildRelationGraph(facts, analysis.subject ? [analysis.subject] : [], domain);
   const name = (id: number) => CARD_PROFILES[id]?.name ?? `Card ${id}`;
   const relations = rel.edges.map((edge) => ({
     positions: `${edge.pair.positionA}-${edge.pair.positionB}`,
@@ -181,7 +174,8 @@ export function buildAiContext(input: AiContextInput): AiContext {
     cards: triple.cardIds.map(name).join(" → "),
     relation: triple.relation,
     direction: triple.direction,
-    provenance: RELATION_PROVENANCE[triple.relation] ?? "contextual-triple",
+    meaning: triple.meaning,
+    provenance: triple.provenance,
   }));
   const groups = facts.groups.map((group) => ({
     kind: group.kind,
@@ -194,7 +188,6 @@ export function buildAiContext(input: AiContextInput): AiContext {
     theme: HOUSE_DEFINITIONS[house.house - 1]?.theme ?? "",
     card: CARD_PROFILES[house.cardId]?.name ?? "",
   }));
-  const domain = meaningDomain(analysis.subject);
   const domainLabel = DOMAIN_LABELS[domain];
   const cardMeanings = facts.cards.map((card) => {
     const traditionalMeaning = KNOWLEDGE_BANK[`card.${card.cardId}`] ?? "No reviewed meaning is catalogued for this card.";
@@ -340,7 +333,7 @@ export function aiContextToMarkdown(context: AiContext): string {
     lines.push("");
     lines.push("## Valid three-card sequences");
     for (const triple of context.triples) {
-      lines.push(`- Positions ${triple.positions}: ${triple.cards} — ${triple.relation} (${triple.direction}); provenance: ${triple.provenance}`);
+      lines.push(`- Positions ${triple.positions}: ${triple.cards} — ${triple.relation} (${triple.direction}): ${triple.meaning} Provenance: ${triple.provenance}`);
     }
   }
   if (context.groups.length) {

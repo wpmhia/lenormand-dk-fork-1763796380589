@@ -1,9 +1,11 @@
 import { CARD_PROFILES } from "./knowledge/cards";
-import { classifyPairRelation, classifyTriple, RELATION_DIRECTION, type TripleSemantics } from "./engine-relations";
-import type { SpreadFacts, PairFact, HouseFact } from "./structured-facts";
+import { classifyPairRelation, classifyTriple, relationDirection, type TripleSemantics } from "./engine-relations";
+import type { SpreadFacts, PairFact } from "./structured-facts";
 import { HOUSE_THEMES, HOUSE_CONCEPTS, HOUSE_OPPOSING_CONCEPTS, HOUSE_SUPPORTING_CONCEPTS } from "./knowledge/houses";
 import type { QuestionSubject, CardProfile } from "./schema";
 import { SUBJECT_CARD_RELEVANCE } from "./card-subjects";
+import { meaningDomain, type MeaningDomain } from "./knowledge/context";
+import { interpretPairContext, interpretTripleContext } from "./contextual";
 
 /**
  * The relational layer between geometry and interpretation: every valid spatial
@@ -29,6 +31,10 @@ export interface ClassifiedEdge {
   pair: PairFact;
   relation: string;
   direction: Band;
+  /** The single authoritative meaning of this ordered pair in the reading's domain. */
+  meaning: string;
+  brief: string;
+  provenance: string;
   evidence: RelationEvidence;
 }
 
@@ -36,6 +42,10 @@ export interface ClassifiedTriple extends TripleSemantics {
   cardIds: number[];
   positions: number[];
   label: string;
+  /** Composed from the two adjacent pair meanings; never reconstructed downstream. */
+  meaning: string;
+  brief: string;
+  provenance: string;
   evidence: RelationEvidence;
 }
 
@@ -48,6 +58,7 @@ export interface CardInHouseRelation {
   houseTheme: string;
   affinity: "aligned" | "tension" | "neutral" | "person";
   text: string;
+  provenance: string;
   direction: Band;
   focal: number;
   relevance: number;
@@ -143,9 +154,15 @@ export function isCardRelevantToSubjects(cardId: number, subjects: QuestionSubje
   return false;
 }
 
-const band = (relation: string): Band => RELATION_DIRECTION[relation] ?? "unclear";
+const band = (relation: string): Band => relationDirection(relation);
 
-export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject[]): RelationGraph {
+export function buildRelationGraph(
+  facts: SpreadFacts,
+  subjects: QuestionSubject[],
+  domain?: MeaningDomain,
+): RelationGraph {
+  const resolvedDomain = domain ?? meaningDomain(subjects[0] ?? null);
+  const tripleMode = facts.layout === "grid" ? "grid" : "sequence";
   const relevantCards = new Set<number>();
   for (const s of subjects) for (const id of SUBJECT_CARD_RELEVANCE[s]) relevantCards.add(id);
 
@@ -160,6 +177,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
   const edges: ClassifiedEdge[] = facts.pairs.map((pair) => {
     const relation = classifyPairRelation(pair.cardA, pair.cardB, subjects);
     const direction = band(relation);
+    const interpretation = interpretPairContext(pair.cardA, pair.cardB, relation, resolvedDomain);
     const bothSignificators =
       significatorPositions.has(pair.positionA) && significatorPositions.has(pair.positionB);
     const focal =
@@ -177,11 +195,20 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
       focal,
       relevance,
     };
-    return { pair, relation, direction, evidence };
+    return {
+      pair,
+      relation,
+      direction,
+      meaning: interpretation.text,
+      brief: interpretation.brief,
+      provenance: interpretation.provenance,
+      evidence,
+    };
   });
 
   const triples: ClassifiedTriple[] = facts.triples.map((triple) => {
     const classification = classifyTriple(triple.cardIds, subjects);
+    const interpretation = interpretTripleContext(triple.cardIds, classification, resolvedDomain, tripleMode);
     const throughCentre = triple.positions.some((p) => centrePositions.has(p));
     const throughConvention = triple.positions.some((p) => conventionPositions.has(p));
     const sigHits = triple.positions.filter((p) => significatorPositions.has(p)).length;
@@ -194,12 +221,20 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
       focal: sigHits >= 2 ? 3 : sigHits === 1 ? 2 : throughCentre ? 1.5 : throughConvention ? 0.75 : 0,
       relevance: triple.cardIds.filter((id) => isRelevant(id)).length,
     };
-    return { ...triple, label: `positions ${triple.positions.join("-")}`, ...classification, evidence };
+    return {
+      ...triple,
+      label: `positions ${triple.positions.join("-")}`,
+      ...classification,
+      meaning: interpretation.text,
+      brief: interpretation.brief,
+      provenance: interpretation.provenance,
+      evidence,
+    };
   });
 
   const houses = facts.houses.map((house) => {
     const cardProfile = CARD_PROFILES[house.cardId];
-    const affinity = houseAffinity(house.house, cardProfile, subjects);
+    const affinity = houseAffinity(house.house, cardProfile);
     const text = houseRelationText(house.house, cardProfile?.name ?? "", cardProfile?.concepts ?? [], affinity);
     const focal = significatorFocal(house.position) || (house.position === centrePos ? 1 : 0);
     const relevance = isRelevant(house.cardId) ? 1 : 0;
@@ -214,6 +249,7 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
       houseTheme: HOUSE_THEMES[house.house] ?? "",
       affinity,
       text,
+      provenance: `documented house theme composed with the occupying card's traditional meaning; original contextual placement; interpreted for ${resolvedDomain}`,
       direction,
       focal,
       relevance,
@@ -239,28 +275,19 @@ export function buildRelationGraph(facts: SpreadFacts, subjects: QuestionSubject
  */
 function houseAffinity(
   house: number,
-  cardProfile: CardProfile | undefined,
-  subjects: QuestionSubject[] = [],
+  card: CardProfile | undefined,
 ): CardInHouseRelation["affinity"] {
-  if (cardProfile?.person) return "person";
-  const card = cardProfile;
+  if (card?.person) return "person";
   if (!card) return "neutral";
 
   const houseConcept = HOUSE_CONCEPTS[house] ?? "";
-  const cardConcept = card.concepts[0] ?? "";
-
-  // The card expresses the house's own theme: it belongs here.
   if (houseConcept && card.concepts.includes(houseConcept)) return "aligned";
-
-  // The card works against what the house represents.
-  const againstHouse = HOUSE_OPPOSING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept));
-  if (againstHouse) return "tension";
-
-  // The card supports the house's context.
-  if (card.polarity === "supportive" && HOUSE_SUPPORTING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept))) {
+  if (HOUSE_OPPOSING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept))) {
+    return "tension";
+  }
+  if (HOUSE_SUPPORTING_CONCEPTS[house]?.some((concept) => card.concepts.includes(concept))) {
     return "aligned";
   }
-
   return "neutral";
 }
 

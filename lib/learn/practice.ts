@@ -160,13 +160,14 @@ function relationNote(
   positions: number[],
   relation: string,
   text: string,
+  direction?: string,
 ): PracticeRelationNote {
   return {
     key,
     label,
     relation,
     relationLabel: getRelationLabel(relation),
-    direction: RELATION_DIRECTION[relation] ?? "unclear",
+    direction: direction ?? RELATION_DIRECTION[relation] ?? "unclear",
     text,
     cardIds,
     positions,
@@ -227,6 +228,7 @@ export function getPracticeAnalysis(
             centralTriple.positions,
             semantics.relation,
             interpretation.text,
+            semantics.direction,
           ),
         );
       }
@@ -257,6 +259,7 @@ export function getPracticeAnalysis(
           triple.positions,
           semantics.relation,
           interpretation.text,
+          semantics.direction,
         ),
       );
     }
@@ -327,6 +330,7 @@ export function getPracticeAnalysis(
             window.positions,
             semantics.relation,
             interpretation.text,
+            semantics.direction,
           ),
         );
       }

@@ -1,0 +1,310 @@
+import { describe, expect, it } from "vitest";
+import { buildNativeReading, applyResultsNarrative, buildNarrativeFindings } from "@/lib/interpretation/narrative";
+import { buildInterpretationPlan } from "@/lib/interpretation/engine";
+import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
+import { buildRelationGraph } from "@/lib/interpretation/relation-graph";
+import { classifyPairRelation, classifyTriple, relationDirection } from "@/lib/interpretation/engine-relations";
+import { interpretPairContext, interpretTripleContext } from "@/lib/interpretation/contextual";
+import { buildAiContext, buildContextualCombinationMeanings } from "@/lib/interpretation/ai-context";
+import { meaningDomain } from "@/lib/interpretation/knowledge/context";
+import { QUESTION_INTENTS, type QuestionIntent, type QuestionSubject } from "@/lib/interpretation/schema";
+import { generateResultsNarrative } from "@/lib/results-narrative-service";
+import { readQuestionUnderstandingConfig } from "@/lib/question-understanding-service";
+import type { SpreadId } from "@/lib/spread-definitions";
+
+const GT_CARDS = [24, 6, 14, 31, 3, 18, 27, 21, 10, 29, 33, 5, 16, 11, 25, 2, 34, 19, 8, 22, 15, 26, 13, 35, 30, 12, 17, 7, 32, 28, 20, 23, 9, 36, 4, 1];
+const SPREAD_CARDS: Record<SpreadId, number[]> = {
+  "single-card": [16],
+  "daily-card": [9],
+  "sentence-3": [24, 21, 33],
+  "sentence-5": [11, 14, 15, 12, 10],
+  comprehensive: [4, 22, 17, 8, 33, 2, 25, 31, 35],
+  "grand-tableau": GT_CARDS,
+};
+
+const REGRESSION = {
+  spreadId: "sentence-5" as const,
+  question: "What should I understand about this conflict at work?",
+  cardIds: [11, 14, 15, 12, 10],
+};
+
+describe("semantic fidelity: Whip → Fox → Bear → Birds → Scythe", () => {
+  it("preserves conflict, caution/self-interest, authority/protection, strained communication and abrupt escalation", async () => {
+    const reading = await buildNativeReading({
+      ...REGRESSION,
+      understanding: {
+        normalizedQuestion: REGRESSION.question,
+        subject: "communication",
+        intent: "advice",
+        source: "ai",
+      },
+    });
+    const full = `${reading.answer}\n${reading.reading}`.toLowerCase();
+    expect(full).toMatch(/conflict|friction|argument/);
+    expect(full).toMatch(/caution|self-interest|strategy|guarded/);
+    expect(full).toMatch(/authority|protect/);
+    expect(full).toMatch(/nervous talk|anxious|nervous conversation|strained/);
+    expect(full).toMatch(/sudden|abrupt|sharp cut|sudden-cut/);
+
+    const pairs = [...reading.plan.combinations, ...reading.plan.supporting, ...reading.plan.contradicting]
+      .filter((item) => item.relationType === "directed-pair")
+      .sort((a, b) => a.positions[0]! - b.positions[0]!);
+    expect(pairs).toHaveLength(4);
+    expect(pairs.map((pair) => pair.positions)).toEqual([[1, 2], [2, 3], [3, 4], [4, 5]]);
+    expect(pairs.every((pair) => pair.meaning.length > 80)).toBe(true);
+    expect(pairs.every((pair) => pair.provenance.includes("traditional card meanings"))).toBe(true);
+  });
+
+  it("never treats Fox as a mitigating card merely because it is neutral", async () => {
+    const reading = await buildNativeReading({
+      ...REGRESSION,
+      understanding: {
+        normalizedQuestion: REGRESSION.question,
+        subject: "communication",
+        intent: "advice",
+        source: "ai",
+      },
+    });
+    const full = `${reading.answer}\n${reading.reading}`;
+    expect(full).not.toMatch(/mitigat|soften|softened|erased|counterweight|offsets/i);
+    expect(full).not.toMatch(/resolution|resolved/i);
+    const foxBear = interpretPairContext(14, 15, classifyPairRelation(14, 15, ["communication"]), meaningDomain("communication"));
+    expect(foxBear.relation).toBe("modification");
+    expect(foxBear.text).not.toMatch(/mitigat|soften|resolved|resolution/i);
+  });
+
+  it("keeps one authoritative meaning for each pair and triple through every layer", () => {
+    const facts = buildSpreadFacts(REGRESSION.spreadId, REGRESSION.cardIds);
+    const domain = meaningDomain("communication");
+    const rel = buildRelationGraph(facts, ["communication"], domain);
+    const directPair = interpretPairContext(11, 14, classifyPairRelation(11, 14, ["communication"]), domain);
+    const edge = rel.edges.find((item) => item.evidence.positions.join("-") === "1-2")!;
+    expect(edge.meaning).toBe(directPair.text);
+    expect(edge.provenance).toBe(directPair.provenance);
+
+    const { plan, rel: planRel } = buildInterpretationPlan({
+      ...REGRESSION,
+      understanding: { normalizedQuestion: REGRESSION.question, subject: "communication", intent: "advice", source: "ai" },
+    });
+    const plannedPair = [...plan.combinations, ...plan.supporting, ...plan.contradicting].find(
+      (item) => item.positions.join("-") === "1-2",
+    )!;
+    expect(plannedPair.meaning).toBe(edge.meaning);
+    expect(plannedPair.provenance).toBe(edge.provenance);
+    expect(planRel.edges.find((item) => item.evidence.positions.join("-") === "1-2")!.meaning).toBe(edge.meaning);
+
+    const exported = buildContextualCombinationMeanings({
+      spreadId: REGRESSION.spreadId,
+      cardIds: REGRESSION.cardIds,
+      analysis: plan.analysis,
+      plan,
+    });
+    expect(exported.find((item) => item.positions === "1-2")!.meaning).toBe(edge.meaning);
+    const context = buildAiContext({
+      spreadId: REGRESSION.spreadId,
+      question: REGRESSION.question,
+      cardIds: REGRESSION.cardIds,
+      analysis: plan.analysis as never,
+      plan,
+    });
+    expect(context.combinationMeanings.find((item) => item.positions === "1-2")!.meaning).toBe(edge.meaning);
+
+    const triple = planRel.triples.find((item) => item.positions.join("-") === "1-2-3")!;
+    const directTriple = interpretTripleContext(
+      triple.cardIds,
+      classifyTriple(triple.cardIds, ["communication"]),
+      domain,
+    );
+    expect(triple.meaning).toBe(directTriple.text);
+    expect(plannedPair.relationType).toBe("directed-pair");
+  });
+
+  it("keeps the same combination meaning in answer and extended explanation", async () => {
+    const reading = await buildNativeReading({
+      ...REGRESSION,
+      understanding: { normalizedQuestion: REGRESSION.question, subject: "communication", intent: "advice", source: "ai" },
+    });
+    const pair = reading.relationGraph!.edges.find((item) => item.evidence.positions.join("-") === "1-2")!;
+    expect(reading.reading.toLowerCase()).toContain(pair.meaning.toLowerCase());
+    for (const cardId of REGRESSION.cardIds) {
+      const name = reading.facts.cards.find((card) => card.cardId === cardId)!.name;
+      expect(reading.reading).toContain(name);
+      expect(reading.answer).toContain(name);
+    }
+  });
+});
+
+describe("semantic invariants", () => {
+  it("does not turn support into automatic resolution", async () => {
+    const support = interpretPairContext(20, 9, "reinforcement", meaningDomain("friendship"));
+    expect(support.relation).toBe("reinforcement");
+    expect(relationDirection(support.relation)).toBe("favourable");
+    expect(support.text).not.toMatch(/resolved|resolution|settles? the/i);
+
+    const reading = await buildNativeReading({
+      spreadId: "sentence-3",
+      question: "How will the friendship develop?",
+      cardIds: [20, 9, 25],
+      understanding: { normalizedQuestion: "How will the friendship develop?", subject: "friendship", intent: "prediction", source: "ai" },
+    });
+    expect(reading.plan.direction).toBe("favourable");
+    expect(`${reading.answer}\n${reading.reading}`).not.toMatch(/resolved|resolution|settles? the/i);
+  });
+
+  it("neutrality does not imply mitigation", () => {
+    const neutral = interpretPairContext(14, 15, "modification", meaningDomain("general"));
+    expect(neutral.direction).toBe("unclear");
+    expect(neutral.text).not.toMatch(/mitigat|soften|erased|resolved/);
+  });
+
+  it("produces meaningfully different readings for different combinations", async () => {
+    const understanding = { normalizedQuestion: "What is happening here?", subject: "communication" as const, intent: "advice" as const, source: "ai" as const };
+    const a = await buildNativeReading({ spreadId: "sentence-5", question: "What is happening here?", cardIds: [11, 14, 15, 12, 10], understanding });
+    const b = await buildNativeReading({ spreadId: "sentence-5", question: "What is happening here?", cardIds: [27, 12, 18, 4, 31], understanding });
+    expect(a.answer).not.toBe(b.answer);
+    expect(a.reading).not.toBe(b.reading);
+    expect(a.answer).toContain("Whip");
+    expect(b.answer).toContain("Letter");
+  });
+
+  it("distinguishes documented traditional meanings from original compositional interpretations", async () => {
+    const reading = await buildNativeReading({
+      ...REGRESSION,
+      understanding: { normalizedQuestion: REGRESSION.question, subject: "communication", intent: "advice", source: "ai" },
+    });
+    const pair = reading.plan.supporting.find((item) => item.positions.join("-") === "1-2")!;
+    expect(pair.meaning).toContain("Conflict at work.");
+    expect(pair.meaning).toContain("Ordered reading for communication:");
+    expect(pair.provenance).toMatch(/traditional card meanings/);
+    expect(pair.provenance).toMatch(/original ordered interpretation/);
+  });
+});
+
+describe("all spreads, intents, languages and geometry", () => {
+  it("covers every supported spread and intent with traceable non-empty interpretation", async () => {
+    for (const [spreadId, cardIds] of Object.entries(SPREAD_CARDS) as [SpreadId, number[]][]) {
+      for (const intent of QUESTION_INTENTS) {
+        const reading = await buildNativeReading({
+          spreadId,
+          question: "What should I understand?",
+          cardIds,
+          understanding: {
+            normalizedQuestion: "What should I understand?",
+            subject: "general",
+            intent,
+            source: "ai",
+          },
+        });
+        expect(reading.answer.trim(), `${spreadId}/${intent}`).not.toBe("");
+        expect(reading.reading.trim(), `${spreadId}/${intent}`).not.toBe("");
+        expect(reading.plan.coverage.selected, `${spreadId}/${intent}`).toBeGreaterThan(0);
+        const all = [
+          ...reading.plan.combinations,
+          ...reading.plan.supporting,
+          ...reading.plan.contradicting,
+          ...reading.plan.secondary,
+        ];
+        expect(all.length, `${spreadId}/${intent}`).toBeGreaterThan(0);
+        for (const combination of all) {
+          expect(combination.meaning.trim(), `${spreadId}/${intent}:${combination.key}`).not.toBe("");
+          expect(combination.provenance.trim(), `${spreadId}/${intent}:${combination.key}`).not.toBe("");
+        }
+      }
+    }
+  });
+
+  it("preserves original and normalized questions across languages", async () => {
+    const languages = [
+      ["Dutch", "Worden we gelukkig in Nederland?"],
+      ["Spanish", "¿Seremos felices en los Países Bajos?"],
+      ["French", "Serons-nous heureux aux Pays-Bas ?"],
+      ["German", "Werden wir in den Niederlanden glücklich sein?"],
+      ["Japanese", "私たちはオランダで幸せになれますか？"],
+    ] as const;
+    for (const [language, question] of languages) {
+      for (const [spreadId, cardIds] of Object.entries(SPREAD_CARDS) as [SpreadId, number[]][]) {
+        const reading = await buildNativeReading({
+          spreadId,
+          question,
+          cardIds,
+          understanding: {
+            normalizedQuestion: "Will we be happy in the Netherlands?",
+            subject: "development",
+            intent: "yes-no",
+            source: "ai",
+          },
+        });
+        expect(reading.plan.analysis.originalQuestion, `${language}/${spreadId}`).toBe(question);
+        expect(reading.plan.analysis.normalizedQuestion, `${language}/${spreadId}`).toBe("Will we be happy in the Netherlands?");
+        expect(reading.answer.trim(), `${language}/${spreadId}`).not.toBe("");
+      }
+      const sentence = await buildNativeReading({
+        spreadId: "sentence-3",
+        question,
+        cardIds: [36, 32, 26],
+        understanding: {
+          normalizedQuestion: "Will we be happy in the Netherlands?",
+          subject: "development",
+          intent: "yes-no",
+          source: "ai",
+        },
+      });
+      expect(`${sentence.answer}\n${sentence.reading}`, language).toContain("Cross");
+    }
+  });
+
+  it("preserves centre cards, significators and houses in the Grand Tableau", async () => {
+    const reading = await buildNativeReading({
+      spreadId: "grand-tableau",
+      question: "What should I understand about the partnership?",
+      cardIds: GT_CARDS,
+      understanding: { normalizedQuestion: "What should I understand about the partnership?", subject: "business", intent: "advice", source: "ai" },
+    });
+    expect(reading.plan.secondary.length).toBeGreaterThan(0);
+    expect(reading.plan.secondary.every((item) => item.group === "houses" && item.meaning.length > 20)).toBe(true);
+    expect(reading.sections.some((section) => section.id === "houses")).toBe(true);
+    expect(reading.reading).toContain("Woman");
+    expect(reading.reading).toContain("Man");
+    expect(reading.sections.find((section) => section.id === "houses")?.paragraphs.join(" ")).toContain("falls in house");
+    expect(reading.plan.gridLines && reading.plan.gridLines.length).toBeGreaterThan(0);
+  });
+});
+
+describe("DeepSeek answer rewriting preserves the native interpretation", () => {
+  it("sends only the native answer and applies only a plain-text rewrite", async () => {
+    const reading = await buildNativeReading({
+      ...REGRESSION,
+      understanding: { normalizedQuestion: REGRESSION.question, subject: "communication", intent: "advice", source: "ai" },
+    });
+    const findings = buildNarrativeFindings(reading);
+    expect(findings).toBe(reading.answer);
+    expect(findings).toMatch(/conflict/i);
+    expect(findings).toMatch(/self-interest|caution/i);
+    expect(findings).toMatch(/authority|protect/i);
+
+    let body: any = null;
+    const rewritten = "Conflict and guarded self-interest meet strength and authority, while anxious talk ends in an abrupt cut.";
+    const result = await generateResultsNarrative(
+      { question: "Wat betekent dit conflict op het werk?", findings },
+      {
+        config: readQuestionUnderstandingConfig({ DEEPSEEK_API_KEY: "test-key", DEEPSEEK_MODEL: "deepseek-flash" }),
+        fetchImpl: async (_url, init) => {
+          body = JSON.parse(String(init?.body));
+          return new Response(
+            JSON.stringify({ choices: [{ message: { content: rewritten }, finish_reason: "stop" }], usage: { prompt_tokens: 200, completion_tokens: 40 } }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        },
+      },
+    );
+    expect(result.source).toBe("ai");
+    expect(body.messages[1].content).toContain("Question: Wat betekent dit conflict op het werk?");
+    expect(body.messages[1].content).toContain(findings);
+
+    const applied = applyResultsNarrative(reading, { answer: rewritten });
+    expect(applied.answer).toBe(rewritten);
+    expect(applied.reading).toBe(reading.reading);
+    expect(applied.plan).toBe(reading.plan);
+    expect(applied.plan.combinations[0]?.meaning).toBe(reading.plan.combinations[0]?.meaning);
+  });
+});

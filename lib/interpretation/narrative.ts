@@ -45,7 +45,7 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
   // DeepSeek understanding is supplied by the application for every real question. Blank
   // questions and fixed daily-card readings run through the native engine without a provider.
   const effectiveUnderstanding = input.understanding ?? null;
-  const { plan, facts, rel, aggregation } = buildInterpretationPlan({
+  const { plan, facts, rel } = buildInterpretationPlan({
     ...input,
     understanding: effectiveUnderstanding,
   });
@@ -57,7 +57,6 @@ export async function buildNativeReading(input: ReadingInput): Promise<NativeRea
     cardIds: input.cardIds,
     facts,
     rel,
-    aggregation,
     plan,
   });
 
@@ -88,18 +87,9 @@ export async function buildFollowUpReading(
   };
 }
 
-/** Compact authoritative findings sent to the answer-formulation call. */
+/** The native short answer is the authoritative interpretation DeepSeek rewrites. */
 export function buildNarrativeFindings(reading: NativeReading): string {
-  const parts = [reading.answer.trim()];
-  const movement = reading.sections.find((section) => section.id === "movement")?.paragraphs.join(" ").trim();
-  if (movement) {
-    const known = reading.answer.toLowerCase();
-    for (const sentence of movement.split(/(?<=[.!?])\s+/)) {
-      const trimmed = sentence.trim();
-      if (trimmed && !known.includes(trimmed.toLowerCase())) parts.push(trimmed);
-    }
-  }
-  return parts.filter(Boolean).join(" ").slice(0, 4000);
+  return reading.answer.trim().slice(0, 4000);
 }
 
 export function applyResultsNarrative(

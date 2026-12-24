@@ -32,7 +32,7 @@ describe("targeted semantic refinement", () => {
 
   it("uses the minimal answer-formulation prompt for question plus native findings", () => {
     expect(RESULTS_NARRATIVE_SYSTEM_PROMPT).toBe(
-      "Answer the original question in its language using the supplied Lenormand findings. Connect the findings naturally, preserve their meaning and uncertainty, and do not invent unsupported conclusions. Return only the answer.",
+      "Rewrite the native answer for the original question in the question's original language. Preserve its card evidence, meaning, uncertainty and answer type; do not add new cards, predictions or advice. Return only the concise rewritten answer.",
     );
   });
 });

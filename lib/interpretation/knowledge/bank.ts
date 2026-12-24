@@ -4,10 +4,7 @@ import { PAIR_TEXTS_C } from "./pairs/pairs-c";
 import { PAIR_TEXTS_D } from "./pairs/pairs-d";
 import { PAIR_TEXTS_E } from "./pairs/pairs-e";
 import { HOUSE_TEXTS } from "./houses";
-import { PATTERN_TEXTS, PATTERN_ANSWERS, GENERIC_PATTERN_TEXTS } from "./patterns";
-import { VERDICT_TEXTS, STORY_TEXTS, STAKES_TEXTS } from "./answers";
 import { DAILY_TEXTS } from "./daily";
-import { LINE_SHAPE_TEXTS } from "./answers";
 export type KnowledgeBank = Record<string, string>;
 
 const CARD_TEXTS: Record<string, string> = {
@@ -49,21 +46,6 @@ const CARD_TEXTS: Record<string, string> = {
   "card.36": "The Cross weighs. Burden, hardship and duty belong to it, with faith or destiny as a secondary reading in some traditions. Where it stands, something must be carried, and the carrying is unavoidable.",
 };
 
-const CONTEXT_TEXTS: Record<string, string> = {
-  "question.unknown": "This question does not name a subject or an intent the reader can work with, and no classification is forced onto it. Rephrasing the question around a concrete life area will let the cards answer it. The drawn cards remain valid, and the full context can be copied for an assistant of your choosing.",
-  "question.negated": "The question is phrased around something not happening. The reading answers the underlying question rather than the negation itself.",
-  "question.conditional": "The question is conditional: it asks about a path that depends on something else happening. The cards are read as the forces that would meet that path, which is the extent of what a spread can hold about it.",
-  "question.ambiguous": "Parts of the question refer to something the spread cannot identify. The reading works with what the cards and the question clearly name, and the rest is left open rather than guessed.",
-  "question.assumption.deception-suspected": "The question carries a suspicion of deceit. The cards here are read on their own terms: nothing in a spread is evidence about another person's honesty, and this reading does not investigate the suspicion, only the situation as the cards show it.",
-  "question.assumption.loss-feared": "The question anticipates loss. The cards are read on what they actually show, not on the feared ending, and where the spread contradicts the fear, that is said plainly.",
-  "question.assumption.reconciliation-hoped": "The question hopes for a return. The cards are read on what they show, and a hoped-for reunion is never added to the spread by the reading.",
-  "question.assumption.success-assumed": "The question assumes a certain outcome. The cards are read on what they show, and where the spread contradicts the assumption, that is said plainly.",
-};
-
-const LEAD_TEXTS: Record<string, string> = {
-  "lead.followup": "The same cards are now read from the new question. The positions, the geometry and the drawn cards are unchanged; only the question's focus moves.",
-};
-
 export const KNOWLEDGE_BANK: KnowledgeBank = {
   ...CARD_TEXTS,
   ...Object.fromEntries(Object.entries(PAIR_TEXTS_A).map(([k, v]) => [`pair.${k}`, v])),
@@ -72,15 +54,5 @@ export const KNOWLEDGE_BANK: KnowledgeBank = {
   ...Object.fromEntries(Object.entries(PAIR_TEXTS_D).map(([k, v]) => [`pair.${k}`, v])),
   ...Object.fromEntries(Object.entries(PAIR_TEXTS_E).map(([k, v]) => [`pair.${k}`, v])),
   ...HOUSE_TEXTS,
-  ...PATTERN_TEXTS,
-  ...PATTERN_ANSWERS,
-  ...Object.fromEntries(Object.entries(GENERIC_PATTERN_TEXTS).map(([k, v]) => [k, v.text])),
-  ...Object.fromEntries(Object.entries(GENERIC_PATTERN_TEXTS).map(([k, v]) => [k.replace("pattern.", "pattern.answer."), v.answer])),
-  ...CONTEXT_TEXTS,
-  ...VERDICT_TEXTS,
-  ...STORY_TEXTS,
-  ...STAKES_TEXTS,
   ...DAILY_TEXTS,
-  ...LINE_SHAPE_TEXTS,
-  ...LEAD_TEXTS,
 };

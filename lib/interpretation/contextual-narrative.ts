@@ -1,25 +1,11 @@
 import { CARD_PROFILES } from "./knowledge/cards";
 import { contextualMeaning, meaningDomain, type MeaningDomain } from "./knowledge/context";
 import { HOUSE_THEMES } from "./knowledge/houses";
-import {
-  capitalized,
-  interpretPairContext,
-  interpretTripleContext,
-  joinNatural,
-} from "./contextual";
-import type { InterpretationPlan, Section } from "./schema";
-import {
-  conciseGridFinding,
-  constructiveFindingFromPlan,
-  explanationTripleFromPlan,
-  rankSignificatorNeighbours,
-} from "./engine";
-export { rankSignificatorNeighbours };
+import { capitalized, joinNatural } from "./contextual";
+import type { InterpretationPlan, PlannedCombination, Section } from "./schema";
 import type { SpreadFacts } from "./structured-facts";
 import type { RelationGraph } from "./relation-graph";
 import { getDailyCardContent } from "../daily-card-content";
-
-type Aggregation = ReturnType<typeof import("./engine").aggregateEvidence>;
 
 export interface ContextualNarrativeInput {
   question: string;
@@ -28,7 +14,6 @@ export interface ContextualNarrativeInput {
   cardIds: number[];
   facts: SpreadFacts;
   rel: RelationGraph;
-  aggregation: Aggregation;
   plan: InterpretationPlan;
 }
 
@@ -47,26 +32,30 @@ function questionTextFor(plan: InterpretationPlan, fallbackQuestion = ""): strin
     .replace(/[?.!]+$/, "");
 }
 
-function questionPhraseFor(plan: InterpretationPlan, fallbackQuestion = ""): string {
-  const question = questionTextFor(plan, fallbackQuestion);
-  return question ? `the question "${question}"` : "this reading";
+function allCombinations(plan: InterpretationPlan): PlannedCombination[] {
+  return [
+    ...plan.combinations,
+    ...plan.supporting,
+    ...plan.contradicting,
+    ...plan.secondary,
+  ];
 }
 
-function hash(value: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < value.length; i += 1) {
-    h ^= value.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function pick<T>(options: T[], seed: string): T {
-  return options[hash(seed) % options.length]!;
-}
-
-function conciseTheme(cardIds: number[], domain: MeaningDomain): string {
-  return cardIds.map((id) => contextualMeaning(id, domain).noun).join(", ");
+function tripleCombinations(plan: InterpretationPlan): PlannedCombination[] {
+  const seen = new Set<string>();
+  return allCombinations(plan)
+    .filter(
+      (item) =>
+        item.group !== "houses" &&
+        item.positions.length === 3 &&
+        ["row", "column", "diagonal", "sequence"].includes(item.relationType),
+    )
+    .filter((item) => {
+      const key = item.positions.join("-");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }
 
 function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): string {
@@ -82,24 +71,10 @@ function spreadBeat(input: ContextualNarrativeInput, domain: MeaningDomain): str
     const opening = facts.cards[0]!;
     const centre = facts.cards[Math.floor(facts.cardCount / 2)]!;
     const closing = facts.cards[facts.cardCount - 1]!;
-    return `${opening.name} (${contextualMeaning(opening.cardId, domain).noun}) opens, ${centre.name} (${contextualMeaning(centre.cardId, domain).noun}) sits at the centre, and ${closing.name} (${contextualMeaning(closing.cardId, domain).noun}) closes`;
+    return `${opening.name} opens, ${centre.name} sits at the centre, and ${closing.name} closes the line`;
   }
-  const selected = (input.plan.gridLines ?? [])
-    .map((positions) =>
-      input.rel.triples.find(
-        (triple) => triple.positions.length === positions.length && triple.positions.every((p, index) => p === positions[index]),
-      ),
-    )
-    .filter((triple): triple is RelationGraph["triples"][number] => Boolean(triple));
-  if (selected.length) return selected.slice(0, 2).map((triple) => conciseGridFinding(triple, domain)).join("; ");
   const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
   return `${centre.name} (${contextualMeaning(centre.cardId, domain).noun}) holds the centre`;
-}
-
-function renderGuidanceAnswer(input: ContextualNarrativeInput, domain: MeaningDomain): string[] {
-  const guidance = input.plan.guidance;
-  if (!guidance) return [spreadBeat(input, domain)];
-  return [guidance.approach, guidance.caution].filter((item): item is string => Boolean(item));
 }
 
 function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain): string {
@@ -123,7 +98,7 @@ function buildAnswer(input: ContextualNarrativeInput, domain: MeaningDomain): st
     intent === "advice" ||
     intent === "action"
   ) {
-    renderGuidanceAnswer(input, domain).forEach(add);
+    add(`Guidance from these combinations: ${base}`);
   } else if (intent === "timing") {
     const keyCard = input.facts.centre ?? input.facts.cards[Math.floor((input.facts.cardCount - 1) / 2)] ?? input.facts.cards[0]!;
     const tempo = CARD_PROFILES[keyCard.cardId]?.tempo ?? "moderate";
@@ -152,82 +127,45 @@ function singleSections(input: ContextualNarrativeInput, domain: MeaningDomain):
   const card = facts.cards[0]!;
   const meaning = contextualMeaning(card.cardId, domain);
   const isDaily = spreadId === "daily-card";
-  const question = questionPhraseFor(plan);
-  const seed = `${input.question}|${card.cardId}|${domain}`;
-  const opening = isDaily
-    ? pick([`For today, ${card.name} is the card to read.`, `Today's card is ${card.name}.`], seed)
-    : pick([`The single card for this question is ${card.name}.`, `${card.name} is the card drawn for this question.`], seed);
+  const question = questionTextFor(plan);
+  const combination = allCombinations(plan)[0];
   const overview = [
-    opening,
-    `${card.name} brings ${meaning.noun}: ${meaning.clause}.`,
-    plan.synthesis?.summary ?? `Read against ${question}, the card's emphasis is ${meaning.noun}.`,
+    isDaily ? `For today, ${card.name} is the card to read.` : `The single card for this question is ${card.name}.`,
+    combination?.meaning ?? `${card.name} brings ${meaning.noun}: ${meaning.clause}.`,
+    plan.synthesis?.summary ?? `Read against ${question ? `the question "${question}"` : "this reading"}, the card's emphasis is ${meaning.noun}.`,
   ].join(" ");
   const detail = isDaily
     ? `Keep the day's emphasis on ${meaning.noun} in view.`
-    : `The card's emphasis on ${meaning.noun} is the point to carry into ${question}.`;
+    : `The card's emphasis on ${meaning.noun} is the point to carry into ${question || "the question"}.`;
   return [section("core", "The card", [overview, detail], ["single.overview", "single.detail"])];
 }
 
 function lineSections(input: ContextualNarrativeInput, domain: MeaningDomain): Section[] {
-  const { facts, rel, plan, cardIds } = input;
-  const question = questionPhraseFor(plan);
+  const { facts, plan } = input;
+  const question = questionTextFor(plan);
   const count = facts.cards.length;
   const opening = facts.cards[0]!;
   const centre = facts.cards[Math.floor(count / 2)]!;
   const closing = facts.cards[count - 1]!;
   const countName = count === 3 ? "three-card" : count === 5 ? "five-card" : `${count}-card`;
-  const seed = `${input.question}|${cardIds.join(",")}|${domain}`;
+  const centreMeaning = contextualMeaning(centre.cardId, domain);
 
-  const overviewOpen = pick(
-    [
-      `The ${countName} line runs from ${opening.name} to ${closing.name}, with ${centre.name} at the centre.`,
-      `${opening.name} opens this ${countName} line and ${closing.name} closes it, with ${centre.name} at the centre.`,
-      `Read from left to right, this ${countName} line moves from ${opening.name} to ${closing.name}, and ${centre.name} holds the centre.`,
-    ],
-    seed,
-  );
-  const overviewParts = [
-    overviewOpen,
-    `Read as one connected line for ${question}, with ${centre.name} holding the centre.`,
-  ];
+  const overview = [
+    `This ${countName} line runs from ${opening.name} to ${closing.name}, with ${centre.name} at the centre.`,
+    `${centre.name} holds the centre: ${centreMeaning.noun}, where ${centreMeaning.clause}.`,
+    `Read as one connected line for ${question ? `the question "${question}"` : "this reading"}.`,
+  ].join(" ");
 
-  const lineConnectors = ["From the opening, ", "As the line reaches the centre, ", "From there, ", "Toward the close, ", "At the end, "];
-  let previousCardId: number | null = null;
-  const transitions = rel.edges
-    .filter((edge) => edge.evidence.positions.length === 2)
-    .sort((a, b) => a.evidence.positions[0]! - b.evidence.positions[0]!)
-    .map((edge, index) => {
-      const combination = interpretPairContext(
-        edge.pair.cardA,
-        edge.pair.cardB,
-        edge.relation,
-        domain,
-        index + Math.floor(index / 2),
-      );
-      const aName = CARD_PROFILES[edge.pair.cardA]?.name ?? "";
-      const aNoun = contextualMeaning(edge.pair.cardA, domain).noun;
-      const connector =
-        count === 3 ? (index === 0 ? "From the opening, " : "Toward the close, ") : lineConnectors[index] ?? "";
-      let raw = combination.text;
-      if (index > 0 && previousCardId === edge.pair.cardA) {
-        for (const lead of [`${aName} brings ${aNoun}, and `, `${aName} brings ${aNoun}; `]) {
-          if (raw.startsWith(lead)) {
-            raw = raw.slice(lead.length);
-            break;
-          }
-        }
-      }
-      const bName = CARD_PROFILES[edge.pair.cardB]?.name ?? "";
-      let text = raw;
-      if (connector) {
-        text = raw.startsWith(aName) || raw.startsWith(bName)
-          ? `${connector}${raw}`
-          : `${connector}${raw.charAt(0).toLowerCase()}${raw.slice(1)}`;
-      }
-      previousCardId = edge.pair.cardB;
-      return { ...combination, text };
-    })
-    .filter((combination, index, all) => all.findIndex((item) => item.proposition === combination.proposition) === index);
+  const transitions = allCombinations(plan)
+    .filter(
+      (item) =>
+        item.relationType === "directed-pair" || item.relationType === "adjacent-pair",
+    )
+    .sort((a, b) => a.positions[0]! - b.positions[0]!)
+    .map((item, index) => ({
+      key: `line.transition.${index}`,
+      text: capitalized(item.meaning.trim()),
+    }));
 
   const movementParagraphs: string[] = [];
   if (transitions.length) {
@@ -235,12 +173,13 @@ function lineSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
     if (transitions.length > 2) movementParagraphs.push(transitions.slice(2).map((item) => item.text).join(" "));
   }
 
-  const synthesis = plan.synthesis?.summary ?? `The line closes on ${closing.name} (${contextualMeaning(closing.cardId, domain).noun}).`;
-  const keys = ["line.overview", ...transitions.map((_, index) => `line.transition.${index}`), "line.synthesis"];
+  const synthesis =
+    plan.synthesis?.summary ??
+    `The line closes on ${closing.name} (${contextualMeaning(closing.cardId, domain).noun}).`;
   return [
-    section("overview", "The line as a whole", [overviewParts.join(" ")], [keys[0]!]),
+    section("overview", "The line as a whole", [overview], ["line.overview"]),
     ...(movementParagraphs.length
-      ? [section("movement", "How the line moves", movementParagraphs, transitions.map((_, index) => `line.transition.${index}`))]
+      ? [section("movement", "How the line moves", movementParagraphs, transitions.map((item) => item.key))]
       : []),
     section("synthesis", "Putting the line together", [synthesis], ["line.synthesis"]),
   ];
@@ -263,33 +202,27 @@ function describeSignificatorFrame(input: ContextualNarrativeInput): string | nu
 }
 
 function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): Section[] {
-  const { facts, rel, plan } = input;
-  const question = questionPhraseFor(plan);
+  const { facts, plan } = input;
+  const question = questionTextFor(plan);
   const isPetit = facts.cardCount === 9;
   const centre = facts.centre ?? facts.cards[Math.floor(facts.cardCount / 2)]!;
   const centreMeaning = contextualMeaning(centre.cardId, domain);
 
+  const centreAxis = facts.centreAxis.length > 1 ? facts.centreAxis : [centre];
+  const axisText = centreAxis
+    .map((card) => `${card.name} at position ${card.position} (${contextualMeaning(card.cardId, domain).noun})`)
+    .join(" and ");
   const overviewParts = [
-    `This ${isPetit ? "nine-card tableau" : "Grand Tableau"} is read against ${question}.`,
-    `${centre.name} (${centreMeaning.noun}) holds the centre, where ${centreMeaning.clause}.`,
+    `This ${isPetit ? "nine-card tableau" : "Grand Tableau"} is read against ${question ? `the question "${question}"` : "this reading"}.`,
+    `${axisText} ${centreAxis.length > 1 ? "form the centre axis" : `holds the centre, where ${centreMeaning.clause}`}.`,
   ];
   const significatorFrame = describeSignificatorFrame(input);
   if (significatorFrame) overviewParts.push(significatorFrame);
 
-  const selectedLines = (plan.gridLines ?? [])
-    .map((positions) =>
-      rel.triples.find(
-        (triple) =>
-          triple.positions.length === positions.length &&
-          triple.positions.every((position, index) => position === positions[index]),
-      ),
-    )
-    .filter((triple): triple is RelationGraph["triples"][number] => Boolean(triple));
+  const selectedLines = tripleCombinations(plan);
   const seen = new Set<string>();
   const lineSentences = selectedLines
-    .map((triple) => interpretTripleContext(triple.cardIds, triple, domain, "grid").text.trim())
-    .filter(Boolean)
-    .map((text) => `${capitalized(text.replace(/[.]+$/, ""))}.`)
+    .map((item) => capitalized(item.meaning.trim().replace(/[.]+$/, "") + "."))
     .filter((sentence) => {
       const key = sentence.toLowerCase();
       if (seen.has(key)) return false;
@@ -309,11 +242,22 @@ function gridSections(input: ContextualNarrativeInput, domain: MeaningDomain): S
       section("movement", "The lines through the spread", lineParagraphs, selectedLines.map((_, index) => `grid.line.${index}`)),
     );
   }
+  const houseCombinations = allCombinations(plan).filter((item) => item.group === "houses");
+  if (houseCombinations.length) {
+    sections.push(
+      section(
+        "houses",
+        "Houses and placements",
+        houseCombinations.map((item) => item.meaning),
+        houseCombinations.map((_, index) => `grid.house.${index}`),
+      ),
+    );
+  }
   sections.push(
     section(
       "synthesis",
       "Putting the spread together",
-      [plan.synthesis?.summary ?? `Read against ${question}, the tableau remains open across its connected lines.`],
+      [plan.synthesis?.summary ?? `Read against the question, the tableau remains open across its connected lines.`],
       ["grid.synthesis"],
     ),
   );
@@ -324,6 +268,10 @@ function buildTechnicalDetails(input: ContextualNarrativeInput, domain: MeaningD
   const { facts, plan } = input;
   const lines: string[] = [];
   lines.push(`Spread: ${plan.spreadId} (${facts.cardCount} cards)`);
+  lines.push(`Question: ${plan.analysis.originalQuestion ?? plan.question}`);
+  if (plan.analysis.normalizedQuestion && plan.analysis.normalizedQuestion !== (plan.analysis.originalQuestion ?? plan.question)) {
+    lines.push(`Normalized question: ${plan.analysis.normalizedQuestion}`);
+  }
   lines.push("Positions: " + facts.cards.map((card) => `${card.position}=${card.name}`).join(", "));
   if (facts.significators.length) {
     lines.push("Significators: " + facts.significators.map((sig) => `${sig.role} at position ${sig.position}`).join("; "));
@@ -336,15 +284,14 @@ function buildTechnicalDetails(input: ContextualNarrativeInput, domain: MeaningD
     "Contextual meanings: " +
       facts.cards.map((card) => `${card.position}. ${card.name} — ${contextualMeaning(card.cardId, domain).noun}`).join("; "),
   );
-  for (const pair of facts.pairs) {
-    lines.push(`Positions ${pair.positionA}-${pair.positionB}: ${CARD_PROFILES[pair.cardA]?.name} + ${CARD_PROFILES[pair.cardB]?.name}${pair.direction ? ` (${pair.direction})` : ""}`);
-  }
+  lines.push(
+    "Provenance: card, pair and house meanings marked traditional come from the documented knowledge base; ordered compositions are original contextual interpretations.",
+  );
   for (const group of facts.groups) {
     lines.push(`Geometry ${group.label}: ${group.positions.join("-")} (${group.cardIds.map((id) => CARD_PROFILES[id]?.name).join(", ")})`);
   }
   for (const house of facts.houses.slice(0, 12)) {
-    const def = HOUSE_THEMES[house.house];
-    lines.push(`House ${house.house} (${def}): ${CARD_PROFILES[house.cardId]?.name}`);
+    lines.push(`House ${house.house} (${HOUSE_THEMES[house.house]}): ${CARD_PROFILES[house.cardId]?.name}`);
   }
   lines.push(`Symbolic direction: ${plan.direction}`);
   if (plan.synthesis?.summary) lines.push(`Synthesis: ${plan.synthesis.summary}`);
