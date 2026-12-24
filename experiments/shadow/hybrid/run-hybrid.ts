@@ -56,7 +56,6 @@ async function runCase(c: typeof corpus[number]): Promise<HybridRow> {
     originalQuestion: c.originalQuestion,
     cardIds: c.cardIds,
     significatorPreference: "both",
-    houseFacts: "none",
   });
   const nlg = buildDeterministicReading({
     spreadId: c.spreadId,

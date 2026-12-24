@@ -1,4 +1,5 @@
 import { CARD_CATALOG } from "../../../lib/card-catalog";
+import { KNOWLEDGE_BANK } from "../../../lib/interpretation/knowledge/bank";
 import { HOUSE_DEFINITIONS } from "../../../lib/interpretation/knowledge/houses";
 import { buildSpreadFacts, type SpreadFacts } from "../../../lib/interpretation/structured-facts";
 import { SPREAD_DEFINITIONS, type SpreadId } from "../../../lib/spread-definitions";
@@ -24,8 +25,8 @@ const TEMPLATES = {
   },
   line: {
     intro: "This {spreadLabel} reads from left to right, from {first} to {last}; {center} is the focal card at position {centerPosition}.",
-    cards: "Positions {positions}: {cardList}.",
-    combination: "{a} meets {b}: {aMeaning} Read together with {bMeaning}",
+    card: "Position {position}, {card}: {meaning}",
+    sequence: "Read in sequence, {first} leads into {center}, and {center} leads into {last}.",
   },
   petit: {
     intro: "This Petit Tableau is read from its centre, {center}, outward. Its rows, columns, diagonals and neighbouring cards are considered together.",
@@ -34,22 +35,25 @@ const TEMPLATES = {
     row: "Row {index} (positions {positions}): {sentences}",
     column: "Column {index} (positions {positions}): {sentences}",
     diagonal: "Diagonal {index} (positions {positions}): {sentences}",
-    rowCard: "{card} at position {position} sits in the house of {houseCard} ({houseTheme}): {meaning}",
-    rowCardNoHouse: "{card} at position {position}: {meaning}",
-    columnCard: "position {position} is {card}",
-    columnCombination: "Within the column, {a} meets {b}: {aMeaning} Read together with {bMeaning}",
+    rowCard: "{card} at position {position} sits in the house of {houseCard} ({houseTheme}). {meaning}",
+    rowCardNoHouse: "{card} at position {position}. {meaning}",
+    columnCard: "Position {position} holds {card}.",
+    combination: "{a} and {b} are read together. {aMeaning} {bMeaning}",
   },
   gt: {
-    intro: "This Grand Tableau contains all 36 cards. It is read through four rows, nine columns, both significators, and the house each card occupies; position numbers are not time.",
-    significatorHouse: "{role} is at position {position}, in the house of {houseCard} ({houseTheme}): {meaning} Its nearest cards are {neighbours}.",
-    significatorNoHouse: "{role} is at position {position}: {meaning} Its nearest cards are {neighbours}.",
+    intro: "This Grand Tableau contains all 36 cards. It is read through four rows, nine columns, both significators and the house each card occupies; position numbers are not time.",
+    significatorHouse: "{role} is at position {position}, in the house of {houseCard} ({houseTheme}). {meaning} Its nearest cards are {neighbours}.",
+    significatorNoHouse: "{role} is at position {position}. {meaning} Its nearest cards are {neighbours}.",
   },
 } as const;
 
 const cardMap = new Map(CARD_CATALOG.map((card) => [card.id, card]));
 function card(id: number) {
   const match = cardMap.get(id);
-  return { name: match?.name ?? `Card ${id}`, meaning: match?.meaning.general ?? "" };
+  return {
+    name: match?.name ?? `Card ${id}`,
+    meaning: KNOWLEDGE_BANK[`card.${id}`] ?? match?.meaning.general ?? "",
+  };
 }
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? `{${key}}`));
@@ -103,20 +107,15 @@ export function buildDeterministicReading(input: {
     const spreadLabel = SPREAD_DEFINITIONS[input.spreadId]?.label ?? input.spreadId;
     add("overview", TEMPLATES.sections.overview, [
       fill(TEMPLATES.line.intro, { spreadLabel, first: first.name, last: last.name, center: center.name, centerPosition: centerCard.position }),
-      fill(TEMPLATES.line.cards, {
-        positions: facts.cards.map((c) => c.position).join(", "),
-        cardList: facts.cards.map((c) => card(c.cardId).name).join(", "),
-      }),
     ]);
     add(
-      "combinations",
-      TEMPLATES.sections.combinations,
-      facts.pairs.map((pair) => {
-        const a = card(pair.cardA);
-        const b = card(pair.cardB);
-        return fill(TEMPLATES.line.combination, { a: a.name, b: b.name, aMeaning: a.meaning, bMeaning: b.meaning });
-      }),
+      "cards",
+      "Cards in order",
+      facts.cards.map((item) => fill(TEMPLATES.line.card, { position: item.position, card: card(item.cardId).name, meaning: card(item.cardId).meaning })),
     );
+    add("sequence", "Sequence", [
+      fill(TEMPLATES.line.sequence, { first: first.name, center: center.name, last: last.name }),
+    ]);
   } else if (facts.spreadId === "comprehensive") {
     const centerCard = facts.centre ?? facts.cards[4]!;
     add("overview", TEMPLATES.sections.overview, [
@@ -143,7 +142,7 @@ export function buildDeterministicReading(input: {
         const a = cards[0]!;
         const b = cards[cards.length - 1]!;
         const statements = group.cardIds.map((id, i) => fill(TEMPLATES.grid.columnCard, { position: group.positions[i], card: card(id).name }));
-        statements.push(fill(TEMPLATES.grid.columnCombination, { a: a.name, b: b.name, aMeaning: a.meaning, bMeaning: b.meaning }));
+        statements.push(fill(TEMPLATES.grid.combination, { a: a.name, b: b.name, aMeaning: a.meaning, bMeaning: b.meaning }));
         return fill(TEMPLATES.grid.column, { index: index + 1, positions: group.positions.join(", "), sentences: sentenceList(statements) });
       }),
     );
@@ -210,7 +209,7 @@ export function buildDeterministicReading(input: {
         const middle = Math.floor(group.cardIds.length / 2);
         const a = card(group.cardIds[middle - 1]!);
         const b = card(group.cardIds[middle]!);
-        statements.push(fill(TEMPLATES.grid.columnCombination, { a: a.name, b: b.name, aMeaning: a.meaning, bMeaning: b.meaning }));
+        statements.push(fill(TEMPLATES.grid.combination, { a: a.name, b: b.name, aMeaning: a.meaning, bMeaning: b.meaning }));
         return fill(TEMPLATES.grid.column, { index: index + 1, positions: group.positions.join(", "), sentences: sentenceList(statements) });
       }),
     );

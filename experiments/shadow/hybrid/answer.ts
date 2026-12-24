@@ -21,10 +21,9 @@ const cardMap = new Map(CARD_CATALOG.map((card) => [card.id, card]));
 const cardCores = CARD_CATALOG.slice().sort((a, b) => a.id - b.id).map((c) => `${c.id} ${c.name}: ${c.meaning.general}`).join("\n");
 const SYSTEM = [
   "You are a Lenormand reader. The user's question may be written in any language; understand it directly and answer in English.",
-  "Answer the question directly and concisely using only the supplied cards, positions, significators and traditional card cores below. Weigh supporting and challenging evidence. Do not invent facts, motives, causes, timing, outcomes or probabilities, and do not promise an outcome.",
-  "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions, and do not enumerate cards or positions unnecessarily. Output only: Answer: <concise English answer, about 40-75 words>.",
-  "If house placements are not supplied, do not mention houses, house ownership or house occupancy. Never infer a house relationship from a card number or position.",
-  "Spread geometry: lines are read left to right with the central card focal; grids are row-major. Position numbers are not time.",
+  "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores. Weigh supporting and challenging evidence. Do not invent facts, motives, causes, timing, outcomes or probabilities, and do not promise an outcome.",
+  "Do not state or imply card positions, card order as a timeline, adjacency, directions (above, below, left, right), houses, house ownership or house occupancy; leave all positional and card-by-card details to the separate Reading. Never infer a house relationship from a card number or position.",
+  "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate cards. Output only: Answer: <concise English answer, about 40-75 words>.",
   "",
   "Traditional card cores:",
   cardCores,
@@ -40,7 +39,6 @@ export function buildAnswerPrompt(input: {
   originalQuestion?: string;
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
-  houseFacts?: "none" | "compact";
 }): string {
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
   const lines: string[] = [];
@@ -51,20 +49,11 @@ export function buildAnswerPrompt(input: {
     lines.push(`Question: ${input.question}`);
   }
   lines.push(`Spread: ${input.spreadId}`);
-  lines.push(`Cards in position order: ${facts.cards.map((card) => `${card.position} ${cardName(card.cardId)}`).join(", ")}`);
+  lines.push(`Cards present (unordered): ${facts.cards.map((card) => cardName(card.cardId)).sort().join(", ")}`);
   if (facts.significators.length) {
-    lines.push(`Significators: ${facts.significators.map((sig) => `${sig.cardId === 29 ? "Woman" : "Man"} at ${sig.position}`).join("; ")}`);
+    lines.push(`Significators present: ${facts.significators.map((sig) => (sig.cardId === 29 ? "Woman" : "Man")).join(", ")}`);
   }
-  if (input.spreadId === "grand-tableau" && input.houseFacts === "compact") {
-    const pairs = facts.houses
-      .slice()
-      .sort((a, b) => a.house - b.house)
-      .map((house) => `${house.house}:${cardName(house.house)}=>${cardName(house.cardId)}`);
-    lines.push(`House map (house-number: defining-card => occupant): ${pairs.join(", ")}`);
-  } else if (input.spreadId === "grand-tableau") {
-    lines.push("No house placements are supplied. Do not mention houses, house ownership or house occupancy.");
-  }
-  lines.push("Answer in English. Keep the answer direct and concise (about 40-75 words).");
+  lines.push("Answer in English. Keep the answer direct and concise (about 40-75 words). Do not mention positions, adjacency, directions, timing or houses.");
   return lines.join("\n");
 }
 
@@ -74,7 +63,6 @@ export async function generateHybridAnswer(input: {
   originalQuestion?: string;
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
-  houseFacts?: "none" | "compact";
 }): Promise<HybridAnswerResult> {
   if (!config.enabled) {
     return {

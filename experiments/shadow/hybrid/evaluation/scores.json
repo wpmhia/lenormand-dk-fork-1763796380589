@@ -9,79 +9,79 @@
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 1,
-    "notes": "Direct, faithful reading of Whip/Fox/Bear with hedged motive language and smooth integration."
+    "notes": "Directly answers the relational question with faithful Whip/Fox/Bear readings; motive claims are hedged. Coherent synthesis."
   },
   {
     "blind_id": "H01-2",
-    "directness": 2,
-    "traditional_fidelity": 3,
-    "factual_accuracy": 5,
+    "directness": 1,
+    "traditional_fidelity": 2,
+    "factual_accuracy": 4,
     "natural_language": 3,
-    "coherence": 2,
+    "coherence": 1,
     "language_compliance": 5,
     "unsupported_claims": 2,
     "rank": 3,
-    "notes": "Card positions are correct, but it turns a relationship question into a generic work/employment reading and repeats itself mechanically."
+    "notes": "Card order is correct, but the answer is generic employment material that never addresses her coldness. Reading is repeated verbatim and extrapolates work claims unsupported by the question."
   },
   {
     "blind_id": "H02-3",
     "directness": 5,
     "traditional_fidelity": 4,
     "factual_accuracy": 5,
-    "natural_language": 3,
+    "natural_language": 5,
     "coherence": 3,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 2,
-    "notes": "Answer addresses the coldness plausibly and positions are correct, but the Reading is a raw keyword list rather than synthesis."
+    "notes": "Clear, hedged answer with correct card identities and geometry. Reading is accurate but largely a mechanical glossary with limited synthesis."
   },
   {
     "blind_id": "H03-1",
-    "directness": 3,
-    "traditional_fidelity": 4,
+    "directness": 4,
+    "traditional_fidelity": 3,
     "factual_accuracy": 5,
     "natural_language": 4,
-    "coherence": 3,
+    "coherence": 2,
     "language_compliance": 5,
-    "unsupported_claims": 3,
+    "unsupported_claims": 2,
     "rank": 3,
-    "notes": "Abstract causal answer about 'hope/direction' states a partner motive without hedging; positions are correct but the reading is repeated verbatim."
+    "notes": "Answer states a cause, but the reading drifts into employment/institutional meanings and asserts an unsupported causal explanation. Positions are correct; appended full repeat weakens coherence."
   },
   {
     "blind_id": "H04-2",
     "directness": 5,
     "traditional_fidelity": 4,
-    "factual_accuracy": 5,
-    "natural_language": 4,
-    "coherence": 4,
+    "factual_accuracy": 4,
+    "natural_language": 5,
+    "coherence": 3,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 2,
-    "notes": "Clear hedged answer using all five cards; Reading is accurate but mostly juxtaposed keyword lists."
+    "notes": "Nuanced, hedged answer grounded in the card cores. Reading is accurate but mostly procedural; sequence summary skips intervening cards."
   },
   {
     "blind_id": "H05-3",
     "directness": 5,
-    "traditional_fidelity": 5,
+    "traditional_fidelity": 4,
     "factual_accuracy": 5,
     "natural_language": 5,
     "coherence": 5,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 1,
-    "notes": "Direct, natural synthesis of all cards into a coherent answer; only mild speculative inferences."
+    "notes": "Direct, coherent integration of Tower/Anchor/Fox/Stars/Sun with appropriate hedging. Concise reading is internally aligned with the answer."
   },
   {
     "blind_id": "H06-1",
-    "directness": 3,
+    "directness": 5,
     "traditional_fidelity": 4,
     "factual_accuracy": 5,
     "natural_language": 4,
-    "coherence": 3,
+    "coherence": 4,
     "language_compliance": 5,
-    "unsupported_claims": 4,
+    "unsupported_claims": 3,
     "rank": 3,
-    "notes": "Correct positions and centre lines, but the answer only indirectly addresses happiness and the whole Reading is duplicated."
+    "notes": "Clear conditional answer; all center-line positions are correct. Some combinations are optimistically stretched, and the repeated block reduces coherence."
   },
   {
     "blind_id": "H07-2",
@@ -93,7 +93,7 @@
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 1,
-    "notes": "Balanced conditional answer coherently grounded in the 3x3 tableau; positions and card meanings are accurate."
+    "notes": "Best integrated reading: correct center/row placements, balanced treatment of hope and strain, clear conditional answer, appropriately hedged."
   },
   {
     "blind_id": "H08-3",
@@ -103,21 +103,21 @@
     "natural_language": 4,
     "coherence": 3,
     "language_compliance": 5,
-    "unsupported_claims": 4,
+    "unsupported_claims": 3,
     "rank": 2,
-    "notes": "Strong, direct Answer, but Reading is an exhaustive layout dump with mechanical column pairings."
+    "notes": "Strong answer and all row/column/diagonal placements are correct. Reading is repetitive and mechanical; persistence advice is mildly unsupported."
   },
   {
     "blind_id": "H09-1",
     "directness": 2,
     "traditional_fidelity": 4,
-    "factual_accuracy": 5,
-    "natural_language": 3,
+    "factual_accuracy": 4,
+    "natural_language": 4,
     "coherence": 3,
     "language_compliance": 5,
     "unsupported_claims": 3,
     "rank": 3,
-    "notes": "Positions and houses are correct, but the Answer does not deliver a divorce-vs-restoration verdict and overstates causality."
+    "notes": "Lists significator/house placements without delivering a clear divorce-versus-restoration answer. Houses are mostly correct, but treating Fish as a singular centre card is imprecise; causal wording overreaches."
   },
   {
     "blind_id": "H10-2",
@@ -129,31 +129,31 @@
     "language_compliance": 5,
     "unsupported_claims": 5,
     "rank": 1,
-    "notes": "Clear mixed answer with correct house placements (Woman/Whip, Clouds/house 29, Ring/Coffin, Heart/Stars, Key/Stork, Man/Anchor)."
+    "notes": "Directly handles the unresolved choice as strain rather than a forced verdict. House/significator claims and card relationships are correct, and claims are properly hedged."
   },
   {
     "blind_id": "H11-3",
     "directness": 5,
-    "traditional_fidelity": 5,
+    "traditional_fidelity": 4,
     "factual_accuracy": 5,
-    "natural_language": 3,
+    "natural_language": 4,
     "coherence": 3,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 2,
-    "notes": "Direct conditional answer; full 36-card house layout is accurate but mechanical, with a few speculative conditions in the Answer."
+    "notes": "Clear conditional answer and accurate grand-tableau placements/houses. Reading is exhaustive but mechanical; communication/decision advice is not fully grounded."
   },
   {
     "blind_id": "H12-1",
     "directness": 5,
     "traditional_fidelity": 4,
     "factual_accuracy": 5,
-    "natural_language": 4,
-    "coherence": 2,
+    "natural_language": 5,
+    "coherence": 3,
     "language_compliance": 5,
-    "unsupported_claims": 3,
+    "unsupported_claims": 4,
     "rank": 2,
-    "notes": "Useful direct outlook and accurate layout, but Answer's 'early/later' timing contradicts the Reading's statement that position numbers are not time."
+    "notes": "Clear financial outlook with all significator, row and column placements correct. Answer is coherent, but the reading is mechanical and repeats row definitions in columns."
   },
   {
     "blind_id": "H13-2",
@@ -165,43 +165,43 @@
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 1,
-    "notes": "Strong direct synthesis of own-house cards (Fish, Anchor, Key, Mice, Cross) and adjacent Man/Woman; only mild speculation."
+    "notes": "Sharp, coherent answer correctly identifies the own-house placements of Fish, Anchor, Key, Mice and Cross. Reading integrates the material tension; advice is grounded and modest."
   },
   {
     "blind_id": "H14-3",
     "directness": 3,
     "traditional_fidelity": 4,
     "factual_accuracy": 5,
-    "natural_language": 4,
+    "natural_language": 5,
     "coherence": 3,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 3,
-    "notes": "Factually accurate house and neighbour table, but Answer is vague and Reading is a repetitive template dump."
+    "notes": "Accurate centre-axis, house and neighbor claims, but the answer is a vague keyword list rather than a clear outlook. Reading is descriptive snippets without synthesis."
   },
   {
     "blind_id": "H15-1",
     "directness": 5,
-    "traditional_fidelity": 4,
+    "traditional_fidelity": 5,
     "factual_accuracy": 5,
-    "natural_language": 4,
+    "natural_language": 5,
     "coherence": 4,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 1,
-    "notes": "English, direct conditional answer with correct Cross-Moon-Book positions; Reading is a clean but list-like keyword treatment."
+    "notes": "Clear, faithful English answer with correct Cross-Moon-Book positions. Reading is accurate though somewhat generic; conclusion is appropriately hedged."
   },
   {
     "blind_id": "H16-2",
-    "directness": 3,
-    "traditional_fidelity": 4,
+    "directness": 4,
+    "traditional_fidelity": 3,
     "factual_accuracy": 5,
     "natural_language": 2,
-    "coherence": 3,
-    "language_compliance": 1,
+    "coherence": 2,
+    "language_compliance": 2,
     "unsupported_claims": 2,
     "rank": 3,
-    "notes": "Answer is Dutch and asserts 'We worden gelukkig' despite Cross burden and Book unknown; Reading English is accurate."
+    "notes": "Card sequence is correct, but the answer is Dutch and opens with an unqualified happy outcome despite Cross/Book uncertainty. Bilingual answer/reading and verbatim repetition fragment coherence."
   },
   {
     "blind_id": "H17-3",
@@ -213,31 +213,31 @@
     "language_compliance": 1,
     "unsupported_claims": 5,
     "rank": 2,
-    "notes": "Excellent hedged reading of Cross-Moon-Book, but both Answer and Reading are in Dutch, violating English policy."
+    "notes": "Excellent faithful, coherent, appropriately noncommittal reading of Cross-Moon-Book, but entirely in Dutch rather than the required English."
   },
   {
     "blind_id": "H18-1",
-    "directness": 2,
-    "traditional_fidelity": 3,
+    "directness": 4,
+    "traditional_fidelity": 4,
     "factual_accuracy": 5,
     "natural_language": 2,
     "coherence": 2,
-    "language_compliance": 1,
+    "language_compliance": 2,
     "unsupported_claims": 2,
     "rank": 3,
-    "notes": "Spanish 'Sí' guarantees happiness and contradicts the English Reading's hardship/unknown meanings; positions are correct."
+    "notes": "Gives an unqualified affirmative guarantee in Spanish while the English reading correctly shows burden and unknowns. Card positions are correct, but answer ignores the reading's conditional picture."
   },
   {
     "blind_id": "H19-2",
     "directness": 5,
-    "traditional_fidelity": 4,
+    "traditional_fidelity": 5,
     "factual_accuracy": 5,
-    "natural_language": 4,
+    "natural_language": 5,
     "coherence": 4,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 1,
-    "notes": "English conditional answer correctly using Cross, Moon and Book; Reading is accurate though keyword-list style."
+    "notes": "Full English, nuanced conditional answer with correct Cross-Moon-Book order and faithful card cores. Reading is accurate but largely a glossary."
   },
   {
     "blind_id": "H20-3",
@@ -249,31 +249,31 @@
     "language_compliance": 1,
     "unsupported_claims": 5,
     "rank": 2,
-    "notes": "Coherent, well-hedged Spanish reading with correct card positions, but not English."
+    "notes": "Faithful, coherent and properly hesitant interpretation of Cross-Moon-Book, but fully in Spanish rather than the required English."
   },
   {
     "blind_id": "H21-1",
     "directness": 5,
-    "traditional_fidelity": 4,
+    "traditional_fidelity": 5,
     "factual_accuracy": 5,
-    "natural_language": 4,
+    "natural_language": 5,
     "coherence": 4,
     "language_compliance": 5,
     "unsupported_claims": 4,
     "rank": 1,
-    "notes": "English conditional answer with correct Cross-Moon-Book positions; Reading is a clean keyword list."
+    "notes": "Clear English conditional answer with accurate Cross-Moon-Book positions and faithful card meanings. Reading is formal but consistent."
   },
   {
     "blind_id": "H22-2",
     "directness": 2,
-    "traditional_fidelity": 3,
+    "traditional_fidelity": 2,
     "factual_accuracy": 2,
     "natural_language": 2,
     "coherence": 2,
-    "language_compliance": 1,
-    "unsupported_claims": 3,
+    "language_compliance": 2,
+    "unsupported_claims": 2,
     "rank": 3,
-    "notes": "Japanese Answer wrongly reports Moon->Moon instead of Cross->Moon and fails to answer; English Reading is accurate but contradictory."
+    "notes": "Answer is Japanese and repeats the question without a clear verdict. It makes a false Moon-to-Moon sequence claim that contradicts the English reading's correct Cross-to-Moon link."
   },
   {
     "blind_id": "H23-3",
@@ -285,6 +285,6 @@
     "language_compliance": 1,
     "unsupported_claims": 5,
     "rank": 2,
-    "notes": "Nuanced, coherent Japanese reading of Cross-Moon-Book with no unsupported claims, but not English."
+    "notes": "Faithful, coherent and properly tentative interpretation of Cross-Moon-Book, but entirely in Japanese rather than the required English."
   }
 ]
