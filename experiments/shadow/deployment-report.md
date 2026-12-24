@@ -46,6 +46,8 @@ E2E harness note: a clean Chromium smoke run passed 6/6 and all 22 targeted Chro
 - Live production validation (`prompt v7`): **41/41 completed**, 10 multilingual cases, one follow-up; no truncation/missing Explanation
 - Final live cost (warm): overall `$1.0981`/10k off-peak, `$2.1961`/10k peak; 30-case corpus `$1.0403`/10k off-peak; multilingual `$1.2655`; follow-up `$1.1557`. Cold/partially warm overall `$1.1596` off-peak. Per explicit instruction, no further token optimization was pursued at the expense of reading/geometry quality.
 
+Post-deployment checklist (privacy-safe, synthetic/aggregate only): `post-deployment-checklist.md`.
+
 ## Deployment gate
 
 Await explicit approval. On approval, deploy the prepared local commit to a preview/staging target first, run `bun run smoke:interpretation` against it, then promote to production only after confirming the smoke result. Emergency stop is `INTERPRETATION_KILL_SWITCH=true`; full rollback is `2c67886` or a Git revert. No deploy, push or merge is performed by this task.
