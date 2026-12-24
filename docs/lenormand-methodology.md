@@ -4,7 +4,7 @@
 
 Each generation is independent. Its only interpretive inputs are the current question, the cards actually drawn, their order/positions/spread geometry, exact house and significator facts where applicable, and the source-compared card cores. Reading history remains a user-facing feature but is not sent to generation. Follow-ups receive the fixed spread, original question and active follow-up question; previous turns remain client-side display state only.
 
-For a question-based reading, one DeepSeek Flash call performs question understanding, contextual spread interpretation and answer formulation. It writes both the Answer and Explanation in the language of the original question. There is no separate question-understanding call, English-only normalisation, semantic classifier or second rewrite call.
+For a question-based reading, one DeepSeek Flash call performs question understanding, contextual spread interpretation and answer formulation. It writes both the Answer and Reading in the language of the original question. There is no separate question-understanding call, English-only normalisation, semantic classifier or second rewrite call.
 
 Do not infer that two readings concern the same person or event. Do not use prior predictions, outcomes, notes, profiles or relationship history. No individual outcome is learned back into the system.
 
@@ -38,7 +38,7 @@ For line spreads, preserve order and read left-to-right. Choose the strongest co
 
 - **Single/linear:** preserve the exact draw order and neutral position labels. A last card is not a universal outcome law.
 - **Nine-card Petit Tableau:** supply the centre, rows, columns and both diagonals as geometry. Treat the centre as a focal influence; select relevant lines for the question rather than mechanically interpreting all of them. No artificial chronology or outcome position is imposed.
-- **Grand Tableau:** preserve the 4×9 grid, all houses, and bounded immediate neighbours for Man/Woman. House occupancy and adjacency are distinct. A selected reading focus does not identify a person. Left/right/above/below are positional descriptions only. Mirrors, knight moves and other advanced techniques are not used as established app methods until sourced and regression-tested.
+- **Grand Tableau:** preserve the 4×9 grid, all houses, and bounded immediate neighbours for Man/Woman. A Grand Tableau is a complete 36-card reading: the Answer stays concise, while the Reading covers the overarching structure, both significators, all four rows, all nine columns, relevant diagonals, meaningful card-house interactions, supporting/challenging evidence and an integrated synthesis. Every one of the 36 cards must be named and contribute meaningfully; do not turn the Reading into a list of card definitions or mechanically enumerate every combination. House facts are supplied as `House N (definition: house-card) — occupant: card`; house occupancy and adjacency are distinct. A selected reading focus does not identify a person. Left/right/above/below are positional descriptions only. Mirrors, knight moves and other advanced techniques are not used as established app methods until sourced and regression-tested.
 
 ## Output and validation boundary
 

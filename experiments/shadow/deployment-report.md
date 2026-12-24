@@ -48,6 +48,18 @@ E2E harness note: a clean Chromium smoke run passed 6/6 and all 22 targeted Chro
 
 Post-deployment checklist (privacy-safe, synthetic/aggregate only): `post-deployment-checklist.md`.
 
+## Grand Tableau depth and accuracy revision (prompt v13)
+
+After the real-world GT report, the prompt was tightened without adding calls or validators:
+
+- House facts now distinguish `definition` (house-defining card) from `occupant` (card in the house), with an explicit no-inversion/no-inference rule.
+- Proposed actions/conditions are evaluated separately from desired outcomes.
+- Supporting, challenging and contradictory evidence must be integrated; mixed evidence permits only a mixed/conditional categorical answer when evidence clearly dominates.
+- GT depth is now 900 requested words / 3,200 max output tokens. The Reading must cover the full 36-card tableau, both significators, all four rows, all nine columns, relevant diagonals, meaningful house interactions, both sides of the evidence and an integrated synthesis; every card must be named and integrated.
+- The output contract is `Answer:` + `Reading:`; the old `Explanation:` label was removed.
+
+Live warm GT validation (5 synthetic/test cases, including the Dutch real-world known-position fixture and DE/ES variants): **5/5 complete**, **36/36 cards named in every case**, no truncation; average 850 words / 1,307 output tokens. GT-only cost increased from the v7 baseline `$1.1492`/10k off-peak (`$2.2985` peak) to `$8.1212`/10k off-peak (`$16.2425` peak). Output-only additional cost is about `$6.96`/10k GT off-peak and `$13.92`/10k peak. This is intentionally isolated to GT. Details: `experiments/shadow/gt-depth-report.md` and `gt-depth-validation-warm.json`.
+
 ## Deployment gate
 
 Await explicit approval. On approval, deploy the prepared local commit to a preview/staging target first, run `bun run smoke:interpretation` against it, then promote to production only after confirming the smoke result. Emergency stop is `INTERPRETATION_KILL_SWITCH=true`; full rollback is `2c67886` or a Git revert. No deploy, push or merge is performed by this task.

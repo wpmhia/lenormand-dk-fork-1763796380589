@@ -36,7 +36,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
         config,
         fetchImpl: (async (_url, init) => {
           bodies.push(JSON.parse(String(init?.body ?? "{}")));
-          return providerResponse("Answer: Ja, met voorwaarden.\n\nExplanation: Hart ontmoet Berg, dan Sleutel.");
+          return providerResponse("Answer: Ja, met voorwaarden.\n\nReading: Hart ontmoet Berg, dan Sleutel.");
         }) as typeof fetch,
       },
     );
@@ -62,7 +62,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
       config,
       fetchImpl: (async () =>
         providerResponse(
-          "Answer: Yes.\n\nExplanation: Heart to Key.",
+          "Answer: Yes.\n\nReading: Heart to Key.",
           { prompt_tokens: 1000, completion_tokens: 70, prompt_cache_hit_tokens: 0, prompt_cache_miss_tokens: 1000 },
         )) as typeof fetch,
     });
@@ -70,7 +70,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
       config,
       fetchImpl: (async () =>
         providerResponse(
-          "Answer: Yes.\n\nExplanation: Heart to Key.",
+          "Answer: Yes.\n\nReading: Heart to Key.",
           { prompt_tokens: 1000, completion_tokens: 70, prompt_cache_hit_tokens: 900, prompt_cache_miss_tokens: 100 },
         )) as typeof fetch,
     });
@@ -96,7 +96,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
               const prompt = JSON.stringify(body.messages);
               const index = questions.findIndex((q) => prompt.includes(q));
               await new Promise((resolve) => setTimeout(resolve, 4 - index));
-              return providerResponse(`Answer: Answer ${index + 1}.\n\nExplanation: Explanation ${index + 1}.`);
+              return providerResponse(`Answer: Answer ${index + 1}.\n\nReading: Explanation ${index + 1}.`);
             }) as typeof fetch,
           },
         ),
@@ -129,7 +129,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
     for (const [content, finishReason] of [
       ["Answer: partial", "stop"],
       ["Answer: partial...", "length"],
-      ["Answer: full.\n\nExplanation:", "stop"],
+      ["Answer: full.\n\nReading:", "stop"],
     ] as const) {
       let calls = 0;
       const result = await generateInterpretation(input, {
@@ -148,7 +148,7 @@ describe("D interpretation service: one provider call, no repair/fallback", () =
     let calls = 0;
     const fetchImpl = (async () => {
       calls += 1;
-      return providerResponse("Answer: X.\n\nExplanation: Y.");
+      return providerResponse("Answer: X.\n\nReading: Y.");
     }) as typeof fetch;
     const empty = await generateInterpretation({ ...input, question: "  " }, { config, fetchImpl });
     const disabled = await generateInterpretation(input, {
