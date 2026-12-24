@@ -1,0 +1,978 @@
+[
+  {
+    "blindId": "e3b48a1866",
+    "caseId": "reg-a-mahican-why",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "8e0bef82fe",
+    "caseId": "reg-a-mahican-why",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "7ef56009ee",
+    "caseId": "reg-a-mahican-why",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "49673a09cb",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "3f32e07513",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "ba178cc83b",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "bdb85ce895",
+    "caseId": "reg-c-another-woman",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "bb3b2ef839",
+    "caseId": "reg-c-another-woman",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "05a29392e1",
+    "caseId": "reg-c-another-woman",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "187c4761b0",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "01762282d2",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "1da6ebabe7",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "a24fe8be4b",
+    "caseId": "whip-fox-relationship",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "fa5b319a67",
+    "caseId": "whip-fox-relationship",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "f55fa2e274",
+    "caseId": "whip-fox-relationship",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "afe5f8a258",
+    "caseId": "whip-fox-work",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "0fdc09d7ef",
+    "caseId": "whip-fox-work",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "d99f142e11",
+    "caseId": "whip-fox-work",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "450487ea04",
+    "caseId": "love-improve",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "0f560cfacb",
+    "caseId": "love-improve",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "708cb26fa5",
+    "caseId": "love-improve",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "3bf07cda25",
+    "caseId": "love-distant",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "9c3f68b044",
+    "caseId": "love-distant",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "a39a76184f",
+    "caseId": "love-distant",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "4edd2735c3",
+    "caseId": "marriage-survive",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "c35ad39c3c",
+    "caseId": "marriage-survive",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "266772149a",
+    "caseId": "marriage-survive",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "a34079e0f7",
+    "caseId": "send-message",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "42871720ea",
+    "caseId": "send-message",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "6a057cf891",
+    "caseId": "send-message",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "0f54fb76f4",
+    "caseId": "stay-or-leave",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "17aa4a8748",
+    "caseId": "stay-or-leave",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "898a056dfb",
+    "caseId": "stay-or-leave",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "7e1677f8e2",
+    "caseId": "single-love",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "21b4647c9c",
+    "caseId": "single-love",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "5ac797de02",
+    "caseId": "single-love",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "4570a148f8",
+    "caseId": "daily-card",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "7341edfec2",
+    "caseId": "daily-card",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "8d1882bcb5",
+    "caseId": "daily-card",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "2f7068ffd2",
+    "caseId": "five-card-relationship",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "d5248393cc",
+    "caseId": "five-card-relationship",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "9d5c240d7b",
+    "caseId": "five-card-relationship",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "60b97ae090",
+    "caseId": "petit-career",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "a7150fd031",
+    "caseId": "petit-career",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "1d103f083e",
+    "caseId": "petit-career",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "eb050c1789",
+    "caseId": "grand-tableau-finance",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "a7636e0d03",
+    "caseId": "grand-tableau-finance",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "ce840e43e4",
+    "caseId": "grand-tableau-finance",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "af74dd85fa",
+    "caseId": "unseen-name",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "b3f79c98a1",
+    "caseId": "unseen-name",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "5576da2111",
+    "caseId": "unseen-name",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "ce3fb81d7e",
+    "caseId": "ambiguous",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "445998eb71",
+    "caseId": "ambiguous",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "2be748652c",
+    "caseId": "ambiguous",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "d728ec2bc8",
+    "caseId": "unrelated-mars",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "a8a3c0267e",
+    "caseId": "unrelated-mars",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "414ece91f0",
+    "caseId": "unrelated-mars",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "eb793bb0b9",
+    "caseId": "opposing-negative",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "a233be89cf",
+    "caseId": "opposing-negative",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "18b669f78d",
+    "caseId": "opposing-negative",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "dc3dda4536",
+    "caseId": "reversed-sequence",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "ec0546cf07",
+    "caseId": "reversed-sequence",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "119a352a47",
+    "caseId": "reversed-sequence",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "1a19f87dfc",
+    "caseId": "heavy-relationship",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "505ad80f0e",
+    "caseId": "heavy-relationship",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "5ed83cd021",
+    "caseId": "heavy-relationship",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "02d4d529e8",
+    "caseId": "same-cards-career",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "b89dcb85d0",
+    "caseId": "same-cards-career",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "fe8f971024",
+    "caseId": "same-cards-career",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "a50682c2c0",
+    "caseId": "multilingual-dutch",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "7b289ebfc8",
+    "caseId": "multilingual-dutch",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "0a5b7a8a18",
+    "caseId": "multilingual-dutch",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "d17af82938",
+    "caseId": "multilingual-spanish",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "c9ea17948b",
+    "caseId": "multilingual-spanish",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "fa9bc2a489",
+    "caseId": "multilingual-spanish",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "c15249cdf8",
+    "caseId": "multilingual-japanese",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "6ba781d975",
+    "caseId": "multilingual-japanese",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "a06be5486b",
+    "caseId": "multilingual-japanese",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "b049747f25",
+    "caseId": "follow-up-obstacle",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "a764093405",
+    "caseId": "follow-up-obstacle",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "1d662747b8",
+    "caseId": "follow-up-obstacle",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "e77c0cfa34",
+    "caseId": "opposing-stay-married",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "d74dc738ac",
+    "caseId": "opposing-stay-married",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "6c75151fff",
+    "caseId": "opposing-stay-married",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "52911b222b",
+    "caseId": "opposing-divorced",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "18ab1948ab",
+    "caseId": "opposing-divorced",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "2cfe76515e",
+    "caseId": "opposing-divorced",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "b6916456e9",
+    "caseId": "health-surgery",
+    "architecture": "A",
+    "variant": "production",
+    "targetWords": null,
+    "status": "completed"
+  },
+  {
+    "blindId": "21e09f0a6c",
+    "caseId": "health-surgery",
+    "architecture": "B",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "b91826b6ea",
+    "caseId": "health-surgery",
+    "architecture": "C",
+    "variant": "140",
+    "targetWords": 140,
+    "status": "completed"
+  },
+  {
+    "blindId": "fd53dcf6a8",
+    "caseId": "reg-a-mahican-why",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "5b49f1f811",
+    "caseId": "reg-a-mahican-why",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "6afebb7b54",
+    "caseId": "reg-a-mahican-why",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "failed"
+  },
+  {
+    "blindId": "e31eb2d5d4",
+    "caseId": "reg-a-mahican-why",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "fbb2a1b02a",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "4575c512c6",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "e734166adc",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "c3a6ae202b",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "434f072181",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "f34fbde56f",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "967dbaed7d",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "7214890768",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "ff364ea78f",
+    "caseId": "whip-fox-work",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "813f2b7180",
+    "caseId": "whip-fox-work",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "764934c4b3",
+    "caseId": "whip-fox-work",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "776c297dea",
+    "caseId": "whip-fox-work",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "cdc27391d0",
+    "caseId": "love-improve",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "93a72011f3",
+    "caseId": "love-improve",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "e0c439216d",
+    "caseId": "love-improve",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "b28f4842cc",
+    "caseId": "love-improve",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "29c45a875d",
+    "caseId": "petit-career",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "7a8c4941aa",
+    "caseId": "petit-career",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "6050473bbd",
+    "caseId": "petit-career",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "825f2b7beb",
+    "caseId": "petit-career",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "b5e59eaee9",
+    "caseId": "multilingual-dutch",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "973030564f",
+    "caseId": "multilingual-dutch",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "ed05aea54d",
+    "caseId": "multilingual-dutch",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "ceb2103e80",
+    "caseId": "multilingual-dutch",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "0bf4069ccd",
+    "caseId": "follow-up-obstacle",
+    "architecture": "B",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "2544a4b35f",
+    "caseId": "follow-up-obstacle",
+    "architecture": "C",
+    "variant": "80",
+    "targetWords": 80,
+    "status": "completed"
+  },
+  {
+    "blindId": "1494580c2c",
+    "caseId": "follow-up-obstacle",
+    "architecture": "B",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  },
+  {
+    "blindId": "3b9913ec12",
+    "caseId": "follow-up-obstacle",
+    "architecture": "C",
+    "variant": "220",
+    "targetWords": 220,
+    "status": "completed"
+  }
+]

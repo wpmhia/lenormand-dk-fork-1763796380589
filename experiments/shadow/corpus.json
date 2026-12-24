@@ -1,0 +1,213 @@
+[
+  {
+    "id": "reg-a-mahican-why",
+    "group": "exact-regression",
+    "spreadId": "sentence-5",
+    "question": "Why is Mahican being so awful to me this week?",
+    "cardIds": [11, 14, 15, 12, 10]
+  },
+  {
+    "id": "reg-b-happy-divorce",
+    "group": "exact-regression",
+    "spreadId": "comprehensive",
+    "question": "Will Mahican ultimately be happy after a divorce?",
+    "cardIds": [6, 34, 30, 35, 16, 8, 21, 32, 11]
+  },
+  {
+    "id": "reg-c-another-woman",
+    "group": "exact-regression",
+    "spreadId": "comprehensive",
+    "question": "Should I look for another woman?",
+    "cardIds": [15, 25, 29, 33, 28, 7, 34, 30, 2]
+  },
+  {
+    "id": "reg-d-divorce-restore",
+    "group": "exact-regression",
+    "spreadId": "grand-tableau",
+    "question": "Will maintaining my boundary lead to divorce or restoration of the marriage?",
+    "cardIds": [7, 8, 22, 17, 30, 35, 18, 25, 32, 20, 29, 27, 23, 34, 21, 24, 33, 12, 1, 4, 15, 3, 2, 26, 11, 10, 13, 9, 6, 16, 5, 14, 19, 31, 28, 36]
+  },
+  {
+    "id": "whip-fox-relationship",
+    "group": "pair-context-control",
+    "spreadId": "sentence-3",
+    "question": "Why does she act so coldly toward me?",
+    "cardIds": [11, 14, 15]
+  },
+  {
+    "id": "whip-fox-work",
+    "group": "pair-context-control",
+    "spreadId": "sentence-3",
+    "question": "Will my new job work out?",
+    "cardIds": [11, 14, 15]
+  },
+  {
+    "id": "love-improve",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "Will my relationship improve?",
+    "cardIds": [24, 21, 33]
+  },
+  {
+    "id": "love-distant",
+    "group": "quality-corpus",
+    "spreadId": "sentence-5",
+    "question": "Why does my partner feel distant?",
+    "cardIds": [14, 19, 16, 35, 31]
+  },
+  {
+    "id": "marriage-survive",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "Is my marriage going to survive?",
+    "cardIds": [25, 21, 33]
+  },
+  {
+    "id": "send-message",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "Should I send him a message?",
+    "cardIds": [27, 6, 21]
+  },
+  {
+    "id": "stay-or-leave",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "Should I stay or leave?",
+    "cardIds": [22, 6, 2]
+  },
+  {
+    "id": "single-love",
+    "group": "quality-corpus",
+    "spreadId": "single-card",
+    "question": "Does he still love me?",
+    "cardIds": [16]
+  },
+  {
+    "id": "daily-card",
+    "group": "quality-corpus",
+    "spreadId": "daily-card",
+    "question": "What does today hold for me?",
+    "cardIds": [9]
+  },
+  {
+    "id": "five-card-relationship",
+    "group": "quality-corpus",
+    "spreadId": "sentence-5",
+    "question": "Where is this relationship going?",
+    "cardIds": [24, 21, 33, 2, 25]
+  },
+  {
+    "id": "petit-career",
+    "group": "quality-corpus",
+    "spreadId": "comprehensive",
+    "question": "What does the next stretch of my career look like?",
+    "cardIds": [4, 22, 17, 8, 33, 2, 25, 31, 35]
+  },
+  {
+    "id": "grand-tableau-finance",
+    "group": "quality-corpus",
+    "spreadId": "grand-tableau",
+    "question": "What is the outlook for my finances?",
+    "cardIds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]
+  },
+  {
+    "id": "unseen-name",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "How does Casey feel about me?",
+    "cardIds": [24, 18, 25]
+  },
+  {
+    "id": "ambiguous",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "Will it work out?",
+    "cardIds": [2, 31, 33]
+  },
+  {
+    "id": "unrelated-mars",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "How is the weather on Mars?",
+    "cardIds": [2, 31, 33]
+  },
+  {
+    "id": "opposing-negative",
+    "group": "opposing-question",
+    "spreadId": "sentence-3",
+    "question": "Is my relationship falling apart?",
+    "cardIds": [24, 21, 33]
+  },
+  {
+    "id": "reversed-sequence",
+    "group": "controlled-comparison",
+    "spreadId": "sentence-3",
+    "question": "Will my relationship improve?",
+    "cardIds": [33, 21, 24]
+  },
+  {
+    "id": "heavy-relationship",
+    "group": "controlled-comparison",
+    "spreadId": "sentence-3",
+    "question": "Will my relationship improve?",
+    "cardIds": [21, 23, 36]
+  },
+  {
+    "id": "same-cards-career",
+    "group": "controlled-comparison",
+    "spreadId": "sentence-5",
+    "question": "Will my career improve?",
+    "cardIds": [14, 19, 16, 35, 31]
+  },
+  {
+    "id": "multilingual-dutch",
+    "group": "multilingual",
+    "spreadId": "sentence-3",
+    "question": "Worden we gelukkig in Nederland?",
+    "cardIds": [36, 32, 26]
+  },
+  {
+    "id": "multilingual-spanish",
+    "group": "multilingual",
+    "spreadId": "sentence-3",
+    "question": "¿Seremos felices en los Países Bajos?",
+    "cardIds": [36, 32, 26]
+  },
+  {
+    "id": "multilingual-japanese",
+    "group": "multilingual",
+    "spreadId": "sentence-3",
+    "question": "私たちはオランダで幸せになれますか？",
+    "cardIds": [36, 32, 26]
+  },
+  {
+    "id": "follow-up-obstacle",
+    "group": "follow-up",
+    "spreadId": "sentence-5",
+    "originalQuestion": "Will my relationship improve?",
+    "question": "What stands in the way?",
+    "cardIds": [24, 21, 33, 2, 25]
+  },
+  {
+    "id": "opposing-stay-married",
+    "group": "opposing-question",
+    "spreadId": "sentence-3",
+    "question": "Will we stay married?",
+    "cardIds": [8, 33, 2]
+  },
+  {
+    "id": "opposing-divorced",
+    "group": "opposing-question",
+    "spreadId": "sentence-3",
+    "question": "Will we get divorced?",
+    "cardIds": [8, 33, 2]
+  },
+  {
+    "id": "health-surgery",
+    "group": "quality-corpus",
+    "spreadId": "sentence-3",
+    "question": "Will my surgery go well?",
+    "cardIds": [5, 8, 31]
+  }
+]

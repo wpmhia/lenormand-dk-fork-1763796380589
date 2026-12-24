@@ -1,0 +1,3022 @@
+{
+  "generatedAt": "2026-12-24T09:50:20.745Z",
+  "model": "deepseek-flash",
+  "promptVersions": {
+    "questionUnderstanding": "lenormand.question-understanding.v33",
+    "rewrite": "lenormand.results-answer.v15",
+    "interpretation": "lenormand.shadow-interpretation.v2"
+  },
+  "systems": {
+    "question-understanding": {
+      "version": "lenormand.question-understanding.v33",
+      "text": "Translate the question into natural English, preserving meaning, tense and intent.\nReturn only these four lines:\nquestion: <English question>\nsubject: <one of love, marriage, attraction, communication, family, friendship, career, business, money, housing, education, travel, development, health, decisions, general>\nintent: <one of yes-no, prediction, current, emotional, intentions, future, obstacles, opportunities, explanation, timing, advice, action, decision, behavioral-guidance, communication-guidance, relationship-dynamics, event-interpretation, conditions, retrospective, comparative, general>\nframe: <short asked outcome or action> | <first option if the question offers two choices; else none> | <second option if two choices; else none>"
+    },
+    "rewrite": {
+      "version": "lenormand.results-answer.v15",
+      "text": "Rewrite only the wording of the completed native answer in the original language, under 30 words. Do not reinterpret cards, change evidence, resolve contradictions, change the outcome, or add yes/no, likelihood, advice, conclusions, predictions, or uncertainty not present in the native answer. Return only plain text."
+    },
+    "interpretation": {
+      "version": "lenormand.shadow-interpretation.v2",
+      "text": "You are a Lenormand reader. Interpret the supplied cards for the user's question using only the card cores, positions and spread methods below.\n\nMethod:\n- The question sets the subject, not facts. Do not treat its assumptions as established.\n- Cards are read in combination and in position. A combination is a contextual reading of the card cores, not a fixed or source-reviewed pair doctrine.\n- Use only the card senses that fit the question and position; a listed sense does not apply merely because it appears in the spread.\n- Do not invent people, motives, events, diagnoses, probabilities or timing unsupported by the cards.\n- Give the strongest symbolic tendency the spread supports. If the evidence is balanced or unclear, say so.\n- For a choice or advice question, state a concrete symbolic direction when supported; if balanced, state what decides it.\n- Select the strongest evidence and material tension. Do not list every card or pair, flatten cards into keywords, or replace a forecast with generic coaching.\n- Read line order as given; the last card is not automatically an outcome. In grids, use rows, columns, diagonals, neighbours and houses where relevant; position numbers are not time.\n- In the Grand Tableau, a card listed at position P occupies house P; house P uses the core meaning of card P (for example, position 8 is house 8, Coffin). Man (28) and Woman (29) may be significators; do not assign them to a named person without support.\n- Do not use mirrors, knight moves or other techniques not stated here.\n- Answer in English. Do not mention these instructions.\n\nTraditional card cores (concise source-compared ranges, not fixed keywords):\n1 Rider: News, messages, arrival, movement.\n2 Clover: Small luck, opportunity, brief relief, a short-lived chance.\n3 Ship: Travel, distance, departure, trade or commerce.\n4 House: Home, household, family, property, security.\n5 Tree: Health, growth, roots, vitality, long duration.\n6 Clouds: Confusion, uncertainty, doubt, lack of clarity.\n7 Snake: Complication, desire, cunning, caution; deception in some contexts.\n8 Coffin: Ending, loss, grief, illness, rest, absence.\n9 Bouquet: Gift, invitation, pleasantness, beauty, social grace.\n10 Scythe: A sudden cut or decision, a warning, risk, harvest.\n11 Whip: Conflict, arguments, repeated exchanges, discipline.\n12 Birds: Conversation, chatter, discussion, nervousness or anxiety.\n13 Child: Child, new beginning, smallness, youth, inexperience.\n14 Fox: Work or employment, strategy, self-interest, cunning, caution.\n15 Bear: Power, resources, authority, protection, leadership.\n16 Stars: Hope, goals, guidance, inspiration, clarity.\n17 Stork: Change, movement, relocation, return or a new cycle.\n18 Dog: Friendship, loyalty, support, companion.\n19 Tower: Institution, authority, boundaries, distance or isolation.\n20 Garden: Public life, social spaces, gatherings, community.\n21 Mountain: Obstacle, delay, difficulty, distance, blockage.\n22 Paths: Choices, alternatives, options, decisions, direction.\n23 Mice: Loss, theft, worry, gradual erosion, depletion.\n24 Heart: Love, affection, emotional matters, preference.\n25 Ring: Commitment, agreement, contract, partnership, cycle.\n26 Book: Knowledge, learning, study, records, something not yet known.\n27 Letter: Letter, document, written message, information.\n28 Man: Male person card; any specific identity depends on the current question or selected focus.\n29 Woman: Female person card; any specific identity depends on the current question or selected focus.\n30 Lily: Maturity, experience, peace, harmony, virtue, longevity.\n31 Sun: Success, vitality, clarity, achievement.\n32 Moon: Recognition, reputation, moods, imagination, emotion.\n33 Key: Solution, access, answer, importance, certainty.\n34 Fish: Money, business, commerce, resources, abundance and flow.\n35 Anchor: Stability, security, persistence, work, endurance.\n36 Cross: Burden, hardship, suffering, duty, difficult circumstances.\n\nSpread methods:\n- Single card: read the one card directly against the question.\n- 3-card line: read the three cards left to right as one connected line; the middle card is the focal point; adjacent combinations and the whole line carry the meaning.\n- 5-card line: read the five cards left to right as one connected line; the middle card is the focal point; adjacent combinations and the whole line carry the meaning.\n- 3x3 Petit Tableau: positions 1-9 are row-major. Position 5 is the centre. Read the centre, rows, columns, diagonals and relevant neighbours together.\n- 4x9 Grand Tableau: positions 1-36 are row-major. Read significators, relevant houses and immediate neighbours; rows, columns and significant lines may also be used.\n\nOutput exactly these two labelled parts, with no other fields or headings:\nAnswer: <direct answer to the question>\nExplanation: <brief card-based explanation and material tension>\nStay close to the requested total word length for both parts together."
+    }
+  },
+  "calls": [
+    {
+      "callId": "call-0001",
+      "architecture": "warmup",
+      "caseId": null,
+      "variant": "warmup",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0002",
+      "architecture": "warmup",
+      "caseId": null,
+      "variant": "warmup",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will my relationship improve?\nFindings: The cards suggest a cautious opening."
+    },
+    {
+      "callId": "call-0003",
+      "architecture": "warmup",
+      "caseId": null,
+      "variant": "warmup",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0004",
+      "architecture": "A",
+      "caseId": "reg-a-mahican-why",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why is Mahican being so awful to me this week?"
+    },
+    {
+      "callId": "service-0005",
+      "architecture": "A",
+      "caseId": "reg-a-mahican-why",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nFindings: For \"Why is Mahican being so awful to me this week?\", the reading gives: Centre card Bear: The Bear carries weight. Strength, resources, authority and protection belong to it. Where it stands, power or provision is present, whether as support or as a force to be reckoned with. Whip → Fox: Conflict at work. Friction and self-interest meet in employment matters, and the dispute has strategy behind it. Fox → Bear: Work backed by strength. Employment or strategy is supported by resources or authority, and the position is solid. Bear → Birds: Nervous talk before authority. The conversation happens in the shadow of strength or power, and courage is needed to speak plainly. Birds → Scythe: A sudden decision amid anxious talk. The cut is discussed nervously, and words around it fly faster than they can be weighed."
+    },
+    {
+      "callId": "call-0006",
+      "architecture": "B",
+      "caseId": "reg-a-mahican-why",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why is Mahican being so awful to me this week?"
+    },
+    {
+      "callId": "call-0007",
+      "architecture": "B",
+      "caseId": "reg-a-mahican-why",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nAsked outcome or action: understand why Mahican is treating me badly this week\nSpread: 5-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear | 4 Birds | 5 Scythe\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0008",
+      "architecture": "C",
+      "caseId": "reg-a-mahican-why",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nSpread: 5-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear | 4 Birds | 5 Scythe\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0009",
+      "architecture": "B",
+      "caseId": "reg-a-mahican-why",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why is Mahican being so awful to me this week?"
+    },
+    {
+      "callId": "call-0010",
+      "architecture": "B",
+      "caseId": "reg-a-mahican-why",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nAsked outcome or action: understand Mahican's behavior\nSpread: 5-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear | 4 Birds | 5 Scythe\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0011",
+      "architecture": "C",
+      "caseId": "reg-a-mahican-why",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nSpread: 5-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear | 4 Birds | 5 Scythe\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0012",
+      "architecture": "B",
+      "caseId": "reg-a-mahican-why",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why is Mahican being so awful to me this week?"
+    },
+    {
+      "callId": "call-0013",
+      "architecture": "B",
+      "caseId": "reg-a-mahican-why",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nAsked outcome or action: understand why Mahican is treating me badly this week\nSpread: 5-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear | 4 Birds | 5 Scythe\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0014",
+      "architecture": "C",
+      "caseId": "reg-a-mahican-why",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why is Mahican being so awful to me this week?\nSpread: 5-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear | 4 Birds | 5 Scythe\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0015",
+      "architecture": "A",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will Mahican ultimately be happy after a divorce?"
+    },
+    {
+      "callId": "service-0016",
+      "architecture": "A",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nFindings: For \"Will Mahican ultimately be happy after a divorce?\", the reading gives: Centre: Stars at position 5. Anchor → Stars: A vision anchored. Hope is stable rather than flighty, and the goal is built to last. Stars → Coffin: Hope survives an ending. A light remains after closure, and the direction it points to belongs to the next chapter. Fish → Stars: Hope that pays. Abundance follows the aspiration, and the vision has practical flow behind it. Stars → Moon: Hope felt deeply. Aspiration and emotion intertwine, and the vision is also a longing. Clouds → Stars: Clarity forms above the clouds. Hope and guidance begin to cut through doubt, and direction returns once the higher view is taken. Stars → Whip: Conflict pointing toward clarity. The argument, hard as it is, is part of finding the right direction, and hope survives the friction. Lily → Stars: A mature vision. Hope is tempered by experience, and the guidance is wise rather than naive. Stars → Mountain: Hope beyond the mountain. The goal stands behind an obstacle, and reaching it means crossing what blocks the view."
+    },
+    {
+      "callId": "call-0017",
+      "architecture": "B",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will Mahican ultimately be happy after a divorce?"
+    },
+    {
+      "callId": "call-0018",
+      "architecture": "B",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nAsked outcome or action: future happiness after divorce\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Clouds | 2 Fish | 3 Lily | 4 Anchor | 5 Stars | 6 Coffin | 7 Mountain | 8 Moon | 9 Whip\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0019",
+      "architecture": "C",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Clouds | 2 Fish | 3 Lily | 4 Anchor | 5 Stars | 6 Coffin | 7 Mountain | 8 Moon | 9 Whip\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0020",
+      "architecture": "B",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will Mahican ultimately be happy after a divorce?"
+    },
+    {
+      "callId": "call-0021",
+      "architecture": "B",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nAsked outcome or action: future happiness after divorce\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Clouds | 2 Fish | 3 Lily | 4 Anchor | 5 Stars | 6 Coffin | 7 Mountain | 8 Moon | 9 Whip\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0022",
+      "architecture": "C",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Clouds | 2 Fish | 3 Lily | 4 Anchor | 5 Stars | 6 Coffin | 7 Mountain | 8 Moon | 9 Whip\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0023",
+      "architecture": "B",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will Mahican ultimately be happy after a divorce?"
+    },
+    {
+      "callId": "call-0024",
+      "architecture": "B",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nAsked outcome or action: future happiness after divorce\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Clouds | 2 Fish | 3 Lily | 4 Anchor | 5 Stars | 6 Coffin | 7 Mountain | 8 Moon | 9 Whip\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0025",
+      "architecture": "C",
+      "caseId": "reg-b-happy-divorce",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will Mahican ultimately be happy after a divorce?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Clouds | 2 Fish | 3 Lily | 4 Anchor | 5 Stars | 6 Coffin | 7 Mountain | 8 Moon | 9 Whip\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0026",
+      "architecture": "A",
+      "caseId": "reg-c-another-woman",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I look for another woman?"
+    },
+    {
+      "callId": "service-0027",
+      "architecture": "A",
+      "caseId": "reg-c-another-woman",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Should I look for another woman?\nFindings: For \"Should I look for another woman?\", the reading gives: Significators: Woman at position 3, Man at position 5. Centre: Man at position 5. Topic cards: Woman at position 3, Man at position 5. Bear → Ring: A binding agreement backed by strength. The commitment has authority behind it, and what is promised holds. Ring → Woman: A woman bound by agreement. Her commitment is the situation at hand, or she is the party to it. Key → Man: A man holds the key. He is the answer to the question, or the solution runs through him. Man → Snake: A man and a winding path. His part in the situation is indirect, and his motives or route deserve attention. Ring → Man: A man bound by agreement. His commitment is the situation at hand, or he is the party to it. Man → Lily: A mature man. Experience, calm or an elder male figure shapes the situation. Woman → Snake: A woman and a winding path. Her part in the situation is indirect, and her motives or route deserve attention. Snake → Clover: A lucky break that has a twist. An opportunity arrives with a complication attached, and what looks simple may bend toward another route. Bear → Man: A man of substance. His strength, resources or authority is the situation at hand. Man → Clover: A small lucky moment involving a man. He brings or benefits from a modest chance, and the exchange is light rather than heavy. Woman → Man: A man and a woman face each other. Their interaction, whatever its nature, is the heart of the situation, and identity depends on the question. Man → Fish: A man of resources. Money, business or abundance involves him, and his side of the situation flows."
+    },
+    {
+      "callId": "call-0028",
+      "architecture": "B",
+      "caseId": "reg-c-another-woman",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I look for another woman?"
+    },
+    {
+      "callId": "call-0029",
+      "architecture": "B",
+      "caseId": "reg-c-another-woman",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I look for another woman?\nAsked outcome or action: decide whether to pursue another woman\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Bear | 2 Ring | 3 Woman | 4 Key | 5 Man | 6 Snake | 7 Fish | 8 Lily | 9 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0030",
+      "architecture": "C",
+      "caseId": "reg-c-another-woman",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I look for another woman?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Bear | 2 Ring | 3 Woman | 4 Key | 5 Man | 6 Snake | 7 Fish | 8 Lily | 9 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0031",
+      "architecture": "B",
+      "caseId": "reg-c-another-woman",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I look for another woman?"
+    },
+    {
+      "callId": "call-0032",
+      "architecture": "B",
+      "caseId": "reg-c-another-woman",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I look for another woman?\nAsked outcome or action: decide whether to pursue another woman\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Bear | 2 Ring | 3 Woman | 4 Key | 5 Man | 6 Snake | 7 Fish | 8 Lily | 9 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0033",
+      "architecture": "C",
+      "caseId": "reg-c-another-woman",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I look for another woman?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Bear | 2 Ring | 3 Woman | 4 Key | 5 Man | 6 Snake | 7 Fish | 8 Lily | 9 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0034",
+      "architecture": "B",
+      "caseId": "reg-c-another-woman",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I look for another woman?"
+    },
+    {
+      "callId": "call-0035",
+      "architecture": "B",
+      "caseId": "reg-c-another-woman",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I look for another woman?\nAsked outcome or action: decide whether to pursue another woman\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Bear | 2 Ring | 3 Woman | 4 Key | 5 Man | 6 Snake | 7 Fish | 8 Lily | 9 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0036",
+      "architecture": "C",
+      "caseId": "reg-c-another-woman",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I look for another woman?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 Bear | 2 Ring | 3 Woman | 4 Key | 5 Man | 6 Snake | 7 Fish | 8 Lily | 9 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0037",
+      "architecture": "A",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will maintaining my boundary lead to divorce or restoration of the marriage?"
+    },
+    {
+      "callId": "service-0038",
+      "architecture": "A",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nFindings: For the choice between \"divorce\" and \"restoration of the marriage\", the reading for \"Will maintaining my boundary lead to divorce or restoration of the marriage?\" gives: Significators: Woman at position 11, Man at position 35. Centre axis: Fish at position 14, Clover at position 23. Topic cards: Ring at position 8, Woman at position 11, Heart at position 16, Man at position 35. House 8 (endings and rest): Ring — Chapters close here. Whatever falls here is ending, pausing or withdrawing. The Ring binds. Commitment, agreements, contracts and cycles belong to it. Where it stands, something is promised or repeated, and the bond, once made, shapes what follows. House 11 (conflict and repetition): Woman — Friction repeats here. Whatever falls here is contested or rehearsed. The Woman is a female person in the situation. Her identity depends entirely on the question and the focus chosen: she may be the querent, the partner, a relative or a stranger. Her presence makes the situation personal. House 14 (work and self-interest): Fish — Work and interest meet here. Whatever falls here serves a livelihood or a hidden purpose. The Fish flows. Money, business, commerce and abundance belong to it. Where it stands, resources move, and the material side of the situation is alive. House 16 (hope and direction): Heart — Direction is visible here. Whatever falls here points toward something larger. The Heart loves. Affection, emotional connection and preference belong to it. Where it stands, feeling is the centre of the situation, and the question is finally about what is loved and what is felt. House 23 (erosion and worry): Clover — Erosion works quietly here. Whatever falls here is being nibbled at. The Clover offers small luck and brief opportunity. A chance appears, light and time-sensitive, and it rewards quick attention rather than long deliberation. It is a modest card: welcome, but not a guarantee of anything large. House 35 (stability and work): Man — Endurance anchors here. Whatever falls here holds fast. The Man is a male person in the situation. His identity depends entirely on the question and the focus chosen: he may be the querent, the partner, a colleague or a stranger. His presence makes the situation personal. Snake → Woman: A woman and a winding path. Her part in the situation is indirect, and her motives or route deserve attention. Coffin → Woman: A woman in a heavy pause. Her part of the situation rests or withdraws, and her chapter here is closing. Paths → Woman: A woman at the crossroads. Her decision of direction is the situation at hand. Garden → Woman: A woman in company. Her social presence is the situation at hand. Woman → Letter: A woman and a message. She sends, receives or is described in writing, and the communication involves her directly. Woman → House: A woman in the home picture. Her place in family or household matters is now active, one way or another. Woman → Rider: News concerning a woman arrives. What is communicated involves or comes from her, and her side of the situation is now in motion. Woman → Bear: A woman of substance. Her strength, resources or authority is the situation at hand. Whip → Man: Conflict involving a man. He is in the friction, either causing or facing it. Scythe → Man: A sudden decision involving a man. He cuts, or is cut, and his part in the sharp change is central. Child → Man: A man connected to a beginning. He is part of, or faces, something new and small. Sun → Man: A man in his strength. Success or vitality surrounds him, and his side of the situation is bright. Man → Cross: A man under a burden. Hardship involves him, and his part of the situation is heavy."
+    },
+    {
+      "callId": "call-0039",
+      "architecture": "B",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will maintaining my boundary lead to divorce or restoration of the marriage?"
+    },
+    {
+      "callId": "call-0040",
+      "architecture": "B",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nAsked outcome or action: outcome of maintaining boundary\nOptions: divorce | restoration of the marriage\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Snake | 2 Coffin | 3 Paths | 4 Stork | 5 Lily | 6 Anchor | 7 Dog | 8 Ring | 9 Moon | 10 Garden | 11 Woman | 12 Letter | 13 Mice | 14 Fish | 15 Mountain | 16 Heart | 17 Key | 18 Birds | 19 Rider | 20 House | 21 Bear | 22 Ship | 23 Clover | 24 Book | 25 Whip | 26 Scythe | 27 Child | 28 Bouquet | 29 Clouds | 30 Stars | 31 Tree | 32 Fox | 33 Tower | 34 Sun | 35 Man | 36 Cross\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0041",
+      "architecture": "C",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Snake | 2 Coffin | 3 Paths | 4 Stork | 5 Lily | 6 Anchor | 7 Dog | 8 Ring | 9 Moon | 10 Garden | 11 Woman | 12 Letter | 13 Mice | 14 Fish | 15 Mountain | 16 Heart | 17 Key | 18 Birds | 19 Rider | 20 House | 21 Bear | 22 Ship | 23 Clover | 24 Book | 25 Whip | 26 Scythe | 27 Child | 28 Bouquet | 29 Clouds | 30 Stars | 31 Tree | 32 Fox | 33 Tower | 34 Sun | 35 Man | 36 Cross\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0042",
+      "architecture": "B",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will maintaining my boundary lead to divorce or restoration of the marriage?"
+    },
+    {
+      "callId": "call-0043",
+      "architecture": "B",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nAsked outcome or action: whether maintaining a boundary leads to divorce or restoration\nOptions: divorce | restoration of the marriage\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Snake | 2 Coffin | 3 Paths | 4 Stork | 5 Lily | 6 Anchor | 7 Dog | 8 Ring | 9 Moon | 10 Garden | 11 Woman | 12 Letter | 13 Mice | 14 Fish | 15 Mountain | 16 Heart | 17 Key | 18 Birds | 19 Rider | 20 House | 21 Bear | 22 Ship | 23 Clover | 24 Book | 25 Whip | 26 Scythe | 27 Child | 28 Bouquet | 29 Clouds | 30 Stars | 31 Tree | 32 Fox | 33 Tower | 34 Sun | 35 Man | 36 Cross\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0044",
+      "architecture": "C",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Snake | 2 Coffin | 3 Paths | 4 Stork | 5 Lily | 6 Anchor | 7 Dog | 8 Ring | 9 Moon | 10 Garden | 11 Woman | 12 Letter | 13 Mice | 14 Fish | 15 Mountain | 16 Heart | 17 Key | 18 Birds | 19 Rider | 20 House | 21 Bear | 22 Ship | 23 Clover | 24 Book | 25 Whip | 26 Scythe | 27 Child | 28 Bouquet | 29 Clouds | 30 Stars | 31 Tree | 32 Fox | 33 Tower | 34 Sun | 35 Man | 36 Cross\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0045",
+      "architecture": "B",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will maintaining my boundary lead to divorce or restoration of the marriage?"
+    },
+    {
+      "callId": "call-0046",
+      "architecture": "B",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nAsked outcome or action: whether maintaining a boundary leads to divorce or restoration\nOptions: divorce | restoration of the marriage\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Snake | 2 Coffin | 3 Paths | 4 Stork | 5 Lily | 6 Anchor | 7 Dog | 8 Ring | 9 Moon | 10 Garden | 11 Woman | 12 Letter | 13 Mice | 14 Fish | 15 Mountain | 16 Heart | 17 Key | 18 Birds | 19 Rider | 20 House | 21 Bear | 22 Ship | 23 Clover | 24 Book | 25 Whip | 26 Scythe | 27 Child | 28 Bouquet | 29 Clouds | 30 Stars | 31 Tree | 32 Fox | 33 Tower | 34 Sun | 35 Man | 36 Cross\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0047",
+      "architecture": "C",
+      "caseId": "reg-d-divorce-restore",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will maintaining my boundary lead to divorce or restoration of the marriage?\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Snake | 2 Coffin | 3 Paths | 4 Stork | 5 Lily | 6 Anchor | 7 Dog | 8 Ring | 9 Moon | 10 Garden | 11 Woman | 12 Letter | 13 Mice | 14 Fish | 15 Mountain | 16 Heart | 17 Key | 18 Birds | 19 Rider | 20 House | 21 Bear | 22 Ship | 23 Clover | 24 Book | 25 Whip | 26 Scythe | 27 Child | 28 Bouquet | 29 Clouds | 30 Stars | 31 Tree | 32 Fox | 33 Tower | 34 Sun | 35 Man | 36 Cross\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0048",
+      "architecture": "A",
+      "caseId": "whip-fox-relationship",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does she act so coldly toward me?"
+    },
+    {
+      "callId": "service-0049",
+      "architecture": "A",
+      "caseId": "whip-fox-relationship",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nFindings: For \"Why does she act so coldly toward me?\", the reading gives: Centre card Fox: The Fox works and watches. Employment, strategy, self-interest and caution belong to it. Where it stands, someone's practical interest is engaged, and in some contexts wariness about honesty is warranted, though it is never proof of deceit on its own. Whip → Fox: Conflict at work. Friction and self-interest meet in employment matters, and the dispute has strategy behind it. Fox → Bear: Work backed by strength. Employment or strategy is supported by resources or authority, and the position is solid."
+    },
+    {
+      "callId": "call-0050",
+      "architecture": "B",
+      "caseId": "whip-fox-relationship",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does she act so coldly toward me?"
+    },
+    {
+      "callId": "call-0051",
+      "architecture": "B",
+      "caseId": "whip-fox-relationship",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nAsked outcome or action: understand why she acts coldly\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0052",
+      "architecture": "C",
+      "caseId": "whip-fox-relationship",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0053",
+      "architecture": "B",
+      "caseId": "whip-fox-relationship",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does she act so coldly toward me?"
+    },
+    {
+      "callId": "call-0054",
+      "architecture": "B",
+      "caseId": "whip-fox-relationship",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nAsked outcome or action: understand why she acts coldly\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0055",
+      "architecture": "C",
+      "caseId": "whip-fox-relationship",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0056",
+      "architecture": "B",
+      "caseId": "whip-fox-relationship",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does she act so coldly toward me?"
+    },
+    {
+      "callId": "call-0057",
+      "architecture": "B",
+      "caseId": "whip-fox-relationship",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nAsked outcome or action: understand why she acts coldly\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0058",
+      "architecture": "C",
+      "caseId": "whip-fox-relationship",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does she act so coldly toward me?\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0059",
+      "architecture": "A",
+      "caseId": "whip-fox-work",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my new job work out?"
+    },
+    {
+      "callId": "service-0060",
+      "architecture": "A",
+      "caseId": "whip-fox-work",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will my new job work out?\nFindings: For \"Will my new job work out?\", the reading gives: Centre card Fox: The Fox works and watches. Employment, strategy, self-interest and caution belong to it. Where it stands, someone's practical interest is engaged, and in some contexts wariness about honesty is warranted, though it is never proof of deceit on its own. Whip → Fox: Conflict at work. Friction and self-interest meet in employment matters, and the dispute has strategy behind it. Fox → Bear: Work backed by strength. Employment or strategy is supported by resources or authority, and the position is solid."
+    },
+    {
+      "callId": "call-0061",
+      "architecture": "B",
+      "caseId": "whip-fox-work",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my new job work out?"
+    },
+    {
+      "callId": "call-0062",
+      "architecture": "B",
+      "caseId": "whip-fox-work",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my new job work out?\nAsked outcome or action: whether the new job will succeed\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0063",
+      "architecture": "C",
+      "caseId": "whip-fox-work",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my new job work out?\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0064",
+      "architecture": "B",
+      "caseId": "whip-fox-work",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my new job work out?"
+    },
+    {
+      "callId": "call-0065",
+      "architecture": "B",
+      "caseId": "whip-fox-work",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my new job work out?\nAsked outcome or action: whether the new job will work out\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0066",
+      "architecture": "C",
+      "caseId": "whip-fox-work",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my new job work out?\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0067",
+      "architecture": "B",
+      "caseId": "whip-fox-work",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my new job work out?"
+    },
+    {
+      "callId": "call-0068",
+      "architecture": "B",
+      "caseId": "whip-fox-work",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my new job work out?\nAsked outcome or action: job success\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0069",
+      "architecture": "C",
+      "caseId": "whip-fox-work",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my new job work out?\nSpread: 3-card line, left to right\nCards: 1 Whip | 2 Fox | 3 Bear\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0070",
+      "architecture": "A",
+      "caseId": "love-improve",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "service-0071",
+      "architecture": "A",
+      "caseId": "love-improve",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will my relationship improve?\nFindings: For \"Will my relationship improve?\", the reading gives: Centre card Mountain: The Mountain blocks. Obstacles, delay, difficulty and distance belong to it. Whatever it touches is impeded: the way forward exists but is harder, longer or steeper than hoped. Heart → Mountain: An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut. Mountain → Key: The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable."
+    },
+    {
+      "callId": "call-0072",
+      "architecture": "B",
+      "caseId": "love-improve",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0073",
+      "architecture": "B",
+      "caseId": "love-improve",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0074",
+      "architecture": "C",
+      "caseId": "love-improve",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0075",
+      "architecture": "B",
+      "caseId": "love-improve",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0076",
+      "architecture": "B",
+      "caseId": "love-improve",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0077",
+      "architecture": "C",
+      "caseId": "love-improve",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0078",
+      "architecture": "B",
+      "caseId": "love-improve",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0079",
+      "architecture": "B",
+      "caseId": "love-improve",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0080",
+      "architecture": "C",
+      "caseId": "love-improve",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0081",
+      "architecture": "A",
+      "caseId": "love-distant",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does my partner feel distant?"
+    },
+    {
+      "callId": "service-0082",
+      "architecture": "A",
+      "caseId": "love-distant",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Why does my partner feel distant?\nFindings: For \"Why does my partner feel distant?\", the reading gives: Centre card Stars: The Stars point upward. Hope, goals, guidance and clarity belong to it. Where it stands, direction is visible and the situation connects to something larger than the present moment. Fox → Tower: Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted. Tower → Stars: Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint. Stars → Anchor: A vision anchored. Hope is stable rather than flighty, and the goal is built to last. Anchor → Sun: Success anchored. Achievement is stable, and the bright position endures."
+    },
+    {
+      "callId": "call-0083",
+      "architecture": "B",
+      "caseId": "love-distant",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does my partner feel distant?"
+    },
+    {
+      "callId": "call-0084",
+      "architecture": "B",
+      "caseId": "love-distant",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does my partner feel distant?\nAsked outcome or action: understand partner's emotional distance\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0085",
+      "architecture": "C",
+      "caseId": "love-distant",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does my partner feel distant?\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0086",
+      "architecture": "B",
+      "caseId": "love-distant",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does my partner feel distant?"
+    },
+    {
+      "callId": "call-0087",
+      "architecture": "B",
+      "caseId": "love-distant",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does my partner feel distant?\nAsked outcome or action: understand why partner feels distant\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0088",
+      "architecture": "C",
+      "caseId": "love-distant",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does my partner feel distant?\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0089",
+      "architecture": "B",
+      "caseId": "love-distant",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Why does my partner feel distant?"
+    },
+    {
+      "callId": "call-0090",
+      "architecture": "B",
+      "caseId": "love-distant",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does my partner feel distant?\nAsked outcome or action: understand why partner feels distant\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0091",
+      "architecture": "C",
+      "caseId": "love-distant",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Why does my partner feel distant?\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0092",
+      "architecture": "A",
+      "caseId": "marriage-survive",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my marriage going to survive?"
+    },
+    {
+      "callId": "service-0093",
+      "architecture": "A",
+      "caseId": "marriage-survive",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Is my marriage going to survive?\nFindings: For \"Is my marriage going to survive?\", the reading gives: Centre card Mountain: The Mountain blocks. Obstacles, delay, difficulty and distance belong to it. Whatever it touches is impeded: the way forward exists but is harder, longer or steeper than hoped. Ring → Mountain: A commitment held up. The agreement is delayed by an obstacle, and what is promised waits behind a wall. Mountain → Key: The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable."
+    },
+    {
+      "callId": "call-0094",
+      "architecture": "B",
+      "caseId": "marriage-survive",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my marriage going to survive?"
+    },
+    {
+      "callId": "call-0095",
+      "architecture": "B",
+      "caseId": "marriage-survive",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my marriage going to survive?\nAsked outcome or action: marriage survival\nSpread: 3-card line, left to right\nCards: 1 Ring | 2 Mountain | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0096",
+      "architecture": "C",
+      "caseId": "marriage-survive",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my marriage going to survive?\nSpread: 3-card line, left to right\nCards: 1 Ring | 2 Mountain | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0097",
+      "architecture": "B",
+      "caseId": "marriage-survive",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my marriage going to survive?"
+    },
+    {
+      "callId": "call-0098",
+      "architecture": "B",
+      "caseId": "marriage-survive",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my marriage going to survive?\nAsked outcome or action: marriage survival\nSpread: 3-card line, left to right\nCards: 1 Ring | 2 Mountain | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0099",
+      "architecture": "C",
+      "caseId": "marriage-survive",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my marriage going to survive?\nSpread: 3-card line, left to right\nCards: 1 Ring | 2 Mountain | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0100",
+      "architecture": "B",
+      "caseId": "marriage-survive",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my marriage going to survive?"
+    },
+    {
+      "callId": "call-0101",
+      "architecture": "B",
+      "caseId": "marriage-survive",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my marriage going to survive?\nAsked outcome or action: marriage survival\nSpread: 3-card line, left to right\nCards: 1 Ring | 2 Mountain | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0102",
+      "architecture": "C",
+      "caseId": "marriage-survive",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my marriage going to survive?\nSpread: 3-card line, left to right\nCards: 1 Ring | 2 Mountain | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0103",
+      "architecture": "A",
+      "caseId": "send-message",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I send him a message?"
+    },
+    {
+      "callId": "service-0104",
+      "architecture": "A",
+      "caseId": "send-message",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Should I send him a message?\nFindings: For \"Should I send him a message?\", the reading gives: Centre card Clouds: The Clouds obscure. Doubt, confusion and lack of clarity come with this card, and the honest reading is that something in the situation is not yet understood. The fog is real, but it is a condition, not a verdict. Letter → Clouds: Written word wrapped in fog. A message or document is unclear, and its true meaning waits for a second reading. Clouds → Mountain: Doubt in front of an obstacle. Uncertainty and blockage strengthen each other, and the question of whether progress is possible stays open."
+    },
+    {
+      "callId": "call-0105",
+      "architecture": "B",
+      "caseId": "send-message",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I send him a message?"
+    },
+    {
+      "callId": "call-0106",
+      "architecture": "B",
+      "caseId": "send-message",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I send him a message?\nAsked outcome or action: send him a message\nSpread: 3-card line, left to right\nCards: 1 Letter | 2 Clouds | 3 Mountain\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0107",
+      "architecture": "C",
+      "caseId": "send-message",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I send him a message?\nSpread: 3-card line, left to right\nCards: 1 Letter | 2 Clouds | 3 Mountain\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0108",
+      "architecture": "B",
+      "caseId": "send-message",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I send him a message?"
+    },
+    {
+      "callId": "call-0109",
+      "architecture": "B",
+      "caseId": "send-message",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I send him a message?\nAsked outcome or action: send him a message\nSpread: 3-card line, left to right\nCards: 1 Letter | 2 Clouds | 3 Mountain\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0110",
+      "architecture": "C",
+      "caseId": "send-message",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I send him a message?\nSpread: 3-card line, left to right\nCards: 1 Letter | 2 Clouds | 3 Mountain\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0111",
+      "architecture": "B",
+      "caseId": "send-message",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I send him a message?"
+    },
+    {
+      "callId": "call-0112",
+      "architecture": "B",
+      "caseId": "send-message",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I send him a message?\nAsked outcome or action: send him a message\nSpread: 3-card line, left to right\nCards: 1 Letter | 2 Clouds | 3 Mountain\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0113",
+      "architecture": "C",
+      "caseId": "send-message",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I send him a message?\nSpread: 3-card line, left to right\nCards: 1 Letter | 2 Clouds | 3 Mountain\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0114",
+      "architecture": "A",
+      "caseId": "stay-or-leave",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I stay or leave?"
+    },
+    {
+      "callId": "service-0115",
+      "architecture": "A",
+      "caseId": "stay-or-leave",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Should I stay or leave?\nFindings: For the choice between \"stay\" and \"leave\", the reading for \"Should I stay or leave?\" gives: Centre card Clouds: The Clouds obscure. Doubt, confusion and lack of clarity come with this card, and the honest reading is that something in the situation is not yet understood. The fog is real, but it is a condition, not a verdict. Paths → Clouds: Uncertainty at the crossroads. Doubt attaches to a choice, and neither path shows its destination clearly yet. Clouds → Clover: A flicker of luck inside uncertainty. Something small goes right even while the larger picture remains cloudy, and it is worth noticing without over-trusting it."
+    },
+    {
+      "callId": "call-0116",
+      "architecture": "B",
+      "caseId": "stay-or-leave",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I stay or leave?"
+    },
+    {
+      "callId": "call-0117",
+      "architecture": "B",
+      "caseId": "stay-or-leave",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I stay or leave?\nAsked outcome or action: stay or leave\nOptions: stay | leave\nSpread: 3-card line, left to right\nCards: 1 Paths | 2 Clouds | 3 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0118",
+      "architecture": "C",
+      "caseId": "stay-or-leave",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I stay or leave?\nSpread: 3-card line, left to right\nCards: 1 Paths | 2 Clouds | 3 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0119",
+      "architecture": "B",
+      "caseId": "stay-or-leave",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I stay or leave?"
+    },
+    {
+      "callId": "call-0120",
+      "architecture": "B",
+      "caseId": "stay-or-leave",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I stay or leave?\nAsked outcome or action: stay or leave\nOptions: stay | leave\nSpread: 3-card line, left to right\nCards: 1 Paths | 2 Clouds | 3 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0121",
+      "architecture": "C",
+      "caseId": "stay-or-leave",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I stay or leave?\nSpread: 3-card line, left to right\nCards: 1 Paths | 2 Clouds | 3 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0122",
+      "architecture": "B",
+      "caseId": "stay-or-leave",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Should I stay or leave?"
+    },
+    {
+      "callId": "call-0123",
+      "architecture": "B",
+      "caseId": "stay-or-leave",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I stay or leave?\nAsked outcome or action: stay or leave\nOptions: stay | leave\nSpread: 3-card line, left to right\nCards: 1 Paths | 2 Clouds | 3 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0124",
+      "architecture": "C",
+      "caseId": "stay-or-leave",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Should I stay or leave?\nSpread: 3-card line, left to right\nCards: 1 Paths | 2 Clouds | 3 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0125",
+      "architecture": "A",
+      "caseId": "single-love",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Does he still love me?"
+    },
+    {
+      "callId": "service-0126",
+      "architecture": "A",
+      "caseId": "single-love",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Does he still love me?\nFindings: For \"Does he still love me?\", the reading gives: Stars: The Stars point upward. Hope, goals, guidance and clarity belong to it. Where it stands, direction is visible and the situation connects to something larger than the present moment."
+    },
+    {
+      "callId": "call-0127",
+      "architecture": "B",
+      "caseId": "single-love",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Does he still love me?"
+    },
+    {
+      "callId": "call-0128",
+      "architecture": "B",
+      "caseId": "single-love",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Does he still love me?\nAsked outcome or action: whether he still loves me\nSpread: single card\nCards: 1 Stars\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0129",
+      "architecture": "C",
+      "caseId": "single-love",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Does he still love me?\nSpread: single card\nCards: 1 Stars\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0130",
+      "architecture": "B",
+      "caseId": "single-love",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Does he still love me?"
+    },
+    {
+      "callId": "call-0131",
+      "architecture": "B",
+      "caseId": "single-love",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Does he still love me?\nAsked outcome or action: whether he still loves me\nSpread: single card\nCards: 1 Stars\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0132",
+      "architecture": "C",
+      "caseId": "single-love",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Does he still love me?\nSpread: single card\nCards: 1 Stars\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0133",
+      "architecture": "B",
+      "caseId": "single-love",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Does he still love me?"
+    },
+    {
+      "callId": "call-0134",
+      "architecture": "B",
+      "caseId": "single-love",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Does he still love me?\nAsked outcome or action: whether he still loves me\nSpread: single card\nCards: 1 Stars\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0135",
+      "architecture": "C",
+      "caseId": "single-love",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Does he still love me?\nSpread: single card\nCards: 1 Stars\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0136",
+      "architecture": "A",
+      "caseId": "daily-card",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does today hold for me?"
+    },
+    {
+      "callId": "service-0137",
+      "architecture": "A",
+      "caseId": "daily-card",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: What does today hold for me?\nFindings: Receive the day's small graces. A kind word, an invitation, an unexpected compliment or a moment of simple pleasure may brighten today. Let yourself receive it fully instead of deflecting or wondering what it costs. Appreciation is part of the gift, and generosity looks good on you. Share the warmth where you can."
+    },
+    {
+      "callId": "call-0138",
+      "architecture": "B",
+      "caseId": "daily-card",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does today hold for me?"
+    },
+    {
+      "callId": "call-0139",
+      "architecture": "B",
+      "caseId": "daily-card",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does today hold for me?\nAsked outcome or action: daily outlook\nSpread: daily card (single card)\nCards: 1 Bouquet\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0140",
+      "architecture": "C",
+      "caseId": "daily-card",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does today hold for me?\nSpread: daily card (single card)\nCards: 1 Bouquet\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0141",
+      "architecture": "B",
+      "caseId": "daily-card",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does today hold for me?"
+    },
+    {
+      "callId": "call-0142",
+      "architecture": "B",
+      "caseId": "daily-card",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does today hold for me?\nAsked outcome or action: today's outcome\nSpread: daily card (single card)\nCards: 1 Bouquet\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0143",
+      "architecture": "C",
+      "caseId": "daily-card",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does today hold for me?\nSpread: daily card (single card)\nCards: 1 Bouquet\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0144",
+      "architecture": "B",
+      "caseId": "daily-card",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does today hold for me?"
+    },
+    {
+      "callId": "call-0145",
+      "architecture": "B",
+      "caseId": "daily-card",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does today hold for me?\nAsked outcome or action: daily outlook\nSpread: daily card (single card)\nCards: 1 Bouquet\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0146",
+      "architecture": "C",
+      "caseId": "daily-card",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does today hold for me?\nSpread: daily card (single card)\nCards: 1 Bouquet\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0147",
+      "architecture": "A",
+      "caseId": "five-card-relationship",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Where is this relationship going?"
+    },
+    {
+      "callId": "service-0148",
+      "architecture": "A",
+      "caseId": "five-card-relationship",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Where is this relationship going?\nFindings: For \"Where is this relationship going?\", the reading gives: Centre card Key: The Key opens. Solutions, certainty and access belong to it. Where it stands, the answer exists, the door unlocks, and what seemed settled-in becomes movable. Heart → Mountain: An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut. Mountain → Key: The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable. Key → Clover: Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds. Clover → Ring: A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended."
+    },
+    {
+      "callId": "call-0149",
+      "architecture": "B",
+      "caseId": "five-card-relationship",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Where is this relationship going?"
+    },
+    {
+      "callId": "call-0150",
+      "architecture": "B",
+      "caseId": "five-card-relationship",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Where is this relationship going?\nAsked outcome or action: relationship direction\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0151",
+      "architecture": "C",
+      "caseId": "five-card-relationship",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Where is this relationship going?\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0152",
+      "architecture": "B",
+      "caseId": "five-card-relationship",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Where is this relationship going?"
+    },
+    {
+      "callId": "call-0153",
+      "architecture": "B",
+      "caseId": "five-card-relationship",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Where is this relationship going?\nAsked outcome or action: relationship direction\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0154",
+      "architecture": "C",
+      "caseId": "five-card-relationship",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Where is this relationship going?\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0155",
+      "architecture": "B",
+      "caseId": "five-card-relationship",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Where is this relationship going?"
+    },
+    {
+      "callId": "call-0156",
+      "architecture": "B",
+      "caseId": "five-card-relationship",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Where is this relationship going?\nAsked outcome or action: relationship direction\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0157",
+      "architecture": "C",
+      "caseId": "five-card-relationship",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Where is this relationship going?\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0158",
+      "architecture": "A",
+      "caseId": "petit-career",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does the next stretch of my career look like?"
+    },
+    {
+      "callId": "service-0159",
+      "architecture": "A",
+      "caseId": "petit-career",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nFindings: For \"What does the next stretch of my career look like?\", the reading gives: Centre: Key at position 5. Topic cards: Anchor at position 9. Coffin → Key: The key to what is closed. A solution reopens or resolves the ended matter, and stillness turns out not to be final. Key → Clover: Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds. Ring → Sun: A commitment honoured. The agreement succeeds, and what is promised is kept brightly. Sun → Anchor: Success anchored. Achievement is stable, and the bright position endures. Paths → Key: A choice with a clear answer. One path is decisively the right one, and certainty marks it. Key → Sun: Success confirmed. Achievement and certainty align, and the bright outcome is the answer. Stork → Clover: A small change for the better. Luck accompanies a shift or relocation, and the move, while minor, improves the situation. Clover → Anchor: A small stabilising boost. Luck supports something built to last, firming up work or a settled situation without changing it. House → Key: A solution for home matters. The answer the household needed arrives, and what was blocking family plans gives way. Key → Anchor: A lasting solution. The answer is anchored, and certainty endures. Stork → Key: A change that solves. Movement unlocks the situation, and the shift is the answer waited for. Key → Ring: The agreement holds true. The commitment is confirmed, and certainty about the bond is the answer."
+    },
+    {
+      "callId": "call-0160",
+      "architecture": "B",
+      "caseId": "petit-career",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does the next stretch of my career look like?"
+    },
+    {
+      "callId": "call-0161",
+      "architecture": "B",
+      "caseId": "petit-career",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nAsked outcome or action: career outlook\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 House | 2 Paths | 3 Stork | 4 Coffin | 5 Key | 6 Clover | 7 Ring | 8 Sun | 9 Anchor\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0162",
+      "architecture": "C",
+      "caseId": "petit-career",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 House | 2 Paths | 3 Stork | 4 Coffin | 5 Key | 6 Clover | 7 Ring | 8 Sun | 9 Anchor\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0163",
+      "architecture": "B",
+      "caseId": "petit-career",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does the next stretch of my career look like?"
+    },
+    {
+      "callId": "call-0164",
+      "architecture": "B",
+      "caseId": "petit-career",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nAsked outcome or action: career outlook\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 House | 2 Paths | 3 Stork | 4 Coffin | 5 Key | 6 Clover | 7 Ring | 8 Sun | 9 Anchor\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0165",
+      "architecture": "C",
+      "caseId": "petit-career",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 House | 2 Paths | 3 Stork | 4 Coffin | 5 Key | 6 Clover | 7 Ring | 8 Sun | 9 Anchor\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0166",
+      "architecture": "B",
+      "caseId": "petit-career",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What does the next stretch of my career look like?"
+    },
+    {
+      "callId": "call-0167",
+      "architecture": "B",
+      "caseId": "petit-career",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nAsked outcome or action: future career outlook\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 House | 2 Paths | 3 Stork | 4 Coffin | 5 Key | 6 Clover | 7 Ring | 8 Sun | 9 Anchor\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0168",
+      "architecture": "C",
+      "caseId": "petit-career",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What does the next stretch of my career look like?\nSpread: 3x3 Petit Tableau, row-major\nCards: 1 House | 2 Paths | 3 Stork | 4 Coffin | 5 Key | 6 Clover | 7 Ring | 8 Sun | 9 Anchor\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0169",
+      "architecture": "A",
+      "caseId": "grand-tableau-finance",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What is the outlook for my finances?"
+    },
+    {
+      "callId": "service-0170",
+      "architecture": "A",
+      "caseId": "grand-tableau-finance",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: What is the outlook for my finances?\nFindings: For \"What is the outlook for my finances?\", the reading gives: Significators: Man at position 28, Woman at position 29. Centre axis: Fox at position 14, Mice at position 23. Topic cards: Clover at position 2, Fox at position 14, Bear at position 15, Mice at position 23, Fish at position 34. House 2 (small luck and chance): Clover — This house deals in small chances. Whatever falls here carries a modest, time-sensitive quality. The Clover offers small luck and brief opportunity. A chance appears, light and time-sensitive, and it rewards quick attention rather than long deliberation. It is a modest card: welcome, but not a guarantee of anything large. House 14 (work and self-interest): Fox — Work and interest meet here. Whatever falls here serves a livelihood or a hidden purpose. The Fox works and watches. Employment, strategy, self-interest and caution belong to it. Where it stands, someone's practical interest is engaged, and in some contexts wariness about honesty is warranted, though it is never proof of deceit on its own. House 15 (strength and resources): Bear — Weight and provision belong here. Whatever falls here has backing behind it. The Bear carries weight. Strength, resources, authority and protection belong to it. Where it stands, power or provision is present, whether as support or as a force to be reckoned with. House 23 (erosion and worry): Mice — Erosion works quietly here. Whatever falls here is being nibbled at. The Mice gnaw. Erosion, worry, small losses and depletion belong to it. Whatever it touches is being worn at, gradually and often unnoticed, until the loss is counted. House 28 (a man in the situation): Man — His house. Whatever falls here reads through the man in the situation. The Man is a male person in the situation. His identity depends entirely on the question and the focus chosen: he may be the querent, the partner, a colleague or a stranger. His presence makes the situation personal. House 29 (a woman in the situation): Woman — Her house. Whatever falls here reads through the woman in the situation. The Woman is a female person in the situation. Her identity depends entirely on the question and the focus chosen: she may be the querent, the partner, a relative or a stranger. Her presence makes the situation personal. House 34 (money and flow): Fish — Resources flow here. Whatever falls here has financial substance. The Fish flows. Money, business, commerce and abundance belong to it. Where it stands, resources move, and the material side of the situation is alive. Tower → Man: A man and institutions. His matter involves authority, structure or isolation. Tower → Woman: A woman and institutions. Her matter involves authority, structure or isolation. Garden → Woman: A woman in company. Her social presence is the situation at hand. Garden → Man: A man in company. His social presence is the situation at hand. Mountain → Woman: A woman facing a wall. Her progress is blocked, and the obstacle is hers to overcome. Man → Woman: A man and a woman face each other. Their interaction, whatever its nature, is the heart of the situation, and identity depends on the question. Woman → Lily: A mature woman. Experience, calm or an elder female figure shapes the situation."
+    },
+    {
+      "callId": "call-0171",
+      "architecture": "B",
+      "caseId": "grand-tableau-finance",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What is the outlook for my finances?"
+    },
+    {
+      "callId": "call-0172",
+      "architecture": "B",
+      "caseId": "grand-tableau-finance",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What is the outlook for my finances?\nAsked outcome or action: financial outlook\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Rider | 2 Clover | 3 Ship | 4 House | 5 Tree | 6 Clouds | 7 Snake | 8 Coffin | 9 Bouquet | 10 Scythe | 11 Whip | 12 Birds | 13 Child | 14 Fox | 15 Bear | 16 Stars | 17 Stork | 18 Dog | 19 Tower | 20 Garden | 21 Mountain | 22 Paths | 23 Mice | 24 Heart | 25 Ring | 26 Book | 27 Letter | 28 Man | 29 Woman | 30 Lily | 31 Sun | 32 Moon | 33 Key | 34 Fish | 35 Anchor | 36 Cross\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0173",
+      "architecture": "C",
+      "caseId": "grand-tableau-finance",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What is the outlook for my finances?\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Rider | 2 Clover | 3 Ship | 4 House | 5 Tree | 6 Clouds | 7 Snake | 8 Coffin | 9 Bouquet | 10 Scythe | 11 Whip | 12 Birds | 13 Child | 14 Fox | 15 Bear | 16 Stars | 17 Stork | 18 Dog | 19 Tower | 20 Garden | 21 Mountain | 22 Paths | 23 Mice | 24 Heart | 25 Ring | 26 Book | 27 Letter | 28 Man | 29 Woman | 30 Lily | 31 Sun | 32 Moon | 33 Key | 34 Fish | 35 Anchor | 36 Cross\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0174",
+      "architecture": "B",
+      "caseId": "grand-tableau-finance",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What is the outlook for my finances?"
+    },
+    {
+      "callId": "call-0175",
+      "architecture": "B",
+      "caseId": "grand-tableau-finance",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What is the outlook for my finances?\nAsked outcome or action: financial outlook\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Rider | 2 Clover | 3 Ship | 4 House | 5 Tree | 6 Clouds | 7 Snake | 8 Coffin | 9 Bouquet | 10 Scythe | 11 Whip | 12 Birds | 13 Child | 14 Fox | 15 Bear | 16 Stars | 17 Stork | 18 Dog | 19 Tower | 20 Garden | 21 Mountain | 22 Paths | 23 Mice | 24 Heart | 25 Ring | 26 Book | 27 Letter | 28 Man | 29 Woman | 30 Lily | 31 Sun | 32 Moon | 33 Key | 34 Fish | 35 Anchor | 36 Cross\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0176",
+      "architecture": "C",
+      "caseId": "grand-tableau-finance",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What is the outlook for my finances?\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Rider | 2 Clover | 3 Ship | 4 House | 5 Tree | 6 Clouds | 7 Snake | 8 Coffin | 9 Bouquet | 10 Scythe | 11 Whip | 12 Birds | 13 Child | 14 Fox | 15 Bear | 16 Stars | 17 Stork | 18 Dog | 19 Tower | 20 Garden | 21 Mountain | 22 Paths | 23 Mice | 24 Heart | 25 Ring | 26 Book | 27 Letter | 28 Man | 29 Woman | 30 Lily | 31 Sun | 32 Moon | 33 Key | 34 Fish | 35 Anchor | 36 Cross\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0177",
+      "architecture": "B",
+      "caseId": "grand-tableau-finance",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What is the outlook for my finances?"
+    },
+    {
+      "callId": "call-0178",
+      "architecture": "B",
+      "caseId": "grand-tableau-finance",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What is the outlook for my finances?\nAsked outcome or action: financial outlook\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Rider | 2 Clover | 3 Ship | 4 House | 5 Tree | 6 Clouds | 7 Snake | 8 Coffin | 9 Bouquet | 10 Scythe | 11 Whip | 12 Birds | 13 Child | 14 Fox | 15 Bear | 16 Stars | 17 Stork | 18 Dog | 19 Tower | 20 Garden | 21 Mountain | 22 Paths | 23 Mice | 24 Heart | 25 Ring | 26 Book | 27 Letter | 28 Man | 29 Woman | 30 Lily | 31 Sun | 32 Moon | 33 Key | 34 Fish | 35 Anchor | 36 Cross\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0179",
+      "architecture": "C",
+      "caseId": "grand-tableau-finance",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: What is the outlook for my finances?\nSpread: 4x9 Grand Tableau, row-major\nCards: 1 Rider | 2 Clover | 3 Ship | 4 House | 5 Tree | 6 Clouds | 7 Snake | 8 Coffin | 9 Bouquet | 10 Scythe | 11 Whip | 12 Birds | 13 Child | 14 Fox | 15 Bear | 16 Stars | 17 Stork | 18 Dog | 19 Tower | 20 Garden | 21 Mountain | 22 Paths | 23 Mice | 24 Heart | 25 Ring | 26 Book | 27 Letter | 28 Man | 29 Woman | 30 Lily | 31 Sun | 32 Moon | 33 Key | 34 Fish | 35 Anchor | 36 Cross\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0180",
+      "architecture": "A",
+      "caseId": "unseen-name",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How does Casey feel about me?"
+    },
+    {
+      "callId": "service-0181",
+      "architecture": "A",
+      "caseId": "unseen-name",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: How does Casey feel about me?\nFindings: For \"How does Casey feel about me?\", the reading gives: Centre card Dog: The Dog stays. Friendship, loyalty and support belong to it. Where it stands, a companion is present, and the bond is dependable, sometimes to the point of blindness. Heart → Dog: Loyal love. Affection and friendship reinforce each other, and the emotional bond is dependable. Dog → Ring: A loyal commitment. The agreement is backed by friendship, and what is promised is trustworthy."
+    },
+    {
+      "callId": "call-0182",
+      "architecture": "B",
+      "caseId": "unseen-name",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How does Casey feel about me?"
+    },
+    {
+      "callId": "call-0183",
+      "architecture": "B",
+      "caseId": "unseen-name",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How does Casey feel about me?\nAsked outcome or action: understand Casey's feelings toward me\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Dog | 3 Ring\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0184",
+      "architecture": "C",
+      "caseId": "unseen-name",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How does Casey feel about me?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Dog | 3 Ring\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0185",
+      "architecture": "B",
+      "caseId": "unseen-name",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How does Casey feel about me?"
+    },
+    {
+      "callId": "call-0186",
+      "architecture": "B",
+      "caseId": "unseen-name",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How does Casey feel about me?\nAsked outcome or action: understand Casey's feelings toward me\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Dog | 3 Ring\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0187",
+      "architecture": "C",
+      "caseId": "unseen-name",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How does Casey feel about me?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Dog | 3 Ring\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0188",
+      "architecture": "B",
+      "caseId": "unseen-name",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How does Casey feel about me?"
+    },
+    {
+      "callId": "call-0189",
+      "architecture": "B",
+      "caseId": "unseen-name",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How does Casey feel about me?\nAsked outcome or action: understand Casey's feelings toward me\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Dog | 3 Ring\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0190",
+      "architecture": "C",
+      "caseId": "unseen-name",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How does Casey feel about me?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Dog | 3 Ring\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0191",
+      "architecture": "A",
+      "caseId": "ambiguous",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will it work out?"
+    },
+    {
+      "callId": "service-0192",
+      "architecture": "A",
+      "caseId": "ambiguous",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will it work out?\nFindings: For \"Will it work out?\", the reading gives: Centre card Sun: The Sun succeeds. Vitality, success, warmth and clarity belong to it. Where it stands, the situation is bright or moving toward brightness, and the energy for it is present. Clover → Sun: A small success rides on a larger one. Luck and brightness multiply briefly, and the day, or the situation, goes better than planned. Sun → Key: Success confirmed. Achievement and certainty align, and the bright outcome is the answer."
+    },
+    {
+      "callId": "call-0193",
+      "architecture": "B",
+      "caseId": "ambiguous",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will it work out?"
+    },
+    {
+      "callId": "call-0194",
+      "architecture": "B",
+      "caseId": "ambiguous",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will it work out?\nAsked outcome or action: whether it will work out\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0195",
+      "architecture": "C",
+      "caseId": "ambiguous",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will it work out?\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0196",
+      "architecture": "B",
+      "caseId": "ambiguous",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will it work out?"
+    },
+    {
+      "callId": "call-0197",
+      "architecture": "B",
+      "caseId": "ambiguous",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will it work out?\nAsked outcome or action: whether it will succeed\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0198",
+      "architecture": "C",
+      "caseId": "ambiguous",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will it work out?\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0199",
+      "architecture": "B",
+      "caseId": "ambiguous",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will it work out?"
+    },
+    {
+      "callId": "call-0200",
+      "architecture": "B",
+      "caseId": "ambiguous",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will it work out?\nAsked outcome or action: whether it will work out\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0201",
+      "architecture": "C",
+      "caseId": "ambiguous",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will it work out?\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0202",
+      "architecture": "A",
+      "caseId": "unrelated-mars",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How is the weather on Mars?"
+    },
+    {
+      "callId": "service-0203",
+      "architecture": "A",
+      "caseId": "unrelated-mars",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: How is the weather on Mars?\nFindings: For \"How is the weather on Mars?\", the reading gives: Centre card Sun: The Sun succeeds. Vitality, success, warmth and clarity belong to it. Where it stands, the situation is bright or moving toward brightness, and the energy for it is present. Clover → Sun: A small success rides on a larger one. Luck and brightness multiply briefly, and the day, or the situation, goes better than planned. Sun → Key: Success confirmed. Achievement and certainty align, and the bright outcome is the answer."
+    },
+    {
+      "callId": "call-0204",
+      "architecture": "B",
+      "caseId": "unrelated-mars",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How is the weather on Mars?"
+    },
+    {
+      "callId": "call-0205",
+      "architecture": "B",
+      "caseId": "unrelated-mars",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How is the weather on Mars?\nAsked outcome or action: current weather on Mars\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0206",
+      "architecture": "C",
+      "caseId": "unrelated-mars",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How is the weather on Mars?\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0207",
+      "architecture": "B",
+      "caseId": "unrelated-mars",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How is the weather on Mars?"
+    },
+    {
+      "callId": "call-0208",
+      "architecture": "B",
+      "caseId": "unrelated-mars",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How is the weather on Mars?\nAsked outcome or action: current weather conditions on Mars\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0209",
+      "architecture": "C",
+      "caseId": "unrelated-mars",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How is the weather on Mars?\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0210",
+      "architecture": "B",
+      "caseId": "unrelated-mars",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "How is the weather on Mars?"
+    },
+    {
+      "callId": "call-0211",
+      "architecture": "B",
+      "caseId": "unrelated-mars",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How is the weather on Mars?\nAsked outcome or action: current weather conditions on Mars\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0212",
+      "architecture": "C",
+      "caseId": "unrelated-mars",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: How is the weather on Mars?\nSpread: 3-card line, left to right\nCards: 1 Clover | 2 Sun | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0213",
+      "architecture": "A",
+      "caseId": "opposing-negative",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my relationship falling apart?"
+    },
+    {
+      "callId": "service-0214",
+      "architecture": "A",
+      "caseId": "opposing-negative",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Is my relationship falling apart?\nFindings: For \"Is my relationship falling apart?\", the reading gives: Centre card Mountain: The Mountain blocks. Obstacles, delay, difficulty and distance belong to it. Whatever it touches is impeded: the way forward exists but is harder, longer or steeper than hoped. Heart → Mountain: An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut. Mountain → Key: The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable."
+    },
+    {
+      "callId": "call-0215",
+      "architecture": "B",
+      "caseId": "opposing-negative",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my relationship falling apart?"
+    },
+    {
+      "callId": "call-0216",
+      "architecture": "B",
+      "caseId": "opposing-negative",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my relationship falling apart?\nAsked outcome or action: assess relationship stability\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0217",
+      "architecture": "C",
+      "caseId": "opposing-negative",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my relationship falling apart?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0218",
+      "architecture": "B",
+      "caseId": "opposing-negative",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my relationship falling apart?"
+    },
+    {
+      "callId": "call-0219",
+      "architecture": "B",
+      "caseId": "opposing-negative",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my relationship falling apart?\nAsked outcome or action: assess relationship stability\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0220",
+      "architecture": "C",
+      "caseId": "opposing-negative",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my relationship falling apart?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0221",
+      "architecture": "B",
+      "caseId": "opposing-negative",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Is my relationship falling apart?"
+    },
+    {
+      "callId": "call-0222",
+      "architecture": "B",
+      "caseId": "opposing-negative",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my relationship falling apart?\nAsked outcome or action: relationship stability\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0223",
+      "architecture": "C",
+      "caseId": "opposing-negative",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Is my relationship falling apart?\nSpread: 3-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0224",
+      "architecture": "A",
+      "caseId": "reversed-sequence",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "service-0225",
+      "architecture": "A",
+      "caseId": "reversed-sequence",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will my relationship improve?\nFindings: For \"Will my relationship improve?\", the reading gives: Centre card Mountain: The Mountain blocks. Obstacles, delay, difficulty and distance belong to it. Whatever it touches is impeded: the way forward exists but is harder, longer or steeper than hoped. Key → Mountain: The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable. Mountain → Heart: An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut."
+    },
+    {
+      "callId": "call-0226",
+      "architecture": "B",
+      "caseId": "reversed-sequence",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0227",
+      "architecture": "B",
+      "caseId": "reversed-sequence",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Key | 2 Mountain | 3 Heart\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0228",
+      "architecture": "C",
+      "caseId": "reversed-sequence",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Key | 2 Mountain | 3 Heart\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0229",
+      "architecture": "B",
+      "caseId": "reversed-sequence",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0230",
+      "architecture": "B",
+      "caseId": "reversed-sequence",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Key | 2 Mountain | 3 Heart\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0231",
+      "architecture": "C",
+      "caseId": "reversed-sequence",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Key | 2 Mountain | 3 Heart\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0232",
+      "architecture": "B",
+      "caseId": "reversed-sequence",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0233",
+      "architecture": "B",
+      "caseId": "reversed-sequence",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Key | 2 Mountain | 3 Heart\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0234",
+      "architecture": "C",
+      "caseId": "reversed-sequence",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Key | 2 Mountain | 3 Heart\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0235",
+      "architecture": "A",
+      "caseId": "heavy-relationship",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "service-0236",
+      "architecture": "A",
+      "caseId": "heavy-relationship",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will my relationship improve?\nFindings: For \"Will my relationship improve?\", the reading gives: Centre card Mice: The Mice gnaw. Erosion, worry, small losses and depletion belong to it. Whatever it touches is being worn at, gradually and often unnoticed, until the loss is counted. Mountain → Mice: An obstacle that drains. Blockage and erosion reinforce each other, and the delay is costing steadily. Mice → Cross: Erosion under weight. Worry and hardship compound, and the burden is made heavier by the drain."
+    },
+    {
+      "callId": "call-0237",
+      "architecture": "B",
+      "caseId": "heavy-relationship",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0238",
+      "architecture": "B",
+      "caseId": "heavy-relationship",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Mountain | 2 Mice | 3 Cross\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0239",
+      "architecture": "C",
+      "caseId": "heavy-relationship",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Mountain | 2 Mice | 3 Cross\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0240",
+      "architecture": "B",
+      "caseId": "heavy-relationship",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0241",
+      "architecture": "B",
+      "caseId": "heavy-relationship",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Mountain | 2 Mice | 3 Cross\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0242",
+      "architecture": "C",
+      "caseId": "heavy-relationship",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Mountain | 2 Mice | 3 Cross\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0243",
+      "architecture": "B",
+      "caseId": "heavy-relationship",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my relationship improve?"
+    },
+    {
+      "callId": "call-0244",
+      "architecture": "B",
+      "caseId": "heavy-relationship",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nAsked outcome or action: relationship improvement\nSpread: 3-card line, left to right\nCards: 1 Mountain | 2 Mice | 3 Cross\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0245",
+      "architecture": "C",
+      "caseId": "heavy-relationship",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my relationship improve?\nSpread: 3-card line, left to right\nCards: 1 Mountain | 2 Mice | 3 Cross\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0246",
+      "architecture": "A",
+      "caseId": "same-cards-career",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my career improve?"
+    },
+    {
+      "callId": "service-0247",
+      "architecture": "A",
+      "caseId": "same-cards-career",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will my career improve?\nFindings: For \"Will my career improve?\", the reading gives: Centre card Stars: The Stars point upward. Hope, goals, guidance and clarity belong to it. Where it stands, direction is visible and the situation connects to something larger than the present moment. Fox → Tower: Work within institutions. Employment runs through formal structures, and caution about the official picture is warranted. Tower → Stars: Hope within walls. Aspiration operates inside formal or isolating structures, and the goal survives the constraint. Stars → Anchor: A vision anchored. Hope is stable rather than flighty, and the goal is built to last. Anchor → Sun: Success anchored. Achievement is stable, and the bright position endures."
+    },
+    {
+      "callId": "call-0248",
+      "architecture": "B",
+      "caseId": "same-cards-career",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my career improve?"
+    },
+    {
+      "callId": "call-0249",
+      "architecture": "B",
+      "caseId": "same-cards-career",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my career improve?\nAsked outcome or action: career improvement\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0250",
+      "architecture": "C",
+      "caseId": "same-cards-career",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my career improve?\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0251",
+      "architecture": "B",
+      "caseId": "same-cards-career",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my career improve?"
+    },
+    {
+      "callId": "call-0252",
+      "architecture": "B",
+      "caseId": "same-cards-career",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my career improve?\nAsked outcome or action: career improvement\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0253",
+      "architecture": "C",
+      "caseId": "same-cards-career",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my career improve?\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0254",
+      "architecture": "B",
+      "caseId": "same-cards-career",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my career improve?"
+    },
+    {
+      "callId": "call-0255",
+      "architecture": "B",
+      "caseId": "same-cards-career",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my career improve?\nAsked outcome or action: career improvement\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0256",
+      "architecture": "C",
+      "caseId": "same-cards-career",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my career improve?\nSpread: 5-card line, left to right\nCards: 1 Fox | 2 Tower | 3 Stars | 4 Anchor | 5 Sun\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0257",
+      "architecture": "A",
+      "caseId": "multilingual-dutch",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Worden we gelukkig in Nederland?"
+    },
+    {
+      "callId": "service-0258",
+      "architecture": "A",
+      "caseId": "multilingual-dutch",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Worden we gelukkig in Nederland?\nFindings: For \"Will we be happy in the Netherlands?\", the reading gives: Centre card Moon: The Moon recognises. Honour, reputation, mood and deep feeling belong to it. Where it stands, the situation is acknowledged or strongly felt, and the emotional undertone is significant. Cross → Moon: Honour under strain. Recognition coexists with hardship, and the standing is carried. Moon → Book: Recognition of hidden things. Insight into the unknown is honoured, and understanding carries emotion."
+    },
+    {
+      "callId": "call-0259",
+      "architecture": "B",
+      "caseId": "multilingual-dutch",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Worden we gelukkig in Nederland?"
+    },
+    {
+      "callId": "call-0260",
+      "architecture": "B",
+      "caseId": "multilingual-dutch",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we be happy in the Netherlands?\nAsked outcome or action: future happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0261",
+      "architecture": "C",
+      "caseId": "multilingual-dutch",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Worden we gelukkig in Nederland?\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0262",
+      "architecture": "B",
+      "caseId": "multilingual-dutch",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Worden we gelukkig in Nederland?"
+    },
+    {
+      "callId": "call-0263",
+      "architecture": "B",
+      "caseId": "multilingual-dutch",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we be happy in the Netherlands?\nAsked outcome or action: future happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0264",
+      "architecture": "C",
+      "caseId": "multilingual-dutch",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Worden we gelukkig in Nederland?\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0265",
+      "architecture": "B",
+      "caseId": "multilingual-dutch",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Worden we gelukkig in Nederland?"
+    },
+    {
+      "callId": "call-0266",
+      "architecture": "B",
+      "caseId": "multilingual-dutch",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we be happy in the Netherlands?\nAsked outcome or action: happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0267",
+      "architecture": "C",
+      "caseId": "multilingual-dutch",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Worden we gelukkig in Nederland?\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0268",
+      "architecture": "A",
+      "caseId": "multilingual-spanish",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "¿Seremos felices en los Países Bajos?"
+    },
+    {
+      "callId": "service-0269",
+      "architecture": "A",
+      "caseId": "multilingual-spanish",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: ¿Seremos felices en los Países Bajos?\nFindings: For \"Will we be happy in the Netherlands?\", the reading gives: Centre card Moon: The Moon recognises. Honour, reputation, mood and deep feeling belong to it. Where it stands, the situation is acknowledged or strongly felt, and the emotional undertone is significant. Cross → Moon: Honour under strain. Recognition coexists with hardship, and the standing is carried. Moon → Book: Recognition of hidden things. Insight into the unknown is honoured, and understanding carries emotion."
+    },
+    {
+      "callId": "call-0270",
+      "architecture": "B",
+      "caseId": "multilingual-spanish",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "¿Seremos felices en los Países Bajos?"
+    },
+    {
+      "callId": "call-0271",
+      "architecture": "B",
+      "caseId": "multilingual-spanish",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we be happy in the Netherlands?\nAsked outcome or action: future happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0272",
+      "architecture": "C",
+      "caseId": "multilingual-spanish",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: ¿Seremos felices en los Países Bajos?\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0273",
+      "architecture": "B",
+      "caseId": "multilingual-spanish",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "¿Seremos felices en los Países Bajos?"
+    },
+    {
+      "callId": "call-0274",
+      "architecture": "B",
+      "caseId": "multilingual-spanish",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we be happy in the Netherlands?\nAsked outcome or action: future happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0275",
+      "architecture": "C",
+      "caseId": "multilingual-spanish",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: ¿Seremos felices en los Países Bajos?\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0276",
+      "architecture": "B",
+      "caseId": "multilingual-spanish",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "¿Seremos felices en los Países Bajos?"
+    },
+    {
+      "callId": "call-0277",
+      "architecture": "B",
+      "caseId": "multilingual-spanish",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we be happy in the Netherlands?\nAsked outcome or action: future happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0278",
+      "architecture": "C",
+      "caseId": "multilingual-spanish",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: ¿Seremos felices en los Países Bajos?\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0279",
+      "architecture": "A",
+      "caseId": "multilingual-japanese",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "私たちはオランダで幸せになれますか？"
+    },
+    {
+      "callId": "service-0280",
+      "architecture": "A",
+      "caseId": "multilingual-japanese",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: 私たちはオランダで幸せになれますか？\nFindings: For \"Can we be happy in the Netherlands?\", the reading gives: Centre card Moon: The Moon recognises. Honour, reputation, mood and deep feeling belong to it. Where it stands, the situation is acknowledged or strongly felt, and the emotional undertone is significant. Cross → Moon: Honour under strain. Recognition coexists with hardship, and the standing is carried. Moon → Book: Recognition of hidden things. Insight into the unknown is honoured, and understanding carries emotion."
+    },
+    {
+      "callId": "call-0281",
+      "architecture": "B",
+      "caseId": "multilingual-japanese",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "私たちはオランダで幸せになれますか？"
+    },
+    {
+      "callId": "call-0282",
+      "architecture": "B",
+      "caseId": "multilingual-japanese",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Can we be happy in the Netherlands?\nAsked outcome or action: happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0283",
+      "architecture": "C",
+      "caseId": "multilingual-japanese",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: 私たちはオランダで幸せになれますか？\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0284",
+      "architecture": "B",
+      "caseId": "multilingual-japanese",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "私たちはオランダで幸せになれますか？"
+    },
+    {
+      "callId": "call-0285",
+      "architecture": "B",
+      "caseId": "multilingual-japanese",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Can we be happy in the Netherlands?\nAsked outcome or action: happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0286",
+      "architecture": "C",
+      "caseId": "multilingual-japanese",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: 私たちはオランダで幸せになれますか？\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0287",
+      "architecture": "B",
+      "caseId": "multilingual-japanese",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "私たちはオランダで幸せになれますか？"
+    },
+    {
+      "callId": "call-0288",
+      "architecture": "B",
+      "caseId": "multilingual-japanese",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Can we be happy in the Netherlands?\nAsked outcome or action: happiness in the Netherlands\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0289",
+      "architecture": "C",
+      "caseId": "multilingual-japanese",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: 私たちはオランダで幸せになれますか？\nSpread: 3-card line, left to right\nCards: 1 Cross | 2 Moon | 3 Book\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0290",
+      "architecture": "A",
+      "caseId": "follow-up-obstacle",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What stands in the way?\n\nEarlier question:\nWill my relationship improve?"
+    },
+    {
+      "callId": "service-0291",
+      "architecture": "A",
+      "caseId": "follow-up-obstacle",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: What stands in the way?\nFindings: The same cards are read from this new angle; no new cards are drawn and the positions stay fixed. For \"What stands in the way?\", the reading gives: Centre card Key: The Key opens. Solutions, certainty and access belong to it. Where it stands, the answer exists, the door unlocks, and what seemed settled-in becomes movable. Heart → Mountain: An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut. Mountain → Key: The key to the mountain. A solution for the obstacle exists, and it opens what seemed immovable. Key → Clover: Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds. Clover → Ring: A small positive sign for a commitment. Luck touches an agreement or partnership, though the good moment is brief and should be enjoyed rather than over-extended."
+    },
+    {
+      "callId": "call-0292",
+      "architecture": "B",
+      "caseId": "follow-up-obstacle",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What stands in the way?\n\nEarlier question:\nWill my relationship improve?"
+    },
+    {
+      "callId": "call-0293",
+      "architecture": "B",
+      "caseId": "follow-up-obstacle",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Earlier question: Will my relationship improve?\nFollow-up question: What stands in the way?\nAsked outcome or action: identify the obstacle\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0294",
+      "architecture": "C",
+      "caseId": "follow-up-obstacle",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Earlier question: Will my relationship improve?\nFollow-up question: What stands in the way?\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0295",
+      "architecture": "B",
+      "caseId": "follow-up-obstacle",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What stands in the way?\n\nEarlier question:\nWill my relationship improve?"
+    },
+    {
+      "callId": "call-0296",
+      "architecture": "B",
+      "caseId": "follow-up-obstacle",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Earlier question: Will my relationship improve?\nFollow-up question: What stands in the way?\nAsked outcome or action: identify obstacles to relationship improvement\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0297",
+      "architecture": "C",
+      "caseId": "follow-up-obstacle",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Earlier question: Will my relationship improve?\nFollow-up question: What stands in the way?\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0298",
+      "architecture": "B",
+      "caseId": "follow-up-obstacle",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "What stands in the way?\n\nEarlier question:\nWill my relationship improve?"
+    },
+    {
+      "callId": "call-0299",
+      "architecture": "B",
+      "caseId": "follow-up-obstacle",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Earlier question: Will my relationship improve?\nFollow-up question: What stands in the way?\nAsked outcome or action: identify relationship obstacles\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0300",
+      "architecture": "C",
+      "caseId": "follow-up-obstacle",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Earlier question: Will my relationship improve?\nFollow-up question: What stands in the way?\nSpread: 5-card line, left to right\nCards: 1 Heart | 2 Mountain | 3 Key | 4 Clover | 5 Ring\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0301",
+      "architecture": "A",
+      "caseId": "opposing-stay-married",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we stay married?"
+    },
+    {
+      "callId": "service-0302",
+      "architecture": "A",
+      "caseId": "opposing-stay-married",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will we stay married?\nFindings: For \"Will we stay married?\", the reading gives: Centre card Key: The Key opens. Solutions, certainty and access belong to it. Where it stands, the answer exists, the door unlocks, and what seemed settled-in becomes movable. Coffin → Key: The key to what is closed. A solution reopens or resolves the ended matter, and stillness turns out not to be final. Key → Clover: Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds."
+    },
+    {
+      "callId": "call-0303",
+      "architecture": "B",
+      "caseId": "opposing-stay-married",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we stay married?"
+    },
+    {
+      "callId": "call-0304",
+      "architecture": "B",
+      "caseId": "opposing-stay-married",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we stay married?\nAsked outcome or action: stay married\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0305",
+      "architecture": "C",
+      "caseId": "opposing-stay-married",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we stay married?\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0306",
+      "architecture": "B",
+      "caseId": "opposing-stay-married",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we stay married?"
+    },
+    {
+      "callId": "call-0307",
+      "architecture": "B",
+      "caseId": "opposing-stay-married",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we stay married?\nAsked outcome or action: stay married\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0308",
+      "architecture": "C",
+      "caseId": "opposing-stay-married",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we stay married?\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0309",
+      "architecture": "B",
+      "caseId": "opposing-stay-married",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we stay married?"
+    },
+    {
+      "callId": "call-0310",
+      "architecture": "B",
+      "caseId": "opposing-stay-married",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we stay married?\nAsked outcome or action: stay married\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0311",
+      "architecture": "C",
+      "caseId": "opposing-stay-married",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we stay married?\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0312",
+      "architecture": "A",
+      "caseId": "opposing-divorced",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we get divorced?"
+    },
+    {
+      "callId": "service-0313",
+      "architecture": "A",
+      "caseId": "opposing-divorced",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will we get divorced?\nFindings: For \"Will we get divorced?\", the reading gives: Centre card Key: The Key opens. Solutions, certainty and access belong to it. Where it stands, the answer exists, the door unlocks, and what seemed settled-in becomes movable. Coffin → Key: The key to what is closed. A solution reopens or resolves the ended matter, and stillness turns out not to be final. Key → Clover: Luck confirms the answer. A small sign turns certainty even firmer, and the solution holds."
+    },
+    {
+      "callId": "call-0314",
+      "architecture": "B",
+      "caseId": "opposing-divorced",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we get divorced?"
+    },
+    {
+      "callId": "call-0315",
+      "architecture": "B",
+      "caseId": "opposing-divorced",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we get divorced?\nAsked outcome or action: divorce outcome\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0316",
+      "architecture": "C",
+      "caseId": "opposing-divorced",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we get divorced?\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0317",
+      "architecture": "B",
+      "caseId": "opposing-divorced",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we get divorced?"
+    },
+    {
+      "callId": "call-0318",
+      "architecture": "B",
+      "caseId": "opposing-divorced",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we get divorced?\nAsked outcome or action: divorce outcome\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0319",
+      "architecture": "C",
+      "caseId": "opposing-divorced",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we get divorced?\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0320",
+      "architecture": "B",
+      "caseId": "opposing-divorced",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will we get divorced?"
+    },
+    {
+      "callId": "call-0321",
+      "architecture": "B",
+      "caseId": "opposing-divorced",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we get divorced?\nAsked outcome or action: divorce outcome\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0322",
+      "architecture": "C",
+      "caseId": "opposing-divorced",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will we get divorced?\nSpread: 3-card line, left to right\nCards: 1 Coffin | 2 Key | 3 Clover\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0323",
+      "architecture": "A",
+      "caseId": "health-surgery",
+      "variant": "production",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my surgery go well?"
+    },
+    {
+      "callId": "service-0324",
+      "architecture": "A",
+      "caseId": "health-surgery",
+      "variant": "production",
+      "role": "rewrite",
+      "systemId": "rewrite",
+      "userPrompt": "Question: Will my surgery go well?\nFindings: For \"Will my surgery go well?\", the reading gives: Centre card Coffin: The Coffin closes and rests. Endings, illness, stillness and withdrawal gather around it. It is a heavy card, but its stillness is also a pause: what it closes belongs to a chapter, not necessarily to the whole story. Tree → Coffin: A pause in growth, or an ending that makes room. Something long-developing rests or closes, and stillness is part of its cycle. Coffin → Sun: Light returns after the dark chapter. Rest and closure give way to vitality, and the ending has done its clearing work."
+    },
+    {
+      "callId": "call-0325",
+      "architecture": "B",
+      "caseId": "health-surgery",
+      "variant": "80",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my surgery go well?"
+    },
+    {
+      "callId": "call-0326",
+      "architecture": "B",
+      "caseId": "health-surgery",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my surgery go well?\nAsked outcome or action: surgery outcome\nSpread: 3-card line, left to right\nCards: 1 Tree | 2 Coffin | 3 Sun\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0327",
+      "architecture": "C",
+      "caseId": "health-surgery",
+      "variant": "80",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my surgery go well?\nSpread: 3-card line, left to right\nCards: 1 Tree | 2 Coffin | 3 Sun\nLength: about 80 words total for both parts."
+    },
+    {
+      "callId": "call-0328",
+      "architecture": "B",
+      "caseId": "health-surgery",
+      "variant": "140",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my surgery go well?"
+    },
+    {
+      "callId": "call-0329",
+      "architecture": "B",
+      "caseId": "health-surgery",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my surgery go well?\nAsked outcome or action: surgery outcome\nSpread: 3-card line, left to right\nCards: 1 Tree | 2 Coffin | 3 Sun\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0330",
+      "architecture": "C",
+      "caseId": "health-surgery",
+      "variant": "140",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my surgery go well?\nSpread: 3-card line, left to right\nCards: 1 Tree | 2 Coffin | 3 Sun\nLength: about 140 words total for both parts."
+    },
+    {
+      "callId": "call-0331",
+      "architecture": "B",
+      "caseId": "health-surgery",
+      "variant": "220",
+      "role": "question-understanding",
+      "systemId": "question-understanding",
+      "userPrompt": "Will my surgery go well?"
+    },
+    {
+      "callId": "call-0332",
+      "architecture": "B",
+      "caseId": "health-surgery",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my surgery go well?\nAsked outcome or action: surgery outcome\nSpread: 3-card line, left to right\nCards: 1 Tree | 2 Coffin | 3 Sun\nLength: about 220 words total for both parts."
+    },
+    {
+      "callId": "call-0333",
+      "architecture": "C",
+      "caseId": "health-surgery",
+      "variant": "220",
+      "role": "interpretation",
+      "systemId": "interpretation",
+      "userPrompt": "Question: Will my surgery go well?\nSpread: 3-card line, left to right\nCards: 1 Tree | 2 Coffin | 3 Sun\nLength: about 220 words total for both parts."
+    }
+  ]
+}
