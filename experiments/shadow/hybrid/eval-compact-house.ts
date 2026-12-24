@@ -17,7 +17,6 @@ for (const c of cases) {
     question: c.question,
     cardIds: c.cardIds,
     significatorPreference: "both",
-    locale: c.id === "real-world-nl" ? "nl" : "en",
     houseFacts: "compact",
   });
   rows.push({ id: c.id, ...result });

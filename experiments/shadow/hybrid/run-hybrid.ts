@@ -32,6 +32,9 @@ interface HybridRow {
   spreadId: SpreadId;
   question: string;
   locale: string;
+  expectedLanguage: string;
+  answerLanguage: string;
+  languageDetected: boolean;
   answer: string | null;
   reading: string;
   readingLocale: string;
@@ -44,8 +47,9 @@ interface HybridRow {
   nlgProviderCostUsd: 0;
 }
 
-async function runCase(c: typeof corpus[number], localeOverride?: string): Promise<HybridRow> {
-  const locale = localeFor(c.id, localeOverride);
+async function runCase(c: typeof corpus[number], expectedOverride?: string): Promise<HybridRow> {
+  const expectedLanguage = expectedOverride ?? LOCALE_BY_ID[c.id] ?? "en";
+  const locale = expectedLanguage;
   if (c.spreadId === "daily-card") {
     const daily = getDailyCardContent(c.cardIds[0] ?? 0);
     const nlg = buildDeterministicReading({ spreadId: c.spreadId, cardIds: c.cardIds, significatorPreference: "both", locale });
@@ -55,6 +59,9 @@ async function runCase(c: typeof corpus[number], localeOverride?: string): Promi
       spreadId: c.spreadId,
       question: c.question,
       locale,
+      expectedLanguage,
+      answerLanguage: expectedLanguage,
+      languageDetected: true,
       answer: daily ? `${daily.headline} ${daily.interpretation}` : pack.cards[String(c.cardIds[0])]?.meaning ?? null,
       reading: nlg.reading,
       readingLocale: nlg.readingLocale,
@@ -73,20 +80,23 @@ async function runCase(c: typeof corpus[number], localeOverride?: string): Promi
     originalQuestion: c.originalQuestion,
     cardIds: c.cardIds,
     significatorPreference: "both",
-    locale,
     houseFacts: "none",
   });
+  const contentLanguage = answer.languageDetected ? answer.language : "en";
   const nlg = buildDeterministicReading({
     spreadId: c.spreadId,
     cardIds: c.cardIds,
     significatorPreference: "both",
-    locale,
+    locale: contentLanguage,
   });
   return {
     id: c.id,
     spreadId: c.spreadId,
     question: c.question,
-    locale,
+    locale: contentLanguage,
+    expectedLanguage,
+    answerLanguage: answer.language,
+    languageDetected: answer.languageDetected,
     answer: answer.answer,
     reading: nlg.reading,
     readingLocale: nlg.readingLocale,
@@ -104,7 +114,7 @@ const rows: HybridRow[] = [];
 for (const c of [...corpus, followUp]) {
   const row = await runCase(c);
   rows.push(row);
-  console.log(`${c.id} [${row.readingLocale}${row.readingFallback ? "/fallback" : ""}] answer=${row.answerUsage.outputTokens} out, reading=${row.readingWordCount} words`);
+  console.log(`${c.id} expected=${row.expectedLanguage} detected=${row.answerLanguage} [${row.readingLocale}${row.readingFallback ? "/fallback" : ""}] answer=${row.answerUsage.outputTokens} out, reading=${row.readingWordCount} words`);
 }
 
 const multilingualSamples = [
