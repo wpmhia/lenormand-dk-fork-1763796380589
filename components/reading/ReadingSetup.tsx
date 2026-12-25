@@ -91,14 +91,14 @@ export function ReadingSetup({
           id="subject-gender-label"
           className="text-sm font-medium text-foreground"
         >
-          Gender of the person asked about
+          Subject gender (optional)
         </span>
         <div
           role="radiogroup"
-          aria-label="Gender of the person asked about"
+          aria-label="Subject gender (optional)"
           aria-labelledby="subject-gender-label"
           data-testid="subject-gender-selector"
-          className="segmented grid-cols-3 sm:w-[19rem]"
+          className="segmented grid-cols-3 sm:w-[17rem]"
         >
           {SUBJECT_GENDER_OPTIONS.map((option) => {
             const selected = subjectGender === option.value;

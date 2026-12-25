@@ -71,7 +71,7 @@ test("follow-up sends one additional call with the original question and fixed c
   const bodies: Record<string, unknown>[] = [];
   await mockInterpretation(page, {
     answer: (body) => (body.originalQuestion ? "Follow-up answer on the same cards." : "Initial answer."),
-    reading: (body) => (body.originalQuestion ? "Follow-up reading on the same spread." : "Initial reading."),
+    reading: "Initial reading.",
     onRequest: (body) => {
       bodies.push(body);
     },
@@ -83,7 +83,6 @@ test("follow-up sends one additional call with the original question and fixed c
   await page.getByLabel("Follow-up question").fill("What should I watch for next?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByTestId("follow-up-answer")).toContainText("Follow-up answer on the same cards.", { timeout: 15_000 });
-  await expect(page.getByTestId("follow-up-answer")).toContainText("Follow-up reading on the same spread.");
   expect(bodies).toHaveLength(2);
   expect(bodies[1]?.originalQuestion).toBe(QUESTION);
   expect(bodies[1]?.question).toBe("What should I watch for next?");

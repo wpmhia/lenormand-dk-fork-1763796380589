@@ -26,7 +26,7 @@ for (const spread of SPREADS) {
       onRequest: (body) => bodies.push(body),
     });
     await page.goto("/read/new");
-    await expect(page.getByRole("radiogroup", { name: "Gender of the person asked about" })).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Subject gender (optional)" })).toBeVisible();
     await expect(page.getByRole("radio", { name: "Unspecified", exact: true })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByRole("radio", { name: "Male", exact: true })).toHaveAttribute("aria-checked", "false");
     await expect(page.getByRole("radio", { name: "Female", exact: true })).toHaveAttribute("aria-checked", "false");

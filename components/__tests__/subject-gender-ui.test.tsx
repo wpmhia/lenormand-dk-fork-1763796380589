@@ -22,7 +22,7 @@ const baseProps = {
 describe("subject gender selector", () => {
   it("shows the exact label, three options and Unspecified selected by default", () => {
     const html = renderToStaticMarkup(React.createElement(ReadingSetup, baseProps));
-    expect(html).toContain("Gender of the person asked about");
+    expect(html).toContain("Subject gender (optional)");
     expect(html).toContain(">Male<");
     expect(html).toContain(">Female<");
     expect(html).toContain(">Unspecified<");
@@ -38,7 +38,7 @@ describe("subject gender selector", () => {
   it("is placed directly below the question and before spread and draw controls", () => {
     const html = renderToStaticMarkup(React.createElement(ReadingSetup, baseProps));
     const questionAt = html.indexOf('id="question"');
-    const genderAt = html.indexOf("Gender of the person asked about");
+    const genderAt = html.indexOf("Subject gender (optional)");
     const spreadAt = html.indexOf("Choose your spread");
     const methodAt = html.indexOf("How do you want to draw?");
     const actionAt = html.indexOf('data-testid="reading-continue"');
