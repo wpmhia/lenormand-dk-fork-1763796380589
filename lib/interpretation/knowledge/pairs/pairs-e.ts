@@ -5,7 +5,7 @@ export const PAIR_TEXTS_E = {
   "27.31": "Good news in writing. The document brings success, and the message is bright.",
   "27.32": "A message that stirs feeling. The written word carries emotion, and recognition of its meaning is strong.",
   "27.33": "The written answer. The document holds the solution, and what is needed is in the message.",
-  "27.34": "Business correspondence. The writing concerns money or trade, and the paperwork serves flow.",
+  "27.34": "Practical correspondence. Written words move with resources, and documents track practical flow.",
   "27.35": "Official paperwork that holds. The document is stable and binding, and the written record endures.",
   "27.36": "Heavy correspondence. The document carries bad or burdensome news, and the written word weighs.",
   "28.29": "A man and a woman face each other. Their interaction, whatever its nature, is the heart of the situation, and identity depends on the question.",

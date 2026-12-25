@@ -114,7 +114,9 @@ export function buildSpreadFacts(
   }
 
   const groups: GroupFact[] = [];
-  if (geometry.kind === "line") {
+  if (geometry.kind === "single") {
+    groups.push({ id: "the-card", kind: "line", label: "The single card", positions: [1], cardIds });
+  } else if (geometry.kind === "line") {
     groups.push({ id: "the-line", kind: "line", label: "The whole line, in draw order", positions: cardIds.map((_, i) => i + 1), cardIds });
   } else if (isGrid) {
     const rowNames = ["top", "middle", "bottom", "fourth", "fifth"];

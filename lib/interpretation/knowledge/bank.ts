@@ -64,3 +64,10 @@ export const KNOWLEDGE_BANK: KnowledgeBank = {
   ...HOUSE_TEXTS,
   ...DAILY_TEXTS,
 };
+
+export function getCombinationMeaning(cardA: number, cardB: number): string {
+  const key = cardA < cardB ? `${cardA}.${cardB}` : `${cardB}.${cardA}`;
+  const note = KNOWLEDGE_BANK[`pair.${key}`] ?? "";
+  const title = note.match(/^[^.]+/)?.[0]?.trim() ?? "";
+  return title || "No universal note is recorded for this pairing";
+}
