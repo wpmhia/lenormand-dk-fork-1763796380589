@@ -41,8 +41,7 @@ function render(label: string, body: string): string {
 }
 
 function renderGroup(group: GroupFact): string {
-  const label = group.cardIds.length > 1 ? `${group.label} (adjacent pairs)` : group.label;
-  return render(label, interpretLine(group.cardIds));
+  return render(group.label, interpretLine(group.cardIds));
 }
 
 function renderHouse(house: HouseFact, significatorPositions: Set<number>): string {

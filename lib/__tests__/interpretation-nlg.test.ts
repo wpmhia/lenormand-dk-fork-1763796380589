@@ -46,10 +46,10 @@ describe("deterministic English NLG Reading", () => {
       expect(result.reading).toContain(cardName(id));
     }
     expect(result.reading).toContain("House 11 — Woman (significator) in the house of Whip: Conflict involving a woman.");
-    expect(result.reading).toContain("House 35 — Man (significator) in the house of Anchor: A man anchored.");
+    expect(result.reading).toContain("House 35 — Man (significator) in the house of Anchor: A man seeking stability.");
     expect(result.reading).toContain("House 36 — Cross in its own house:");
     expect(result.reading).toContain("House 17 — Key in the house of Stork: A change that solves.");
-    expect(result.reading).toMatch(/Row 1 \(adjacent pairs\)/);
+    expect(result.reading).toMatch(/Row 1 —/);
     expect(result.reading).toContain("Row 4");
     expect(result.reading).toContain("Column 1");
     expect(result.reading).toContain("Column 9");
@@ -70,9 +70,9 @@ describe("deterministic English NLG Reading", () => {
     for (const card of [32, 30, 8, 15, 17, 29, 13, 35, 3]) {
       expect(result.reading).toContain(cardName(card));
     }
-    expect(result.reading).toContain("Top row (adjacent pairs) — Moon with Lily: Peace felt deeply; Lily with Coffin: Peace after an ending.");
-    expect(result.reading).toContain("Middle column (adjacent pairs) — Lily with Stork: A change that brings peace; Stork with Anchor: A change anchored.");
-    expect(result.reading).toContain("Diagonal from top left to bottom right (adjacent pairs) — Moon with Stork: A change felt deeply; Stork with Ship: A journey that becomes a move.");
+    expect(result.reading).toContain("Top row — Moon with Lily: Peace felt deeply; Lily with Coffin: Peace after an ending.");
+    expect(result.reading).toContain("Middle column — Lily with Stork: A change that brings peace; Stork with Anchor: A change anchored.");
+    expect(result.reading).toContain("Diagonal from top left to bottom right — Moon with Stork: A change felt deeply; Stork with Ship: A journey that becomes a move.");
     expect(result.reading).not.toContain("house of");
     expect(result.reading).not.toContain("significator");
     expect(result.reading).not.toContain("runs from");
@@ -130,5 +130,16 @@ describe("deterministic English NLG Reading", () => {
     for (const result of readings) {
       expect(result.reading).toContain("Heart with Mountain: An obstacle before the heart");
     }
+  });
+
+  it("uses the reviewed natural-English combination wording", () => {
+    expect(buildDeterministicReading({ spreadId: "sentence-3", cardIds: [30, 35, 16] }).reading)
+      .toContain("Lily with Anchor: Lasting peace and stability");
+    expect(buildDeterministicReading({ spreadId: "sentence-3", cardIds: [13, 36, 16] }).reading)
+      .toContain("Child with Cross: A burden associated with a new beginning");
+    expect(buildDeterministicReading({ spreadId: "sentence-3", cardIds: [4, 29, 16] }).reading)
+      .toContain("House with Woman: A woman connected to home or security");
+    expect(buildDeterministicReading({ spreadId: "sentence-3", cardIds: [14, 34, 16] }).reading)
+      .toContain("Fox with Fish: Material gains through focused effort");
   });
 });
