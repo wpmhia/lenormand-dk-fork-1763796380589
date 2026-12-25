@@ -42,7 +42,7 @@ export function Footer() {
                 </Link>
               </li>
               <li><Link href="/how-readings-work" className="text-muted-foreground hover:text-primary">How readings work</Link></li>
-              <li><Link href="/developers" className="text-muted-foreground hover:text-primary">MCP</Link></li>
+              <li><Link href="/mcp" className="text-muted-foreground hover:text-primary">MCP / AI Integration</Link></li>
               <li><Link href="/privacy" className="text-muted-foreground hover:text-primary">Privacy</Link></li>
               <li><Link href="/terms" className="text-muted-foreground hover:text-primary">Terms</Link></li>
             </ul>

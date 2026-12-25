@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { NextRequest } from "next/server";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -10,7 +10,13 @@ import {
   SPREAD_IDS,
   type SpreadId,
 } from "@/lib/spread-definitions";
-import { MCP_SERVER_NAME, readMcpConfig } from "@/lib/mcp/config";
+import {
+  MCP_ENDPOINT_URL,
+  MCP_SERVER_NAME,
+  MCP_TOOLS,
+  readMcpConfig,
+} from "@/lib/mcp/config";
+import { MCP_TOOL_DOCS } from "@/lib/mcp/tool-docs";
 import {
   buildReadingOutput,
   createReading,
@@ -72,7 +78,7 @@ async function mcpRequest(
     ...(options.origin ? { origin: options.origin } : {}),
     ...options.headers,
   });
-  const request = new Request("https://lenormand.dk/mcp", {
+  const request = new Request(MCP_ENDPOINT_URL, {
     method: options.method ?? "POST",
     headers,
     body:
@@ -381,6 +387,14 @@ describe("MCP Streamable HTTP endpoint", () => {
       expect(tool.inputSchema, tool.name).toBeDefined();
       expect(tool.outputSchema, tool.name).toBeDefined();
     }
+    expect(tools.map((tool) => tool.name)).toEqual(
+      MCP_TOOL_DOCS.map((tool) => tool.name),
+    );
+    for (const doc of MCP_TOOL_DOCS) {
+      const registered = tools.find((tool) => tool.name === doc.name);
+      expect(registered?.inputSchema, doc.name).toEqual(doc.inputSchema);
+      expect(registered?.outputSchema, doc.name).toEqual(doc.outputSchema);
+    }
   });
 
   it("invokes tools and returns structured content with compatible JSON text", async () => {
@@ -596,7 +610,7 @@ describe("MCP Streamable HTTP endpoint", () => {
       return handleMcpRequest(request);
     };
     const transport = new StreamableHTTPClientTransport(
-      new URL("https://lenormand.dk/mcp"),
+      new URL(MCP_ENDPOINT_URL),
       {
         fetch: fetchImpl,
       },
@@ -639,8 +653,15 @@ describe("MCP Streamable HTTP endpoint", () => {
 });
 
 describe("MCP server documentation and website integration", () => {
-  it("keeps the endpoint stateless, runtime-limited and privacy-preserving", () => {
-    const route = read("app/mcp/route.ts");
+  const compact = (source: string) => source.replace(/\s+/g, " ");
+
+  it("separates the public landing page from the technical endpoint", () => {
+    expect(MCP_ENDPOINT_URL).toBe("https://lenormand.dk/api/mcp");
+    expect(existsSync(resolve(root, "app/api/mcp/route.ts"))).toBe(true);
+    expect(existsSync(resolve(root, "app/mcp/page.tsx"))).toBe(true);
+    expect(existsSync(resolve(root, "app/mcp/route.ts"))).toBe(false);
+    expect(existsSync(resolve(root, "app/developers/page.tsx"))).toBe(false);
+    const route = read("app/api/mcp/route.ts");
     expect(route).toContain('runtime = "nodejs"');
     expect(route).toContain('dynamic = "force-dynamic"');
     expect(route).toContain("maxDuration = 15");
@@ -657,30 +678,118 @@ describe("MCP server documentation and website integration", () => {
     expect(read("lib/mcp/config.ts")).toContain("MCP_ALLOWED_ORIGINS");
   });
 
-  it("adds a discreet footer link, developer page and sitemap entry", () => {
-    const footer = read("components/Footer.tsx");
-    expect(footer).toContain('href="/developers"');
-    expect(footer).toContain(">MCP</Link>");
-    const page = read("app/developers/page.tsx");
-    expect(page).toContain("Lenormand for AI Assistants");
+  it("builds the landing page from the existing design system and portrait", () => {
+    const page = read("app/mcp/page.tsx");
+    const text = compact(page);
+    expect(text).toContain("Lenormand for AI assistants");
+    expect(text).toContain("Your AI.");
+    expect(text).toContain("Our cards.");
+    expect(text).toContain(
+      "Connect your favourite AI assistant to the traditional Lenormand interpretation engine. Authentic card meanings, traditional spreads and structured readings through an open protocol.",
+    );
+    expect(text).toContain("Free. Privacy-friendly. Provider-independent.");
+    expect(text).toContain("Connect your AI");
+    expect(text).toContain("Explore the tools");
+    expect(text).toContain('href="#connect"');
+    expect(text).toContain('href="#tools"');
     expect(page).toContain("MCP_ENDPOINT_URL");
-    expect(page).toContain("MCP_TOOLS");
-    expect(page).toContain("CopyEndpointButton");
-    expect(page).toMatch(/privacy/i);
-    expect(page).toMatch(/usage limits/i);
+    expect(page).toContain("CopyTextButton");
+    expect(page).toContain("/images/about/elise-victorian-navy.webp");
+    expect(page).toContain("Élise Laurent");
+    expect(page).toContain("Traditional Lenormand reader");
+    expect(page).toContain("How it works");
+    expect(text).toContain(
+      "Connect Lenormand to your compatible AI assistant.",
+    );
+    expect(text).toContain("Ask your question in any language.");
+    expect(text).toContain("Receive a traditional Lenormand reading.");
+    expect(text).toContain("Existing traditional spreads");
+    expect(text).toContain("All 36 traditional Lenormand cards");
+    expect(text).toContain("Native deterministic interpretation engine");
+    expect(text).toContain("No AI-generated card meanings.");
+    expect(text).toContain("No mandatory account or API key.");
+    expect(text).toContain("No stored reading history on Lenormand.dk.");
     expect(page).not.toMatch(
       /text-white|bg-(?:amber|green|blue|purple|violet)-/,
     );
-    expect(read("app/sitemap.ts")).toContain("/developers");
   });
 
-  it("keeps the MCP response free of browser session cookies", async () => {
+  it("publishes verified connection guidance and generated tool schemas", () => {
+    const page = read("app/mcp/page.tsx");
+    const text = compact(page);
+    expect(text).toContain("Connect your AI assistant");
+    expect(text).toContain("Official MCP TypeScript SDK");
+    expect(text).toContain("Streamable HTTP");
+    expect(text).toContain(
+      "No Lenormand.dk account, API key or subscription is required.",
+    );
+    expect(text).toContain("https://modelcontextprotocol.io/");
+    expect(text).toContain("MCP_REGISTRY_URL");
+    expect(page).toContain("MCP_TOOL_DOCS");
+    expect(page).toContain("<details");
+    expect(page).toContain("<summary");
+    expect(page).toContain("Input schema");
+    expect(page).toContain("Output schema");
+    expect(page).toContain("JSON.stringify(schema, null, 2)");
+    for (const prompt of [
+      "Use Lenormand to perform a five-card reading for my question.",
+      "Draw nine Lenormand cards and interpret their combinations.",
+      "Perform a traditional Grand Tableau reading.",
+      "Explain the traditional meaning of the Ring card.",
+    ]) {
+      expect(text).toContain(prompt);
+    }
+    expect(text).toContain(
+      "External AI providers have their own privacy policies",
+    );
+    expect(text).toContain(
+      "Personal questions and readings are not retained by Lenormand.dk",
+    );
+    expect(text).toContain("not sent to analytics");
+    expect(text).toContain("self-hosted Umami");
+    expect(text).toContain("without additional paid LLM calls");
+    expect(text).toContain("Default usage limits");
+    expect(MCP_TOOL_DOCS.map((tool) => tool.name)).toEqual(
+      Object.keys(MCP_TOOLS),
+    );
+    expect(
+      MCP_TOOL_DOCS.every((tool) => tool.inputSchema && tool.outputSchema),
+    ).toBe(true);
+  });
+
+  it("includes SEO, structured data and internal navigation", () => {
+    const page = read("app/mcp/page.tsx");
+    const text = compact(page);
+    expect(page).toContain(
+      'title = "Lenormand MCP – Traditional Card Readings for AI Assistants"',
+    );
+    expect(text).toContain(
+      "Connect your AI assistant to Lenormand.dk through the Model Context Protocol. Free traditional Lenormand readings, authentic card meanings and classical spreads.",
+    );
+    expect(page).toContain('canonical: "/mcp"');
+    expect(page).toContain("openGraph");
+    expect(page).toContain("lenormand-hero-desktop.webp");
+    expect(page).toContain('"@type": "WebPage"');
+    expect(page).toContain('"@type": "SoftwareApplication"');
+    expect(page).toContain("createSafeJsonLd");
+    expect(page).toContain("application/ld+json");
+
+    const footer = read("components/Footer.tsx");
+    expect(footer).toContain('href="/mcp"');
+    expect(footer).toContain(">MCP / AI Integration</Link>");
+    expect(footer).not.toContain("/developers");
+    const sitemap = read("app/sitemap.ts");
+    expect(sitemap).toContain("`${baseUrl}/mcp`");
+    expect(sitemap).not.toContain("/developers");
+  });
+
+  it("keeps the MCP endpoint free of browser session cookies", async () => {
     const mcpResponse = await middleware(
-      new NextRequest("https://lenormand.dk/mcp"),
+      new NextRequest("https://lenormand.dk/api/mcp"),
     );
     expect(mcpResponse.headers.get("set-cookie")).toBeNull();
     const pageResponse = await middleware(
-      new NextRequest("https://lenormand.dk/developers"),
+      new NextRequest("https://lenormand.dk/mcp"),
     );
     expect(pageResponse.headers.get("set-cookie")).toContain(
       "reading_session=",
@@ -691,8 +800,9 @@ describe("MCP server documentation and website integration", () => {
     const manifest = JSON.parse(read("server.json"));
     expect(manifest.name).toBe("dk.lenormand/mcp");
     expect(manifest.description.length).toBeLessThanOrEqual(100);
+    expect(manifest.websiteUrl).toBe("https://lenormand.dk/mcp");
     expect(manifest.remotes).toEqual([
-      { type: "streamable-http", url: "https://lenormand.dk/mcp" },
+      { type: "streamable-http", url: "https://lenormand.dk/api/mcp" },
     ]);
   });
 });

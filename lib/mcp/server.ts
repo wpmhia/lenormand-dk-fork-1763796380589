@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import {
@@ -25,6 +24,7 @@ import {
   interpretSpread,
   interpretSpreadInputSchema,
   listSpreads,
+  listSpreadsInputSchema,
   readingInputSchema,
   readingOutputSchema,
   spreadsOutputSchema,
@@ -106,7 +106,7 @@ export function createLenormandMcpServer(): McpServer {
     {
       title: MCP_TOOLS.list_spreads.title,
       description: MCP_TOOLS.list_spreads.description,
-      inputSchema: z.object({}),
+      inputSchema: listSpreadsInputSchema,
       outputSchema: spreadsOutputSchema,
       annotations: {
         readOnlyHint: true,

@@ -65,6 +65,8 @@ export const getCardMeaningInputSchema = z.object({
     .describe("Card number from 1 to 36 or a canonical Lenormand card name."),
 });
 
+export const listSpreadsInputSchema = z.object({});
+
 const sourceSchema = z.object({
   name: z.literal(MCP_SOURCE.name),
   url: z.literal(MCP_SOURCE.url),

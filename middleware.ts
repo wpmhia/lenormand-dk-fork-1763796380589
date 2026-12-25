@@ -11,7 +11,7 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
 
   // The public MCP endpoint is stateless and must not set a browser session cookie.
-  if (pathname !== "/mcp" && !request.cookies.get("reading_session")) {
+  if (pathname !== "/api/mcp" && !request.cookies.get("reading_session")) {
     response.cookies.set("reading_session", crypto.randomUUID(), {
       httpOnly: true,
       sameSite: "lax",

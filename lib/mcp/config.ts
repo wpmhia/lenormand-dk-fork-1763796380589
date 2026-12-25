@@ -1,7 +1,8 @@
 export const MCP_SERVER_NAME = "dk.lenormand/mcp";
 export const MCP_SERVER_TITLE = "Lenormand.dk";
 export const MCP_SERVER_VERSION = "0.1.0";
-export const MCP_ENDPOINT_URL = "https://lenormand.dk/mcp";
+export const MCP_ENDPOINT_URL = "https://lenormand.dk/api/mcp";
+export const MCP_REGISTRY_URL: string | null = null;
 
 export const MCP_SERVER_INSTRUCTIONS = [
   "Lenormand.dk provides traditional Lenormand readings through a deterministic interpretation engine.",
