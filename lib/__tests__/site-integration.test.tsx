@@ -43,9 +43,10 @@ describe("primary navigation", () => {
     );
   });
 
-  it("distinguishes MCP with a small connection icon and no dropdowns or badges", () => {
-    expect(header).toContain("PlugZap");
-    expect(header).toContain('const isMcp = item.href === "/mcp"');
+  it("styles MCP consistently with the other navigation items", () => {
+    expect(header).not.toContain("PlugZap");
+    expect(header).not.toContain("isMcp");
+    expect(header).not.toMatch(/border-primary\/(?:25|20) bg-primary\/5/);
     expect(header).not.toMatch(/Dropdown|role="menu"|Permanent|badge/i);
   });
 });
@@ -59,7 +60,7 @@ describe("homepage section order", () => {
       home.indexOf("{/* Choose a Spread */}"),
       home.indexOf("{/* MCP Feature */}"),
       home.indexOf("{/* Privacy and Interpretation */}"),
-      home.indexOf("MCP readings are different"),
+      home.indexOf("Traditional card meanings."),
       home.indexOf("{/* Learn Section */}"),
       home.indexOf("<AstrodroidBanner />"),
       home.indexOf("{/* Support / Footer CTA */}"),

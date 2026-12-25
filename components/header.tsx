@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, PlugZap, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 
@@ -55,7 +55,6 @@ export function Header() {
         >
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
-            const isMcp = item.href === "/mcp";
             return (
               <Link
                 key={item.href}
@@ -64,19 +63,11 @@ export function Header() {
                 className={`focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-[background-color,border-color,color,box-shadow] ${
                   active
                     ? "border-selected-border/75 bg-selected font-semibold text-selected-foreground shadow-elevation-1"
-                    : isMcp
-                      ? "border-primary/25 bg-primary/5 text-primary/90 hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
-                      : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+                    : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
                 {active ? (
                   <span className="selection-dot" aria-hidden="true" />
-                ) : null}
-                {isMcp ? (
-                  <PlugZap
-                    className="h-3.5 w-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
                 ) : null}
                 {item.label}
               </Link>
@@ -108,7 +99,6 @@ export function Header() {
           <nav className="container flex flex-col py-2" aria-label="Mobile">
             {NAV.map((item) => {
               const active = isActive(pathname, item.href);
-              const isMcp = item.href === "/mcp";
               return (
                 <Link
                   key={item.href}
@@ -117,21 +107,11 @@ export function Header() {
                   className={`focus-ring mb-1 flex min-h-11 items-center justify-between rounded-lg border px-3 text-sm transition-colors ${
                     active
                       ? "border-selected-border/65 bg-selected font-semibold text-selected-foreground"
-                      : isMcp
-                        ? "border-primary/20 bg-primary/5 text-primary/90 hover:bg-primary/10 hover:text-primary"
-                        : "border-transparent text-foreground/85 hover:bg-accent hover:text-foreground"
+                      : "border-transparent text-foreground/85 hover:bg-accent hover:text-foreground"
                   }`}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <span className="inline-flex items-center gap-2">
-                    {isMcp ? (
-                      <PlugZap
-                        className="h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    {item.label}
-                  </span>
+                  <span>{item.label}</span>
                   <span
                     aria-hidden="true"
                     className={
