@@ -71,6 +71,32 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(titleAt).toBeLessThan(readingAt);
   });
 
+  it("uses identical headings, body typography, spacing and divider for Answer and Your reading", () => {
+    const html = render({ reading: READING });
+    const headings = [...html.matchAll(/<h2 class="([^"]+)">(Answer|Your reading)<\/h2>/g)];
+    expect(headings.map((match) => match[2])).toEqual(["Answer", "Your reading"]);
+    expect(headings[0]?.[1]).toBe(headings[1]?.[1]);
+    expect(headings[0]?.[1]).toContain("font-display");
+    expect(headings[0]?.[1]).toContain("text-primary");
+    expect(headings[0]?.[1]).toContain("text-xl");
+    expect(headings[0]?.[1]).toContain("font-medium");
+
+    const bodyClasses = [
+      ...html.matchAll(
+        /class="([^"]*reading-copy[^"]*)" data-testid="native-(?:answer|reading-body)"/g,
+      ),
+    ].map((match) => match[1]);
+    expect(bodyClasses).toHaveLength(2);
+    expect(bodyClasses[0]).toBe(bodyClasses[1]);
+    expect(bodyClasses[0]).toContain("text-foreground");
+    expect(bodyClasses[0]).toContain("text-[1rem]");
+
+    const readingSection = html.slice(html.indexOf('aria-label="Your reading"'));
+    expect(readingSection).toContain("border-t");
+    expect(readingSection).toContain("pt-4");
+    expect(readingSection).toContain("sm:pt-6");
+  });
+
   it("has no manual classification controls in the D reading view", () => {
     const html = render({ reading: READING });
     expect(html).not.toContain("correct reading focus");

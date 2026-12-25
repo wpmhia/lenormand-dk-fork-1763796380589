@@ -383,11 +383,13 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           <ReadingMarkdown>{reading.answer}</ReadingMarkdown>
         </AnswerSection>
 
-        <section aria-label="Your reading" className="border-t border-border/40 pt-4 sm:pt-6">
-          <div className="rr-mask reading-copy text-[1rem] text-foreground/90" data-testid="native-reading-body">
-            <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
-          </div>
-        </section>
+        <AnswerSection
+          heading="Your reading"
+          testId="native-reading-body"
+          className="border-t border-border/40 pt-4 sm:pt-6"
+        >
+          <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
+        </AnswerSection>
       </article>
 
       <div className="mx-auto max-w-[48rem] space-y-3">

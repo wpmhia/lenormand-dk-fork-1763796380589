@@ -70,12 +70,14 @@ describe("official Élise Laurent reader avatar", () => {
   it("is wired once into live Answer sections and reused in saved readings", () => {
     const live = read("components/NativeReadingDisplay.tsx");
     expect(live).toContain("<AnswerSection");
+    expect(live).toContain('heading="Your reading"');
     expect(live).not.toContain("ReaderAvatar");
     expect(live).toContain("<ReadingMarkdown>{reading.answer}</ReadingMarkdown>");
 
     const history = read("app/history/page.tsx");
     expect(history).toContain("SavedReadingInterpretation");
     expect(history).toContain("<AnswerSection");
+    expect(history).toContain('heading="Your reading"');
     expect(history).toContain("splitSavedReadingInterpretation");
 
     const shared = read("app/read/shared/[encoded]/SharedReadingClient.tsx");
