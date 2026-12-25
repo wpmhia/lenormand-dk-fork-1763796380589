@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { buildDeterministicReading } from "@/lib/interpretation/nlg";
+import { SPREAD_DEFINITIONS } from "@/lib/spread-definitions";
 
 const cardName = (id: number) => CARD_CATALOG.find((card) => card.id === id)!.name;
 const GT_CARDS = [7, 8, 22, 17, 30, 35, 18, 25, 32, 20, 29, 27, 23, 34, 21, 24, 33, 12, 1, 4, 15, 3, 2, 26, 11, 10, 13, 9, 6, 16, 5, 14, 19, 31, 28, 36];
@@ -16,8 +17,8 @@ describe("deterministic English NLG Reading", () => {
 
   it("explains a 3-card line through its adjacent card combinations", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [24, 21, 33] });
-    expect(result.reading).toContain("Heart with Mountain: An obstacle before the heart.");
-    expect(result.reading).toContain("Mountain with Key: The key to the mountain.");
+    expect(result.reading).toContain("Heart with Mountain: An obstacle before the heart");
+    expect(result.reading).toContain("Mountain with Key: A way past the obstacle");
     expect(result.reading).not.toContain("Overview");
     expect(result.reading).not.toContain("Sequence");
     expect(result.reading).not.toContain("meets");
@@ -44,11 +45,11 @@ describe("deterministic English NLG Reading", () => {
     for (const id of Array.from({ length: 36 }, (_, i) => i + 1)) {
       expect(result.reading).toContain(cardName(id));
     }
-    expect(result.reading).toContain("Woman at position 11, in the house of Whip");
-    expect(result.reading).toContain("Man at position 35, in the house of Anchor");
-    expect(result.reading).toContain("House 36 (Cross in its own house)");
-    expect(result.reading).toContain("House 17 (house of Stork) — Key with Stork");
-    expect(result.reading).toContain("Row 1");
+    expect(result.reading).toContain("House 11 — Woman (significator) in the house of Whip: Conflict involving a woman.");
+    expect(result.reading).toContain("House 35 — Man (significator) in the house of Anchor: A man anchored.");
+    expect(result.reading).toContain("House 36 — Cross in its own house:");
+    expect(result.reading).toContain("House 17 — Key in the house of Stork: A change that solves.");
+    expect(result.reading).toMatch(/Row 1 \(adjacent pairs\)/);
     expect(result.reading).toContain("Row 4");
     expect(result.reading).toContain("Column 1");
     expect(result.reading).toContain("Column 9");
@@ -69,9 +70,11 @@ describe("deterministic English NLG Reading", () => {
     for (const card of [32, 30, 8, 15, 17, 29, 13, 35, 3]) {
       expect(result.reading).toContain(cardName(card));
     }
-    expect(result.reading).toContain("Top row — Moon with Lily: Peace felt deeply. Lily with Coffin: Peace after an ending.");
-    expect(result.reading).toContain("Middle column — Lily with Stork: A change that brings peace. Stork with Anchor: A change anchored.");
-    expect(result.reading).toContain("Diagonal from top left to bottom right — Moon with Stork: A change felt deeply. Stork with Ship: A journey that becomes a move.");
+    expect(result.reading).toContain("Top row (adjacent pairs) — Moon with Lily: Peace felt deeply; Lily with Coffin: Peace after an ending.");
+    expect(result.reading).toContain("Middle column (adjacent pairs) — Lily with Stork: A change that brings peace; Stork with Anchor: A change anchored.");
+    expect(result.reading).toContain("Diagonal from top left to bottom right (adjacent pairs) — Moon with Stork: A change felt deeply; Stork with Ship: A journey that becomes a move.");
+    expect(result.reading).not.toContain("house of");
+    expect(result.reading).not.toContain("significator");
     expect(result.reading).not.toContain("runs from");
     expect(result.reading).not.toContain("through");
     expect(result.reading).not.toContain("→");
@@ -80,9 +83,40 @@ describe("deterministic English NLG Reading", () => {
 
   it("does not inject domain-specific pair notes as universal meanings", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [11, 14, 33] });
-    expect(result.reading).toContain("Whip with Fox: Friction with strategy.");
+    expect(result.reading).toContain("Whip with Fox: Friction with strategy");
     expect(result.reading).not.toContain("Conflict at work");
     expect(result.reading).not.toContain("employment matters");
+  });
+
+  it("keeps ambiguous combination wording instead of categorical outcomes", () => {
+    const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [8, 25, 33] });
+    expect(result.reading).toContain("Coffin with Ring: A bond at a pause");
+    expect(result.reading).not.toContain("A commitment ends");
+    expect(result.reading).not.toContain("certain");
+  });
+
+  it("deduplicates significator-house relationships", () => {
+    const result = buildDeterministicReading({ spreadId: "grand-tableau", cardIds: GT_CARDS });
+    expect(result.reading.match(/Conflict involving a woman/g)).toHaveLength(1);
+    expect(result.reading.match(/in the house of Whip/g)).toHaveLength(1);
+    expect(result.reading).not.toContain("Woman at position 11");
+  });
+
+  it("renders every supported spread through the universal Reading generator", () => {
+    const fixtures: Record<string, number[]> = {
+      "single-card": [16],
+      "daily-card": [16],
+      "sentence-3": [24, 21, 33],
+      "sentence-5": [24, 21, 33, 16, 31],
+      comprehensive: [24, 21, 6, 34, 30, 35, 16, 8, 11],
+      "grand-tableau": [24, 21, ...Array.from({ length: 36 }, (_, i) => i + 1).filter((id) => id !== 24 && id !== 21)],
+    };
+    for (const id of Object.keys(SPREAD_DEFINITIONS)) {
+      const result = buildDeterministicReading({ spreadId: id as keyof typeof SPREAD_DEFINITIONS, cardIds: fixtures[id]! });
+      expect(result.sections).toHaveLength(1);
+      expect(result.sections[0]!.id).toBe("reading");
+      expect(result.reading.startsWith("Reading\n\n")).toBe(true);
+    }
   });
 
   it("uses the same ordered combination interpretation across every spread", () => {
@@ -94,7 +128,7 @@ describe("deterministic English NLG Reading", () => {
       buildDeterministicReading({ spreadId: "grand-tableau", cardIds: [24, 21, ...rest] }),
     ];
     for (const result of readings) {
-      expect(result.reading).toContain("Heart with Mountain: An obstacle before the heart.");
+      expect(result.reading).toContain("Heart with Mountain: An obstacle before the heart");
     }
   });
 });
