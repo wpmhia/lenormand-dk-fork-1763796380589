@@ -7,6 +7,11 @@ import { ReaderAskAvatar } from "@/components/ReaderAskAvatar";
 import { SpreadSelect, Spread } from "./SpreadSelect";
 import { MethodToggle } from "./MethodToggle";
 import { primaryActionLabel, resolveDrawingMethod } from "@/lib/reading-flow";
+import {
+  DEFAULT_SUBJECT_GENDER,
+  SUBJECT_GENDER_OPTIONS,
+  type SubjectGender,
+} from "@/lib/subject-gender";
 
 const SUGGESTED_QUESTIONS = [
   "What happens next?",
@@ -32,6 +37,8 @@ interface ReadingSetupProps {
   onSpreadChange: (spread: Spread) => void;
   method: "virtual" | "physical" | null;
   onMethodChange: (method: "virtual" | "physical") => void;
+  subjectGender?: SubjectGender;
+  onSubjectGenderChange?: (gender: SubjectGender) => void;
   onContinue: () => void;
   disabled?: boolean;
   isLoading?: boolean;
@@ -44,6 +51,8 @@ export function ReadingSetup({
   onSpreadChange,
   method,
   onMethodChange,
+  subjectGender = DEFAULT_SUBJECT_GENDER,
+  onSubjectGenderChange,
   onContinue,
   disabled = false,
   isLoading = false,
@@ -75,6 +84,40 @@ export function ReadingSetup({
         >
           {charCount}/500
         </span>
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <span
+          id="subject-gender-label"
+          className="text-sm font-medium text-foreground"
+        >
+          Gender of the person asked about
+        </span>
+        <div
+          role="radiogroup"
+          aria-label="Gender of the person asked about"
+          aria-labelledby="subject-gender-label"
+          data-testid="subject-gender-selector"
+          className="segmented grid-cols-3 sm:w-[19rem]"
+        >
+          {SUBJECT_GENDER_OPTIONS.map((option) => {
+            const selected = subjectGender === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                data-selected={selected ? "true" : "false"}
+                onClick={() => onSubjectGenderChange?.(option.value)}
+                disabled={disabled}
+                className="segmented-item focus-ring px-2.5"
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {question.length === 0 && (

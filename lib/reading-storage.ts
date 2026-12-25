@@ -1,3 +1,4 @@
+import { normalizeSubjectGender } from "@/lib/subject-gender";
 import { SavedReading } from "@/lib/types/reading";
 
 const STORAGE_KEY = "lenormand_readings";
@@ -40,6 +41,7 @@ function sanitizeSavedReading(item: unknown): SavedReading | null {
       typeof raw.interpretationPreview === "string" ? raw.interpretationPreview : undefined,
     interpretationFull:
       typeof raw.interpretationFull === "string" ? raw.interpretationFull : undefined,
+    subjectGender: normalizeSubjectGender(raw.subjectGender),
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
   };
   return clean;
@@ -71,9 +73,13 @@ function getReadingsSafe(): SavedReading[] {
 export async function addReading(reading: SavedReading): Promise<void> {
   if (typeof window === "undefined") return;
   const readings = getReadingsSafe();
+  const stored: SavedReading = {
+    ...reading,
+    subjectGender: normalizeSubjectGender(reading.subjectGender),
+  };
   const existingIndex = readings.findIndex((item) => item.id === reading.id);
-  if (existingIndex !== -1) readings[existingIndex] = reading;
-  else readings.push(reading);
+  if (existingIndex !== -1) readings[existingIndex] = stored;
+  else readings.push(stored);
   readings.sort((a, b) => b.timestamp - a.timestamp);
   if (readings.length > MAX_READINGS) readings.splice(MAX_READINGS);
   try {

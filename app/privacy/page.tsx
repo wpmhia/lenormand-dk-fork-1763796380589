@@ -43,9 +43,10 @@ export default function PrivacyPage() {
                 <li>
                   <strong>Website question-based readings:</strong> When you ask a
                   question, the original question text, the drawn card names,
-                  significator names and traditional card core meanings are sent
-                  from your browser to our server and then to DeepSeek in one
-                  request to produce a concise English Answer. Card positions,
+                  the optional subject gender selection, significator names and
+                  traditional card core meanings are sent from your browser to our
+                  server and then to DeepSeek in one request to produce a concise
+                  English Answer. Card positions,
                   grid geometry, houses and the deterministic English Reading are
                   generated on our server and are not sent to DeepSeek. For
                   a follow-up, the original question and the active follow-up
@@ -75,8 +76,8 @@ export default function PrivacyPage() {
                 <li>
                   <strong>MCP readings:</strong> When you connect an external AI
                   assistant through the Lenormand.dk MCP endpoint, that assistant
-                  sends your question and, where applicable, the selected spread
-                  and ordered card layout to Lenormand.dk. The native deterministic
+                  sends your question and, where applicable, the selected spread,
+                  ordered card layout and optional subject gender to Lenormand.dk. The native deterministic
                   interpretation is generated on the Lenormand.dk server without
                   any DeepSeek or other paid LLM request. MCP questions, card
                   layouts and reading results are processed in memory, are not
@@ -145,7 +146,7 @@ export default function PrivacyPage() {
               <p>
                 DeepSeek is used for one concise English Answer request on
                 question-based readings. It receives the original question, drawn
-                card names, significator names and traditional card core meanings.
+                card names, the optional subject gender selection, significator names and traditional card core meanings.
                 It does not receive positions, spread geometry, houses, the
                 deterministic Reading, account information, profiles, unrelated
                 reading history or other personal metadata. Its processing may take

@@ -8,6 +8,7 @@ import { buildCopyForAIText } from "@/lib/copy-for-ai";
 import type { FollowUpContextEntry, FollowUpExchange } from "@/lib/interpretation/types";
 import type { ReadingCard } from "@/lib/types";
 import type { SignificatorPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { SpreadId } from "@/lib/spread-definitions";
 import {
   READING_ACTION_ICON_CLASS,
@@ -20,6 +21,7 @@ interface CopyForAIButtonProps {
   question: string;
   drawn: ReadingCard[];
   significatorPreference?: SignificatorPreference;
+  subjectGender?: SubjectGender;
   followUpQuestion?: string | null;
   followUpAnswer?: string | null;
   currentFollowUp?: FollowUpExchange | null;
@@ -42,6 +44,7 @@ export function CopyForAIButton({
   question,
   drawn,
   significatorPreference = "both",
+  subjectGender = DEFAULT_SUBJECT_GENDER,
   followUpQuestion = null,
   followUpAnswer = null,
   currentFollowUp = null,
@@ -68,6 +71,7 @@ export function CopyForAIButton({
       previousFollowUps,
       followUpHistory,
       modelReading,
+      subjectGender,
     });
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });
     const ok = await copyTextToClipboard(text);

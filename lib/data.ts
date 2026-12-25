@@ -3,6 +3,7 @@ import { CANONICAL_PAIRS, CARD_CATALOG, type CanonicalPair } from "@/lib/card-ca
 import { gridRelations } from "@/lib/grid-relations";
 import { GRAND_TABLEAU_COLUMNS, GRAND_TABLEAU_ROWS } from "@/lib/grand-tableau-geometry";
 import { getDefinition } from "@/lib/spread-definitions";
+import type { SubjectGender } from "@/lib/subject-gender";
 
 const cards = CARD_CATALOG;
 
@@ -20,6 +21,7 @@ export interface DecodedSharedReading extends Partial<Reading> {
   answer?: string;
   reading?: string;
   spreadId?: string;
+  subjectGender?: SubjectGender;
   answerSource?: "native" | "ai";
   understanding?: Record<string, unknown>;
 }
@@ -64,6 +66,9 @@ export async function decodeReadingFromUrl(encoded: string): Promise<DecodedShar
       if (spreadDefinition && spreadDefinition.cardCount === expectedCards[layoutType]) {
         decoded.spreadId = data.s;
       }
+    }
+    if (data.subjectGender === "male" || data.subjectGender === "female" || data.subjectGender === "unspecified") {
+      decoded.subjectGender = data.subjectGender;
     }
     if (data.v === "native" || data.v === "ai") decoded.answerSource = data.v;
     if (data.u && typeof data.u === "object" && !Array.isArray(data.u)) {

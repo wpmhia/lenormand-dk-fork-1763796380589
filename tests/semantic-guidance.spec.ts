@@ -33,7 +33,12 @@ test("multilingual behavioural question travels to one call and Copy for AI expo
   expect(requestBodies[0]?.question).toBe(QUESTION);
   expect(requestBodies[0]?.cardIds).toEqual([14, 18, 27, 13, 6]);
   expect(requestBodies[0]?.spreadId).toBe("sentence-5");
-  expect(JSON.stringify(requestBodies)).not.toMatch(/normalizedQuestion|subject|intent|polarity|account|history/i);
+  expect(requestBodies[0]?.subjectGender).toBe("unspecified");
+  const bodiesWithoutSubjectGender = JSON.stringify(requestBodies).replace(
+    /"subjectGender":"(?:male|female|unspecified)"/g,
+    "",
+  );
+  expect(bodiesWithoutSubjectGender).not.toMatch(/normalizedQuestion|subject|intent|polarity|account|history/i);
 
   await page.getByRole("button", { name: "Copy for AI" }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());

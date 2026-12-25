@@ -80,4 +80,41 @@ describe("hybrid Answer prompt", () => {
     expect(prompt.systemPrompt).not.toContain("all four rows");
     expect(prompt.systemPrompt).not.toContain("Reading: <");
   });
+
+  it("carries subject gender for pronouns only and keeps card facts and significators unchanged", () => {
+    const question = "Hoe kijkt Mahican op dit moment naar ons huwelijk?";
+    const base = {
+      spreadId: "sentence-5" as const,
+      question,
+      cardIds: [24, 29, 21, 33, 16],
+      significatorPreference: "woman" as const,
+    };
+    const female = buildInterpretationPrompt({ ...base, subjectGender: "female" });
+    const male = buildInterpretationPrompt({ ...base, subjectGender: "male" });
+    const unspecified = buildInterpretationPrompt(base);
+
+    expect(female.userPrompt).toContain("Subject gender of the person asked about: female");
+    expect(female.userPrompt).toContain("she/her");
+    expect(female.userPrompt).toContain("never apply it to other people");
+    expect(female.userPrompt).toContain("does not change card meanings, significators or the reading");
+    expect(male.userPrompt).toContain("he/him");
+    expect(unspecified.userPrompt).toContain("unspecified");
+    expect(unspecified.userPrompt).toMatch(/do not guess/i);
+    expect(female.userPrompt).toContain("Significators present: Woman");
+    expect(female.userPrompt).toContain("Cards present (unordered): Heart, Key, Mountain, Stars, Woman");
+    expect(female.userPrompt).not.toMatch(/position order|Houses:|Grid/);
+  });
+
+  it("carries subject gender into follow-up prompts too", () => {
+    const prompt = buildInterpretationPrompt({
+      spreadId: "sentence-3",
+      question: "And what about next month?",
+      originalQuestion: "Hoe kijkt Mahican op dit moment naar ons huwelijk?",
+      cardIds: [24, 29, 21],
+      subjectGender: "female",
+    });
+    expect(prompt.userPrompt).toContain("Subject gender of the person asked about: female");
+    expect(prompt.userPrompt).toContain("she/her");
+    expect(prompt.userPrompt).toContain("Current follow-up question: And what about next month?");
+  });
 });

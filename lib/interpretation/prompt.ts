@@ -6,6 +6,7 @@ import {
   isFollowUpRequest,
   type InterpretationRequest,
 } from "@/lib/interpretation/types";
+import { subjectGenderInstruction } from "@/lib/subject-gender";
 
 export const INTERPRETATION_PROMPT_VERSION = "lenormand.hybrid.v1";
 export const ANSWER_MAX_OUTPUT_TOKENS = 260;
@@ -37,6 +38,7 @@ export function buildInterpretationSystemPrompt(): string {
     "You are a Lenormand reader. The user's question may be written in any language; understand it directly and answer in English.",
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
     "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores. Weigh supporting and challenging evidence. Do not invent facts, motives, causes, timing, outcomes or probabilities, and do not promise an outcome.",
+    "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     "Do not state or imply card positions, card order as a timeline, adjacency, directions (above, below, left, right), houses, house ownership or house occupancy; leave all positional and card-by-card details to the separate Reading. Never infer a house relationship from a card number or position.",
     "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate cards. Output only: Answer: <concise English answer, about 40-75 words>.",
     "",
@@ -52,6 +54,7 @@ export function buildFollowUpSystemPrompt(): string {
     "You are a Lenormand reader. The user's follow-up question may be written in any language; understand it directly and answer in English.",
     "Use the existing cards, their positions, the original question, traditional card meanings and previous follow-ups.",
     "Give one short, direct Lenormand answer to the current follow-up question. Do not repeat the full Reading, list card definitions or enumerate every card.",
+    "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     "Avoid generic coaching, psychological advice, unnecessary qualifications and repetition. Do not invent facts, motives, causes, timing, outcomes or probabilities.",
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
     "Output only: Answer: <short English answer, about 20-45 words>.",
@@ -76,6 +79,7 @@ export function buildInterpretationPrompt(
   const followUp = isFollowUpRequest(input);
   if (followUp) {
     lines.push(`Original question: ${input.originalQuestion!.trim()}`);
+    lines.push(subjectGenderInstruction(input.subjectGender));
     lines.push(`Spread: ${input.spreadId}`);
     lines.push("Cards in position:");
     for (const card of facts.cards) {
@@ -110,6 +114,7 @@ export function buildInterpretationPrompt(
     };
   }
   lines.push(`Question: ${input.question}`);
+  lines.push(subjectGenderInstruction(input.subjectGender));
   lines.push(`Spread: ${input.spreadId}`);
   lines.push(
     `Cards present (unordered): ${facts.cards

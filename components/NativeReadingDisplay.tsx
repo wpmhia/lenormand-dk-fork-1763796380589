@@ -20,6 +20,7 @@ import {
 } from "@/lib/reading-action-styles";
 import type { ReadingCard } from "@/lib/types";
 import type { SignificatorPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { SpreadId } from "@/lib/spread-definitions";
 import type { FollowUpExchange, ModelReading } from "@/lib/interpretation/types";
 
@@ -43,6 +44,7 @@ interface NativeReadingDisplayProps {
   question: string;
   drawnCards: ReadingCard[];
   significatorPreference: SignificatorPreference;
+  subjectGender?: SubjectGender;
   completionId?: string | null;
   showFollowUp?: boolean;
 }
@@ -106,6 +108,7 @@ function FollowUpActions({
   originalQuestion,
   drawnCards,
   significatorPreference,
+  subjectGender,
   previousFollowUps,
   followUp,
   mainReading,
@@ -114,6 +117,7 @@ function FollowUpActions({
   originalQuestion: string;
   drawnCards: ReadingCard[];
   significatorPreference: SignificatorPreference;
+  subjectGender: SubjectGender;
   previousFollowUps: FollowUpExchange[];
   followUp: FollowUpExchange;
   mainReading: { answer: string; reading: string };
@@ -154,6 +158,7 @@ function FollowUpActions({
         question={originalQuestion}
         drawn={drawnCards}
         significatorPreference={significatorPreference}
+        subjectGender={subjectGender}
         previousFollowUps={previousFollowUps}
         currentFollowUp={followUp}
         modelReading={mainReading}
@@ -186,6 +191,7 @@ function FollowUpBlock({
   originalQuestion,
   drawnCards,
   significatorPreference,
+  subjectGender,
   mainReading,
 }: Pick<
   NativeReadingDisplayProps,
@@ -200,6 +206,7 @@ function FollowUpBlock({
   | "significatorPreference"
 > & {
   originalQuestion: string;
+  subjectGender: SubjectGender;
   mainReading: { answer: string; reading: string };
 }) {
   const [draft, setDraft] = useState("");
@@ -286,6 +293,7 @@ function FollowUpBlock({
                           originalQuestion={originalQuestion}
                           drawnCards={drawnCards}
                           significatorPreference={significatorPreference}
+                          subjectGender={subjectGender}
                           previousFollowUps={previousFollowUps}
                           followUp={{ question: entry.question, answer: entry.answer }}
                           mainReading={mainReading}
@@ -326,6 +334,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   question,
   drawnCards,
   significatorPreference,
+  subjectGender = DEFAULT_SUBJECT_GENDER,
   completionId,
   showFollowUp = true,
 }: NativeReadingDisplayProps) {
@@ -387,6 +396,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           question={question}
           drawn={drawnCards}
           significatorPreference={significatorPreference}
+          subjectGender={subjectGender}
           reading={mainReading}
         />
         {showFollowUp ? (
@@ -401,6 +411,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
             originalQuestion={question}
             drawnCards={drawnCards}
             significatorPreference={significatorPreference}
+            subjectGender={subjectGender}
             mainReading={mainReading}
           />
         ) : null}

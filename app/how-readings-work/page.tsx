@@ -96,7 +96,8 @@ export default function HowReadingsWorkPage() {
                   significator positions, and concise source-compared card
                   meanings. These full facts drive the deterministic Reading
                   generated on our server; only the question, card names,
-                  significators and card cores go to DeepSeek for the concise
+                  optional subject gender for pronouns about the person asked
+                  about, significators and card cores go to DeepSeek for the concise
                   Answer. No question classification, polarity score, pair
                   narrative or deterministic conclusion is sent.
                 </p>
@@ -113,8 +114,10 @@ export default function HowReadingsWorkPage() {
                 </h3>
                 <p>
                   The server sends the original question, the card names,
-                  significators and traditional card cores to DeepSeek Flash in
-                  one request. DeepSeek understands the question directly and
+                  optional subject gender, significators and traditional card cores
+                  to DeepSeek Flash in one request. The subject gender only guides
+                  pronouns for the person asked about and never changes card
+                  meanings or significators. DeepSeek understands the question directly and
                   returns a concise English Answer; no positions, geometry,
                   houses or long card explanation are requested. A deterministic
                   English NLG Reading then explains the cards, rows, columns,

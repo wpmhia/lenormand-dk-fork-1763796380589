@@ -43,8 +43,8 @@ export default function TermsPage() {
                 service provides traditional Lenormand card readings, card meanings and learning
                 content. Cards are drawn in your browser. Native facts and traditional meanings
                 are used by Lenormand.dk&apos;s deterministic engine. For a website question-based
-                reading, the original question, card names and significators are sent to
-                DeepSeek in one call for a concise English Answer, while the deterministic
+                reading, the original question, card names, optional subject gender and
+                significators are sent to DeepSeek in one call for a concise English Answer, while the deterministic
                 English Reading is generated on our server by native NLG. MCP readings use the
                 same native engine on our server for an external AI assistant, without calling
                 DeepSeek or another paid LLM. Daily cards use local editorial content and make

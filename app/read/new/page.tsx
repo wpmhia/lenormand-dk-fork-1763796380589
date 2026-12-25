@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
 import { significatorToPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import {
   DEFAULT_SPREAD,
   getSpreadById,
@@ -77,6 +78,7 @@ function NewReadingPageContent() {
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
   const [readingSaved, setReadingSaved] = useState(false);
   const [significatorType, setSignificatorType] = useState<SignificatorType>("none");
+  const [subjectGender, setSubjectGender] = useState<SubjectGender>(DEFAULT_SUBJECT_GENDER);
   const {
     reading: nativeReading,
     isPending: nativePending,
@@ -94,6 +96,7 @@ function NewReadingPageContent() {
     selectedSpread.id,
     step === "results",
     significatorType,
+    subjectGender,
   );
 
   // A random id for the completed spread. It is created the first time these drawn cards are
@@ -118,7 +121,7 @@ function NewReadingPageContent() {
 
   const { showInstallPrompt } = useInstallPrompt();
 
-  useAutoSaveReading(nativeReading, nativePending, step, drawnCardTypes, readingSaved, question, selectedSpread.label, setReadingSaved);
+  useAutoSaveReading(nativeReading, nativePending, step, drawnCardTypes, readingSaved, question, selectedSpread.label, setReadingSaved, subjectGender);
 
   // Ask about installing only after a completed reading, once per session, never during
   // the first seconds of page load or before cards exist.
@@ -142,6 +145,7 @@ function NewReadingPageContent() {
       setError("");
       setReadingSaved(false);
       setSignificatorType("none");
+      setSubjectGender(DEFAULT_SUBJECT_GENDER);
 
       resetNativeReading();
 
@@ -252,6 +256,7 @@ function NewReadingPageContent() {
       l: selectedSpread.cards,
       c: drawnCards.map((card) => ({ i: card.id, p: card.position })),
       s: selectedSpread.id,
+      subjectGender,
       a: nativeReading.answer,
       r: nativeReading.reading,
       v: "ai",
@@ -267,7 +272,7 @@ function NewReadingPageContent() {
     const url = `${window.location.origin}/read/shared/${encodeURIComponent(data.encoded)}`;
     const copied = await copyTextToClipboard(url);
     if (!copied) throw new Error("Clipboard unavailable");
-  }, [drawnCards, nativeReading, question, selectedSpread.cards, selectedSpread.id]);
+  }, [drawnCards, nativeReading, question, selectedSpread.cards, selectedSpread.id, subjectGender]);
 
   // Selecting a drawing method only changes the selection; it never navigates.
   const handleMethodChange = useCallback((selectedMethod: DrawingMethod) => {
@@ -349,6 +354,8 @@ function NewReadingPageContent() {
                 onSpreadChange={setSelectedSpread}
                 method={method}
                 onMethodChange={handleMethodChange}
+                subjectGender={subjectGender}
+                onSubjectGenderChange={setSubjectGender}
                 onContinue={handleContinue}
               />
             </div>
@@ -424,6 +431,7 @@ function NewReadingPageContent() {
                       question={question}
                       drawnCards={drawnCards}
                       significatorPreference={significatorToPreference(significatorType)}
+                      subjectGender={subjectGender}
                       completionId={completionId}
                     />
                   </ErrorBoundary>

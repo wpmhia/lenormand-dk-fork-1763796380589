@@ -13,6 +13,7 @@ import {
 import type { SignificatorType } from "@/lib/spreads";
 import type { SpreadId } from "@/lib/spread-definitions";
 import { significatorToPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { ReadingCard } from "@/lib/types";
 
 export interface FollowUpTurn {
@@ -51,6 +52,7 @@ export function useReading(
   selectedSpreadId: SpreadId,
   enabled: boolean = true,
   significatorType: SignificatorType = "none",
+  subjectGender: SubjectGender = DEFAULT_SUBJECT_GENDER,
 ): UseReadingReturn {
   const [reading, setReading] = useState<ModelReading | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -95,6 +97,7 @@ export function useReading(
       question: trimmedQuestion,
       cardIds: drawnCards.map((card) => card.id),
       significatorPreference: significatorToPreference(significatorType),
+      subjectGender,
     };
 
     requestInterpretation(input, controller.signal)
@@ -129,7 +132,7 @@ export function useReading(
       cancelled = true;
       controller.abort();
     };
-  }, [enabled, hasCards, drawnCards, selectedSpreadId, trimmedQuestion, significatorType, retryToken]);
+  }, [enabled, hasCards, drawnCards, selectedSpreadId, trimmedQuestion, significatorType, subjectGender, retryToken]);
 
   const retry = useCallback(() => {
     setError(null);
@@ -168,6 +171,7 @@ export function useReading(
         originalQuestion: trimmedQuestion,
         cardIds: drawnCards.map((card) => card.id),
         significatorPreference: significatorToPreference(significatorType),
+        subjectGender,
         followUps: priorFollowUps,
       };
 
@@ -199,7 +203,7 @@ export function useReading(
           setFollowUpPending(false);
         });
     },
-    [reading, selectedSpreadId, trimmedQuestion, drawnCards, significatorType, followUpHistory],
+    [reading, selectedSpreadId, trimmedQuestion, drawnCards, significatorType, subjectGender, followUpHistory],
   );
 
   const retryFollowUp = useCallback(() => {

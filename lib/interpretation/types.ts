@@ -1,5 +1,6 @@
 import type { ProviderFailureCategory } from "@/lib/deepseek-provider";
 import type { SpreadId } from "@/lib/spread-definitions";
+import type { SubjectGender } from "@/lib/subject-gender";
 
 export interface FollowUpExchange {
   question: string;
@@ -16,6 +17,7 @@ export interface InterpretationRequest {
   originalQuestion?: string;
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
+  subjectGender?: SubjectGender;
   followUps?: FollowUpContextEntry[];
   previousFollowUps?: FollowUpContextEntry[];
   followUpHistory?: FollowUpContextEntry[];

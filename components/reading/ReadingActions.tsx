@@ -9,6 +9,7 @@ import { CARD_CATALOG } from "@/lib/card-catalog";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 import { buildReadingPlainText, type ExportCard, type ReadingExportData } from "@/lib/reading-export";
 import type { SignificatorPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { ReadingCard } from "@/lib/types";
 import {
   READING_ACTION_ICON_CLASS,
@@ -23,6 +24,7 @@ export interface ReadingActionsProps {
   question: string;
   drawn: ReadingCard[];
   significatorPreference?: SignificatorPreference;
+  subjectGender?: SubjectGender;
   reading: {
     answer: string;
     reading: string;
@@ -63,6 +65,7 @@ export function ReadingActions({
   question,
   drawn,
   significatorPreference = "both",
+  subjectGender = DEFAULT_SUBJECT_GENDER,
   reading,
   followUpQuestion = null,
   cards,
@@ -124,6 +127,7 @@ export function ReadingActions({
         question={question}
         drawn={drawn}
         significatorPreference={significatorPreference}
+        subjectGender={subjectGender}
         followUpQuestion={followUpQuestion}
         modelReading={{ answer: reading.answer, reading: reading.reading }}
         compact

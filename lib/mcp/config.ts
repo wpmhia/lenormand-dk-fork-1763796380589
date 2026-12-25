@@ -11,6 +11,7 @@ export const MCP_SERVER_INSTRUCTIONS = [
   "Preserve the drawn cards, their positions, valid combinations, houses and spread geometry.",
   "Formulate a direct answer to the original question without inventing additional card meanings, combinations or conclusions.",
   "Present symbolic interpretations as such.",
+  "When a subject gender is supplied, use it only for pronouns referring to the person asked about; never apply it to other people, and when unspecified do not guess gender from names.",
   "Questions may be in any language; the native reading is returned in English.",
 ].join(" ");
 

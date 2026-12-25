@@ -18,6 +18,7 @@ import {
 import { getCombinationMeaning } from "@/lib/interpretation/knowledge/bank";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import { DEFAULT_MCP_SPREAD_ID, MCP_SERVER_NAME } from "@/lib/mcp/config";
+import { normalizeSubjectGender, type SubjectGender } from "@/lib/subject-gender";
 
 export const MCP_SOURCE = {
   name: "Lenormand.dk",
@@ -44,6 +45,12 @@ const significatorPreferenceSchema = z
   .describe(
     "Which person card or cards count as significators. Defaults to both.",
   );
+const subjectGenderSchema = z
+  .enum(["male", "female", "unspecified"])
+  .optional()
+  .describe(
+    "Optional gender of the person asked about, used only for correct English pronouns about that person. Never applied to other people. Defaults to unspecified and does not change card meanings or significators.",
+  );
 const questionSchema = z
   .string()
   .trim()
@@ -62,6 +69,7 @@ export const createReadingInputSchema = z.object({
   question: questionSchema,
   spreadId: createSpreadIdSchema,
   significatorPreference: significatorPreferenceSchema,
+  subjectGender: subjectGenderSchema,
 });
 
 export const interpretSpreadInputSchema = z.object({
@@ -69,6 +77,7 @@ export const interpretSpreadInputSchema = z.object({
   spreadId: interpretSpreadIdSchema,
   cardIds: cardIdsSchema,
   significatorPreference: significatorPreferenceSchema,
+  subjectGender: subjectGenderSchema,
 });
 
 export const getCardMeaningInputSchema = z.object({
@@ -135,6 +144,7 @@ const groupSchema = z.object({
 
 export const readingOutputSchema = z.object({
   question: z.string(),
+  subjectGender: z.enum(["male", "female", "unspecified"]),
   spread: spreadSummarySchema,
   cards: z.array(readingCardSchema),
   combinations: z.array(combinationSchema),
@@ -266,11 +276,13 @@ export function buildReadingOutput(input: {
   spreadId: SpreadId;
   cardIds: number[];
   significatorPreference?: "woman" | "man" | "both";
+  subjectGender?: SubjectGender;
 }): ReadingOutput {
   assertQuestion(input.question);
   const definition = assertSpread(input.spreadId);
   validateCards(input.spreadId, input.cardIds);
   const preference = input.significatorPreference ?? "both";
+  const subjectGender = normalizeSubjectGender(input.subjectGender);
   const facts = buildSpreadFacts(input.spreadId, input.cardIds, preference);
   const reading = buildDeterministicReadingFromFacts(facts);
   const significatorByPosition = new Map(
@@ -322,6 +334,7 @@ export function buildReadingOutput(input: {
 
   return {
     question: input.question.trim(),
+    subjectGender,
     spread: {
       id: definition.id,
       name: definition.label,
@@ -368,6 +381,7 @@ export function createReading(
     spreadId,
     cardIds,
     significatorPreference: input.significatorPreference,
+    subjectGender: input.subjectGender,
   });
 }
 
@@ -377,6 +391,7 @@ export function interpretSpread(input: InterpretSpreadInput): ReadingOutput {
     spreadId: input.spreadId,
     cardIds: input.cardIds,
     significatorPreference: input.significatorPreference,
+    subjectGender: input.subjectGender,
   });
 }
 

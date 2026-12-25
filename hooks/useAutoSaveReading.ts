@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Card } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import type { ModelReading } from "@/lib/interpretation/types";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import { addReading, attachAIInterpretation } from "@/lib/reading-storage";
 
 /** Renders a native reading in the same Markdown sections the saved history uses. */
@@ -25,6 +26,7 @@ export function useAutoSaveReading(
   question: string,
   spreadLabel: string,
   setReadingSaved: (v: boolean) => void,
+  subjectGender: SubjectGender = DEFAULT_SUBJECT_GENDER,
 ) {
   const { toast } = useToast();
   const entryIdRef = useRef<string | null>(null);
@@ -66,6 +68,7 @@ export function useAutoSaveReading(
           question,
           spreadType: spreadLabel,
           cards: cardData,
+          subjectGender,
           hasAIInterpretation: false,
         });
         setReadingSaved(true);
@@ -76,7 +79,7 @@ export function useAutoSaveReading(
         entryIdRef.current = null;
       }
     })();
-  }, [step, drawnCardTypes, readingSaved, question, spreadLabel, toast, setReadingSaved]);
+  }, [step, drawnCardTypes, readingSaved, question, spreadLabel, subjectGender, toast, setReadingSaved]);
 
   // Step 2: once the native reading exists, attach it to the same entry.
   useEffect(() => {

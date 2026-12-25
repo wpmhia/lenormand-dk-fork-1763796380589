@@ -6,6 +6,12 @@ import {
   type FollowUpContextEntry,
   type FollowUpExchange,
 } from "@/lib/interpretation/types";
+import {
+  DEFAULT_SUBJECT_GENDER,
+  normalizeSubjectGender,
+  subjectGenderInstruction,
+  type SubjectGender,
+} from "@/lib/subject-gender";
 
 export interface RawDrawnCard {
   id: number;
@@ -20,6 +26,7 @@ export interface CopyForAiOptions {
   previousFollowUps?: readonly FollowUpContextEntry[] | null;
   followUpHistory?: readonly FollowUpContextEntry[] | null;
   modelReading?: { answer: string; reading: string } | null;
+  subjectGender?: SubjectGender;
 }
 
 export function buildFollowUpCopyText(question: string, answer: string): string {
@@ -74,6 +81,7 @@ export function buildCopyForAiContext(
   const ordered = orderedDrawnCards(drawn);
   const facts = buildContext(spreadId, ordered, significatorPreference);
   const spreadLabel = getDefinition(spreadId)?.label ?? spreadId;
+  const subjectGender = normalizeSubjectGender(options.subjectGender ?? DEFAULT_SUBJECT_GENDER);
   const lines: string[] = [
     "LENORMAND INTELLIGENCE",
     `Traditional card reading · ${drawn.length} cards · ${spreadLabel}`,
@@ -81,6 +89,9 @@ export function buildCopyForAiContext(
     "",
     "## Question",
     question,
+    "",
+    "## Subject gender",
+    subjectGenderInstruction(subjectGender),
   ];
   const previousFollowUps = normalizeFollowUpContext(
     options.followUps ?? options.previousFollowUps ?? options.followUpHistory,

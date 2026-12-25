@@ -34,7 +34,12 @@ test("non-English question is sent unchanged and the Answer and Reading are show
   expect(bodies[0]?.question).toBe(ORIGINAL);
   expect(bodies[0]?.spreadId).toBe("sentence-5");
   expect(bodies[0]?.cardIds).toEqual([36, 32, 26, 6, 21]);
-  expect(JSON.stringify(bodies)).not.toMatch(/account|profile|history|normalizedQuestion|subject|intent/i);
+  expect(bodies[0]?.subjectGender).toBe("unspecified");
+  const bodiesWithoutSubjectGender = JSON.stringify(bodies).replace(
+    /"subjectGender":"(?:male|female|unspecified)"/g,
+    "",
+  );
+  expect(bodiesWithoutSubjectGender).not.toMatch(/account|profile|history|normalizedQuestion|subject|intent/i);
   await expect(page.getByTestId("reading-diagnostics")).toHaveCount(0);
 });
 

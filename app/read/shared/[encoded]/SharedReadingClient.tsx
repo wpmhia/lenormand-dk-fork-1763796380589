@@ -21,6 +21,7 @@ import { CopyForAIButton } from "@/components/CopyForAIButton";
 import { ActionInfoTooltip } from "@/components/ActionInfoTooltip";
 import { trackEvent } from "@/lib/analytics";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
+import { DEFAULT_SUBJECT_GENDER, normalizeSubjectGender, type SubjectGender } from "@/lib/subject-gender";
 
 // Map layoutType (number of cards) to primary spread ID
 /** The spread for a shared layout, or null when the layout is not a supported spread. */
@@ -44,6 +45,7 @@ function getSpreadIdFromLayoutType(layoutType: number): SpreadId | null {
 export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const cardsData = getCards();
   const [reading, setReading] = useState<Reading | null>(null);
+  const [subjectGender, setSubjectGender] = useState<SubjectGender>(DEFAULT_SUBJECT_GENDER);
   const [allCards, setAllCards] = useState<CardType[]>(cardsData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +71,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     sharedAbortRef.current?.abort();
     sharedAbortRef.current = null;
     setReading(null);
+    setSubjectGender(DEFAULT_SUBJECT_GENDER);
     setError(null);
     setLoading(true);
     setStoredCompletion(null);
@@ -108,6 +111,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         };
 
         setReading(reading);
+        setSubjectGender(normalizeSubjectGender(decodedData.subjectGender));
         const storedAnswer = decodedData.answer?.trim() ?? "";
         const storedReading = decodedData.reading?.trim() ?? "";
         if (storedAnswer || storedReading) {
@@ -183,6 +187,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
       question: questionText,
       cardIds: reading.cards.map((card) => card.id),
       significatorPreference: "both" as const,
+      subjectGender,
     };
     try {
       const result = await requestInterpretation(input, controller.signal);
@@ -195,7 +200,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
       if (sharedAbortRef.current === controller) sharedAbortRef.current = null;
       if (isActive()) setNativePending(false);
     }
-  }, [reading]);
+  }, [reading, subjectGender]);
 
   // Cleanup on unmount. Re-arm on mount: React strict mode runs this cleanup once during the first
   // mount, which would otherwise leave mountedRef false and silently block the AI request.
@@ -283,6 +288,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                     question={reading.question ?? ""}
                     drawn={reading.cards}
                     significatorPreference="both"
+                    subjectGender={subjectGender}
                   />
                   <div className="flex items-center justify-center gap-1 pt-1">
                     <Button
@@ -323,6 +329,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 question={reading.question ?? ""}
                 drawnCards={reading.cards}
                 significatorPreference="both"
+                subjectGender={subjectGender}
                 completionId={null}
                 showFollowUp={false}
               />

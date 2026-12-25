@@ -5,6 +5,7 @@ import { Redis } from "@upstash/redis";
 import { getEnv } from "@/lib/env";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
 import { readBodyWithLimit, BodyTooLargeError, rateLimit, getClientIP } from "@/lib/rate-limit";
+import { normalizeSubjectGender } from "@/lib/subject-gender";
 
 const redis = getEnv("UPSTASH_REDIS_REST_URL") && getEnv("UPSTASH_REDIS_REST_TOKEN")
   ? new Redis({ url: getEnv("UPSTASH_REDIS_REST_URL")!, token: getEnv("UPSTASH_REDIS_REST_TOKEN")! })
@@ -153,7 +154,7 @@ export async function POST(request: Request) {
       );
     }
     const record = body as Record<string, unknown>;
-    const { id, timestamp, question, spreadType, cards, interpretationPreview, interpretationFull } = record;
+    const { id, timestamp, question, spreadType, cards, interpretationPreview, interpretationFull, subjectGender } = record;
 
     if (
       typeof id !== "string" ||
@@ -181,7 +182,8 @@ export async function POST(request: Request) {
       (typeof question !== "undefined" && (typeof question !== "string" || question.length > 500)) ||
       (typeof spreadType !== "undefined" && (typeof spreadType !== "string" || spreadType.length > 100)) ||
       (typeof interpretationPreview !== "undefined" && (typeof interpretationPreview !== "string" || interpretationPreview.length > 500)) ||
-      (typeof interpretationFull !== "undefined" && (typeof interpretationFull !== "string" || interpretationFull.length > 20000))
+      (typeof interpretationFull !== "undefined" && (typeof interpretationFull !== "string" || interpretationFull.length > 20000)) ||
+      (typeof subjectGender !== "undefined" && subjectGender !== "male" && subjectGender !== "female" && subjectGender !== "unspecified")
     ) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
@@ -202,6 +204,7 @@ export async function POST(request: Request) {
       question: question || "",
       spreadType: spreadType || "Unknown",
       cards,
+      subjectGender: normalizeSubjectGender(subjectGender),
       interpretationPreview: interpretationPreview || "",
       interpretationFull: interpretationFull || "",
     };

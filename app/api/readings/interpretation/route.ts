@@ -38,6 +38,7 @@ const requestSchema = z.object({
   originalQuestion: z.string().trim().max(1000).optional(),
   cardIds: z.array(z.number().int().min(1).max(36)).min(1).max(36),
   significatorPreference: z.enum(["woman", "man", "both"]).optional(),
+  subjectGender: z.enum(["male", "female", "unspecified"]).optional(),
   [FOLLOW_UP_CONTEXT_KEY]: followUpContextSchema,
   [FOLLOW_UP_PREVIOUS_KEY]: followUpContextSchema,
   [FOLLOW_UP_LEGACY_KEY]: followUpContextSchema,
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
         originalQuestion: parsed.data.originalQuestion,
         cardIds: parsed.data.cardIds,
         significatorPreference: parsed.data.significatorPreference ?? "both",
+        subjectGender: parsed.data.subjectGender ?? "unspecified",
         ...(Array.isArray(previousFollowUps)
           ? { [FOLLOW_UP_CONTEXT_KEY]: previousFollowUps }
           : {}),
