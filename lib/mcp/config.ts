@@ -3,6 +3,7 @@ export const MCP_SERVER_TITLE = "Lenormand.dk";
 export const MCP_SERVER_VERSION = "0.1.0";
 export const MCP_ENDPOINT_URL = "https://lenormand.dk/api/mcp";
 export const MCP_REGISTRY_URL: string | null = null;
+export const DEFAULT_MCP_SPREAD_ID = "sentence-5" as const;
 
 export const MCP_SERVER_INSTRUCTIONS = [
   "Lenormand.dk provides traditional Lenormand readings through a deterministic interpretation engine.",
@@ -17,12 +18,12 @@ export const MCP_TOOLS = {
   create_reading: {
     title: "Create Lenormand reading",
     description:
-      "Draw cards with secure randomness for a supported spread and return the authoritative native Lenormand reading. No AI model is called.",
+      "Draw cards with secure randomness for a supported spread and return the authoritative native Lenormand reading. Uses the traditional 5-Card Sentence (sentence-5) when no spread is specified. No AI model is called.",
   },
   interpret_spread: {
     title: "Interpret card layout",
     description:
-      "Interpret an existing ordered card layout without drawing new cards. Card count, identifiers, duplicates and spread compatibility are validated against the native spread registry.",
+      "Interpret an existing ordered card layout without drawing new cards. A spread identifier is required, and card count, identifiers, duplicates and spread compatibility are validated against the native spread registry.",
   },
   get_card_meaning: {
     title: "Get card meaning",

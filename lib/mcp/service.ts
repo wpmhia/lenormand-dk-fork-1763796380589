@@ -17,7 +17,7 @@ import {
 } from "@/lib/interpretation/nlg";
 import { getCombinationMeaning } from "@/lib/interpretation/knowledge/bank";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
-import { MCP_SERVER_NAME } from "@/lib/mcp/config";
+import { DEFAULT_MCP_SPREAD_ID, MCP_SERVER_NAME } from "@/lib/mcp/config";
 
 export const MCP_SOURCE = {
   name: "Lenormand.dk",
@@ -29,6 +29,15 @@ export const MCP_SOURCE = {
 const spreadIdSchema = z
   .enum(SPREAD_IDS as [SpreadId, ...SpreadId[]])
   .describe("Supported spread identifier. Call list_spreads for every option.");
+const createSpreadIdSchema = spreadIdSchema
+  .optional()
+  .default(DEFAULT_MCP_SPREAD_ID)
+  .describe(
+    "Optional supported spread identifier. Defaults to sentence-5 (5-Card Sentence) when omitted. Call list_spreads for every option.",
+  );
+const interpretSpreadIdSchema = spreadIdSchema.describe(
+  "Required supported spread identifier. Must match the supplied card layout. Call list_spreads for every option.",
+);
 const significatorPreferenceSchema = z
   .enum(["woman", "man", "both"])
   .optional()
@@ -49,14 +58,17 @@ const cardIdsSchema = z
     "Ordered card identifiers from position 1 onward. The count must match the spread.",
   );
 
-export const readingInputSchema = z.object({
+export const createReadingInputSchema = z.object({
   question: questionSchema,
-  spreadId: spreadIdSchema,
+  spreadId: createSpreadIdSchema,
   significatorPreference: significatorPreferenceSchema,
 });
 
-export const interpretSpreadInputSchema = readingInputSchema.extend({
+export const interpretSpreadInputSchema = z.object({
+  question: questionSchema,
+  spreadId: interpretSpreadIdSchema,
   cardIds: cardIdsSchema,
+  significatorPreference: significatorPreferenceSchema,
 });
 
 export const getCardMeaningInputSchema = z.object({
@@ -179,8 +191,8 @@ export const spreadsOutputSchema = z.object({
   ),
 });
 
-export type ReadingInput = z.infer<typeof readingInputSchema>;
-export type InterpretSpreadInput = z.infer<typeof interpretSpreadInputSchema>;
+export type CreateReadingInput = z.input<typeof createReadingInputSchema>;
+export type InterpretSpreadInput = z.input<typeof interpretSpreadInputSchema>;
 export type ReadingOutput = z.infer<typeof readingOutputSchema>;
 export type CardMeaningOutput = z.infer<typeof cardMeaningOutputSchema>;
 export type SpreadsOutput = z.infer<typeof spreadsOutputSchema>;
@@ -344,15 +356,16 @@ export function buildReadingOutput(input: {
 }
 
 export function createReading(
-  input: ReadingInput,
+  input: CreateReadingInput,
   draw: (count: number) => number[] = drawCards,
 ): ReadingOutput {
-  const definition = assertSpread(input.spreadId);
+  const spreadId = input.spreadId ?? DEFAULT_MCP_SPREAD_ID;
+  const definition = assertSpread(spreadId);
   const cardIds = draw(definition.cardCount);
-  validateCards(input.spreadId, cardIds);
+  validateCards(spreadId, cardIds);
   return buildReadingOutput({
     question: input.question,
-    spreadId: input.spreadId,
+    spreadId,
     cardIds,
     significatorPreference: input.significatorPreference,
   });

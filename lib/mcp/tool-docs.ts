@@ -2,10 +2,10 @@ import { toJsonSchemaCompat } from "@modelcontextprotocol/sdk/server/zod-json-sc
 import { MCP_TOOLS } from "@/lib/mcp/config";
 import {
   cardMeaningOutputSchema,
+  createReadingInputSchema,
   getCardMeaningInputSchema,
   interpretSpreadInputSchema,
   listSpreadsInputSchema,
-  readingInputSchema,
   readingOutputSchema,
   spreadsOutputSchema,
 } from "@/lib/mcp/service";
@@ -22,7 +22,10 @@ export interface McpToolDocumentation {
 }
 
 const TOOL_SCHEMAS = {
-  create_reading: { input: readingInputSchema, output: readingOutputSchema },
+  create_reading: {
+    input: createReadingInputSchema,
+    output: readingOutputSchema,
+  },
   interpret_spread: {
     input: interpretSpreadInputSchema,
     output: readingOutputSchema,

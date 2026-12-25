@@ -213,6 +213,41 @@ describe("MCP native engine adapter", () => {
     }
   });
 
+  it("defaults create_reading to sentence-5 and honours explicit supported spreads", () => {
+    const defaulted = createReading(
+      { question: "What should I focus on?" },
+      () => FIXTURES["sentence-5"],
+    );
+    expect(defaulted.spread.id).toBe("sentence-5");
+    expect(defaulted.spread.name).toBe("5-Card Sentence");
+    expect(defaulted.cards).toHaveLength(5);
+    expect(defaulted.cards.map((card) => card.cardId)).toEqual(
+      FIXTURES["sentence-5"],
+    );
+    expect(defaulted.reading).toBe(
+      buildDeterministicReading({
+        spreadId: "sentence-5",
+        cardIds: FIXTURES["sentence-5"],
+      }).reading,
+    );
+
+    const explicit = createReading(
+      { question: "What should I focus on?", spreadId: "sentence-3" },
+      () => FIXTURES["sentence-3"],
+    );
+    expect(explicit.spread.id).toBe("sentence-3");
+    expect(explicit.cards).toHaveLength(3);
+
+    expect(() =>
+      createReading({
+        question: "Q",
+        spreadId: "not-a-spread" as SpreadId,
+      }),
+    ).toThrow(/Unknown spread/);
+    expect(MCP_TOOLS.create_reading.description).toContain("sentence-5");
+    expect(MCP_TOOLS.interpret_spread.description).toContain("required");
+  });
+
   it("matches the website engine for identical cards and preserves supplied cards", () => {
     for (const id of SPREAD_IDS) {
       const question = "Wat betekent dit voor mijn werk?";
@@ -395,6 +430,26 @@ describe("MCP Streamable HTTP endpoint", () => {
       expect(registered?.inputSchema, doc.name).toEqual(doc.inputSchema);
       expect(registered?.outputSchema, doc.name).toEqual(doc.outputSchema);
     }
+
+    const createDoc = MCP_TOOL_DOCS.find(
+      (tool) => tool.name === "create_reading",
+    )!;
+    const createInput = createDoc.inputSchema as {
+      required?: string[];
+      properties: { spreadId: { default?: string } };
+    };
+    expect(createInput.required ?? []).not.toContain("spreadId");
+    expect(createInput.properties.spreadId.default).toBe("sentence-5");
+
+    const interpretDoc = MCP_TOOL_DOCS.find(
+      (tool) => tool.name === "interpret_spread",
+    )!;
+    const interpretInput = interpretDoc.inputSchema as {
+      required?: string[];
+      properties: { spreadId: { default?: string } };
+    };
+    expect(interpretInput.required ?? []).toContain("spreadId");
+    expect(interpretInput.properties.spreadId.default).toBeUndefined();
   });
 
   it("invokes tools and returns structured content with compatible JSON text", async () => {
@@ -459,6 +514,26 @@ describe("MCP Streamable HTTP endpoint", () => {
         significatorPreference: "both",
       }).reading,
     );
+
+    const defaulted = await callTool("create_reading", {
+      question: "What should I focus on this week?",
+    });
+    expect(defaulted.isError).not.toBe(true);
+    const defaultedPayload = defaulted.structuredContent as ReturnType<
+      typeof createReading
+    >;
+    expect(defaultedPayload.spread.id).toBe("sentence-5");
+    expect(defaultedPayload.spread.name).toBe("5-Card Sentence");
+    expect(defaultedPayload.cards).toHaveLength(5);
+    expect(
+      new Set(defaultedPayload.cards.map((entry) => entry.cardId)).size,
+    ).toBe(5);
+    expect(defaultedPayload.reading).toBe(
+      buildDeterministicReading({
+        spreadId: "sentence-5",
+        cardIds: defaultedPayload.cards.map((entry) => entry.cardId),
+      }).reading,
+    );
   });
 
   it("returns safe tool errors for invalid input", async () => {
@@ -488,6 +563,24 @@ describe("MCP Streamable HTTP endpoint", () => {
       spreadId: "sentence-3",
     });
     expect(missingQuestion.isError).toBe(true);
+
+    const unsupportedSpread = await callTool("create_reading", {
+      question: "Q",
+      spreadId: "tarot-cross",
+    });
+    expect(unsupportedSpread.isError).toBe(true);
+    expect(unsupportedSpread.content[0]!.text).toMatch(
+      /spreadId|Invalid arguments|expected one of/i,
+    );
+
+    const missingSpread = await callTool("interpret_spread", {
+      question: "Q",
+      cardIds: [1, 2, 3],
+    });
+    expect(missingSpread.isError).toBe(true);
+    expect(missingSpread.content[0]!.text).toMatch(
+      /spreadId|Invalid arguments|expected/i,
+    );
   });
 
   it("validates Origin and supports allowed browser origins", async () => {
@@ -731,6 +824,9 @@ describe("MCP server documentation and website integration", () => {
     expect(page).toContain("Input schema");
     expect(page).toContain("Output schema");
     expect(page).toContain("JSON.stringify(schema, null, 2)");
+    expect(text).toContain("defaults to the traditional 5-Card Sentence");
+    expect(text).toContain("always requires an explicit spread identifier");
+    expect(page).toContain("DEFAULT_MCP_SPREAD_ID");
     for (const prompt of [
       "Use Lenormand to perform a five-card reading for my question.",
       "Draw nine Lenormand cards and interpret their combinations.",

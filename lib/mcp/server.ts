@@ -19,13 +19,13 @@ import {
 import {
   cardMeaningOutputSchema,
   createReading,
+  createReadingInputSchema,
   getCardMeaning,
   getCardMeaningInputSchema,
   interpretSpread,
   interpretSpreadInputSchema,
   listSpreads,
   listSpreadsInputSchema,
-  readingInputSchema,
   readingOutputSchema,
   spreadsOutputSchema,
 } from "@/lib/mcp/service";
@@ -55,7 +55,7 @@ export function createLenormandMcpServer(): McpServer {
     {
       title: MCP_TOOLS.create_reading.title,
       description: MCP_TOOLS.create_reading.description,
-      inputSchema: readingInputSchema,
+      inputSchema: createReadingInputSchema,
       outputSchema: readingOutputSchema,
       annotations: {
         readOnlyHint: false,

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { createSafeJsonLd } from "@/lib/sanitize";
 import {
+  DEFAULT_MCP_SPREAD_ID,
   MCP_ENDPOINT_URL,
   MCP_REGISTRY_URL,
   MCP_SERVER_NAME,
@@ -459,6 +460,22 @@ export default function McpLandingPage() {
             The server exposes four tools over MCP. Detailed input and output
             schemas are generated from the schemas registered on the live
             server.
+          </p>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">
+            When no spread is specified,{" "}
+            <code className="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[0.82rem] text-foreground">
+              create_reading
+            </code>{" "}
+            defaults to the traditional 5-Card Sentence (
+            <code className="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[0.82rem] text-foreground">
+              {DEFAULT_MCP_SPREAD_ID}
+            </code>
+            ).{" "}
+            <code className="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[0.82rem] text-foreground">
+              interpret_spread
+            </code>{" "}
+            always requires an explicit spread identifier so the supplied cards
+            match the intended layout.
           </p>
           <ul className="mt-7 space-y-4">
             {MCP_TOOL_DOCS.map((tool) => (
