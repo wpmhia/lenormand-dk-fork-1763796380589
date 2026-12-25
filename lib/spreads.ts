@@ -32,7 +32,19 @@ export const COMPREHENSIVE_SPREADS: Spread[] = Object.values(SPREAD_DEFINITIONS)
   .sort((a, b) => a.order - b.order)
   .map((definition) => defToSpread(definition.id));
 
+/** Shared website default for initial setup and explicit reading reset. */
+export const DEFAULT_SPREAD_ID = "sentence-5" as const;
 
+export function getSpreadById(id: string): Spread | undefined {
+  return COMPREHENSIVE_SPREADS.find((spread) => spread.id === id);
+}
+
+const defaultSpread = getSpreadById(DEFAULT_SPREAD_ID);
+if (!defaultSpread) {
+  throw new Error(`Default spread ${DEFAULT_SPREAD_ID} is not available.`);
+}
+
+export const DEFAULT_SPREAD: Spread = defaultSpread;
 
 export type SignificatorType = "anima" | "animus" | "none";
 

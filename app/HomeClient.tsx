@@ -16,6 +16,7 @@ import { AstrodroidBanner } from "@/components/AstrodroidBanner";
 import { Card as CardType } from "@/lib/types";
 import { getCardFaceUrl } from "@/lib/card-assets";
 import { getDailyCardCache } from "@/lib/daily-card";
+import { MCP_ENDPOINT_URL } from "@/lib/mcp/config";
 import {
   ArrowRight,
   Heart,
@@ -25,6 +26,7 @@ import {
   Layers,
   Sparkles,
   Coffee,
+  PlugZap,
 } from "lucide-react";
 
 const HERO_REVISION = "038b59e1cbd6";
@@ -274,11 +276,6 @@ export function HomeClient({
         </div>
       </section>
 
-      {/* Astrodroid Banner */}
-      <div className="container-section !py-0">
-        <AstrodroidBanner />
-      </div>
-
       {/* Choose a Spread */}
       <div className="container-section">
         <h2 className="mb-6 font-display text-2xl font-medium text-foreground sm:text-3xl">
@@ -327,6 +324,77 @@ export function HomeClient({
         </div>
       </div>
 
+      {/* MCP Feature */}
+      <section
+        className="relative overflow-hidden border-y border-primary/15 bg-card/20"
+        aria-labelledby="home-mcp-title"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(34rem_18rem_at_82%_50%,hsl(var(--gold)/0.08),transparent_72%)]"
+        />
+        <div className="container relative py-8 md:py-10">
+          <div className="grid gap-6 md:grid-cols-12 md:items-center md:gap-8">
+            <div className="min-w-0 md:col-span-7">
+              <p className="text-[0.68rem] font-medium uppercase tracking-[0.34em] text-primary/80">
+                LENORMAND FOR AI ASSISTANTS
+              </p>
+              <h2
+                id="home-mcp-title"
+                className="mt-2.5 font-display text-2xl font-medium leading-[1.1] tracking-[-0.01em] text-ivory sm:text-3xl lg:text-[2.4rem]"
+              >
+                Your AI. <span className="text-primary/95">Our cards.</span>
+              </h2>
+              <p className="mt-3 max-w-2xl font-display text-base italic leading-snug text-foreground/80 sm:text-lg">
+                Bring traditional Lenormand readings directly into your favourite
+                AI assistant. Connect through the open Model Context Protocol and
+                access our native interpretation engine.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <Button
+                  asChild
+                  className="h-10 rounded-full px-4 text-sm font-medium tracking-wide shadow-none"
+                >
+                  <Link href="/mcp">
+                    Connect your AI
+                    <ArrowRight
+                      className="ml-1.5 h-4 w-4"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </Button>
+                <p className="text-[0.7rem] font-medium uppercase tracking-[0.16em] text-primary/85">
+                  Free · Traditional · Provider-independent
+                </p>
+              </div>
+            </div>
+            <div className="min-w-0 md:col-span-5">
+              <div className="rounded-xl border border-primary/20 bg-background/45 p-3.5 shadow-elevation-1 sm:p-4">
+                <div className="flex items-center gap-2 text-primary">
+                  <PlugZap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="text-[0.62rem] font-medium uppercase tracking-[0.22em]">
+                    Model Context Protocol
+                  </span>
+                </div>
+                <div className="mt-3 border-t border-border/50 pt-3">
+                  <p className="text-[0.62rem] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                    MCP endpoint
+                  </p>
+                  <code className="mt-1 block break-all font-mono text-[0.76rem] leading-5 text-foreground">
+                    {MCP_ENDPOINT_URL}
+                  </code>
+                </div>
+                <p className="mt-2.5 text-[0.7rem] leading-5 text-muted-foreground">
+                  Streamable HTTP · No account required · Native deterministic
+                  readings
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Privacy and Interpretation */}
       <div className="border-y border-border/40 bg-muted/20">
         <div className="container-section !py-8 md:!py-10">
           <div className="mx-auto max-w-3xl space-y-3 text-sm leading-relaxed text-muted-foreground">
@@ -335,8 +403,15 @@ export function HomeClient({
               browser. For a question-based reading, the original question with
               the card names and significators is sent to DeepSeek in one call
               for a concise English Answer; the English Reading is generated
-              locally from the native spread facts. Account information, profiles
-              and unrelated history are never sent.
+              on our server from the native spread facts. Account information,
+              profiles and unrelated history are never sent.
+            </p>
+            <p>
+              MCP readings are different: an external AI assistant sends its
+              question and card layout to Lenormand.dk, where the native
+              deterministic interpretation runs on the server without any
+              DeepSeek or other paid LLM call. MCP questions and readings are
+              not stored in history or sent to analytics.
             </p>
             <p>
               To bring a reading with you,{" "}
@@ -408,6 +483,11 @@ export function HomeClient({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Astrodroid Banner */}
+      <div className="container-section !py-0">
+        <AstrodroidBanner />
       </div>
 
       {/* Support / Footer CTA */}

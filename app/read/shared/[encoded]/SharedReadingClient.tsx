@@ -300,7 +300,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                     </Button>
                     <ActionInfoTooltip
                       action="Interpret these cards"
-                      text="Get a complete Lenormand reading that connects your cards, positions and question into a concise DeepSeek Answer and a local deterministic Reading."
+                      text="Get a complete Lenormand reading that connects your cards, positions and question into a concise DeepSeek Answer and a native deterministic Reading."
                     />
                   </div>
                 </div>

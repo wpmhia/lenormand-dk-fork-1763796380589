@@ -6,7 +6,14 @@ import { AI_PROVIDER_ASSETS } from "@/components/AIProviderMark";
 const root = resolve(__dirname, "..", "..");
 const home = readFileSync(resolve(root, "app/HomeClient.tsx"), "utf8");
 const globals = readFileSync(resolve(root, "app/globals.css"), "utf8");
-const heroBlock = home.slice(home.indexOf("{/* Hero Section */}"), home.indexOf("{/* Choose a Spread */}"));
+const heroBlock = home.slice(
+  home.indexOf("{/* Hero Section */}"),
+  home.indexOf("{/* Choose a Spread */}"),
+);
+const mcpBlock = home.slice(
+  home.indexOf("{/* MCP Feature */}"),
+  home.indexOf("{/* Privacy and Interpretation */}"),
+);
 
 describe("homepage hero: understated historical identity", () => {
   it("carries the new headline and omits the descriptive subtitle", () => {
@@ -53,16 +60,60 @@ describe("homepage hero: understated historical identity", () => {
   });
 });
 
-describe("homepage: the technical note about local interpretation sits below the hero", () => {
+describe("homepage MCP feature: secondary to the reading journey", () => {
+  const compactMcp = mcpBlock.replace(/\s+/g, " ");
+
+  it("sits below Choose a spread and above privacy and interpretation", () => {
+    const choose = home.indexOf("{/* Choose a Spread */}");
+    const mcp = home.indexOf("{/* MCP Feature */}");
+    const privacy = home.indexOf("{/* Privacy and Interpretation */}");
+    expect(choose).toBeGreaterThan(-1);
+    expect(mcp).toBeGreaterThan(choose);
+    expect(privacy).toBeGreaterThan(mcp);
+
+    expect(mcpBlock).toContain("LENORMAND FOR AI ASSISTANTS");
+    expect(compactMcp).toContain("Your AI.");
+    expect(compactMcp).toContain("Our cards.");
+    expect(compactMcp).toContain(
+      "Bring traditional Lenormand readings directly into your favourite AI assistant. Connect through the open Model Context Protocol and access our native interpretation engine.",
+    );
+    expect(mcpBlock).toContain("Connect your AI");
+    expect(mcpBlock).toContain('href="/mcp"');
+    expect(compactMcp).toContain("Free · Traditional · Provider-independent");
+    expect(mcpBlock).toContain("MCP_ENDPOINT_URL");
+  });
+
+  it("uses a compact layout and the existing design system without provider-specific claims", () => {
+    expect(mcpBlock).not.toMatch(
+      /ChatGPT|Claude|Cursor|Gemini|AIProviderMark|text-white|bg-(?:amber|green|blue|purple|violet)-/,
+    );
+    expect(mcpBlock).toContain("font-display");
+    expect(mcpBlock).toContain("border-primary/20");
+    expect(mcpBlock).toContain("py-8 md:py-10");
+    expect(mcpBlock).not.toContain("container-section");
+    expect(mcpBlock).not.toContain("lg:text-[2.85rem]");
+  });
+});
+
+describe("homepage: the privacy boundary and Copy for AI sit below the hero", () => {
   it("does not describe local interpretation inside the hero", () => {
     expect(heroBlock).not.toMatch(/on your device|nothing is sent to a model|Copy for AI/i);
   });
 
-  it("explains the true privacy boundary and Copy for AI further down the page", () => {
-    const below = home.slice(home.indexOf("{/* Choose a Spread */}"));
+  it("explains the website and MCP privacy boundaries further down the page", () => {
+    const below = home
+      .slice(home.indexOf("{/* Choose a Spread */}"))
+      .replace(/\s+/g, " ");
     expect(below).toMatch(/sent to DeepSeek in one call/i);
+    expect(below).toMatch(/English Reading is generated on our server/i);
     expect(below).toMatch(/Copy for AI/i);
-    expect(below).toMatch(/account information, profiles\s+and unrelated history are never\s+sent/i);
+    expect(below).toMatch(
+      /Account information, profiles and unrelated history are never sent\./i,
+    );
+    expect(below).toMatch(/MCP readings are different/i);
+    expect(below).toMatch(/native deterministic interpretation runs on the server/i);
+    expect(below).toMatch(/without any DeepSeek or other paid LLM call/i);
+    expect(below).toMatch(/MCP questions and readings are not stored in history or sent to analytics/i);
     expect(below).not.toMatch(/Nothing is sent to a model/i);
   });
 });

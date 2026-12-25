@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "19 December 2026";
+const UPDATED = "25 December 2026";
 
 export default function TermsPage() {
   return (
@@ -41,11 +41,14 @@ export default function TermsPage() {
               <p>
                 By using Lenormand at lenormand.dk, you agree to these terms. The
                 service provides traditional Lenormand card readings, card meanings and learning
-                content. Native facts and traditional meanings are assembled locally; for a
-                question-based reading the original question, card names and significators are
-                sent to DeepSeek in one call for a concise English Answer, while the English
-                Reading is generated locally by deterministic NLG. Daily cards use local
-                editorial content and make no provider call.
+                content. Cards are drawn in your browser. Native facts and traditional meanings
+                are used by Lenormand.dk&apos;s deterministic engine. For a website question-based
+                reading, the original question, card names and significators are sent to
+                DeepSeek in one call for a concise English Answer, while the deterministic
+                English Reading is generated on our server by native NLG. MCP readings use the
+                same native engine on our server for an external AI assistant, without calling
+                DeepSeek or another paid LLM. Daily cards use local editorial content and make
+                no provider call.
               </p>
               <p>
                 You must be at least 18 years old, or have permission from a parent or guardian,

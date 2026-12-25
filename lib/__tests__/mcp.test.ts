@@ -796,12 +796,17 @@ describe("MCP server documentation and website integration", () => {
     );
     expect(text).toContain("Ask your question in any language.");
     expect(text).toContain("Receive a traditional Lenormand reading.");
-    expect(text).toContain("Existing traditional spreads");
+    expect(text).toContain("All existing Lenormand spreads");
+    expect(text).toContain(
+      "Five-card sentence readings by default when no spread is requested.",
+    );
     expect(text).toContain("All 36 traditional Lenormand cards");
     expect(text).toContain("Native deterministic interpretation engine");
     expect(text).toContain("No AI-generated card meanings.");
-    expect(text).toContain("No mandatory account or API key.");
-    expect(text).toContain("No stored reading history on Lenormand.dk.");
+    expect(text).toContain(
+      "Provider independence: connect from any compatible MCP assistant.",
+    );
+    expect(text).toContain("Free access within reasonable usage limits.");
     expect(page).not.toMatch(
       /text-white|bg-(?:amber|green|blue|purple|violet)-/,
     );
@@ -828,13 +833,17 @@ describe("MCP server documentation and website integration", () => {
     expect(text).toContain("always requires an explicit spread identifier");
     expect(page).toContain("DEFAULT_MCP_SPREAD_ID");
     for (const prompt of [
-      "Use Lenormand to perform a five-card reading for my question.",
-      "Draw nine Lenormand cards and interpret their combinations.",
-      "Perform a traditional Grand Tableau reading.",
+      "Use Lenormand to answer my question.",
+      "Draw five Lenormand cards for me.",
+      "Perform a traditional nine-card reading.",
+      "Perform a Grand Tableau reading.",
       "Explain the traditional meaning of the Ring card.",
     ]) {
       expect(text).toContain(prompt);
     }
+    expect(text).toContain(
+      "If you do not name a spread, readings default to the traditional five-card sentence.",
+    );
     expect(text).toContain(
       "External AI providers have their own privacy policies",
     );
@@ -843,7 +852,12 @@ describe("MCP server documentation and website integration", () => {
     );
     expect(text).toContain("not sent to analytics");
     expect(text).toContain("self-hosted Umami");
-    expect(text).toContain("without additional paid LLM calls");
+    expect(text).toContain(
+      "the native deterministic interpretation runs on Lenormand.dk&apos;s server without any DeepSeek or other paid LLM request",
+    );
+    expect(text).toContain(
+      "an MCP reading makes no paid LLM request from Lenormand.dk",
+    );
     expect(text).toContain("Default usage limits");
     expect(MCP_TOOL_DOCS.map((tool) => tool.name)).toEqual(
       Object.keys(MCP_TOOLS),
@@ -871,8 +885,9 @@ describe("MCP server documentation and website integration", () => {
     expect(page).toContain("application/ld+json");
 
     const footer = read("components/Footer.tsx");
-    expect(footer).toContain('href="/mcp"');
-    expect(footer).toContain(">MCP / AI Integration</Link>");
+    expect(footer).toContain('href: "/mcp"');
+    expect(footer).toContain('label: "MCP"');
+    expect(footer).toContain("Technology");
     expect(footer).not.toContain("/developers");
     const sitemap = read("app/sitemap.ts");
     expect(sitemap).toContain("`${baseUrl}/mcp`");

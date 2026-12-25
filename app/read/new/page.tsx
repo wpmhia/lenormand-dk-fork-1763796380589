@@ -11,7 +11,8 @@ import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
 import { significatorToPreference } from "@/lib/significator";
 import {
-  COMPREHENSIVE_SPREADS,
+  DEFAULT_SPREAD,
+  getSpreadById,
   Spread,
   SignificatorType,
 } from "@/lib/spreads";
@@ -53,13 +54,6 @@ import {
 type Step = ReadingStep;
 type Method = DrawingMethod | null;
 
-function getDefaultSpread(): Spread {
-  return (
-    COMPREHENSIVE_SPREADS.find((spread) => spread.id === "sentence-5") ??
-    COMPREHENSIVE_SPREADS[0]!
-  );
-}
-
 function NewReadingPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -73,7 +67,7 @@ function NewReadingPageContent() {
   const [step, setStep] = useState<Step>("setup");
   const [method, setMethod] = useState<Method>("virtual");
   const [question, setQuestion] = useState("");
-  const [selectedSpread, setSelectedSpread] = useState<Spread>(() => getDefaultSpread());
+  const [selectedSpread, setSelectedSpread] = useState<Spread>(DEFAULT_SPREAD);
 
   // Card state
   const [drawnCards, setDrawnCards] = useState<ReadingCard[]>([]);
@@ -144,7 +138,7 @@ function NewReadingPageContent() {
       setDrawnCards([]);
       setDrawnCardTypes([]);
       setQuestion("");
-      setSelectedSpread(getDefaultSpread());
+      setSelectedSpread(DEFAULT_SPREAD);
       setError("");
       setReadingSaved(false);
       setSignificatorType("none");
@@ -190,7 +184,7 @@ function NewReadingPageContent() {
   useEffect(() => {
     const spreadParam = searchParams.get("spread");
     if (spreadParam) {
-      const spread = COMPREHENSIVE_SPREADS.find((s) => s.id === spreadParam);
+      const spread = getSpreadById(spreadParam);
       if (spread) setSelectedSpread(spread);
     }
   }, [searchParams]);

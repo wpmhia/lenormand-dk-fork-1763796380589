@@ -110,18 +110,20 @@ const steps = [
 
 const accessPoints = [
   "All 36 traditional Lenormand cards, from Rider to Cross.",
-  "Existing traditional spreads, plus every other supported spread from the Lenormand.dk registry.",
-  "Card combinations, Grand Tableau houses and exact spread geometry.",
+  "All existing Lenormand spreads: Single Card, 3-Card Sentence, 5-Card Sentence, Petit Tableau and Grand Tableau.",
+  "Five-card sentence readings by default when no spread is requested.",
+  "Traditional combinations, Grand Tableau houses and exact spread geometry.",
   "Native deterministic interpretation engine, the same engine used on the website.",
   "No AI-generated card meanings.",
-  "No mandatory account or API key.",
-  "No stored reading history on Lenormand.dk.",
+  "Provider independence: connect from any compatible MCP assistant.",
+  "Free access within reasonable usage limits.",
 ] as const;
 
 const examplePrompts = [
-  "Use Lenormand to perform a five-card reading for my question.",
-  "Draw nine Lenormand cards and interpret their combinations.",
-  "Perform a traditional Grand Tableau reading.",
+  "Use Lenormand to answer my question.",
+  "Draw five Lenormand cards for me.",
+  "Perform a traditional nine-card reading.",
+  "Perform a Grand Tableau reading.",
   "Explain the traditional meaning of the Ring card.",
 ] as const;
 
@@ -423,7 +425,8 @@ export default function McpLandingPage() {
           />
           <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
             Copy a prompt into your connected assistant, or phrase your own
-            question in any language.
+            question in any language. If you do not name a spread, readings
+            default to the traditional five-card sentence.
           </p>
           <ul className="mt-7 grid gap-3 sm:grid-cols-2">
             {examplePrompts.map((prompt) => (
@@ -533,17 +536,19 @@ export default function McpLandingPage() {
               </p>
               <p>
                 Personal questions and readings are not retained by
-                Lenormand.dk. The MCP path is stateless, does not write to
-                reading history or a database, and does not log question
-                payloads. MCP content is not sent to analytics; the existing
-                self-hosted Umami integration remains limited to the website and
-                receives no reading contents.
+                Lenormand.dk. The MCP path is stateless: the native
+                deterministic interpretation runs on Lenormand.dk&apos;s server
+                without any DeepSeek or other paid LLM request. It does not
+                write to reading history or a database, and does not log
+                question payloads. MCP content is not sent to analytics; the
+                existing self-hosted Umami integration remains limited to the
+                website and receives no reading contents.
               </p>
               <p>
                 External AI providers have their own privacy policies and handle
-                the conversation on their side. MCP readings use the native
-                deterministic interpretation engine without additional paid LLM
-                calls from Lenormand.dk.
+                the conversation on their side. Unlike the website&apos;s single
+                DeepSeek Answer request, an MCP reading makes no paid LLM
+                request from Lenormand.dk.
               </p>
               <p>
                 Read the{" "}

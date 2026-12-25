@@ -89,13 +89,14 @@ describe("Élise Laurent editorial About page", () => {
   });
 
   it("keeps detailed reading architecture on How Readings Work and preserves legal/privacy links", () => {
-    const how = read("app/how-readings-work/page.tsx");
+    const how = read("app/how-readings-work/page.tsx").replace(/\s+/g, " ");
     for (const phrase of [
       "Native facts and traditional knowledge",
-      "One DeepSeek Answer call and a local Reading",
+      "One DeepSeek Answer call and a server-side Reading",
       "no separate understanding",
       "concise English Answer",
-      "DeepSeek",
+      "MCP: the same native engine without DeepSeek",
+      "without calling DeepSeek or any other paid LLM",
       "Copy for AI",
       "Daily Card",
     ]) {

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const metadata: Metadata = {
   title: "Privacy Notice | Lenormand",
   description:
-    "How Lenormand processes questions, cards, reading history and the single DeepSeek Answer request.",
+    "How Lenormand processes questions, cards, reading history, the website DeepSeek Answer request and MCP readings.",
   openGraph: {
     title: "Privacy Notice | Lenormand",
     description:
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "22 December 2026";
+const UPDATED = "25 December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -41,13 +41,13 @@ export default function PrivacyPage() {
             <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <ul className="ml-4 list-inside list-disc space-y-2">
                 <li>
-                  <strong>Question-based readings:</strong> When you ask a
+                  <strong>Website question-based readings:</strong> When you ask a
                   question, the original question text, the drawn card names,
                   significator names and traditional card core meanings are sent
                   from your browser to our server and then to DeepSeek in one
                   request to produce a concise English Answer. Card positions,
                   grid geometry, houses and the deterministic English Reading are
-                  handled locally on our server and are not sent to DeepSeek. For
+                  generated on our server and are not sent to DeepSeek. For
                   a follow-up, the original question and the active follow-up
                   question are sent with the same fixed draw. No account
                   information, user profile, unrelated reading history or other
@@ -61,16 +61,29 @@ export default function PrivacyPage() {
                   stored in your browser&apos;s local storage on your device.
                 </li>
                 <li>
-                  <strong>Reading result:</strong> DeepSeek returns the concise
+                  <strong>Website reading result:</strong> DeepSeek returns the concise
                   English Answer generated from the supplied question, cards and
                   traditional card cores. Our server then builds the deterministic
-                  English Reading locally from native spread facts, card meanings
+                  English Reading from native spread facts, card meanings
                   and house definitions. No second model call is made. The result
                   is displayed and may be saved in your local history.
                   Lenormand.dk does not silently fall back to an older reading if
                   the provider is unavailable; the app shows a retryable error.
                   Provider prompt caches, where offered, are governed by DeepSeek&apos;s
                   service terms.
+                </li>
+                <li>
+                  <strong>MCP readings:</strong> When you connect an external AI
+                  assistant through the Lenormand.dk MCP endpoint, that assistant
+                  sends your question and, where applicable, the selected spread
+                  and ordered card layout to Lenormand.dk. The native deterministic
+                  interpretation is generated on the Lenormand.dk server without
+                  any DeepSeek or other paid LLM request. MCP questions, card
+                  layouts and reading results are processed in memory, are not
+                  saved to reading history or a database, are not written to
+                  application logs and are not sent to analytics. Your external AI
+                  provider handles the conversation under its own terms and
+                  privacy policy.
                 </li>
                 <li>
                   <strong>Optional Copy for AI:</strong> Copy for AI builds a
@@ -142,6 +155,11 @@ export default function PrivacyPage() {
                 before commercial launch.
               </p>
               <p>
+                MCP readings do not call DeepSeek or any other paid model provider.
+                The external AI assistant you choose handles the conversation under
+                its own provider terms and privacy policy.
+              </p>
+              <p>
                 Umami Analytics and its session recorder run on self-hosted
                 infrastructure under our control. Access to the dashboard and
                 recordings is restricted to authorised operators and used only for
@@ -176,7 +194,9 @@ export default function PrivacyPage() {
                   data. Interpretation responses are not application-cached
                   server-side; DeepSeek prompt caching, where offered, is governed
                   by the provider&apos;s terms. Sensitive questions and reading text
-                  are not written to application logs or analytics.
+                  are not written to application logs or analytics. MCP questions,
+                  card layouts and reading results are not retained in application
+                  storage or reading history.
                 </li>
                 <li>
                   Depending on your jurisdiction you may request access,
@@ -202,10 +222,11 @@ export default function PrivacyPage() {
             <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <p>
                 We process the question, drawn cards, spread facts and traditional
-                card cores to provide the requested reading, together with security
-                metadata to operate and protect the service. Where consent or
-                another legal basis is required by applicable law, it should be
-                obtained before the relevant processing begins.
+                card cores to provide the requested reading, including MCP
+                readings, together with security metadata to operate and protect
+                the service. Where consent or another legal basis is required by
+                applicable law, it should be obtained before the relevant
+                processing begins.
               </p>
               <p>
                 We may update this notice to reflect changes in the service or law.

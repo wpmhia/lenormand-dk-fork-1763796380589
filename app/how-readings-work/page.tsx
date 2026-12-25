@@ -26,12 +26,15 @@ export default function HowReadingsWorkPage() {
         </h1>
         <p className="mb-12 text-lg text-muted-foreground">
           Lenormand.dk uses exact native spread facts and source-compared
-          traditional card cores. For a question-based reading, one DeepSeek
-          Flash call understands the original question in any language and
-          returns a concise English Answer. The English Reading is generated
-          locally by deterministic NLG from the native cards, geometry and house
-          facts. Traditional card meanings remain available in Learn and through
-          card interactions, and the Daily Card uses local editorial content.
+          traditional card cores. For a question-based website reading, one
+          DeepSeek Flash call understands the original question in any language
+          and returns a concise English Answer. The English Reading is generated
+          on Lenormand.dk&apos;s server by deterministic NLG from the native
+          cards, geometry and house facts. MCP readings skip the DeepSeek call
+          and return the same server-side deterministic interpretation directly
+          to an external AI assistant. Traditional card meanings remain available
+          in Learn and through card interactions, and the Daily Card uses local
+          editorial content.
         </p>
 
         <div className="space-y-12">
@@ -91,8 +94,8 @@ export default function HowReadingsWorkPage() {
                   question, the drawn cards and their exact positions, the
                   selected spread method and geometry, applicable houses and
                   significator positions, and concise source-compared card
-                  meanings. These full facts stay in the application and drive
-                  the local deterministic Reading; only the question, card names,
+                  meanings. These full facts drive the deterministic Reading
+                  generated on our server; only the question, card names,
                   significators and card cores go to DeepSeek for the concise
                   Answer. No question classification, polarity score, pair
                   narrative or deterministic conclusion is sent.
@@ -106,7 +109,7 @@ export default function HowReadingsWorkPage() {
 
               <div>
                 <h3 className="mb-2 text-lg font-medium text-foreground">
-                  2. One DeepSeek Answer call and a local Reading
+                  2. One DeepSeek Answer call and a server-side Reading
                 </h3>
                 <p>
                   The server sends the original question, the card names,
@@ -115,7 +118,7 @@ export default function HowReadingsWorkPage() {
                   returns a concise English Answer; no positions, geometry,
                   houses or long card explanation are requested. A deterministic
                   English NLG Reading then explains the cards, rows, columns,
-                  significators and house relationships locally without a
+                  significators and house relationships on our server without a
                   provider call. There is no separate understanding, translation,
                   repair or second model call.
                 </p>
@@ -125,6 +128,28 @@ export default function HowReadingsWorkPage() {
                   silently fall back to an older deterministic interpretation
                   engine. Daily Card readings use local editorial content and do
                   not call DeepSeek.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-lg font-medium text-foreground">
+                  MCP: the same native engine without DeepSeek
+                </h3>
+                <p>
+                  External AI assistants can connect through{" "}
+                  <Link
+                    href="/mcp"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    Lenormand.dk&apos;s MCP endpoint
+                  </Link>
+                  . The external assistant understands the question and composes
+                  the final answer. Lenormand.dk generates the authoritative
+                  native deterministic reading on its server from the same spread
+                  facts, card meanings, combinations and geometry, without
+                  calling DeepSeek or any other paid LLM. MCP questions and
+                  readings are processed in memory and are not stored in reading
+                  history or sent to analytics.
                 </p>
               </div>
 
