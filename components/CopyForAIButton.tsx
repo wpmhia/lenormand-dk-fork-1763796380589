@@ -5,6 +5,7 @@ import { Check, Copy, AlertCircle, Sparkles } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { buildCopyForAIText } from "@/lib/copy-for-ai";
+import type { FollowUpContextEntry, FollowUpExchange } from "@/lib/interpretation/types";
 import type { ReadingCard } from "@/lib/types";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { SpreadId } from "@/lib/spread-definitions";
@@ -20,6 +21,11 @@ interface CopyForAIButtonProps {
   drawn: ReadingCard[];
   significatorPreference?: SignificatorPreference;
   followUpQuestion?: string | null;
+  followUpAnswer?: string | null;
+  currentFollowUp?: FollowUpExchange | null;
+  followUps?: readonly FollowUpContextEntry[] | null;
+  previousFollowUps?: readonly FollowUpContextEntry[] | null;
+  followUpHistory?: readonly FollowUpContextEntry[] | null;
   modelReading?: { answer: string; reading: string } | null;
   compact?: boolean;
 }
@@ -37,6 +43,11 @@ export function CopyForAIButton({
   drawn,
   significatorPreference = "both",
   followUpQuestion = null,
+  followUpAnswer = null,
+  currentFollowUp = null,
+  followUps = null,
+  previousFollowUps = null,
+  followUpHistory = null,
   modelReading = null,
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
@@ -51,6 +62,11 @@ export function CopyForAIButton({
     // Build the export at activation time so it always mirrors the currently displayed reading.
     const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
       followUpQuestion,
+      followUpAnswer,
+      currentFollowUp,
+      followUps,
+      previousFollowUps,
+      followUpHistory,
       modelReading,
     });
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });

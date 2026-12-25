@@ -1,7 +1,9 @@
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { getCombinationMeaning } from "@/lib/interpretation/knowledge/bank";
-import { buildSpreadFacts, type GroupFact, type HouseFact } from "@/lib/interpretation/structured-facts";
+import { buildSpreadFacts, type GroupFact, type HouseFact, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 import type { SpreadId } from "@/lib/spread-definitions";
+
+export const NATIVE_ENGINE_VERSION = "lenormand.native.v1";
 
 export interface DeterministicReading {
   reading: string;
@@ -15,9 +17,16 @@ function cardName(id: number): string {
   return cardMap.get(id)?.name ?? `Card ${id}`;
 }
 
+export function getNativeCardMeaning(id: number): string {
+  return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
+}
+
 function cardMeaning(id: number): string {
-  const meaning = cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
-  return meaning.replace(/\.+$/, "");
+  return getNativeCardMeaning(id).replace(/\.+$/, "");
+}
+
+export function getNativeHouseMeaning(cardId: number, house: number): string {
+  return cardId === house ? cardMeaning(cardId) : getCombinationMeaning(cardId, house);
 }
 
 function combinationReading(cardA: number, cardB: number): string {
@@ -47,22 +56,15 @@ function renderGroup(group: GroupFact): string {
 function renderHouse(house: HouseFact, significatorPositions: Set<number>): string {
   const occupant = cardName(house.cardId);
   const label = `House ${house.house}`;
+  const meaning = getNativeHouseMeaning(house.cardId, house.house);
   if (house.cardId === house.house) {
-    return render(label, `${occupant} in its own house: ${cardMeaning(house.cardId)}.`);
+    return render(label, `${occupant} in its own house: ${meaning}.`);
   }
   const role = significatorPositions.has(house.position) ? `${occupant} (significator)` : occupant;
-  return render(
-    label,
-    `${role} in the house of ${cardName(house.house)}: ${getCombinationMeaning(house.cardId, house.house)}.`,
-  );
+  return render(label, `${role} in the house of ${cardName(house.house)}: ${meaning}.`);
 }
 
-export function buildDeterministicReading(input: {
-  spreadId: SpreadId;
-  cardIds: number[];
-  significatorPreference?: "woman" | "man" | "both";
-}): DeterministicReading {
-  const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
+export function buildDeterministicReadingFromFacts(facts: SpreadFacts): DeterministicReading {
   const significatorPositions = new Set(facts.significators.map((significator) => significator.position));
   const paragraphs = [
     ...new Set([
@@ -73,4 +75,13 @@ export function buildDeterministicReading(input: {
   const sections = [{ id: "reading", title: "Reading", paragraphs }];
   const reading = sections.map((section) => `${section.title}\n\n${section.paragraphs.join("\n\n")}`).join("\n\n");
   return { reading, sections, wordCount: reading.split(/\s+/).filter(Boolean).length };
+}
+
+export function buildDeterministicReading(input: {
+  spreadId: SpreadId;
+  cardIds: number[];
+  significatorPreference?: "woman" | "man" | "both";
+}): DeterministicReading {
+  const facts = buildSpreadFacts(input.spreadId, input.cardIds, input.significatorPreference ?? "both");
+  return buildDeterministicReadingFromFacts(facts);
 }

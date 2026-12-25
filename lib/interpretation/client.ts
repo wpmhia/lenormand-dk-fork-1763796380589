@@ -1,5 +1,6 @@
 import {
   INTERPRETATION_UNAVAILABLE_MESSAGE,
+  isFollowUpRequest,
   type InterpretationMeta,
   type InterpretationRequest,
   type InterpretationSuccess,
@@ -29,13 +30,24 @@ function isAbort(error: unknown): boolean {
   );
 }
 
-function parseSuccess(data: unknown): InterpretationSuccess | null {
+function parseSuccess(data: unknown, allowAnswerOnly = false): InterpretationSuccess | null {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const raw = data as Record<string, unknown>;
   const answer = typeof raw.answer === "string" ? raw.answer.trim() : "";
   const reading = typeof raw.reading === "string" ? raw.reading.trim() : "";
   const model = typeof raw.model === "string" ? raw.model.trim() : "";
-  if (!answer || !reading || !model || raw.source !== "deepseek" || raw.readingSource !== "deterministic") return null;
+  const readingSource =
+    raw.readingSource === "deterministic"
+      ? "deterministic"
+      : raw.readingSource === "none"
+        ? "none"
+        : null;
+  if (!answer || !model || raw.source !== "deepseek" || !readingSource) return null;
+  if (!allowAnswerOnly) {
+    if (!reading || readingSource !== "deterministic") return null;
+  } else if (readingSource === "deterministic" && !reading) {
+    return null;
+  }
   const usageRaw =
     raw.usage && typeof raw.usage === "object" && !Array.isArray(raw.usage)
       ? (raw.usage as Record<string, unknown>)
@@ -70,7 +82,7 @@ function parseSuccess(data: unknown): InterpretationSuccess | null {
       ? Number(metaRaw.estimatedCostUsd)
       : 0,
   };
-  return { source: "deepseek", readingSource: "deterministic", answer, reading, usage, meta };
+  return { source: "deepseek", readingSource, answer, reading, usage, meta };
 }
 
 export async function requestInterpretation(
@@ -114,7 +126,7 @@ export async function requestInterpretation(
       typeof envelope?.failureCategory === "string" ? envelope.failureCategory : null,
     );
   }
-  const parsed = parseSuccess(data);
+  const parsed = parseSuccess(data, isFollowUpRequest(input));
   if (!parsed) {
     throw new InterpretationUnavailableError("invalid-response", response.status);
   }

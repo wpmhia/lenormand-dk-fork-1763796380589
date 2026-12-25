@@ -26,6 +26,7 @@
     "smoke:interpretation": "bun scripts/smoke-interpretation.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@radix-ui/react-dialog": "^1.1.1",
     "@radix-ui/react-label": "^2.1.0",
     "@radix-ui/react-progress": "^1.1.0",

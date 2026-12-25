@@ -89,7 +89,6 @@ function NewReadingPageContent() {
     error: nativeError,
     retry: retryNativeReading,
     reset: resetNativeReading,
-    followUpReading,
     followUpPending,
     followUpError,
     retryFollowUp,
@@ -422,7 +421,6 @@ function NewReadingPageContent() {
                       isPending={nativePending}
                       error={nativeError}
                       onRetry={retryNativeReading}
-                      followUpReading={followUpReading}
                       followUpPending={followUpPending}
                       followUpError={followUpError}
                       onRetryFollowUp={retryFollowUp}

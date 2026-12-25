@@ -315,7 +315,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 isPending={nativePending}
                 error={nativeError}
                 onRetry={() => startSharedReading()}
-                followUpReading={null}
                 followUpPending={false}
                 followUpError={null}
                 followUpHistory={[]}

@@ -1,16 +1,18 @@
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
 import type { SpreadId } from "@/lib/spread-definitions";
+import {
+  getFollowUpContext,
+  isFollowUpRequest,
+  type InterpretationRequest,
+} from "@/lib/interpretation/types";
 
 export const INTERPRETATION_PROMPT_VERSION = "lenormand.hybrid.v1";
 export const ANSWER_MAX_OUTPUT_TOKENS = 260;
+export const FOLLOW_UP_MAX_OUTPUT_TOKENS = 160;
 
-export interface InterpretationPromptInput {
-  spreadId: SpreadId;
-  question: string;
-  originalQuestion?: string;
+export interface InterpretationPromptInput extends Omit<InterpretationRequest, "cardIds"> {
   cardIds: number[];
-  significatorPreference?: "woman" | "man" | "both";
 }
 
 export interface BuiltInterpretationPrompt {
@@ -45,6 +47,23 @@ export function buildInterpretationSystemPrompt(): string {
 
 const systemPrompt = buildInterpretationSystemPrompt();
 
+export function buildFollowUpSystemPrompt(): string {
+  return [
+    "You are a Lenormand reader. The user's follow-up question may be written in any language; understand it directly and answer in English.",
+    "Use the existing cards, their positions, the original question, traditional card meanings and previous follow-ups.",
+    "Give one short, direct Lenormand answer to the current follow-up question. Do not repeat the full Reading, list card definitions or enumerate every card.",
+    "Avoid generic coaching, psychological advice, unnecessary qualifications and repetition. Do not invent facts, motives, causes, timing, outcomes or probabilities.",
+    "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
+    "Output only: Answer: <short English answer, about 20-45 words>.",
+  ].join("\n");
+}
+
+const followUpSystemPrompt = buildFollowUpSystemPrompt();
+
+function cardCore(id: number): string {
+  return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
+}
+
 export function buildInterpretationPrompt(
   input: InterpretationPromptInput,
 ): BuiltInterpretationPrompt {
@@ -54,12 +73,43 @@ export function buildInterpretationPrompt(
     input.significatorPreference ?? "both",
   );
   const lines: string[] = [];
-  if (input.originalQuestion && input.originalQuestion !== input.question) {
-    lines.push(`Earlier question: ${input.originalQuestion}`);
-    lines.push(`Follow-up question: ${input.question}`);
-  } else {
-    lines.push(`Question: ${input.question}`);
+  const followUp = isFollowUpRequest(input);
+  if (followUp) {
+    lines.push(`Original question: ${input.originalQuestion!.trim()}`);
+    lines.push(`Spread: ${input.spreadId}`);
+    lines.push("Cards in position:");
+    for (const card of facts.cards) {
+      lines.push(
+        `- Position ${card.position}: ${cardName(card.cardId)}. ${cardCore(card.cardId)}`,
+      );
+    }
+    if (facts.significators.length) {
+      lines.push(
+        `Significators: ${facts.significators
+          .map((sig) => `${cardName(sig.cardId)} at position ${sig.position} (${sig.role})`)
+          .join(", ")}`,
+      );
+    }
+    const previous = getFollowUpContext(input);
+    if (previous.length) {
+      lines.push("Previous follow-ups:");
+      for (const exchange of previous) {
+        lines.push(`- Question: ${exchange.question}`);
+        lines.push(`  Answer: ${exchange.answer}`);
+      }
+    }
+    lines.push(`Current follow-up question: ${input.question}`);
+    lines.push(
+      "Answer in English. Keep the answer short and direct (about 20-45 words), grounded in the cards, their positions and traditional meanings above. Do not repeat the full Reading.",
+    );
+    return {
+      systemPrompt: followUpSystemPrompt,
+      userPrompt: lines.join("\n"),
+      maxOutputTokens: FOLLOW_UP_MAX_OUTPUT_TOKENS,
+      promptVersion: INTERPRETATION_PROMPT_VERSION,
+    };
   }
+  lines.push(`Question: ${input.question}`);
   lines.push(`Spread: ${input.spreadId}`);
   lines.push(
     `Cards present (unordered): ${facts.cards

@@ -6,6 +6,8 @@ import { requestInterpretation } from "@/lib/interpretation/client";
 import { createModelReading } from "@/lib/interpretation/reading";
 import {
   INTERPRETATION_UNAVAILABLE_MESSAGE,
+  normalizeFollowUpContext,
+  type InterpretationRequest,
   type ModelReading,
 } from "@/lib/interpretation/types";
 import type { SignificatorType } from "@/lib/spreads";
@@ -24,7 +26,6 @@ interface UseReadingReturn {
   error: string | null;
   retry: () => void;
   reset: () => void;
-  followUpReading: ModelReading | null;
   followUpPending: boolean;
   followUpError: string | null;
   retryFollowUp: () => void;
@@ -55,7 +56,6 @@ export function useReading(
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
-  const [followUpReading, setFollowUpReading] = useState<ModelReading | null>(null);
   const [followUpPending, setFollowUpPending] = useState(false);
   const [followUpError, setFollowUpError] = useState<string | null>(null);
   const [followUpRetryQuestion, setFollowUpRetryQuestion] = useState<string | null>(null);
@@ -144,7 +144,6 @@ export function useReading(
     setReading(null);
     setIsPending(false);
     setError(null);
-    setFollowUpReading(null);
     setFollowUpPending(false);
     setFollowUpError(null);
     setFollowUpRetryQuestion(null);
@@ -162,24 +161,24 @@ export function useReading(
       const controller = new AbortController();
       followUpControllerRef.current = controller;
       const runId = ++followUpRunIdRef.current;
-      const input = {
+      const priorFollowUps = normalizeFollowUpContext(followUpHistory);
+      const input: InterpretationRequest = {
         spreadId: selectedSpreadId,
         question: trimmed,
         originalQuestion: trimmedQuestion,
         cardIds: drawnCards.map((card) => card.id),
         significatorPreference: significatorToPreference(significatorType),
+        followUps: priorFollowUps,
       };
 
       requestInterpretation(input, controller.signal)
         .then((result) => {
           if (runId !== followUpRunIdRef.current) return;
           if (followUpControllerRef.current === controller) followUpControllerRef.current = null;
-          const followUp = createModelReading(input, result);
-          setFollowUpReading(followUp);
           setFollowUpHistory((history) => [
             ...history,
             { role: "user", content: trimmed },
-            { role: "assistant", content: followUp.answer },
+            { role: "assistant", content: result.answer },
           ]);
           setFollowUpPending(false);
           trackEvent("native_followup_generated", { spreadId: selectedSpreadId });
@@ -200,7 +199,7 @@ export function useReading(
           setFollowUpPending(false);
         });
     },
-    [reading, selectedSpreadId, trimmedQuestion, drawnCards, significatorType],
+    [reading, selectedSpreadId, trimmedQuestion, drawnCards, significatorType, followUpHistory],
   );
 
   const retryFollowUp = useCallback(() => {
@@ -211,7 +210,6 @@ export function useReading(
     followUpRunIdRef.current += 1;
     followUpControllerRef.current?.abort();
     followUpControllerRef.current = null;
-    setFollowUpReading(null);
     setFollowUpPending(false);
     setFollowUpError(null);
     setFollowUpRetryQuestion(null);
@@ -224,7 +222,6 @@ export function useReading(
     error,
     retry,
     reset,
-    followUpReading,
     followUpPending,
     followUpError,
     retryFollowUp,

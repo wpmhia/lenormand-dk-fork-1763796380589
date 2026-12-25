@@ -10,11 +10,12 @@ import {
   buildInterpretationPrompt,
   parseInterpretationOutput,
 } from "@/lib/interpretation/prompt";
-import type {
-  InterpretationMeta,
-  InterpretationRequest,
-  InterpretationSuccess,
-  InterpretationUsage,
+import {
+  isFollowUpRequest,
+  type InterpretationMeta,
+  type InterpretationRequest,
+  type InterpretationSuccess,
+  type InterpretationUsage,
 } from "@/lib/interpretation/types";
 
 export interface InterpretationDependencies {
@@ -155,6 +156,19 @@ export async function generateInterpretation(
         : "empty-response",
       usage,
       meta: metaBase,
+    };
+  }
+  if (isFollowUpRequest(input)) {
+    return {
+      ok: true,
+      value: {
+        source: "deepseek",
+        readingSource: "none",
+        answer,
+        reading: "",
+        usage,
+        meta: metaBase,
+      },
     };
   }
   const deterministic = buildDeterministicReading({

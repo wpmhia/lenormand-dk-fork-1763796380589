@@ -1,6 +1,11 @@
 import { getCardCatalogMap } from "@/lib/card-catalog";
 import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
+import {
+  normalizeFollowUpContext,
+  type FollowUpContextEntry,
+  type FollowUpExchange,
+} from "@/lib/interpretation/types";
 
 export interface RawDrawnCard {
   id: number;
@@ -9,7 +14,16 @@ export interface RawDrawnCard {
 
 export interface CopyForAiOptions {
   followUpQuestion?: string | null;
+  followUpAnswer?: string | null;
+  currentFollowUp?: FollowUpExchange | null;
+  followUps?: readonly FollowUpContextEntry[] | null;
+  previousFollowUps?: readonly FollowUpContextEntry[] | null;
+  followUpHistory?: readonly FollowUpContextEntry[] | null;
   modelReading?: { answer: string; reading: string } | null;
+}
+
+export function buildFollowUpCopyText(question: string, answer: string): string {
+  return `Follow-up question: ${question.trim()}\n\nAnswer: ${answer.trim()}`;
 }
 
 export const AI_CONTEXT_VERSION = "lenormand.context.v6";
@@ -68,8 +82,31 @@ export function buildCopyForAiContext(
     "## Question",
     question,
   ];
-  if (options.followUpQuestion) {
-    lines.push("", "## Follow-up question", options.followUpQuestion);
+  const previousFollowUps = normalizeFollowUpContext(
+    options.followUps ?? options.previousFollowUps ?? options.followUpHistory,
+  );
+  if (previousFollowUps.length) {
+    lines.push("", "## Previous follow-ups");
+    for (const exchange of previousFollowUps) {
+      lines.push("", `Follow-up question: ${exchange.question}`);
+      lines.push(`Follow-up answer: ${exchange.answer}`);
+    }
+  }
+  const legacyQuestion = options.followUpQuestion?.trim() ?? "";
+  const legacyAnswer = options.followUpAnswer?.trim() ?? "";
+  const currentFollowUp =
+    options.currentFollowUp ??
+    (legacyQuestion
+      ? { question: legacyQuestion, answer: legacyAnswer || null }
+      : null);
+  if (currentFollowUp) {
+    if (currentFollowUp.answer) {
+      lines.push("", "## Current follow-up");
+      lines.push(`Follow-up question: ${currentFollowUp.question}`);
+      lines.push(`Follow-up answer: ${currentFollowUp.answer}`);
+    } else {
+      lines.push("", "## Follow-up question", currentFollowUp.question);
+    }
   }
   lines.push(
     "",

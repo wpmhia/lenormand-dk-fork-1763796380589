@@ -1,37 +1,178 @@
 "use client";
 
-import { useEffect, useState, memo } from "react";
+import { useEffect, useRef, useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Check, Copy } from "lucide-react";
 import { ReadingMarkdown } from "@/lib/reading-parser";
 import { trackEvent } from "@/lib/analytics";
 import { reportCompletion } from "@/lib/spread-completion";
 import { ReadingActions } from "@/components/reading/ReadingActions";
 import { AnswerSection } from "@/components/AnswerSection";
 import { ReadingPreparation } from "@/components/ReadingPreparation";
-import type { Card as CardType, ReadingCard } from "@/lib/types";
+import { CopyForAIButton } from "@/components/CopyForAIButton";
+import { copyTextToClipboard } from "@/lib/clipboard";
+import { buildFollowUpCopyText } from "@/lib/copy-for-ai";
+import {
+  READING_ACTION_ICON_CLASS,
+  READING_ACTION_ICON_STROKE,
+  READING_ICON_BUTTON_CLASS,
+} from "@/lib/reading-action-styles";
+import type { ReadingCard } from "@/lib/types";
 import type { SignificatorPreference } from "@/lib/significator";
 import type { SpreadId } from "@/lib/spread-definitions";
-import type { ModelReading } from "@/lib/interpretation/types";
+import type { FollowUpExchange, ModelReading } from "@/lib/interpretation/types";
+
+type FollowUpHistoryEntry =
+  | { role: "user" | "assistant"; content: string }
+  | { question: string; answer?: string };
 
 interface NativeReadingDisplayProps {
   reading: ModelReading | null;
   isPending: boolean;
   error: string | null;
   onRetry?: () => void;
-  followUpReading: ModelReading | null;
   followUpPending: boolean;
   followUpError: string | null;
   onRetryFollowUp?: () => void;
-  followUpHistory: { role: "user" | "assistant"; content: string }[];
+  followUpHistory: readonly FollowUpHistoryEntry[];
   onFollowUp: (question: string) => void;
+  /** Legacy compatibility for callers that still pass the current follow-up answer separately. */
+  followUpReading?: { answer: string; reading?: string } | null;
   spreadId: SpreadId;
   question: string;
   drawnCards: ReadingCard[];
   significatorPreference: SignificatorPreference;
   completionId?: string | null;
   showFollowUp?: boolean;
+}
+
+interface DisplayFollowUp {
+  question: string;
+  answer: string | null;
+}
+
+function normalizeFollowUps(
+  history: readonly FollowUpHistoryEntry[],
+  legacyAnswer: string | null,
+  pending: boolean,
+): DisplayFollowUp[] {
+  const items: DisplayFollowUp[] = [];
+  let pendingQuestion: string | null = null;
+
+  for (const entry of history) {
+    if (!entry || typeof entry !== "object") continue;
+    if ("question" in entry) {
+      const question = typeof entry.question === "string" ? entry.question.trim() : "";
+      const answer = typeof entry.answer === "string" ? entry.answer.trim() : "";
+      if (question || answer) items.push({ question, answer: answer || null });
+      continue;
+    }
+    if (!("role" in entry)) continue;
+    const content = typeof entry.content === "string" ? entry.content.trim() : "";
+    if (!content) continue;
+    if (entry.role === "user") {
+      if (pendingQuestion) items.push({ question: pendingQuestion, answer: null });
+      pendingQuestion = content;
+    } else if (entry.role === "assistant") {
+      if (pendingQuestion) {
+        items.push({ question: pendingQuestion, answer: content });
+        pendingQuestion = null;
+      } else {
+        items.push({ question: "", answer: content });
+      }
+    }
+  }
+
+  if (pendingQuestion) {
+    if (
+      !pending &&
+      legacyAnswer &&
+      items.every((item) => item.answer !== legacyAnswer)
+    ) {
+      items.push({ question: pendingQuestion, answer: legacyAnswer });
+    } else {
+      items.push({ question: pendingQuestion, answer: null });
+    }
+  } else if (!pending && legacyAnswer && items.length === 0) {
+    items.push({ question: "", answer: legacyAnswer });
+  }
+
+  return items;
+}
+
+function FollowUpActions({
+  spreadId,
+  originalQuestion,
+  drawnCards,
+  significatorPreference,
+  previousFollowUps,
+  followUp,
+  mainReading,
+}: {
+  spreadId: SpreadId;
+  originalQuestion: string;
+  drawnCards: ReadingCard[];
+  significatorPreference: SignificatorPreference;
+  previousFollowUps: FollowUpExchange[];
+  followUp: FollowUpExchange;
+  mainReading: { answer: string; reading: string };
+}) {
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const handleCopy = async () => {
+    const ok = await copyTextToClipboard(buildFollowUpCopyText(followUp.question, followUp.answer));
+    setCopyStatus(ok ? "copied" : "failed");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopyStatus("idle"), 2200);
+  };
+
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-0.5" data-testid="follow-up-actions">
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label="Copy follow-up answer"
+        title={copyStatus === "copied" ? "Copied" : "Copy follow-up answer"}
+        className={READING_ICON_BUTTON_CLASS}
+      >
+        {copyStatus === "copied" ? (
+          <Check className={`${READING_ACTION_ICON_CLASS} text-primary`} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+        ) : copyStatus === "failed" ? (
+          <AlertCircle className={`${READING_ACTION_ICON_CLASS} text-destructive`} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+        ) : (
+          <Copy className={READING_ACTION_ICON_CLASS} strokeWidth={READING_ACTION_ICON_STROKE} aria-hidden="true" />
+        )}
+      </button>
+      <CopyForAIButton
+        spreadId={spreadId}
+        question={originalQuestion}
+        drawn={drawnCards}
+        significatorPreference={significatorPreference}
+        previousFollowUps={previousFollowUps}
+        currentFollowUp={followUp}
+        modelReading={mainReading}
+        compact
+      />
+      <span className="sr-only" role="status" aria-live="polite">
+        {copyStatus === "copied"
+          ? "Follow-up question and answer copied to the clipboard."
+          : copyStatus === "failed"
+            ? "Your browser blocked clipboard access. Copy the follow-up manually."
+            : ""}
+      </span>
+      {copyStatus === "failed" ? (
+        <p className="basis-full text-right text-xs text-muted-foreground" role="status">
+          Your browser blocked clipboard access. Copy the follow-up manually.
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function FollowUpBlock({
@@ -41,12 +182,29 @@ function FollowUpBlock({
   onRetryFollowUp,
   followUpHistory,
   onFollowUp,
+  spreadId,
+  originalQuestion,
+  drawnCards,
+  significatorPreference,
+  mainReading,
 }: Pick<
   NativeReadingDisplayProps,
-  "followUpReading" | "followUpPending" | "followUpError" | "onRetryFollowUp" | "followUpHistory" | "onFollowUp"
->) {
+  | "followUpReading"
+  | "followUpPending"
+  | "followUpError"
+  | "onRetryFollowUp"
+  | "followUpHistory"
+  | "onFollowUp"
+  | "spreadId"
+  | "drawnCards"
+  | "significatorPreference"
+> & {
+  originalQuestion: string;
+  mainReading: { answer: string; reading: string };
+}) {
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
+  const entries = normalizeFollowUps(followUpHistory, followUpReading?.answer ?? null, followUpPending);
 
   const submit = () => {
     if (!draft.trim() || followUpPending) return;
@@ -98,31 +256,54 @@ function FollowUpBlock({
             )}
           </div>
         )}
-        {followUpHistory.length > 0 && (
-          <ul className="rr-mask mt-4 space-y-3 border-t border-border/50 pt-3">
-            {followUpHistory.map((turn, index) => (
-              <li key={index} className={turn.role === "user" ? "text-sm font-medium text-foreground" : "text-sm text-muted-foreground"}>
-                <span className="mr-1.5 text-xs text-muted-foreground/70">
-                  {turn.role === "user" ? "You" : "Follow-up"}
-                </span>
-                {turn.content}
-              </li>
-            ))}
-          </ul>
+        {entries.length > 0 && (
+          <div className="rr-mask mt-4 space-y-4 border-t border-border/50 pt-3">
+            {entries.map((entry, index) => {
+              const previousFollowUps: FollowUpExchange[] = entries
+                .slice(0, index)
+                .filter((item): item is DisplayFollowUp & { answer: string } =>
+                  Boolean(item.question && item.answer),
+                )
+                .map((item) => ({ question: item.question, answer: item.answer }));
+              return (
+                <article
+                  key={`${index}-${entry.question}`}
+                  className="space-y-2"
+                  data-testid={entry.answer ? "follow-up-answer" : "follow-up-pending-question"}
+                >
+                  {entry.question ? (
+                    <div data-testid="follow-up-question">
+                      <p className="text-xs font-medium text-primary">Follow-up question</p>
+                      <p className="mt-0.5 text-sm font-medium text-foreground">{entry.question}</p>
+                    </div>
+                  ) : null}
+                  {entry.answer ? (
+                    <div className="space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="text-xs font-medium text-primary">Follow-up answer</p>
+                        <FollowUpActions
+                          spreadId={spreadId}
+                          originalQuestion={originalQuestion}
+                          drawnCards={drawnCards}
+                          significatorPreference={significatorPreference}
+                          previousFollowUps={previousFollowUps}
+                          followUp={{ question: entry.question, answer: entry.answer }}
+                          mainReading={mainReading}
+                        />
+                      </div>
+                      <div className="reading-copy text-sm leading-relaxed text-foreground">
+                        <ReadingMarkdown>{entry.answer}</ReadingMarkdown>
+                      </div>
+                    </div>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
         )}
         {followUpPending ? (
           <div className="mt-3" data-testid="follow-up-preparing">
             <ReadingPreparation />
-          </div>
-        ) : followUpReading ? (
-          <div className="rr-mask reading-crossfade-in mt-3 space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3" data-testid="follow-up-answer">
-            <p className="text-xs font-medium text-primary">Follow-up answer</p>
-            <div className="reading-copy text-sm leading-relaxed text-foreground">
-              <ReadingMarkdown>{followUpReading.answer}</ReadingMarkdown>
-            </div>
-            <div className="reading-copy border-t border-border/50 pt-2 text-sm leading-relaxed text-muted-foreground">
-              <ReadingMarkdown>{followUpReading.reading}</ReadingMarkdown>
-            </div>
           </div>
         ) : null}
       </details>
@@ -135,12 +316,12 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
   isPending,
   error,
   onRetry,
-  followUpReading,
   followUpPending,
   followUpError,
   onRetryFollowUp,
   followUpHistory,
   onFollowUp,
+  followUpReading = null,
   spreadId,
   question,
   drawnCards,
@@ -184,6 +365,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
 
   if (!reading) return null;
 
+  const mainReading = { answer: reading.answer, reading: reading.reading };
+
   return (
     <div className="reading-crossfade-in space-y-4 sm:space-y-6" data-testid="native-reading">
       <article className="reading-surface mx-auto max-w-[48rem] space-y-5 px-3 py-4 sm:space-y-8 sm:px-8 sm:py-8">
@@ -204,7 +387,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           question={question}
           drawn={drawnCards}
           significatorPreference={significatorPreference}
-          reading={{ answer: reading.answer, reading: reading.reading }}
+          reading={mainReading}
         />
         {showFollowUp ? (
           <FollowUpBlock
@@ -214,10 +397,13 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
             onRetryFollowUp={onRetryFollowUp}
             followUpHistory={followUpHistory}
             onFollowUp={onFollowUp}
+            spreadId={spreadId}
+            originalQuestion={question}
+            drawnCards={drawnCards}
+            significatorPreference={significatorPreference}
+            mainReading={mainReading}
           />
         ) : null}
-
-
       </div>
     </div>
   );

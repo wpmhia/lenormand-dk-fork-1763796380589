@@ -13,9 +13,24 @@ import {
 import { SPREAD_IDS, getDefinition } from "@/lib/spread-definitions";
 import { generateInterpretation } from "@/lib/interpretation/service";
 import {
+  FOLLOW_UP_CONTEXT_KEY,
+  FOLLOW_UP_LEGACY_KEY,
+  FOLLOW_UP_PREVIOUS_KEY,
   INTERPRETATION_UNAVAILABLE_MESSAGE,
   type InterpretationRequest,
 } from "@/lib/interpretation/types";
+
+const followUpEntrySchema = z.union([
+  z.object({
+    question: z.string().trim().min(1).max(1000),
+    answer: z.string().trim().min(1).max(4000),
+  }),
+  z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string().trim().min(1).max(4000),
+  }),
+]);
+const followUpContextSchema = z.array(followUpEntrySchema).max(24).optional();
 
 const requestSchema = z.object({
   spreadId: z.enum(SPREAD_IDS as [string, ...string[]]),
@@ -23,6 +38,9 @@ const requestSchema = z.object({
   originalQuestion: z.string().trim().max(1000).optional(),
   cardIds: z.array(z.number().int().min(1).max(36)).min(1).max(36),
   significatorPreference: z.enum(["woman", "man", "both"]).optional(),
+  [FOLLOW_UP_CONTEXT_KEY]: followUpContextSchema,
+  [FOLLOW_UP_PREVIOUS_KEY]: followUpContextSchema,
+  [FOLLOW_UP_LEGACY_KEY]: followUpContextSchema,
 });
 
 export async function OPTIONS() {
@@ -72,6 +90,9 @@ export async function POST(request: Request) {
       return json({ error: "A spread cannot contain the same card twice.", retryable: false }, 400);
     }
 
+    const typed = parsed.data as Record<string, unknown>;
+    const previousFollowUps =
+      typed[FOLLOW_UP_CONTEXT_KEY] ?? typed[FOLLOW_UP_PREVIOUS_KEY] ?? typed[FOLLOW_UP_LEGACY_KEY];
     const result = await generateInterpretation(
       {
         spreadId,
@@ -79,7 +100,10 @@ export async function POST(request: Request) {
         originalQuestion: parsed.data.originalQuestion,
         cardIds: parsed.data.cardIds,
         significatorPreference: parsed.data.significatorPreference ?? "both",
-      },
+        ...(Array.isArray(previousFollowUps)
+          ? { [FOLLOW_UP_CONTEXT_KEY]: previousFollowUps }
+          : {}),
+      } as InterpretationRequest,
       { signal: request.signal },
     );
 

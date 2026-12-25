@@ -12,12 +12,15 @@ Daily Card readings use local editorial content and call no provider. If the pro
 - English DeepSeek Answer + deterministic English NLG Reading
 - Exact Grand Tableau houses, significators and grid facts
 - Local history, shared readings, follow-ups and Copy for AI
+- Public MCP server at `/mcp` exposing the same native interpretation engine to external AI assistants
+- Developer documentation at `/developers` and MCP Registry manifest in `server.json`
 - Learn modules, cards, flashcards, practice readings and the contextual pair reference bank
 - Self-hosted Umami analytics and existing event tracking
 
 ## Tech Stack
 
 - Next.js 15.5 (App Router), React 18.3.1, TypeScript
+- Official Model Context Protocol TypeScript SDK (Streamable HTTP, stateless)
 - Tailwind CSS + shadcn/ui
 - Zod, react-markdown, Upstash Redis + Ratelimit, sharp
 
@@ -57,6 +60,7 @@ Open http://localhost:4000
 ## Architecture
 
 - `app/api/readings/interpretation/route.ts`: the single server route; validates request shape and maps failures to retryable errors.
+- `app/mcp/route.ts` + `lib/mcp/*`: stateless Streamable HTTP MCP endpoint and four thin tools over the existing native engine. No DeepSeek or other paid LLM call is made on this path.
 - `lib/interpretation/service.ts`: one provider call for the concise English Answer, then local deterministic Reading generation; no repair/fallback call.
 - `lib/interpretation/prompt.ts`: compact English Answer prompt using the original question, unordered card names, significators present and 36 card cores.
 - `lib/interpretation/nlg.ts`: deterministic English NLG Reading from native facts and traditional knowledge.
@@ -65,6 +69,7 @@ Open http://localhost:4000
 - `lib/interpretation/structured-facts.ts`: deterministic native geometry only.
 - `lib/interpretation/relation-graph.ts`, `knowledge/bank.ts`, `knowledge/houses.ts`, `pairs/*`: educational reference material for Learn; not inputs to production generation.
 - `lib/copy-for-ai.ts`: local self-contained clipboard context; makes no network request.
+- `app/developers/page.tsx`: public MCP documentation.
 
 See `docs/interpretation/architecture-decisions.md` for the current decisions, `docs/interpretation/quality-report.md` for validation evidence, and `experiments/shadow/migration-report.md` for the migration record.
 
