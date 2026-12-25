@@ -59,6 +59,23 @@ describe("hybrid service: one Answer call, deterministic Reading, no repair/fall
     expect(bodies[0]?.max_tokens).toBe(260);
   });
 
+  it("keeps one provider call and removes remaining long dashes from generated content", async () => {
+    let calls = 0;
+    const result = await generateInterpretation(input, {
+      config,
+      fetchImpl: (async () => {
+        calls += 1;
+        return providerResponse("Answer: A steady week \u2014 with 1\u201336 cards.");
+      }) as typeof fetch,
+    });
+    expect(calls).toBe(1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.answer).not.toMatch(/[\u2013\u2014]/);
+    expect(result.value.reading).not.toMatch(/[\u2013\u2014]/);
+    expect(result.value.answer).toBe("A steady week, with 1-36 cards.");
+  });
+
   it("handles cold and warm cache usage without changing behaviour", async () => {
     const cold = await generateInterpretation(input, {
       config,

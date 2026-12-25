@@ -37,7 +37,7 @@ function interpretLine(cardIds: number[]): string {
 }
 
 function render(label: string, body: string): string {
-  return `${label.charAt(0).toUpperCase() + label.slice(1)} — ${body}`;
+  return `${label.charAt(0).toUpperCase() + label.slice(1)}: ${body}`;
 }
 
 function renderGroup(group: GroupFact): string {

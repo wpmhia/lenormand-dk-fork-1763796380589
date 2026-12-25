@@ -33,6 +33,7 @@ export function buildInterpretationSystemPrompt(): string {
     .join("\n");
   return [
     "You are a Lenormand reader. The user's question may be written in any language; understand it directly and answer in English.",
+    "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
     "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores. Weigh supporting and challenging evidence. Do not invent facts, motives, causes, timing, outcomes or probabilities, and do not promise an outcome.",
     "Do not state or imply card positions, card order as a timeline, adjacency, directions (above, below, left, right), houses, house ownership or house occupancy; leave all positional and card-by-card details to the separate Reading. Never infer a house relationship from a card number or position.",
     "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate cards. Output only: Answer: <concise English answer, about 40-75 words>.",
@@ -84,10 +85,24 @@ export function buildInterpretationPrompt(
   };
 }
 
+function normalizeLongDashes(text: string): string {
+  return text
+    .replace(/(\d)[ \t]*[\u2013\u2014][ \t]*(\d)/g, "$1-$2")
+    .replace(/[ \t]+[\u2013\u2014][ \t]+/g, ", ")
+    .replace(/[ \t]*\u2014[ \t]*/g, ", ")
+    .replace(/[ \t]*\u2013[ \t]*/g, "-")
+    .replace(/^[ \t]*,[ \t]*/gm, "")
+    .replace(/,([ \t]*[.,;:!?])/g, "$1")
+    .replace(/,[ \t]*,/g, ",")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/,[ \t]*$/gm, "")
+    .trim();
+}
+
 export function parseInterpretationOutput(content: string): string | null {
   const text = content.trim();
   if (/^(?:Reading|Explanation):/im.test(text)) return null;
   const match = text.match(/^Answer:\s*([\s\S]*)$/im);
   const answer = match?.[1]?.trim();
-  return answer || null;
+  return answer ? normalizeLongDashes(answer) : null;
 }

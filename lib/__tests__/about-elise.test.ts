@@ -54,7 +54,6 @@ describe("Élise Laurent editorial About page", () => {
       "A moment for yourself",
       "All you need is a little curiosity.",
       "Make yourself comfortable, and let&apos;s see what the cards have to",
-      "— Élise Laurent",
     ]) {
       expect(about, phrase).toContain(phrase);
     }

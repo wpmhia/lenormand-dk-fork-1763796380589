@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: `/cards/${card.id}`,
     },
     openGraph: {
-      title: `${card.name} — Lenormand Card #${card.id}`,
+      title: `${card.name}: Lenormand Card #${card.id}`,
       description,
       type: "article",
       url: `/learn/card-meanings/${card.id}`,

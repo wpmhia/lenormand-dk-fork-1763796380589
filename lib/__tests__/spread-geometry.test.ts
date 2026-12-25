@@ -58,7 +58,7 @@ describe("grid relations: the model-facing text is literal", () => {
   it("describes each card with one literal line of its direct neighbours", () => {
     const lines = describeRelations(gridRelations(ids36.map((id) => `C${id}`), 4, 9), (p) => `C${p}`);
     expect(lines).toHaveLength(36);
-    expect(lines[22]).toContain("C23 (position 23, row 3, column 5) — left: C22; right: C24");
+    expect(lines[22]).toContain("C23 (position 23, row 3, column 5); left: C22; right: C24");
   });
 
   it("uses a single literal word per direction, never a facing claim", () => {

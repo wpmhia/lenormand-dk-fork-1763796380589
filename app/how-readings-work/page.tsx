@@ -50,22 +50,22 @@ export default function HowReadingsWorkPage() {
               </p>
               <ul className="list-disc space-y-2 pl-6">
                 <li>
-                  <strong>Card meanings</strong> &mdash; Source-compared core
+                  <strong>Card meanings</strong>: Source-compared core
                   meanings for all 36 cards, with expert review status shown.
                 </li>
                 <li>
-                  <strong>Card combinations</strong> &mdash; Interpreted in the
+                  <strong>Card combinations</strong>: Interpreted in the
                   question and spread context. No pair is called established
                   doctrine unless it is source-reviewed in the canonical registry.
                 </li>
                 <li>
-                  <strong>Spread geometry</strong> &mdash; The app knows whether
+                  <strong>Spread geometry</strong>: The app knows whether
                   you are reading a 3-card line, a 9-card Petit Tableau, or a
                   36-card Grand Tableau, and formats the reading structure
                   accordingly.
                 </li>
                 <li>
-                  <strong>Grand Tableau structure</strong> &mdash; The 4×9 grid,
+                  <strong>Grand Tableau structure</strong>: The 4×9 grid,
                   all houses, and immediate Man/Woman neighbours are supplied
                   from actual coordinates. House occupancy and adjacency remain
                   separate; unsupported mirror methods are not supplied.
@@ -134,9 +134,9 @@ export default function HowReadingsWorkPage() {
                 </h3>
                 <p>
                   <strong>Copy for AI</strong> is an optional secondary feature.
-                  It builds a self-contained context in your browser &mdash;
-                  question, cards, positions, geometry, houses and the completed
-                  reading &mdash; and copies it to your clipboard. The copy action
+                  It builds a self-contained context in your browser (question,
+                  cards, positions, geometry, houses and the completed reading)
+                  and copies it to your clipboard. The copy action
                   itself sends nothing and calls no external service.
                 </p>
               </div>
@@ -187,27 +187,27 @@ export default function HowReadingsWorkPage() {
               </p>
               <ul className="list-disc space-y-2 pl-6">
                 <li>
-                  <strong>Upright-only in this app</strong> &mdash; This
+                  <strong>Upright-only in this app</strong>: This
                   application does not interpret reversals; some contemporary
                   schools use them.
                 </li>
                 <li>
-                  <strong>Combination reading</strong> &mdash; Multi-card
+                  <strong>Combination reading</strong>: Multi-card
                   readings synthesize adjacent and relevant cards in context;
                   uncatalogued pairs are not fixed doctrine.
                 </li>
                 <li>
-                  <strong>Line reading</strong> &mdash; 3-card and 5-card
+                  <strong>Line reading</strong>: 3-card and 5-card
                   spreads preserve left-to-right order; pair order is not
                   silently reversed.
                 </li>
                 <li>
-                  <strong>Petit Tableau</strong> &mdash; The 9-card grid supplies
+                  <strong>Petit Tableau</strong>: The 9-card grid supplies
                   rows, columns, diagonals, and a central focal card; only
                   question-relevant lines need synthesis, without chronology.
                 </li>
                 <li>
-                  <strong>Grand Tableau</strong> &mdash; The full 36-card spread
+                  <strong>Grand Tableau</strong>: The full 36-card spread
                   supplies the 4×9 grid, all 36 houses, and bounded immediate
                   person-card neighbours. Adjacency and house occupancy are
                   separate; mirror methods are not currently treated as doctrine.

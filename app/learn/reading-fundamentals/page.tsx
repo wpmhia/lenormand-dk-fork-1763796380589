@@ -50,13 +50,13 @@ export default function ReadingFundamentalsPage() {
               spreadId="sentence-3"
               cardIds={[24, 6, 31]}
               labels={["Opening", "Central", "Closing"]}
-              caption="24 Heart · 6 Clouds · 31 Sun — drawn left to right as one line"
+              caption="24 Heart · 6 Clouds · 31 Sun: drawn left to right as one line"
             />
             <div className="mt-5 rounded-lg border border-primary/20 bg-primary/5 p-4">
               <p className="text-sm leading-relaxed text-muted-foreground">
                 <strong className="text-foreground">How it works:</strong> the
                 whole three-card line is read from left to right. The middle
-                card — Clouds — is the focal point of the line, not a fixed
+                card, Clouds, is the focal point of the line, not a fixed
                 outcome, and the closing card is simply the final position.
                 The pairs 1+2 and 2+3 show how each card meets its neighbour;
                 the reading weighs the full line against the question.

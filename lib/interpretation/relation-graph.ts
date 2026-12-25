@@ -57,7 +57,7 @@ export function buildRelationGraph(facts: SpreadFacts): RelationGraph {
       house: house.house,
       houseTheme: definition.theme,
       cardName,
-      meaning: `House ${house.house} (${definition.theme}): ${cardName} — ${definition.text} ${cardMeaning}`.trim(),
+      meaning: `House ${house.house} (${definition.theme}): ${cardName}. ${definition.text} ${cardMeaning}`.trim(),
       provenance: KNOWLEDGE_PROVENANCE.house,
     };
   });

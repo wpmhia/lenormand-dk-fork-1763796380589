@@ -336,7 +336,7 @@ export default function CaseStudiesPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             <ul className="list-inside list-disc space-y-1 text-muted-foreground">
-              <li>Read the question and context first — imagine you are the reader.</li>
+              <li>Read the question and context first: imagine you are the reader.</li>
               <li>Look at the cards and form your own interpretation before reading the analysis.</li>
               <li>Study the step-by-step breakdown to understand the reasoning.</li>
               <li>Notice how card order and neighbouring cards create nuance.</li>

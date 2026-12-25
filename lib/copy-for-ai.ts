@@ -63,7 +63,7 @@ export function buildCopyForAiContext(
   lines.push(
     "",
     "## Spread",
-    `${spreadLabel} (${spreadId}) — ${drawn.length} cards`,
+    `${spreadLabel} (${spreadId}): ${drawn.length} cards`,
   );
   if (facts?.rows && facts?.columns) {
     lines.push(`Grid: ${facts.rows} rows × ${facts.columns} columns, row-major positions.`);
@@ -72,7 +72,7 @@ export function buildCopyForAiContext(
   if (facts) {
     for (const card of facts.cards) {
       lines.push(
-        `- Position ${card.position}: ${card.name} (card ${card.cardId}) — ${cardCore(card.cardId)}`,
+        `- Position ${card.position}: ${card.name} (card ${card.cardId}). ${cardCore(card.cardId)}`,
       );
     }
     if (facts.significators.length) {
@@ -85,7 +85,7 @@ export function buildCopyForAiContext(
   } else {
     for (const [index, card] of drawn.entries()) {
       lines.push(
-        `- Position ${index + 1}: ${cardName(card.id)} (card ${card.id}) — ${cardCore(card.id)}`,
+        `- Position ${index + 1}: ${cardName(card.id)} (card ${card.id}). ${cardCore(card.id)}`,
       );
     }
   }

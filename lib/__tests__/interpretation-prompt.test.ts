@@ -24,6 +24,9 @@ describe("hybrid Answer prompt", () => {
     expect(prompt.maxOutputTokens).toBe(ANSWER_MAX_OUTPUT_TOKENS);
     expect(prompt.systemPrompt).toContain("Do not state or imply card positions");
     expect(prompt.systemPrompt).toContain("Do not write a Reading");
+    expect(prompt.systemPrompt).toContain(
+      "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
+    );
   });
 
   it("does not send positions, houses, grid geometry or contextual pair narratives for Grand Tableau", () => {
@@ -51,6 +54,17 @@ describe("hybrid Answer prompt", () => {
     ).toBeNull();
     expect(parseInterpretationOutput("Explanation: model text")).toBeNull();
     expect(parseInterpretationOutput("No labels")).toBeNull();
+  });
+
+  it("normalizes remaining en and em dashes without rejecting the Answer", () => {
+    expect(parseInterpretationOutput("Answer: Choose 1\u201336 cards \u2014 carefully.")).toBe(
+      "Choose 1-36 cards, carefully.",
+    );
+    expect(parseInterpretationOutput("Answer: A quiet week \u2013 then movement.")).toBe(
+      "A quiet week, then movement.",
+    );
+    expect(parseInterpretationOutput("Answer: One\u2014two.")).toBe("One, two.");
+    expect(parseInterpretationOutput("Answer: \u2014 Yes.")).toBe("Yes.");
   });
 
   it("handles the real-world Dutch question without supplying positional facts or reading instructions", () => {
