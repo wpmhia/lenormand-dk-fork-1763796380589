@@ -20,11 +20,17 @@ interface PageProps {
   }>;
 }
 
+function parseCardId(value: string): number | null {
+  if (!/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id >= 1 && id <= 36 ? id : null;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const cardId = parseInt(id);
+  const cardId = parseCardId(id);
   const cards = getCards();
-  const card = getCardById(cards, cardId);
+  const card = cardId === null ? undefined : getCardById(cards, cardId);
 
   if (!card) {
     return {
@@ -76,9 +82,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CardDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const cardId = parseInt(id);
+  const cardId = parseCardId(id);
 
-  if (isNaN(cardId)) {
+  if (cardId === null) {
     notFound();
   }
 

@@ -11,7 +11,6 @@ import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
 import { significatorToPreference } from "@/lib/significator";
 import {
-  TRADITIONAL_SPREADS,
   COMPREHENSIVE_SPREADS,
   Spread,
   SignificatorType,
@@ -54,6 +53,13 @@ import {
 type Step = ReadingStep;
 type Method = DrawingMethod | null;
 
+function getDefaultSpread(): Spread {
+  return (
+    COMPREHENSIVE_SPREADS.find((spread) => spread.id === "sentence-5") ??
+    COMPREHENSIVE_SPREADS[0]!
+  );
+}
+
 function NewReadingPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -67,9 +73,7 @@ function NewReadingPageContent() {
   const [step, setStep] = useState<Step>("setup");
   const [method, setMethod] = useState<Method>("virtual");
   const [question, setQuestion] = useState("");
-  const [selectedSpread, setSelectedSpread] = useState<Spread>(
-    TRADITIONAL_SPREADS.find((spread) => spread.id === "sentence-5") ?? TRADITIONAL_SPREADS[1],
-  );
+  const [selectedSpread, setSelectedSpread] = useState<Spread>(() => getDefaultSpread());
 
   // Card state
   const [drawnCards, setDrawnCards] = useState<ReadingCard[]>([]);
@@ -109,9 +113,9 @@ function NewReadingPageContent() {
     const existing = completionIdRef.current;
     if (existing && existing.cards === drawnCards) return existing.id;
     const random =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
     completionIdRef.current = { cards: drawnCards, id: random };
     return random;
     // The intent is identity-tracking of the drawn cards array; extra deps would mint new ids on
@@ -141,7 +145,7 @@ function NewReadingPageContent() {
       setDrawnCards([]);
       setDrawnCardTypes([]);
       setQuestion("");
-      setSelectedSpread(TRADITIONAL_SPREADS[1]);
+      setSelectedSpread(getDefaultSpread());
       setError("");
       setReadingSaved(false);
       setSignificatorType("none");

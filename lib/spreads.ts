@@ -20,14 +20,17 @@ function defToSpread(id: string): Spread {
   return { id: d.id, cards: d.cardCount, label: d.label, description: d.description, tradition: d.tradition };
 }
 
-/** Spreads with established Lenormand usage, as opposed to house constructs. */
-export const TRADITIONAL_SPREADS: Spread[] = [
-  "single-card", "sentence-5", "sentence-3", "comprehensive", "grand-tableau",
-].map(defToSpread);
+/** Spreads with established Lenormand usage, as opposed to modern constructs. */
+export const TRADITIONAL_SPREADS: Spread[] = Object.values(SPREAD_DEFINITIONS)
+  .filter((definition) => definition.tradition === "traditional")
+  .sort((a, b) => a.order - b.order)
+  .map((definition) => defToSpread(definition.id));
 
-export const COMPREHENSIVE_SPREADS: Spread[] = [
-  "single-card", "sentence-3", "sentence-5", "comprehensive", "grand-tableau",
-].map(defToSpread);
+/** Every selectable reading spread, excluding the standalone Daily Card flow. */
+export const COMPREHENSIVE_SPREADS: Spread[] = Object.values(SPREAD_DEFINITIONS)
+  .filter((definition) => definition.id !== "daily-card")
+  .sort((a, b) => a.order - b.order)
+  .map((definition) => defToSpread(definition.id));
 
 
 
@@ -149,8 +152,8 @@ export function getPositionZone(
   if (colDiff < 0) direction += "left";
   else if (colDiff > 0) direction += "right";
 
-  if (rowDiff < 0) direction += "-above";
-  else if (rowDiff > 0) direction += "-below";
+  if (rowDiff < 0) direction += direction ? "-above" : "above";
+  else if (rowDiff > 0) direction += direction ? "-below" : "below";
 
   if (isDiagonal) {
     zone = rowDiff < 0

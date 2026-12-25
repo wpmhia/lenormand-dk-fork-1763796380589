@@ -20,7 +20,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 import { CopyForAIButton } from "@/components/CopyForAIButton";
 import { ActionInfoTooltip } from "@/components/ActionInfoTooltip";
 import { trackEvent } from "@/lib/analytics";
-import type { SpreadId } from "@/lib/spread-definitions";
+import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 
 // Map layoutType (number of cards) to primary spread ID
 /** The spread for a shared layout, or null when the layout is not a supported spread. */
@@ -140,11 +140,13 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   useEffect(() => {
     if (!reading || !storedCompletion || storedLoadedRef.current) return;
     storedLoadedRef.current = true;
-    const spreadId =
-      (storedCompletion.spreadId &&
-        (["single-card", "sentence-3", "sentence-5", "comprehensive", "grand-tableau"] as string[]).includes(storedCompletion.spreadId)
+    const storedSpreadId =
+      storedCompletion.spreadId &&
+      (["single-card", "sentence-3", "sentence-5", "comprehensive", "grand-tableau"] as string[]).includes(storedCompletion.spreadId) &&
+      getDefinition(storedCompletion.spreadId)?.cardCount === reading.cards.length
         ? (storedCompletion.spreadId as SpreadId)
-        : getSpreadIdFromLayoutType(reading.layoutType)) ?? null;
+        : null;
+    const spreadId = storedSpreadId ?? getSpreadIdFromLayoutType(reading.layoutType);
     if (!spreadId) return;
     setNativeReading(
       createStoredModelReading({

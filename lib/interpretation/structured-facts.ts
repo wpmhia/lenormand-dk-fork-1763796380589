@@ -119,8 +119,8 @@ export function buildSpreadFacts(
   } else if (geometry.kind === "line") {
     groups.push({ id: "the-line", kind: "line", label: "The whole line, in draw order", positions: cardIds.map((_, i) => i + 1), cardIds });
   } else if (isGrid) {
-    const rowNames = ["top", "middle", "bottom", "fourth", "fifth"];
-    const columnNames = ["left", "middle", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "right"];
+    const rowNames = ["top", "middle", "bottom"];
+    const columnNames = ["left", "middle", "right"];
     for (let r = 0; r < geometry.rows; r++) {
       const positions = Array.from({ length: geometry.columns }, (_, c) => r * geometry.columns + c + 1);
       const label = geometry.rows === 3 ? `${rowNames[r]} row` : `Row ${r + 1}`;

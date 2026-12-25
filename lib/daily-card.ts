@@ -21,9 +21,19 @@ export function getDailyCardCache(): DailyCardCache | null {
   try {
     const cached = localStorage.getItem(DAILY_CARD_CACHE_KEY);
     if (cached) {
-      const data: DailyCardCache = JSON.parse(cached);
-      if (data.date === today) {
-        return data;
+      const data: unknown = JSON.parse(cached);
+      if (data && typeof data === "object" && !Array.isArray(data)) {
+        const candidate = data as Partial<DailyCardCache>;
+        if (
+          candidate.date === today &&
+          candidate.drawn === true &&
+          typeof candidate.cardId === "number" &&
+          Number.isInteger(candidate.cardId) &&
+          candidate.cardId >= 1 &&
+          candidate.cardId <= 36
+        ) {
+          return { date: today, cardId: candidate.cardId, drawn: true };
+        }
       }
     }
   } catch {
@@ -58,7 +68,10 @@ export function getTodayDateString(): string {
 }
 
 export function drawRandomCardId(): number {
-  const values = new Uint32Array(1);
-  crypto.getRandomValues(values);
-  return Math.floor((values[0] / 2 ** 32) * 36) + 1;
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const values = new Uint32Array(1);
+    crypto.getRandomValues(values);
+    return Math.floor((values[0] / 2 ** 32) * 36) + 1;
+  }
+  return Math.floor(Math.random() * 36) + 1;
 }

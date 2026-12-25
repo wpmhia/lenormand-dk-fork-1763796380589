@@ -22,7 +22,7 @@ function buildValidSpreads(): Record<string, number> {
 
 const spreadIdSchema = z
   .string()
-  .refine((val) => val in SPREAD_DEFINITIONS, {
+  .refine((val) => Object.prototype.hasOwnProperty.call(SPREAD_DEFINITIONS, val), {
     message: `Invalid spreadId. Must be one of: ${Object.keys(SPREAD_DEFINITIONS).join(", ")}`,
   })
   .transform((val) => val as SpreadId);

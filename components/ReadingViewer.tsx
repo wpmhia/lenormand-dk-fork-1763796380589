@@ -62,14 +62,6 @@ export const ReadingViewer = memo(function ReadingViewer({
     return getDiagonalCards(significatorIndex, reading.cards.map((c) => c.id));
   }, [reading, significatorIndex]);
 
-  const getAdjacentCards = (currentCard: ReadingCard): ReadingCard[] => {
-    if (reading.layoutType === 36) {
-      return getGrandTableauAdjacentCards(reading.cards, currentCard.position);
-    }
-    const index = reading.cards.findIndex((c) => c.position === currentCard.position);
-    return getLinearAdjacentCards(reading.cards, index);
-  };
-
   const effectiveSpreadId = useMemo<SpreadId | null>(() => {
     if (spreadId && getDefinition(spreadId)) return spreadId;
     return (
@@ -88,6 +80,14 @@ export const ReadingViewer = memo(function ReadingViewer({
     [reading.cards],
   );
 
+  const getAdjacentCards = (currentCard: ReadingCard): ReadingCard[] => {
+    if (reading.layoutType === 36) {
+      return getGrandTableauAdjacentCards(reading.cards, currentCard.position);
+    }
+    const index = orderedReadingCards.findIndex((c) => c.position === currentCard.position);
+    return getLinearAdjacentCards(orderedReadingCards, index);
+  };
+
   const spreadLightboxCards = useMemo(
     () =>
       orderedReadingCards
@@ -100,7 +100,7 @@ export const ReadingViewer = memo(function ReadingViewer({
     <div className="space-y-3 sm:space-y-4">
       <ReadingHeader
         reading={reading}
-        spreadId={spreadId}
+        spreadId={effectiveSpreadId ?? undefined}
         significatorType={significatorType}
         onSignificatorChange={onSignificatorChange}
         onShare={onShare}
@@ -116,7 +116,7 @@ export const ReadingViewer = memo(function ReadingViewer({
       >
         <ReadingLayout
           reading={reading}
-          spreadId={spreadId}
+          spreadId={effectiveSpreadId ?? undefined}
             showAdvancedAnalysis={showAdvancedAnalysis}
           significatorType={significatorType}
           onToggleAnalysis={() => setShowAdvancedAnalysis(!showAdvancedAnalysis)}
@@ -138,7 +138,9 @@ export const ReadingViewer = memo(function ReadingViewer({
           {selectedCard &&
             (() => {
               const readingCard = reading.cards.find((c) => c.id === selectedCard.id);
-              const posInfo = spreadId ? getPositionInfo(readingCard?.position ?? 0, spreadId) : null;
+              const posInfo = effectiveSpreadId
+                ? getPositionInfo(readingCard?.position ?? 0, effectiveSpreadId)
+                : null;
               const adjacentCards = readingCard ? getAdjacentCards(readingCard) : [];
 
               return (

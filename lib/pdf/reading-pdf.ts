@@ -17,6 +17,7 @@ const MARGIN_BOTTOM = 58;
 function ascii(value: string): string {
   return value
     .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, "-")

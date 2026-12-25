@@ -24,6 +24,16 @@ function cardCore(id: number): string {
   return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
 }
 
+function orderedDrawnCards(drawn: RawDrawnCard[]): RawDrawnCard[] {
+  if (!drawn.every((card) => typeof card.position === "number" && Number.isFinite(card.position))) {
+    return drawn;
+  }
+  return drawn
+    .map((card, index) => ({ card, index }))
+    .sort((a, b) => (a.card.position! - b.card.position!) || (a.index - b.index))
+    .map(({ card }) => card);
+}
+
 function buildContext(
   spreadId: SpreadId,
   drawn: RawDrawnCard[],
@@ -32,7 +42,7 @@ function buildContext(
   try {
     return buildSpreadFacts(
       spreadId,
-      drawn.map((card) => card.id),
+      orderedDrawnCards(drawn).map((card) => card.id),
       significatorPreference,
     );
   } catch {
@@ -47,7 +57,8 @@ export function buildCopyForAiContext(
   significatorPreference: "woman" | "man" | "both" = "both",
   options: CopyForAiOptions = {},
 ): string {
-  const facts = buildContext(spreadId, drawn, significatorPreference);
+  const ordered = orderedDrawnCards(drawn);
+  const facts = buildContext(spreadId, ordered, significatorPreference);
   const spreadLabel = getDefinition(spreadId)?.label ?? spreadId;
   const lines: string[] = [
     "LENORMAND INTELLIGENCE",
@@ -83,7 +94,7 @@ export function buildCopyForAiContext(
       }
     }
   } else {
-    for (const [index, card] of drawn.entries()) {
+    for (const [index, card] of ordered.entries()) {
       lines.push(
         `- Position ${index + 1}: ${cardName(card.id)} (card ${card.id}). ${cardCore(card.id)}`,
       );

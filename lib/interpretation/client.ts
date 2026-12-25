@@ -94,7 +94,10 @@ export async function requestInterpretation(
   let data: unknown;
   try {
     data = await response.json();
-  } catch {
+  } catch (error) {
+    if (isAbort(error) || signal?.aborted) {
+      throw isAbort(error) ? error : abortError();
+    }
     throw new InterpretationUnavailableError(
       `http-${response.status}`,
       response.status,

@@ -260,7 +260,7 @@ export default function CombinationsPage() {
                       {reading.knowledgeBank.secondCard.id}), so this is an
                       unordered reference note, not a directed reading. Order
                       and question context matter in an actual reading, where
-                      The production reading model interprets the complete spread.
+                      the production reading model interprets the complete spread.
                     </p>
                   </CardContent>
                 </Card>

@@ -13,8 +13,9 @@ interface CardGuidePageProps {
  */
 export default async function CardGuidePage({ params }: CardGuidePageProps) {
   const { number } = await params;
-  const cardId = parseInt(number, 10);
-  if (!Number.isInteger(cardId)) notFound();
+  if (!/^\d+$/.test(number)) notFound();
+  const cardId = Number(number);
+  if (!Number.isSafeInteger(cardId) || cardId < 1 || cardId > 36) notFound();
   const card = getCardById(await getCards(), cardId);
   if (!card) notFound();
   permanentRedirect(`/cards/${card.id}`);

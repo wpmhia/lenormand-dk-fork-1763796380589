@@ -2,6 +2,7 @@ import { Card, Reading, ReadingCard } from "./types";
 import { CANONICAL_PAIRS, CARD_CATALOG, type CanonicalPair } from "@/lib/card-catalog";
 import { gridRelations } from "@/lib/grid-relations";
 import { GRAND_TABLEAU_COLUMNS, GRAND_TABLEAU_ROWS } from "@/lib/grand-tableau-geometry";
+import { getDefinition } from "@/lib/spread-definitions";
 
 const cards = CARD_CATALOG;
 
@@ -58,7 +59,12 @@ export async function decodeReadingFromUrl(encoded: string): Promise<DecodedShar
     };
     if (typeof data.a === "string" && data.a.trim()) decoded.answer = data.a.slice(0, 6000);
     if (typeof data.r === "string" && data.r.trim()) decoded.reading = data.r.slice(0, 30000);
-    if (typeof data.s === "string" && /^[a-z0-9-]{1,40}$/.test(data.s)) decoded.spreadId = data.s;
+    if (typeof data.s === "string" && /^[a-z0-9-]{1,40}$/.test(data.s)) {
+      const spreadDefinition = getDefinition(data.s);
+      if (spreadDefinition && spreadDefinition.cardCount === expectedCards[layoutType]) {
+        decoded.spreadId = data.s;
+      }
+    }
     if (data.v === "native" || data.v === "ai") decoded.answerSource = data.v;
     if (data.u && typeof data.u === "object" && !Array.isArray(data.u)) {
       const raw = data.u as Record<string, unknown>;
