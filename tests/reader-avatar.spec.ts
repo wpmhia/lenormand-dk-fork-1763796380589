@@ -1,57 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { mockInterpretation } from "./support/interpretation";
 
 async function openThreeCardAnswer(page: import("@playwright/test").Page) {
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        source: "ai",
-        originalQuestion: "Will this move forward?",
-        normalizedQuestion: "Will this move forward?",
-        language: "English",
-        isEnglish: true,
-        semanticTarget: "situation",
-        propositionText: "it will move forward",
-        propositionKind: "state",
-        subject: null,
-        subjects: [],
-        intent: "yes-no",
-        intents: ["yes-no"],
-        requestedAnswerType: "yes-no",
-        temporalOrientation: "future",
-        temporalContext: null,
-        timeframe: null,
-        temporalAspect: "transition",
-        referencedEvents: [],
-        reportedFacts: [],
-        implicitSubjects: [],
-        embeddedAssumptions: [],
-        unresolvedAmbiguities: [],
-        missingInformation: [],
-        semanticConfidence: 0.9,
-        uncertain: false,
-        negation: false,
-        negationScope: "none",
-        conditional: false,
-        modality: "prediction",
-        stakes: null,
-        alternatives: [],
-        entities: [],
-        geographicConstraints: [],
-        assumption: null,
-        isProposition: true,
-        propositionDesirability: "desirable",
-        propositionConcepts: ["progress"],
-        actionPhrase: null,
-        actionStance: "none",
-        semanticRoles: null,
-        cached: false,
-        fallback: false,
-        meta: { providerCalled: true, model: "deepseek-flash", inputTokens: 300, outputTokens: 80, latencyMs: 120, estimatedCostUsd: 0.001, cacheHit: false, reason: "normalized" },
-      }),
-    });
-  });
+  await mockInterpretation(page, { answer: "The cards favour measured progress." });
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill("Will this move forward?");
   await page.getByRole("combobox").first().click();

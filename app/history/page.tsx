@@ -223,14 +223,13 @@ function SavedReadingInterpretation({ full }: { full: string }) {
           </AnswerSection>
         ) : null}
         {sections.reading ? (
-          <section aria-label="Your reading" className="border-t border-border/40 pt-4">
-            <div
-              className="rr-mask reading-copy text-[1rem] text-foreground/90"
-              data-testid="saved-reading-body"
-            >
-              <ReadingMarkdown>{sections.reading}</ReadingMarkdown>
-            </div>
-          </section>
+          <AnswerSection
+            heading="Your reading"
+            testId="saved-reading-body"
+            className="border-t border-border/40 pt-4 sm:pt-6"
+          >
+            <ReadingMarkdown>{sections.reading}</ReadingMarkdown>
+          </AnswerSection>
         ) : null}
       </div>
     );

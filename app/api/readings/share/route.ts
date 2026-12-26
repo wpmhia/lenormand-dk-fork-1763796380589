@@ -4,7 +4,6 @@ export const maxDuration = 10;
 
 import { getEnv } from "@/lib/env";
 import { corsHeaders, handleCorsPreflight } from "@/lib/cors";
-import { API_REQUEST_TIMEOUT_MS, ERROR_MESSAGES } from "@/lib/constants";
 import { rateLimit, getClientIP, readBodyWithLimit, BodyTooLargeError } from "@/lib/rate-limit";
 import { timingSafeEqual } from "node:crypto";
 

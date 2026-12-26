@@ -107,11 +107,11 @@ test("daily card artwork opens the reusable lightbox", async ({ page }) => {
   await expect(dailyDialog).toBeVisible();
 });
 
-test("pairs tab explains the empty source-reviewed registry and separates native-derived interpretations", async ({ page }) => {
+test("pairs tab explains the empty source-reviewed registry and separates contextual references", async ({ page }) => {
   await page.goto("/cards/1");
   await page.getByRole("tab", { name: "Pairs" }).click();
   await expect(page.getByRole("heading", { name: "Source-reviewed combinations" })).toBeVisible();
   await expect(page.getByText("0 recorded")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Native engine-derived interpretations" })).toBeVisible();
-  await expect(page.getByText(/not source-reviewed historical definitions/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Contextual pair reference" })).toBeVisible();
+  await expect(page.getByText(/not source-reviewed historical doctrine/i)).toBeVisible();
 });

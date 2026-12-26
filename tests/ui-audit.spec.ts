@@ -101,7 +101,8 @@ test.describe("UI audit: selected, hover, focus, contrast and overflow", () => {
     const afterHover = await styles(virtual);
     expect(afterHover.background).not.toBe(beforeHover.background);
 
-    // Mobile menu active item is unmistakably selected.
+    // Mobile menu active item is unmistakably selected on a primary route.
+    await page.goto("/mcp");
     await page.getByRole("button", { name: "Open mobile menu" }).click();
     await activeNavSelected(page);
 

@@ -61,7 +61,6 @@ describe("production headers and CSP", () => {
       "app/read/new/page.tsx",
       "app/read/shared/[encoded]/SharedReadingClient.tsx",
       "app/history/page.tsx",
-      "components/ClassicAnalysisPanel.tsx",
       "components/DailyCardModal.tsx",
       "components/CopyForAIButton.tsx",
       "components/ReadingViewer.tsx",
@@ -108,10 +107,13 @@ describe("privacy, indexing and input hardening", () => {
     expect(robots).toContain('"/read/shared/"');
   });
 
-  it("describes DeepSeek question understanding and essential cookies accurately", () => {
+  it("describes the single DeepSeek interpretation request and essential cookies accurately", () => {
     const privacy = read("app/privacy/page.tsx");
     expect(privacy).toMatch(/DeepSeek/);
-    expect(privacy).toMatch(/does not receive your drawn cards/i);
+    expect(privacy).toMatch(/drawn card names/i);
+    expect(privacy).toMatch(/to DeepSeek in one\s+request/i);
+    expect(privacy).toMatch(/deterministic English Reading/i);
+    expect(privacy).not.toMatch(/does not receive your drawn cards/i);
     expect(privacy).toMatch(/reading_session/);
     expect(privacy).not.toMatch(/Your question and cards are not sent to any AI service/i);
     expect(privacy).not.toMatch(/does NOT use cookies/i);

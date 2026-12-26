@@ -7,16 +7,20 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 
 const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/learn", label: "Learn" },
-  { href: "/cards", label: "Cards" },
   { href: "/read/new", label: "New reading" },
+  { href: "/learn", label: "Learn" },
   { href: "/history", label: "History" },
+  { href: "/mcp", label: "MCP" },
 ] as const;
 
+function navHref(href: string): string {
+  return href === "/read/new" ? "/read/new?reset=true" : href;
+}
+
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  if (href === "/read/new") return pathname === "/read" || pathname.startsWith("/read/");
+  if (href === "/read/new") {
+    return pathname === "/read" || pathname.startsWith("/read/");
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -45,13 +49,16 @@ export function Header() {
           </span>
         </Link>
 
-        <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Primary">
+        <nav
+          className="ml-auto hidden items-center gap-1 md:flex"
+          aria-label="Primary"
+        >
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
-                href={item.href === "/read/new" ? "/read/new?reset=true" : item.href}
+                href={navHref(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={`focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-[background-color,border-color,color,box-shadow] ${
                   active
@@ -59,7 +66,9 @@ export function Header() {
                     : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
-                {active ? <span className="selection-dot" aria-hidden="true" /> : null}
+                {active ? (
+                  <span className="selection-dot" aria-hidden="true" />
+                ) : null}
                 {item.label}
               </Link>
             );
@@ -69,12 +78,18 @@ export function Header() {
         <div className="ml-auto flex items-center gap-1 md:ml-2">
           <button
             className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition hover:bg-accent md:hidden"
-            aria-label={mobileMenuOpen ? "Close mobile menu" : "Open mobile menu"}
+            aria-label={
+              mobileMenuOpen ? "Close mobile menu" : "Open mobile menu"
+            }
             aria-expanded={mobileMenuOpen}
             type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
           </button>
         </div>
       </div>
@@ -87,7 +102,7 @@ export function Header() {
               return (
                 <Link
                   key={item.href}
-                  href={item.href === "/read/new" ? "/read/new?reset=true" : item.href}
+                  href={navHref(item.href)}
                   aria-current={active ? "page" : undefined}
                   className={`focus-ring mb-1 flex min-h-11 items-center justify-between rounded-lg border px-3 text-sm transition-colors ${
                     active
@@ -97,7 +112,14 @@ export function Header() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   <span>{item.label}</span>
-                  <span aria-hidden="true" className={active ? "text-primary" : "text-muted-foreground/60"}>{active ? "•" : "→"}</span>
+                  <span
+                    aria-hidden="true"
+                    className={
+                      active ? "text-primary" : "text-muted-foreground/60"
+                    }
+                  >
+                    {active ? "•" : "→"}
+                  </span>
                 </Link>
               );
             })}

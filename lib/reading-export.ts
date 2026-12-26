@@ -1,3 +1,5 @@
+import { markdownToPlainText, stripRedundantReadingHeading } from "@/lib/reading-presentation";
+
 export interface ExportCard {
   id: number;
   name: string;
@@ -10,13 +12,9 @@ export interface ReadingExportData {
   cards: ExportCard[];
   answer: string;
   reading: string;
-  technical?: string[];
 }
 
-export function buildReadingPlainText(
-  data: ReadingExportData,
-  options: { includeDetails?: boolean } = {},
-): string {
+export function buildReadingPlainText(data: ReadingExportData): string {
   const lines: string[] = [];
   lines.push("LENORMAND INTELLIGENCE");
   lines.push(`Spread: ${data.spreadLabel}`);
@@ -28,22 +26,14 @@ export function buildReadingPlainText(
   }
   lines.push("");
   lines.push("Answer");
-  lines.push(data.answer.trim());
+  lines.push(markdownToPlainText(data.answer));
   lines.push("");
   lines.push("Your Reading");
-  lines.push(data.reading.trim());
-  if (options.includeDetails && data.technical?.length) {
-    lines.push("");
-    lines.push("Reading Details");
-    for (const line of data.technical) lines.push(`- ${line}`);
-  }
+  lines.push(markdownToPlainText(data.reading));
   return lines.join("\n");
 }
 
-export function buildReadingMarkdown(
-  data: ReadingExportData,
-  options: { includeDetails?: boolean } = {},
-): string {
+export function buildReadingMarkdown(data: ReadingExportData): string {
   const lines: string[] = [];
   lines.push(`# ${data.spreadLabel}`);
   lines.push("");
@@ -57,13 +47,7 @@ export function buildReadingMarkdown(
   lines.push("");
   lines.push("## Your Reading");
   lines.push("");
-  lines.push(data.reading.trim());
-  if (options.includeDetails && data.technical?.length) {
-    lines.push("");
-    lines.push("## Reading Details");
-    lines.push("");
-    for (const line of data.technical) lines.push(`- ${line}`);
-  }
+  lines.push(stripRedundantReadingHeading(data.reading));
   lines.push("");
   return lines.join("\n");
 }

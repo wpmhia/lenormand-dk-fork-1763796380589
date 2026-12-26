@@ -277,7 +277,7 @@ export default function SpreadsPage() {
           </div>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             A reader may also apply an optional modern frame such as
-            Situation–Challenge–Advice to a three-card line. It is a chosen
+            Situation-Challenge-Advice to a three-card line. It is a chosen
             overlay, not the app&apos;s preset and not a universal Lenormand
             rule; a third card in such a frame does not guarantee advice or
             resolution.
@@ -378,7 +378,7 @@ export default function SpreadsPage() {
         </CardHeader>
         <CardContent>
           <p className="leading-relaxed text-muted-foreground">
-            Positions 33–36 are ordinary cells in the fourth row. They do not
+            Positions 33-36 are ordinary cells in the fourth row. They do not
             form a separate fate row or universal outcome zone; read them
             through their houses, positions and relationships with the question
             and any selected focus.

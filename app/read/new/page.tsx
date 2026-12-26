@@ -9,15 +9,13 @@ import { BackLink } from "@/components/BackLink";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
-import { buildClassicAnalysis } from "@/lib/classic-analysis";
-import { significatorToPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import {
-  TRADITIONAL_SPREADS,
-  COMPREHENSIVE_SPREADS,
+  DEFAULT_SPREAD,
+  getSpreadById,
   Spread,
-  SignificatorType,
 } from "@/lib/spreads";
-import { useNativeReading } from "@/hooks/useNativeReading";
+import { useReading } from "@/hooks/useReading";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -28,8 +26,6 @@ import {
 } from "@/components/reading";
 import { ReaderRevealPortrait } from "@/components/ReaderRevealPortrait";
 import { DrawStage } from "@/components/reading/DrawStage";
-import { ClassicAnalysisDisclosure } from "@/components/ClassicAnalysisPanel";
-import { ReadingDiagnostics } from "@/components/ReadingDiagnostics";
 
 const PhysicalCardInput = dynamic(() =>
   import("@/components/reading").then((mod) => ({ default: mod.PhysicalCardInput })),
@@ -70,9 +66,7 @@ function NewReadingPageContent() {
   const [step, setStep] = useState<Step>("setup");
   const [method, setMethod] = useState<Method>("virtual");
   const [question, setQuestion] = useState("");
-  const [selectedSpread, setSelectedSpread] = useState<Spread>(
-    TRADITIONAL_SPREADS.find((spread) => spread.id === "sentence-5") ?? TRADITIONAL_SPREADS[1],
-  );
+  const [selectedSpread, setSelectedSpread] = useState<Spread>(DEFAULT_SPREAD);
 
   // Card state
   const [drawnCards, setDrawnCards] = useState<ReadingCard[]>([]);
@@ -81,41 +75,25 @@ function NewReadingPageContent() {
   // Dialog state
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
   const [readingSaved, setReadingSaved] = useState(false);
-  const [significatorType, setSignificatorType] = useState<SignificatorType>("none");
-  // Optional manual correction available after the reading; never a prerequisite.
-  const [focus, setFocus] = useState<{ subject?: import("@/lib/interpretation/schema").QuestionSubject; intent?: import("@/lib/interpretation/schema").QuestionIntent } | null>(null);
-
-  // Native reading: deterministic, generated on this device as soon as the cards are placed.
+  const [subjectGender, setSubjectGender] = useState<SubjectGender>(DEFAULT_SUBJECT_GENDER);
   const {
     reading: nativeReading,
     isPending: nativePending,
     error: nativeError,
     retry: retryNativeReading,
     reset: resetNativeReading,
-    degradedMode: nativeDegradedMode,
-    canContinueTraditional,
-    continueWithTraditionalReading,
-    followUpReading,
     followUpPending,
     followUpError,
     retryFollowUp,
     followUpHistory,
     submitFollowUp,
-    understanding: questionUnderstanding,
-  } = useNativeReading(
+  } = useReading(
     question,
     drawnCards,
     selectedSpread.id,
     step === "results",
-    significatorType,
-    focus,
+    subjectGender,
   );
-
-  // Classic analysis: deterministic, computed from the drawn cards and the existing catalogue.
-  const classicAnalysis = useMemo(() => {
-    if (step !== "results" || drawnCards.length === 0) return null;
-    return buildClassicAnalysis(selectedSpread.id, question, drawnCards, allCards);
-  }, [step, drawnCards, selectedSpread.id, question, allCards]);
 
   // A random id for the completed spread. It is created the first time these drawn cards are
   // shown and is reused on every later display of the same spread, so repeat visits never count
@@ -127,9 +105,9 @@ function NewReadingPageContent() {
     const existing = completionIdRef.current;
     if (existing && existing.cards === drawnCards) return existing.id;
     const random =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
     completionIdRef.current = { cards: drawnCards, id: random };
     return random;
     // The intent is identity-tracking of the drawn cards array; extra deps would mint new ids on
@@ -139,7 +117,7 @@ function NewReadingPageContent() {
 
   const { showInstallPrompt } = useInstallPrompt();
 
-  useAutoSaveReading(nativeReading, nativePending, step, drawnCardTypes, readingSaved, question, selectedSpread.label, setReadingSaved);
+  useAutoSaveReading(nativeReading, nativePending, step, drawnCardTypes, readingSaved, question, selectedSpread.label, setReadingSaved, subjectGender);
 
   // Ask about installing only after a completed reading, once per session, never during
   // the first seconds of page load or before cards exist.
@@ -159,11 +137,10 @@ function NewReadingPageContent() {
       setDrawnCards([]);
       setDrawnCardTypes([]);
       setQuestion("");
-      setSelectedSpread(TRADITIONAL_SPREADS[1]);
+      setSelectedSpread(DEFAULT_SPREAD);
       setError("");
       setReadingSaved(false);
-      setSignificatorType("none");
-      setFocus(null);
+      setSubjectGender(DEFAULT_SUBJECT_GENDER);
 
       resetNativeReading();
 
@@ -206,7 +183,7 @@ function NewReadingPageContent() {
   useEffect(() => {
     const spreadParam = searchParams.get("spread");
     if (spreadParam) {
-      const spread = COMPREHENSIVE_SPREADS.find((s) => s.id === spreadParam);
+      const spread = getSpreadById(spreadParam);
       if (spread) setSelectedSpread(spread);
     }
   }, [searchParams]);
@@ -265,23 +242,19 @@ function NewReadingPageContent() {
     [allCards],
   );
 
-  // Share the completed reading (including its finished Answer and Reading) so a visitor
-  // can view it without paying for question understanding or a rewrite again.
+  // Share the completed reading so a visitor can view it without another provider call.
   const handleShare = useCallback(async () => {
     if (!nativeReading) return;
-    const analysis = nativeReading.plan.analysis;
     const payload = {
       t: "Lenormand Reading",
       q: question,
       l: selectedSpread.cards,
       c: drawnCards.map((card) => ({ i: card.id, p: card.position })),
       s: selectedSpread.id,
+      subjectGender,
       a: nativeReading.answer,
       r: nativeReading.reading,
-      v: nativeReading.answerSource ?? (nativeReading.narrativeSource === "ai" ? "ai" : "native"),
-      u: {
-        normalizedQuestion: analysis.normalizedQuestion ?? question,
-      },
+      v: "ai",
     };
     const response = await fetch("/api/readings/share", {
       method: "POST",
@@ -294,7 +267,7 @@ function NewReadingPageContent() {
     const url = `${window.location.origin}/read/shared/${encodeURIComponent(data.encoded)}`;
     const copied = await copyTextToClipboard(url);
     if (!copied) throw new Error("Clipboard unavailable");
-  }, [drawnCards, nativeReading, question, selectedSpread.cards, selectedSpread.id]);
+  }, [drawnCards, nativeReading, question, selectedSpread.cards, selectedSpread.id, subjectGender]);
 
   // Selecting a drawing method only changes the selection; it never navigates.
   const handleMethodChange = useCallback((selectedMethod: DrawingMethod) => {
@@ -370,13 +343,14 @@ function NewReadingPageContent() {
                 question={question}
                 onQuestionChange={(value) => {
                   setQuestion(value);
-                  setFocus(null);
                   setError((current) => clearQuestionValidationError(current));
                 }}
                 spread={selectedSpread}
                 onSpreadChange={setSelectedSpread}
                 method={method}
                 onMethodChange={handleMethodChange}
+                subjectGender={subjectGender}
+                onSubjectGenderChange={setSubjectGender}
                 onContinue={handleContinue}
               />
             </div>
@@ -426,12 +400,6 @@ function NewReadingPageContent() {
                   reading={readingObj}
                   allCards={allCards}
                   spreadId={selectedSpread.id}
-                  significatorType={significatorType}
-                  onSignificatorChange={setSignificatorType}
-                  plan={nativeReading?.plan ?? null}
-                  facts={nativeReading?.facts ?? null}
-                  relationGraph={nativeReading?.relationGraph ?? null}
-                  analysis={nativeReading?.plan.analysis ?? null}
                   onShare={nativeReading && !nativePending ? handleShare : undefined}
                 />
               ) : (
@@ -447,9 +415,6 @@ function NewReadingPageContent() {
                       isPending={nativePending}
                       error={nativeError}
                       onRetry={retryNativeReading}
-                      degradedMode={nativeDegradedMode}
-                      onContinueTraditional={canContinueTraditional ? continueWithTraditionalReading : undefined}
-                      followUpReading={followUpReading}
                       followUpPending={followUpPending}
                       followUpError={followUpError}
                       onRetryFollowUp={retryFollowUp}
@@ -458,27 +423,11 @@ function NewReadingPageContent() {
                       spreadId={selectedSpread.id}
                       question={question}
                       drawnCards={drawnCards}
-                      significatorPreference={significatorToPreference(significatorType)}
+                      subjectGender={subjectGender}
                       completionId={completionId}
-                      focus={focus}
-                      onFocusChange={setFocus}
                     />
                   </ErrorBoundary>
               </div>
-
-              {/* Traditional meanings and geometry, collapsed by default. */}
-              {classicAnalysis && (
-                <ErrorBoundary>
-                  <ClassicAnalysisDisclosure analysis={classicAnalysis} />
-                </ErrorBoundary>
-              )}
-
-              {process.env.NODE_ENV !== "production" ? (
-                <ReadingDiagnostics
-                  reading={nativeReading}
-                  understanding={questionUnderstanding}
-                />
-              ) : null}
 
               <div className="flex justify-center pt-1">
                 <Button

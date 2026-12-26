@@ -3,11 +3,12 @@
 import { useEffect, useRef } from "react";
 import { Card } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import type { NativeReading } from "@/lib/interpretation/narrative";
+import type { ModelReading } from "@/lib/interpretation/types";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import { addReading, attachAIInterpretation } from "@/lib/reading-storage";
 
 /** Renders a native reading in the same Markdown sections the saved history uses. */
-export function renderNativeReadingForStorage(reading: NativeReading): string {
+export function renderNativeReadingForStorage(reading: ModelReading): string {
   return `## Answer\n${reading.answer}\n\n## Reading\n${reading.reading}`;
 }
 
@@ -17,7 +18,7 @@ export function renderNativeReadingForStorage(reading: NativeReading): string {
  * instead of creating a second one.
  */
 export function useAutoSaveReading(
-  reading: NativeReading | null,
+  reading: ModelReading | null,
   readingPending: boolean,
   step: string,
   drawnCardTypes: Card[],
@@ -25,11 +26,12 @@ export function useAutoSaveReading(
   question: string,
   spreadLabel: string,
   setReadingSaved: (v: boolean) => void,
+  subjectGender: SubjectGender = DEFAULT_SUBJECT_GENDER,
 ) {
   const { toast } = useToast();
   const entryIdRef = useRef<string | null>(null);
   const attachedRef = useRef<string | null>(null);
-  const previousReadingRef = useRef<NativeReading | null>(null);
+  const previousReadingRef = useRef<ModelReading | null>(null);
 
   // A new legging starts a new entry; leaving the results resets the link.
   useEffect(() => {
@@ -66,6 +68,7 @@ export function useAutoSaveReading(
           question,
           spreadType: spreadLabel,
           cards: cardData,
+          subjectGender,
           hasAIInterpretation: false,
         });
         setReadingSaved(true);
@@ -76,7 +79,7 @@ export function useAutoSaveReading(
         entryIdRef.current = null;
       }
     })();
-  }, [step, drawnCardTypes, readingSaved, question, spreadLabel, toast, setReadingSaved]);
+  }, [step, drawnCardTypes, readingSaved, question, spreadLabel, subjectGender, toast, setReadingSaved]);
 
   // Step 2: once the native reading exists, attach it to the same entry.
   useEffect(() => {
@@ -84,12 +87,7 @@ export function useAutoSaveReading(
     if (!reading || readingPending || step !== "results" || !id) return;
     const interpretationText = renderNativeReadingForStorage(reading);
     if (interpretationText.trim().length === 0) return;
-    const attachmentKey = [
-      reading.answer,
-      reading.reading,
-      reading.narrativeSource ?? "native",
-      reading.narrativeFallbackReason ?? "",
-    ].join("\u0000");
+    const attachmentKey = [reading.answer, reading.reading].join("\u0000");
     if (attachedRef.current === attachmentKey) return;
 
     attachedRef.current = attachmentKey;
@@ -98,12 +96,6 @@ export function useAutoSaveReading(
         const attached = await attachAIInterpretation(id, {
           preview: reading.answer.substring(0, 150),
           full: interpretationText,
-          analysis: reading.plan.analysis,
-          plan: reading.plan,
-          readingSource: reading.answerSource ?? (reading.narrativeSource === "ai" ? "ai" : "native"),
-          answerSource: reading.answerSource ?? (reading.narrativeSource === "ai" ? "ai" : "native"),
-          explanationSource: "native-deterministic",
-          narrativeFallbackReason: reading.narrativeFallbackReason ?? null,
         });
         if (!attached) attachedRef.current = null;
       } catch (error) {

@@ -32,8 +32,6 @@ export interface DeepSeekChatRequest {
   maxOutputTokens: number;
   timeoutMs: number;
   temperature: number;
-  /** JSON-object mode for the question-understanding contract. */
-  jsonObjectMode?: boolean;
   fetchImpl?: typeof fetch;
   now?: () => number;
   /** Aborts the provider call when the client disconnects or a newer run supersedes it. */
@@ -167,7 +165,6 @@ export async function callDeepSeekChat(request: DeepSeekChatRequest): Promise<De
     temperature: request.temperature,
     max_tokens: request.maxOutputTokens,
     thinking: { type: request.config.thinking },
-    ...(request.jsonObjectMode ? { response_format: { type: "json_object" } } : {}),
     stream: false,
   };
 

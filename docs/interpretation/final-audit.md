@@ -1,9 +1,9 @@
 # Final architectural audit — Lenormand Intelligence
 
-> Historical snapshot (2026-12-14). The editorial rewrite layer and the local NLP.js question
-> understanding model described here have since been removed; question understanding is now handled
-> only by the server-side DeepSeek Flash layer. The local deterministic card engine and NLG remain
-> the base layer; see `docs/interpretation/architecture-decisions.md` for the current state.
+> Historical snapshot (2026-12-14). This describes an earlier architecture and is retained for
+> audit history only. The question-understanding, deterministic synthesis, rewrite and fallback
+> layers have since been replaced by one DeepSeek interpretation call with exact native spread
+> facts; see `docs/interpretation/architecture-decisions.md` for the current state.
 
 Date: 2026-12-14. Status: historical snapshot.
 

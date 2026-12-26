@@ -245,7 +245,7 @@ export default function AboutPage() {
               </p>
             </div>
             <p className="mt-8 font-display text-2xl italic text-primary/90">
-              — Élise Laurent
+              Élise Laurent
             </p>
           </div>
 

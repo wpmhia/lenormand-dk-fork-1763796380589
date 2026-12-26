@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { ReadingViewer } from "@/components/ReadingViewer";
-import { ClassicAnalysisDisclosure, ClassicAnalysisWithInterpretation } from "@/components/ClassicAnalysisPanel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -10,23 +9,19 @@ import { BackLink } from "@/components/BackLink";
 import { XCircle } from "lucide-react";
 import { Card as CardType, Reading, ReadingCard } from "@/lib/types";
 import { decodeReadingFromUrl, getCardById, getCards } from "@/lib/data";
-import { buildClassicAnalysis } from "@/lib/classic-analysis";
-import type { NativeReading } from "@/lib/interpretation/narrative";
+import { requestInterpretation } from "@/lib/interpretation/client";
+import { createModelReading, createStoredModelReading } from "@/lib/interpretation/reading";
 import {
-  applyTraditionalReadingFallback,
-  executeReadingStage,
-  finalizeReadingWithNarrative,
-  isAbortError,
-} from "@/lib/reading-orchestration";
-import { requestResultsNarrativeAttempt } from "@/lib/results-narrative-client";
-import {
-  QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE,
-  createNeutralQuestionUnderstanding,
-} from "@/lib/interpretation/question-understanding";
-import { requestQuestionUnderstanding } from "@/lib/question-understanding-client";
+  INTERPRETATION_UNAVAILABLE_MESSAGE,
+  type ModelReading,
+} from "@/lib/interpretation/types";
 import { NativeReadingDisplay } from "@/components/NativeReadingDisplay";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import type { SpreadId } from "@/lib/spread-definitions";
+import { CopyForAIButton } from "@/components/CopyForAIButton";
+import { ActionInfoTooltip } from "@/components/ActionInfoTooltip";
+import { trackEvent } from "@/lib/analytics";
+import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
+import { DEFAULT_SUBJECT_GENDER, normalizeSubjectGender, type SubjectGender } from "@/lib/subject-gender";
 
 // Map layoutType (number of cards) to primary spread ID
 /** The spread for a shared layout, or null when the layout is not a supported spread. */
@@ -50,6 +45,7 @@ function getSpreadIdFromLayoutType(layoutType: number): SpreadId | null {
 export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const cardsData = getCards();
   const [reading, setReading] = useState<Reading | null>(null);
+  const [subjectGender, setSubjectGender] = useState<SubjectGender>(DEFAULT_SUBJECT_GENDER);
   const [allCards, setAllCards] = useState<CardType[]>(cardsData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,19 +53,15 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
   const sharedRunIdRef = useRef(0);
   const sharedAbortRef = useRef<AbortController | null>(null);
 
-  // Native interpretation state: the engine runs on this device, so "loading" is one tick.
-  const [nativeReading, setNativeReading] = useState<NativeReading | null>(null);
+  // Interpretation result for the shared spread. Stored readings need no provider call.
+  const [nativeReading, setNativeReading] = useState<ModelReading | null>(null);
   const [nativePending, setNativePending] = useState(false);
   const [nativeError, setNativeError] = useState<string | null>(null);
   const [nativeAttempted, setNativeAttempted] = useState(false);
-  const [nativeDegradedMode, setNativeDegradedMode] = useState(false);
-  const [sharedUnderstandingFailed, setSharedUnderstandingFailed] = useState(false);
   const [storedCompletion, setStoredCompletion] = useState<{
     answer: string;
     reading: string;
-    answerSource?: "native" | "ai";
     spreadId?: string;
-    understanding?: Record<string, unknown>;
   } | null>(null);
   const storedLoadedRef = useRef(false);
 
@@ -79,6 +71,7 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     sharedAbortRef.current?.abort();
     sharedAbortRef.current = null;
     setReading(null);
+    setSubjectGender(DEFAULT_SUBJECT_GENDER);
     setError(null);
     setLoading(true);
     setStoredCompletion(null);
@@ -86,8 +79,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     setNativeAttempted(false);
     setNativePending(false);
     setNativeError(null);
-    setNativeDegradedMode(false);
-    setSharedUnderstandingFailed(false);
 
     let cancelled = false;
     const loadData = async () => {
@@ -120,15 +111,14 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
         };
 
         setReading(reading);
+        setSubjectGender(normalizeSubjectGender(decodedData.subjectGender));
         const storedAnswer = decodedData.answer?.trim() ?? "";
         const storedReading = decodedData.reading?.trim() ?? "";
         if (storedAnswer || storedReading) {
           setStoredCompletion({
             answer: storedAnswer,
             reading: storedReading,
-            answerSource: decodedData.answerSource,
             spreadId: decodedData.spreadId,
-            understanding: decodedData.understanding,
           });
           setNativeAttempted(true);
           setNativePending(true);
@@ -149,62 +139,40 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     };
   }, [encoded]);
 
-  // A shared link that already carries its completed native Answer is displayed as stored.
-  // Local reconstruction is deterministic and makes no question-understanding or rewrite call.
+  // A shared link that carries its completed Answer is displayed as saved, with local
+  // geometry rebuilt from the cards. No provider call is made.
   useEffect(() => {
     if (!reading || !storedCompletion || storedLoadedRef.current) return;
     storedLoadedRef.current = true;
-    const spreadId =
-      (storedCompletion.spreadId &&
-        (["single-card", "sentence-3", "sentence-5", "comprehensive", "grand-tableau"] as string[]).includes(storedCompletion.spreadId)
+    const storedSpreadId =
+      storedCompletion.spreadId &&
+      (["single-card", "sentence-3", "sentence-5", "comprehensive", "grand-tableau"] as string[]).includes(storedCompletion.spreadId) &&
+      getDefinition(storedCompletion.spreadId)?.cardCount === reading.cards.length
         ? (storedCompletion.spreadId as SpreadId)
-        : getSpreadIdFromLayoutType(reading.layoutType)) ?? null;
+        : null;
+    const spreadId = storedSpreadId ?? getSpreadIdFromLayoutType(reading.layoutType);
     if (!spreadId) return;
-    let cancelled = false;
-    const question = reading.question ?? "";
-    const understanding = storedCompletion.understanding
-      ? (storedCompletion.understanding as never)
-      : createNeutralQuestionUnderstanding(question, "shared-stored");
-    executeReadingStage(
-      {
+    setNativeReading(
+      createStoredModelReading({
         spreadId,
-        question,
         cardIds: reading.cards.map((card) => card.id),
-        understanding,
-      },
-      {},
-    )
-      .then((result) => {
-        if (cancelled) return;
-        setNativeReading({
-          ...result,
-          answer: storedCompletion.answer || result.answer,
-          reading: storedCompletion.reading || result.reading,
-          narrativeSource: storedCompletion.answerSource ?? "native",
-          answerSource: storedCompletion.answerSource ?? "native",
-          explanationSource: "native-deterministic",
-          narrativeFallbackReason: null,
-        });
-        setNativeAttempted(true);
-        setNativePending(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setNativePending(false);
-        setNativeError("We couldn't display this shared reading right now.");
-      });
-    return () => {
-      cancelled = true;
-    };
+        answer: storedCompletion.answer,
+        reading: storedCompletion.reading,
+      }),
+    );
+    setNativeAttempted(true);
+    setNativePending(false);
   }, [reading, storedCompletion]);
 
-  // The native interpretation runs on this device from the shared cards. Only a non-blank
-  // question calls the question-understanding endpoint; cards and the reading stay local.
-  const startSharedReading = useCallback(async (options?: { traditional?: boolean }) => {
+  const startSharedReading = useCallback(async () => {
     if (!reading?.cards?.length) return;
     const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
     if (!spreadId) return;
-    const traditional = options?.traditional === true;
+    const questionText = reading.question?.trim() ?? "";
+    if (!questionText) {
+      setNativeError("This shared reading has no question to interpret.");
+      return;
+    }
     sharedAbortRef.current?.abort();
     const controller = new AbortController();
     sharedAbortRef.current = controller;
@@ -214,86 +182,25 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
     setNativeAttempted(true);
     setNativePending(true);
     setNativeError(null);
-    setSharedUnderstandingFailed(false);
-    setNativeDegradedMode(traditional);
+    const input = {
+      spreadId,
+      question: questionText,
+      cardIds: reading.cards.map((card) => card.id),
+      significatorPreference: "both" as const,
+      subjectGender,
+    };
     try {
-      const questionText = reading.question?.trim() ?? "";
-      const readingQuestion = questionText;
-      let understanding = null;
-      if (questionText) {
-        if (traditional) {
-          understanding = createNeutralQuestionUnderstanding(questionText, "traditional-reading");
-        } else {
-          try {
-            understanding = await requestQuestionUnderstanding(questionText, controller.signal);
-            if (!understanding || understanding.source !== "ai") {
-              throw new Error("Question understanding unavailable");
-            }
-          } catch (error) {
-            if (!isActive() || isAbortError(error)) return;
-            setNativeReading(null);
-            setSharedUnderstandingFailed(true);
-            setNativeError(QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE);
-            setNativePending(false);
-            return;
-          }
-        }
-      }
-      const cardIds = reading.cards.map((card) => card.id);
-      const result = await executeReadingStage(
-        {
-          spreadId,
-          question: readingQuestion,
-          cardIds,
-          understanding,
-        },
-        { signal: controller.signal },
-      );
+      const result = await requestInterpretation(input, controller.signal);
       if (!isActive()) return;
-      const displayed = traditional ? applyTraditionalReadingFallback(result) : result;
-      // The plan is available immediately for the in-place card reveal; the final Answer
-      // and extended explanation are revealed together once the text rewrite settles.
-      setNativeReading(displayed);
-      if (questionText && !traditional) {
-        try {
-          const finalized = await finalizeReadingWithNarrative(
-            result,
-            requestResultsNarrativeAttempt,
-            { signal: controller.signal, isActive },
-          );
-          if (!isActive()) return;
-          setNativeReading(finalized.reading);
-        } catch (answerError) {
-          if (!isActive() || isAbortError(answerError)) return;
-          setNativeReading({
-            ...result,
-            narrativeSource: "native",
-            answerSource: "native",
-            explanationSource: "native-deterministic",
-            narrativeFallbackReason: "answer-rewrite-failed",
-          });
-        }
-      }
+      setNativeReading(createModelReading(input, result));
     } catch (error) {
-      if (!isActive() || isAbortError(error)) return;
-      setNativeError(
-        reading.question?.trim()
-          ? QUESTION_UNDERSTANDING_UNAVAILABLE_MESSAGE
-          : "We couldn't interpret this spread right now. Please try again.",
-      );
+      if (!isActive() || (error instanceof Error && error.name === "AbortError")) return;
+      setNativeError(INTERPRETATION_UNAVAILABLE_MESSAGE);
     } finally {
       if (sharedAbortRef.current === controller) sharedAbortRef.current = null;
       if (isActive()) setNativePending(false);
     }
-  }, [reading]);
-
-  // The classic analysis for the shared spread: deterministic, no model call.
-  const sharedClassicAnalysis = useMemo(() => {
-    if (!reading?.cards?.length || typeof reading.layoutType !== "number") return null;
-    const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
-    if (!spreadId) return null;
-    return buildClassicAnalysis(spreadId, reading.question ?? "", reading.cards, allCards);
-  }, [reading, allCards]);
+  }, [reading, subjectGender]);
 
   // Cleanup on unmount. Re-arm on mount: React strict mode runs this cleanup once during the first
   // mount, which would otherwise leave mountedRef false and silently block the AI request.
@@ -364,25 +271,42 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
           showShareButton={true}
           onShare={handleShare}
           showReadingHeader={false}
-          significatorType="none"
-          onSignificatorChange={() => {}}
-          plan={nativeReading?.plan ?? null}
-          analysis={nativeReading?.plan.analysis ?? null}
         />
 
         {/* Card meanings now accessed via hover on spread cards - removed redundant section */}
 
-        {/* Classic analysis and optional interpretation: starts only on the visitor's explicit press */}
+        {/* Optional interpretation starts only on the visitor's explicit press. */}
         <div className="mt-5">
-          {!nativeAttempted && sharedClassicAnalysis && (
+          {!nativeAttempted && reading && getSpreadIdFromLayoutType(reading.layoutType) && (
             <Card className="border-border/60 bg-card/50">
               <CardContent className="space-y-5 p-5">
-                <ClassicAnalysisWithInterpretation
-                  analysis={sharedClassicAnalysis}
-                  onInterpret={startSharedReading}
-                  // Reopening an existing spread must never count it again.
-                  countCompletion={false}
-                />
+                <div className="flex flex-col gap-6">
+                  <CopyForAIButton
+                    spreadId={getSpreadIdFromLayoutType(reading.layoutType)!}
+                    question={reading.question ?? ""}
+                    drawn={reading.cards}
+                    subjectGender={subjectGender}
+                  />
+                  <div className="flex items-center justify-center gap-1 pt-1">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const spreadId = getSpreadIdFromLayoutType(reading.layoutType);
+                        if (spreadId) {
+                          trackEvent("interpretation_requested", { spreadId });
+                        }
+                        void startSharedReading();
+                      }}
+                      className="h-10 text-sm"
+                    >
+                      Interpret these cards
+                    </Button>
+                    <ActionInfoTooltip
+                      action="Interpret these cards"
+                      text="Get a complete Lenormand reading that connects your cards, positions and question into a concise DeepSeek Answer and a native deterministic Reading."
+                    />
+                  </div>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -392,10 +316,8 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
               <NativeReadingDisplay
                 reading={nativeReading}
                 isPending={nativePending}
-                error={null}
-                degradedMode={nativeDegradedMode}
+                error={nativeError}
                 onRetry={() => startSharedReading()}
-                followUpReading={null}
                 followUpPending={false}
                 followUpError={null}
                 followUpHistory={[]}
@@ -403,17 +325,12 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 spreadId={getSpreadIdFromLayoutType(reading.layoutType) ?? "sentence-3"}
                 question={reading.question ?? ""}
                 drawnCards={reading.cards}
-                significatorPreference="both"
+                subjectGender={subjectGender}
                 completionId={null}
+                showFollowUp={false}
               />
             </div>
           )}
-
-          {nativeReading && sharedClassicAnalysis ? (
-            <div className="mt-4">
-              <ClassicAnalysisDisclosure analysis={sharedClassicAnalysis} />
-            </div>
-          ) : null}
 
           {nativeError && !nativePending && (
             <div className="space-y-4 rounded-xl border border-border/60 bg-card/50 p-6 text-center">
@@ -425,15 +342,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 <Button onClick={() => reading?.cards && startSharedReading()}>
                   Try Again
                 </Button>
-                {sharedUnderstandingFailed && (
-                  <Button
-                    variant="outline"
-                    data-testid="continue-traditional-reading"
-                    onClick={() => reading?.cards && startSharedReading({ traditional: true })}
-                  >
-                    Continue with a traditional reading
-                  </Button>
-                )}
               </div>
             </div>
           )}

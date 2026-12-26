@@ -1,14 +1,5 @@
 import { expect, test } from "@playwright/test";
-
-const FALLBACK_BODY = JSON.stringify({
-  source: "native-neutral",
-  fallback: true,
-  degraded: true,
-  retryable: true,
-  error: "Question understanding is temporarily unavailable. Please try again.",
-  failureKind: "provider",
-  reason: "provider-unavailable",
-});
+import { mockInterpretation } from "./support/interpretation";
 
 async function openDraw(page: import("@playwright/test").Page, spreadLabel: string) {
   await page.goto("/read/new");
@@ -37,10 +28,11 @@ test("draw button labels follow the selected spread and use no play icon", async
 
 test("dealing renders every selected card in its final position with a stationary flip and blocks duplicate clicks", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  let understandingCalls = 0;
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    understandingCalls += 1;
-    await route.fulfill({ status: 200, contentType: "application/json", body: FALLBACK_BODY });
+  let interpretationCalls = 0;
+  await mockInterpretation(page, {
+    onRequest: () => {
+      interpretationCalls += 1;
+    },
   });
   await openDraw(page, "3-Card Sentence");
 
@@ -61,10 +53,10 @@ test("dealing renders every selected card in its final position with a stationar
     return Array.from(region.querySelectorAll('[data-testid="card-reveal"]')).map((element) => {
       const rect = element.getBoundingClientRect();
       return {
-        left: rect.left - base.left,
-        top: rect.top - base.top,
-        width: rect.width,
-        height: rect.height,
+        left: Math.round(rect.left - base.left),
+        top: Math.round(rect.top - base.top),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
       };
     });
   });
@@ -74,10 +66,10 @@ test("dealing renders every selected card in its final position with a stationar
     return Array.from(region.querySelectorAll('[data-testid="card-reveal"]')).map((element) => {
       const rect = element.getBoundingClientRect();
       return {
-        left: rect.left - base.left,
-        top: rect.top - base.top,
-        width: rect.width,
-        height: rect.height,
+        left: Math.round(rect.left - base.left),
+        top: Math.round(rect.top - base.top),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
       };
     });
   });
@@ -96,14 +88,12 @@ test("dealing renders every selected card in its final position with a stationar
   expect(delays).toEqual([0, 45, 90]);
   await expect(drawn.getByRole("button")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Start New Reading" })).toBeVisible();
-  expect(understandingCalls).toBe(1);
+  expect(interpretationCalls).toBe(1);
 });
 
 test("reduced motion shows the spread faces immediately without the flip animation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: FALLBACK_BODY });
-  });
+  await mockInterpretation(page);
   await openDraw(page, "3-Card Sentence");
   await page.getByTestId("virtual-deck-button").click();
   await expect(page.getByTestId("dealing-overlay")).toHaveCount(0);
@@ -122,9 +112,7 @@ test("reduced motion shows the spread faces immediately without the flip animati
 
 test("keyboard activation renders the full Grand Tableau with a shorter stagger and bounded reveal", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: FALLBACK_BODY });
-  });
+  await mockInterpretation(page);
   await openDraw(page, "Grand Tableau");
   const deck = page.getByTestId("virtual-deck-button");
   await deck.focus();

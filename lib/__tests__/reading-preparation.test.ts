@@ -82,32 +82,18 @@ describe("premium reading preparation state", () => {
     expect(shared).not.toContain("ReadingPreparation");
     expect(shared).not.toContain("AIThinkingIndicator");
   });
-  it("keeps the internally available native answer hidden until a plain-text rewrite settles", () => {
-    const hook = read("hooks/useNativeReading.ts");
-    const start = hook.indexOf("const nativeDisplay = degradedMode");
-    const end = hook.indexOf("} catch (nativeError)", start);
-    const block = hook.slice(start, end);
-    expect(block).toContain("setReading(nativeDisplay);");
-    expect(block).toContain("finalizeReadingWithNarrative(");
-    expect(block.indexOf("setReading(nativeDisplay);")).toBeLessThan(block.indexOf("finalizeReadingWithNarrative("));
-    expect(block).toContain("setReading(finalized.reading);");
-    expect(block).toContain("setReading({");
-    expect(block).not.toMatch(/setReading\(nativeDisplay\);[^}]*setIsPending\(false\);[^}]*finalizeReadingWithNarrative/);
-
+  it("uses the single pending preparation state before any Answer is shown", () => {
     const display = read("components/NativeReadingDisplay.tsx");
     expect(display).toContain("if (isPending) {");
     expect(display).toContain("return <ReadingPreparation />;");
     expect(display.indexOf("if (isPending)")).toBeLessThan(display.indexOf("native-answer"));
     expect(display).toContain('data-testid="follow-up-preparing"');
     expect(display).toContain("reading-crossfade-in");
-    expect(display).toContain("if (isPending) return;\n    if (!reading || !completionId || completionReported) return;");
 
-    const shared = read("app/read/shared/[encoded]/SharedReadingClient.tsx");
-    const sharedNative = shared.indexOf("const displayed = traditional");
-    expect(shared.indexOf("setNativeReading(displayed);")).toBeGreaterThan(sharedNative);
-    expect(shared.indexOf("finalizeReadingWithNarrative(")).toBeGreaterThan(sharedNative);
-    expect(shared).toContain("setNativeReading(finalized.reading);");
-    expect(shared.lastIndexOf("setNativePending(false);")).toBeGreaterThan(shared.lastIndexOf("finalizeReadingWithNarrative("));
+    const hook = read("hooks/useReading.ts");
+    expect(hook).toContain("requestInterpretation(");
+    expect(hook).not.toContain("finalizeReadingWithNarrative");
+    expect(hook).not.toContain("applyTraditionalReadingFallback");
   });
 
 });

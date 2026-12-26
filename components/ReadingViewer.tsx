@@ -6,14 +6,10 @@ import {
   getLinearAdjacentCards,
   getGrandTableauAdjacentCards,
 } from "@/lib/data";
-import {
-  buildContextualCombinationMeanings,
-  type ContextualCombinationMeaning,
-} from "@/lib/interpretation/ai-context";
-import type { InterpretationPlan, QuestionSubject } from "@/lib/interpretation/schema";
+import { getKnowledgeBankPairNote } from "@/lib/learn/combinations";
 import { getDefinition } from "@/lib/spread-definitions";
 import type { SpreadId } from "@/lib/spread-definitions";
-import { getDiagonalCards, SignificatorType, SIGNIFICATOR_CARDS } from "@/lib/spreads";
+import { SIGNIFICATOR_CARDS } from "@/lib/spreads";
 import { MemoizedCard } from "./Card";
 import { CardImage } from "./CardImage";
 import { CardArtworkButton } from "./CardArtworkButton";
@@ -36,14 +32,6 @@ interface ReadingViewerProps {
   showReadingHeader?: boolean;
   spreadId?: SpreadId;
   disableAnimations?: boolean;
-  significatorType: SignificatorType;
-  onSignificatorChange: (value: SignificatorType) => void;
-  /** Authoritative native interpretation plan, when attached to the reading. */
-  plan?: InterpretationPlan | null;
-  /** Authoritative question analysis, used for effective meaning domain and relevance. */
-  analysis?: { subject?: QuestionSubject | null; subjects?: QuestionSubject[] } | null;
-  facts?: import("@/lib/interpretation/structured-facts").SpreadFacts | null;
-  relationGraph?: import("@/lib/interpretation/relation-graph").RelationGraph | null;
 }
 
 export const ReadingViewer = memo(function ReadingViewer({
@@ -54,12 +42,6 @@ export const ReadingViewer = memo(function ReadingViewer({
   showReadingHeader = true,
   spreadId,
   disableAnimations = false,
-  significatorType,
-  onSignificatorChange,
-  plan = null,
-  analysis = null,
-  facts = null,
-  relationGraph = null,
 }: ReadingViewerProps) {
   const [selectedCard, setSelectedCard] = useState<CardType | null>(null);
   const [shareClicked, setShareClicked] = useState(false);
@@ -68,21 +50,12 @@ export const ReadingViewer = memo(function ReadingViewer({
   const cardIndex = useMemo(() => new Map(allCards.map((c) => [c.id, c])), [allCards]);
   const getCardByIdMemo = useCallback((id: number) => cardIndex.get(id), [cardIndex]);
 
-  const significatorCardId = significatorType !== "none" ? SIGNIFICATOR_CARDS[significatorType] : -1;
-  const significatorIndex = reading.cards.findIndex((c) => c.id === significatorCardId);
-
-  const diagonals = useMemo(() => {
-    if (reading.layoutType !== 36 || significatorIndex === -1) return null;
-    return getDiagonalCards(significatorIndex, reading.cards.map((c) => c.id));
-  }, [reading, significatorIndex]);
-
-  const getAdjacentCards = (currentCard: ReadingCard): ReadingCard[] => {
-    if (reading.layoutType === 36) {
-      return getGrandTableauAdjacentCards(reading.cards, currentCard.position);
-    }
-    const index = reading.cards.findIndex((c) => c.position === currentCard.position);
-    return getLinearAdjacentCards(reading.cards, index);
-  };
+  const significatorIndices = useMemo(() => {
+    if (reading.layoutType !== 36) return [];
+    return [SIGNIFICATOR_CARDS.anima, SIGNIFICATOR_CARDS.animus]
+      .map((cardId) => reading.cards.findIndex((card) => card.id === cardId))
+      .filter((index) => index >= 0);
+  }, [reading.cards, reading.layoutType]);
 
   const effectiveSpreadId = useMemo<SpreadId | null>(() => {
     if (spreadId && getDefinition(spreadId)) return spreadId;
@@ -97,45 +70,18 @@ export const ReadingViewer = memo(function ReadingViewer({
     )[reading.layoutType] ?? null;
   }, [reading.layoutType, spreadId]);
 
-  const significatorPreference = significatorType === "anima" ? "woman" : significatorType === "animus" ? "man" : "both";
-
   const orderedReadingCards = useMemo(
     () => [...reading.cards].sort((a, b) => a.position - b.position),
     [reading.cards],
   );
 
-  const combinationMeanings = useMemo(() => {
-    if (!effectiveSpreadId || orderedReadingCards.length === 0) return [] as ContextualCombinationMeaning[];
-    try {
-      return buildContextualCombinationMeanings({
-        spreadId: effectiveSpreadId,
-        cardIds: orderedReadingCards.map((card) => card.id),
-        question: reading.question ?? "",
-        analysis,
-        plan,
-        facts,
-        relationGraph,
-        significatorPreference,
-      });
-    } catch {
-      return [] as ContextualCombinationMeaning[];
+  const getAdjacentCards = (currentCard: ReadingCard): ReadingCard[] => {
+    if (reading.layoutType === 36) {
+      return getGrandTableauAdjacentCards(reading.cards, currentCard.position);
     }
-  }, [analysis, effectiveSpreadId, orderedReadingCards, plan, facts, relationGraph, reading.question, significatorPreference]);
-
-  const combinationByOrdinalPair = useMemo(() => {
-    const map = new Map<string, ContextualCombinationMeaning>();
-    for (const combination of combinationMeanings) {
-      const [a, b] = combination.positions.split("-").map(Number);
-      if (!Number.isInteger(a) || !Number.isInteger(b)) continue;
-      map.set(`${a}-${b}`, combination);
-      map.set(`${b}-${a}`, combination);
-    }
-    return map;
-  }, [combinationMeanings]);
-
-  const ordinalByCardPosition = useMemo(() => {
-    return new Map(orderedReadingCards.map((card, index) => [card.position, index + 1]));
-  }, [orderedReadingCards]);
+    const index = orderedReadingCards.findIndex((c) => c.position === currentCard.position);
+    return getLinearAdjacentCards(orderedReadingCards, index);
+  };
 
   const spreadLightboxCards = useMemo(
     () =>
@@ -148,10 +94,7 @@ export const ReadingViewer = memo(function ReadingViewer({
   return (
     <div className="space-y-3 sm:space-y-4">
       <ReadingHeader
-        reading={reading}
-        spreadId={spreadId}
-        significatorType={significatorType}
-        onSignificatorChange={onSignificatorChange}
+        spreadId={effectiveSpreadId ?? undefined}
         onShare={onShare}
         showShareButton={showShareButton}
         showReadingHeader={showReadingHeader}
@@ -165,13 +108,11 @@ export const ReadingViewer = memo(function ReadingViewer({
       >
         <ReadingLayout
           reading={reading}
-          spreadId={spreadId}
-            showAdvancedAnalysis={showAdvancedAnalysis}
-          significatorType={significatorType}
+          spreadId={effectiveSpreadId ?? undefined}
+          showAdvancedAnalysis={showAdvancedAnalysis}
           onToggleAnalysis={() => setShowAdvancedAnalysis(!showAdvancedAnalysis)}
           onCardClick={setSelectedCard}
-          significatorIndex={significatorIndex}
-          diagonals={diagonals}
+          significatorIndices={significatorIndices}
           getCardByIdMemo={getCardByIdMemo}
           selectedCardId={selectedCard?.id ?? null}
         />
@@ -187,7 +128,9 @@ export const ReadingViewer = memo(function ReadingViewer({
           {selectedCard &&
             (() => {
               const readingCard = reading.cards.find((c) => c.id === selectedCard.id);
-              const posInfo = spreadId ? getPositionInfo(readingCard?.position ?? 0, spreadId) : null;
+              const posInfo = effectiveSpreadId
+                ? getPositionInfo(readingCard?.position ?? 0, effectiveSpreadId)
+                : null;
               const adjacentCards = readingCard ? getAdjacentCards(readingCard) : [];
 
               return (
@@ -250,53 +193,33 @@ export const ReadingViewer = memo(function ReadingViewer({
                   {adjacentCards.length > 0 && (
                     <div>
                       <h4 className="mb-2 text-xs font-medium text-muted-foreground">
-                        Adjacent combinations · contextual interpretations
+                        Adjacent cards · contextual reference notes
                       </h4>
                       <div className="space-y-2">
                         {adjacentCards.map((adjCard, index) => {
                           const card = getCardByIdMemo(adjCard.id);
                           if (!card) return null;
-                          const selectedOrdinal = ordinalByCardPosition.get(readingCard?.position ?? -1);
-                          const adjacentOrdinal = ordinalByCardPosition.get(adjCard.position);
-                          const combination =
-                            selectedOrdinal !== undefined && adjacentOrdinal !== undefined
-                              ? combinationByOrdinalPair.get(`${selectedOrdinal}-${adjacentOrdinal}`)
-                              : undefined;
-                          const [firstPosition, secondPosition] = combination
-                            ? combination.positions.split("-").map(Number)
-                            : [undefined, undefined];
-                          const firstCard = getCardByIdMemo(
-                            (firstPosition !== undefined ? orderedReadingCards[firstPosition - 1]?.id : undefined) ??
-                              selectedCard.id,
-                          ) ?? selectedCard;
-                          const secondCard = getCardByIdMemo(
-                            (secondPosition !== undefined ? orderedReadingCards[secondPosition - 1]?.id : undefined) ??
-                              adjCard.id,
-                          ) ?? card;
+                          const pairNote = getKnowledgeBankPairNote(selectedCard.id, card.id);
                           return (
                             <div
                               key={index}
                               className="flex items-center gap-3 rounded-lg border border-border/50 bg-card/50 p-2.5"
                             >
                               <div className="flex shrink-0 items-center gap-1">
-                                <MemoizedCard card={firstCard} size="sm" showLabel={false} />
+                                <MemoizedCard card={selectedCard} size="sm" showLabel={false} />
                                 <span className="text-sm font-medium text-primary">→</span>
-                                <MemoizedCard card={secondCard} size="sm" showLabel={false} />
+                                <MemoizedCard card={card} size="sm" showLabel={false} />
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="text-xs font-medium text-foreground">
-                                  {combination?.cards ?? `${selectedCard.name} → ${card.name}`}
+                                  {selectedCard.name} → {card.name}
                                 </div>
                                 <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-primary/80">
-                                  Contextual interpretation
-                                  {combination?.contextualDomain ? ` · ${combination.contextualDomain}` : ""}
+                                  Original-contextual pair note
                                 </div>
-                                <div
-                                  className="mt-0.5 text-xs leading-relaxed text-muted-foreground"
-                                  title={combination?.provenance}
-                                >
-                                  {combination?.meaning ??
-                                    "Contextual interpretation unavailable for this pair."}
+                                <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                                  {pairNote?.text ??
+                                    "No contextual reference note is recorded for this pair."}
                                 </div>
                               </div>
                             </div>

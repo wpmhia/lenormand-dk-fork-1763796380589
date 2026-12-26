@@ -267,7 +267,7 @@ export function PhysicalCardInput({
 
         {/* Help Text */}
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Use numbers (1–36) or card names, separated by commas or spaces — for example “Rider, Clover, Ship”.
+          Use numbers (1-36) or card names, separated by commas or spaces, for example “Rider, Clover, Ship”.
         </p>
       </div>
 

@@ -70,12 +70,14 @@ describe("official Élise Laurent reader avatar", () => {
   it("is wired once into live Answer sections and reused in saved readings", () => {
     const live = read("components/NativeReadingDisplay.tsx");
     expect(live).toContain("<AnswerSection");
+    expect(live).toContain('heading="Your reading"');
     expect(live).not.toContain("ReaderAvatar");
     expect(live).toContain("<ReadingMarkdown>{reading.answer}</ReadingMarkdown>");
 
     const history = read("app/history/page.tsx");
     expect(history).toContain("SavedReadingInterpretation");
     expect(history).toContain("<AnswerSection");
+    expect(history).toContain('heading="Your reading"');
     expect(history).toContain("splitSavedReadingInterpretation");
 
     const shared = read("app/read/shared/[encoded]/SharedReadingClient.tsx");
@@ -94,6 +96,25 @@ describe("saved reading interpretation presentation", () => {
     expect(splitSavedReadingInterpretation(full.replace(/\n/g, "\r\n"))).toEqual(
       splitSavedReadingInterpretation(full),
     );
+  });
+
+  it("strips a redundant leading Reading heading without altering the stored source", () => {
+    const full = "## Answer\nNews arrives soon.\n\n## Reading\n\nReading\n\n### Horizontal lines\n\n#### Top row\n\n- **Rider with Clover**: A small stroke of luck.";
+    const sections = splitSavedReadingInterpretation(full);
+    expect(sections.answer).toBe("News arrives soon.");
+    expect(sections.reading).not.toMatch(/^#*\s*Reading\b/i);
+    expect(sections.reading).toContain("### Horizontal lines");
+    expect(full).toContain("## Reading\n\nReading");
+  });
+
+  it("preserves a saved narrative evidence section while stripping only the duplicate Reading heading", () => {
+    const full = "## Answer\nDirect answer.\n\n## Reading\n\nReading\n\nMain narrative.\n\n### Explore all card combinations and houses\n\n#### Houses\n\n- **House 1**: Rider in its own house.";
+    const sections = splitSavedReadingInterpretation(full);
+    expect(sections.answer).toBe("Direct answer.");
+    expect(sections.reading).toContain("Main narrative.");
+    expect(sections.reading).toContain("### Explore all card combinations and houses");
+    expect(sections.reading).toContain("**House 1**");
+    expect(sections.reading).not.toMatch(/^Reading\b/);
   });
 
   it("handles answer-only and legacy plain-text saved interpretations", () => {

@@ -45,62 +45,9 @@ export const HOUSE_DEFINITIONS: HouseDefinition[] = [
 ];
 
 export const HOUSE_TEXTS: Record<string, string> = Object.fromEntries(
-  HOUSE_DEFINITIONS.map((h) => [`house.${h.house}`, `${h.text} ${h.theme.charAt(0).toUpperCase() + h.theme.slice(1)} colour what lands in it.`]),
+  HOUSE_DEFINITIONS.map((house) => [`house.${house.house}`, house.text]),
 );
 
-export const HOUSE_CARD_ADVERB: Record<string, string> = {
-  "supportive.in.obstructive": "against the grain of",
-  "supportive.in.supportive": "happily within",
-  "challenging.in.supportive": "uninvited in",
-  "challenging.in.obstructive": "doubly resisted in",
-  "neutral.in.supportive": "carried along in",
-  "neutral.in.obstructive": "slowed within",
-  "supportive.in.neutral": "at work in",
-  "challenging.in.neutral": "at work in",
-  "neutral.in.neutral": "resting in",
-  "supportive.in.challenging": "out of place in",
-  "neutral.in.challenging": "adrift in",
-  "challenging.in.challenging": "compounding in",
-};
-
-
-/** Canonical house theme map derived from the one house definition list. */
 export const HOUSE_THEMES: Record<number, string> = Object.fromEntries(
   HOUSE_DEFINITIONS.map((house) => [house.house, house.theme]),
 );
-
-/** Concept a house stands for; used for thematic placement, never as a sentiment verdict. */
-export const HOUSE_CONCEPTS: Record<number, string> = {
-  1: "news", 2: "opportunity", 3: "journey", 4: "home", 5: "growth", 6: "uncertainty",
-  7: "complication", 8: "ending", 9: "affection", 10: "decision", 11: "conflict",
-  12: "conversation", 13: "beginning", 14: "work", 15: "strength", 16: "hope",
-  17: "change", 18: "loyalty", 19: "isolation", 20: "gathering", 21: "obstacle",
-  22: "choice", 23: "erosion", 24: "connection-emotional", 25: "commitment",
-  26: "knowledge", 27: "message-written", 28: "person-male", 29: "person-female",
-  30: "peace", 31: "success", 32: "recognition", 33: "certainty", 34: "money-flow",
-  35: "stability", 36: "burden",
-};
-
-export const HOUSE_OPPOSING_CONCEPTS: Record<number, string[]> = {
-  4: ["uncertainty", "obstacle", "conflict"],
-  6: ["certainty", "hope", "success"],
-  8: ["beginning", "opportunity", "reopening"],
-  13: ["ending", "closure"],
-  16: ["uncertainty", "conflict"],
-  18: ["conflict", "complication"],
-  21: ["success", "certainty", "hope", "opportunity"],
-  24: ["conflict", "uncertainty", "erosion"],
-  25: ["conflict", "ending", "obstacle"],
-  30: ["conflict", "escalation"],
-  31: ["uncertainty", "obstacle", "erosion"],
-  33: ["uncertainty", "obstacle"],
-  36: ["success", "opportunity", "hope"],
-};
-
-export const HOUSE_SUPPORTING_CONCEPTS: Record<number, string[]> = {
-  1: ["news"], 2: ["opportunity"], 3: ["journey"], 4: ["home"], 5: ["growth"],
-  9: ["affection"], 12: ["conversation"], 14: ["work"], 15: ["strength"], 16: ["hope"],
-  17: ["change"], 18: ["loyalty"], 20: ["gathering"], 24: ["connection-emotional"],
-  25: ["commitment"], 27: ["message-written"], 31: ["success"], 32: ["recognition"],
-  33: ["certainty"], 34: ["money-flow"], 35: ["stability"],
-};

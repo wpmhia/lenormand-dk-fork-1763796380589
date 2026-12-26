@@ -65,7 +65,7 @@ export default function HistoryBasicsPage() {
         <CardContent className="space-y-4">
           <div>
             <h3 className="mb-3 font-semibold text-foreground">
-              Marie Anne Adelaide Lenormand (1772–1843)
+              Marie Anne Adelaide Lenormand (1772-1843)
             </h3>
             <p className="leading-relaxed text-muted-foreground">
               A celebrated French fortune-teller whose clientele included

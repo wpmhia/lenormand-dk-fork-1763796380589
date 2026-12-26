@@ -6,7 +6,14 @@ import { AI_PROVIDER_ASSETS } from "@/components/AIProviderMark";
 const root = resolve(__dirname, "..", "..");
 const home = readFileSync(resolve(root, "app/HomeClient.tsx"), "utf8");
 const globals = readFileSync(resolve(root, "app/globals.css"), "utf8");
-const heroBlock = home.slice(home.indexOf("{/* Hero Section */}"), home.indexOf("{/* Choose a Spread */}"));
+const heroBlock = home.slice(
+  home.indexOf("{/* Hero Section */}"),
+  home.indexOf("{/* Choose a Spread */}"),
+);
+const mcpBlock = home.slice(
+  home.indexOf("{/* MCP Feature */}"),
+  home.indexOf("{/* Privacy and Interpretation */}"),
+);
 
 describe("homepage hero: understated historical identity", () => {
   it("carries the new headline and omits the descriptive subtitle", () => {
@@ -53,18 +60,69 @@ describe("homepage hero: understated historical identity", () => {
   });
 });
 
-describe("homepage: the technical note about local interpretation sits below the hero", () => {
-  it("does not describe local interpretation inside the hero", () => {
-    expect(heroBlock).not.toMatch(/on your device|nothing is sent to a model|Copy for AI/i);
+describe("homepage MCP feature: secondary to the reading journey", () => {
+  const compactMcp = mcpBlock.replace(/\s+/g, " ");
+
+  it("sits below Choose a spread and above privacy and interpretation", () => {
+    const choose = home.indexOf("{/* Choose a Spread */}");
+    const mcp = home.indexOf("{/* MCP Feature */}");
+    const privacy = home.indexOf("{/* Privacy and Interpretation */}");
+    expect(choose).toBeGreaterThan(-1);
+    expect(mcp).toBeGreaterThan(choose);
+    expect(privacy).toBeGreaterThan(mcp);
+
+    expect(mcpBlock).toContain("MODEL CONTEXT PROTOCOL");
+    expect(compactMcp).toContain("Your AI.");
+    expect(compactMcp).toContain("Our cards.");
+    expect(compactMcp).toContain(
+      "Traditional Lenormand readings in your favourite AI assistant.",
+    );
+    expect(mcpBlock).toContain("Connect your AI");
+    expect(mcpBlock).toContain('href="/mcp"');
+    expect(compactMcp).toContain("Free · No account required");
   });
 
-  it("explains the true privacy boundary and Copy for AI further down the page", () => {
-    const below = home.slice(home.indexOf("{/* Choose a Spread */}"));
-    expect(below).toMatch(/interpreted on your own device/i);
-    expect(below).toMatch(/Copy for AI/i);
-    expect(below).toMatch(/question-understanding\s+service/i);
-    expect(below).toMatch(/cards, positions\s+and readings are never sent/i);
-    expect(below).not.toMatch(/Nothing is sent to a model/i);
+  it("is a compact single-column feature with technical details removed", () => {
+    expect(mcpBlock).not.toMatch(
+      /ChatGPT|Claude|Cursor|Gemini|AIProviderMark|text-white|bg-(?:amber|green|blue|purple|violet)-/,
+    );
+    expect(mcpBlock).toContain("font-display");
+    expect(mcpBlock).toContain("container py-7 md:py-9");
+    expect(mcpBlock).not.toContain("container-section");
+    expect(mcpBlock).not.toContain("md:grid-cols");
+    expect(mcpBlock).not.toContain("md:col-span");
+    expect(mcpBlock).not.toContain("rounded-xl");
+    expect(mcpBlock).not.toContain("MCP_ENDPOINT_URL");
+    expect(mcpBlock).not.toMatch(
+      /Streamable HTTP|Native deterministic|MCP endpoint|Provider-independent|LENORMAND FOR AI ASSISTANTS|Bring traditional Lenormand/i,
+    );
+  });
+});
+
+describe("homepage: concise privacy and interpretation section", () => {
+  it("does not describe processing inside the hero", () => {
+    expect(heroBlock).not.toMatch(
+      /on your device|nothing is sent to a model|Copy for AI/i,
+    );
+  });
+
+  it("replaces the long technical explanation with one concise statement and two links", () => {
+    const privacyBlock = home
+      .slice(
+        home.indexOf("{/* Privacy and Interpretation */}"),
+        home.indexOf("{/* Learn Section */}"),
+      )
+      .replace(/\s+/g, " ");
+    expect(privacyBlock).toContain(
+      "Traditional card meanings. Intelligent interpretations. Privacy-conscious by design.",
+    );
+    expect(privacyBlock).toContain('href="/how-readings-work"');
+    expect(privacyBlock).toContain('href="/privacy"');
+    expect(privacyBlock).toContain("How readings work");
+    expect(privacyBlock).toContain("Privacy");
+    expect(privacyBlock).not.toMatch(
+      /DeepSeek|Copy for AI|MCP readings|sent to|server|browser/i,
+    );
   });
 });
 

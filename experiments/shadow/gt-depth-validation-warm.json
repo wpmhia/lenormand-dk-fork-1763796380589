@@ -1,0 +1,156 @@
+{
+  "generatedAt": "2026-12-24T18:31:24.731Z",
+  "promptVersion": "lenormand.interpretation.v13",
+  "model": "deepseek-flash",
+  "pricing": {
+    "cacheHitInputPerMillionUsd": 0.006,
+    "cacheMissInputPerMillionUsd": 0.3,
+    "outputPerMillionUsd": 1.2,
+    "offPeakMultiplier": 0.5
+  },
+  "summary": {
+    "attempts": 5,
+    "completed": 5,
+    "failed": 0,
+    "avgWords": 850,
+    "avgOutputTokens": 1307,
+    "avgCostPeakUsd": 0.001624248,
+    "avgCostOffpeakUsd": 0.000812124,
+    "avgCostPer10000PeakUsd": 16.2425,
+    "avgCostPer10000OffpeakUsd": 8.1212
+  },
+  "baselineV7": {
+    "promptVersion": "lenormand.interpretation.v7",
+    "avgOutputTokens": 147,
+    "avgCostPer10000PeakUsd": 2.2985,
+    "avgCostPer10000OffpeakUsd": 1.1492,
+    "avgWords": null
+  },
+  "rows": [
+    {
+      "id": "real-world-nl",
+      "status": "completed",
+      "promptVersion": "lenormand.interpretation.v13",
+      "questionLanguage": "nl",
+      "targetWords": 900,
+      "maxOutputTokens": 3200,
+      "answer": "De kaarten geven geen duidelijke steun voor de aanname dat meer relationele rust Mahican weer verliefd op je zal maken. De Vrouw (5) staat in het huis van de Boom, naast de Sterren en de Whip, en de Man (8) in het huis van de Coffin, naast de Garden en de Moon: er is hoop en aantrekkingskracht, maar ook spanning, onzekerheid en een gevoel van afstand of verlies. De Hart-kaart (17) valt in het huis van de Stork, wat wijst op verandering in gevoelens, niet op een vaststaand herstel. Rust kan de sfeer verzachten, maar liefdevolle terugkeer is niet verzekerd.",
+      "reading": "De vraag veronderstelt twee dingen: dat er nu onrust is, en dat rust Mahican weer verliefd zou maken. De kaarten bevestigen de onrust wel, maar niet de conclusie. De Vrouw (5) ligt in het huis van de Boom (5), het domein van gezondheid, wortels en langzame groei; dat past bij een band die diep geworteld is en tijd nodig heeft, maar ook bij iets dat traag en kwetsbaar is. Naast haar liggen de Sterren (4) en de Whip (6): hoop en verlangen aan de ene kant, herhaalde wrijving en gesprekken aan de andere. De Man (8) ligt in het huis van de Coffin (8), het domein van einde, verlies en rust, en naast hem staan de Garden (7) en de Moon (9). Dat geeft een man die zich in een afsluitende of teruggetrokken fase bevindt, met publieke en sociale contacten (Garden) en emotie, stemming en reputatie (Moon) dichtbij. De combinatie van Coffin-huis en Moon wijst eerder op emotionele terugtrekking dan op een open hart.\n\nDe eerste rij (Bouquet, Sun, House, Stars, Woman, Whip, Garden, Man, Moon) vertelt dat er iets aantrekkelijks en hoopvols is — de Bouquet in het huis van de Rider, de Sun in het huis van de Clover — maar dat dit naast de Whip en de Man in het Coffin-huis komt te staan. De tweede rij (Ring, Paths, Clouds, Lily, Child, Fish, Bear, Heart, Ship) laat zien dat er keuzes en onzekerheid zijn (Paths, Clouds), een verlangen naar harmonie en rijpheid (Lily), iets nieuws of kinds (Child), en middelen of overvloed (Fish, Bear), terwijl het Hart in het huis van de Stork valt: gevoelens zijn in beweging, niet stabiel. De derde rij (Coffin, Tower, Mice, Key, Snake, Book, Birds, Clover, Rider) brengt afsluiting en isolement (Coffin, Tower), sluipende zorg (Mice), een mogelijke oplossing (Key), complicatie (Snake), iets onbekends (Book), gesprekken (Birds) en een kort moment van geluk (Clover) samen met nieuws (Rider). De vierde rij (Scythe, Dog, Mountain, Stork, Letter, Cross, Fox, Anchor, Tree) toont een scherpe beslissing of breuk (Scythe), trouw (Dog), een blokkade (Mountain), verandering (Stork), een bericht (Letter), een last (Cross), voorzichtigheid of eigenbelang (Fox), stabiliteit (Anchor) en wortels (Tree).\n\nDe kolommen versterken dit beeld. De kolom van de Vrouw (Woman, Child, Snake, Letter) plaatst haar naast iets nieuws en kwetsbaars, maar ook naast complicatie en een bericht; de kolom van de Man (Man, Heart, Clover, Anchor) verbindt hem met liefde, een kort geluk en stabiliteit, wat een tegenwicht vormt. De kolom met de Key (Stars, Lily, Key, Stork) wijst op een mogelijke oplossing via geduld en verandering, maar de kolom met de Cross (Whip, Fish, Book, Cross) laat zien dat gesprekken en middelen onder een last kunnen staan. De centrale as (Child, Snake) suggereert dat een nieuw begin gepaard gaat met voorzichtigheid en verborgen dynamiek.\n\nDe huizen geven extra context: de Bouquet in het huis van de Rider betekent aantrekkelijk nieuws of een uitnodiging; de Sun in het huis van de Clover wijst op kortstondig succes; de Ring in het huis van de Scythe op een scherpe beslissing over verbintenis; de Heart in het huis van de Stork op veranderende liefde; de Key in het huis van de Paths op een keuze die richting geeft; de Cross in het huis van de Key op een zware oplossing; en de Anchor in het huis van de Anchor op stabiliteit die zichzelf versterkt. De Tree in het huis van de Cross ten slotte verbindt wortels met een last.\n\nAlles samen: er is hoop, aantrekkingskracht en een mogelijke opening (Bouquet, Sun, Clover, Key), maar de Man staat in het Coffin-huis en de Vrouw naast de Whip, terwijl het Hart in het Stork-huis valt. Meer rust kan de wrijving verminderen en ruimte geven voor een gesprek, maar de kaarten beloven geen hernieuwde verliefdheid. De uitkomst hangt af van of de Man zijn teruggetrokkenheid opent en of de gevoelens die nu in beweging zijn, dezelfde richting kiezen.",
+      "wordCount": 750,
+      "cardNamesMentioned": 36,
+      "missingCardNames": [],
+      "usage": {
+        "inputTokens": 2194,
+        "cachedInputTokens": 2048,
+        "uncachedInputTokens": 146,
+        "outputTokens": 1311
+      },
+      "finishReason": "stop",
+      "latencyMs": 7439,
+      "costPeakUsd": 0.001629288,
+      "costOffpeakUsd": 0.000814644,
+      "costPer10000PeakUsd": 16.2929,
+      "costPer10000OffpeakUsd": 8.1464
+    },
+    {
+      "id": "real-world-de",
+      "status": "completed",
+      "promptVersion": "lenormand.interpretation.v13",
+      "questionLanguage": "de",
+      "targetWords": 900,
+      "maxOutputTokens": 3200,
+      "answer": "Mehr Beziehungsruhe allein reicht symbolisch nicht aus, um eine Wiederkehr von Liebe bei Mahican zu begründen. Die Karten zeigen zwar eine echte emotionale Verbindung (Herz im Haus des Storchs, Herz direkt neben dem Mann) und eine mögliche Öffnung (Schlüssel im Haus der Wege, Kleeblatt im Haus des Buchs), doch der Mann steht im Haus des Sargs, die Frau im Haus des Baums, und zwischen beiden liegt die Schlange. Ruhe wirkt hier eher als Voraussetzung denn als Auslöser: Sie kann Klärung und ein Gespräch ermöglichen, aber die Entscheidung über eine Rückkehr der Liebe bleibt offen und hängt an dem, was Mahican selbst klärt.",
+      "reading": "Die Frage setzt zweierlei voraus: dass mehr Ruhe tatsächlich eintritt und dass sie bei Mahican Liebe auslöst. Beides prüfen die Karten getrennt. Die Frau liegt auf Position 5 im Haus des Baums, also im Feld von Gesundheit, Wurzeln und langer Dauer; sie steht dort für Beständigkeit und ein langsames, tiefes Wachstum, nicht für einen schnellen Neuanfang. Der Mann liegt auf Position 8 im Haus des Sargs, im Feld von Ende, Verlust und Rückzug. Das ist die stärkste Belastung der ganzen Legung: Mahican befindet sich symbolisch in einer Phase des Abschlusses oder der inneren Abwesenheit, nicht in einer Phase aufkeimender Verliebtheit. Direkt neben ihm liegt das Herz auf Position 17, im Haus des Storchs – Zuneigung ist also vorhanden und mit Veränderung verknüpft, aber sie steht am Rand seines Feldes, nicht in dessen Zentrum. Zwischen Frau und Mann liegt in derselben Reihe die Schlange auf Position 23, im Haus der Mäuse: Komplikation, Verstrickung und ein schleichendes Zehren an der Verbindung. Ruhe müsste zuerst diese Schlange entschärfen, bevor das Herz beim Mann wieder Gewicht bekommt.\n\nDie erste Reihe erzählt den Rahmen: Das Bouquet auf Position 1 im Haus des Riders bringt eine freundliche Geste oder Einladung ins Spiel, die Sonne auf Position 2 im Haus des Kleeblatts gibt ihr kurzen Glanz und eine kleine Gelegenheit, das Haus auf Position 3 im Haus des Schiffs verweist auf räumliche oder lebensweltliche Distanz, und die Sterne auf Position 4 im Haus des Hauses auf Hoffnung, die an ein Zuhause gebunden ist. Die Frau auf Position 5 steht mitten in diesem Hoffnungsrahmen, wird aber von der Peitsche auf Position 6 im Haus der Wolken begleitet – wiederkehrende Reibung und Unklarheit. Der Garten auf Position 7 im Haus der Schlange zeigt, dass Begegnungen im sozialen Raum mit Verstrickung belastet sind, und der Mond auf Position 9 im Haus des Bouquets spiegelt Anerkennung und Stimmung, die von der freundlichen Geste abhängen.\n\nDie zweite Reihe zeigt die Beziehungsdynamik: Der Ring auf Position 10 im Haus der Sense markiert eine Bindung, die unter Schnitt- oder Entscheidungsdruck steht; die Wege auf Position 11 im Haus der Peitsche lassen Streit über Richtungen erkennen; die Wolken auf Position 12 im Haus der Vögel trüben das Gespräch; die Lilie auf Position 13 im Haus des Kindes bringt Reife in einen kleinen Neuanfang; das Kind auf Position 14 im Haus des Fuchses mahnt zur Vorsicht bei naiven Schritten; der Fisch auf Position 15 im Haus des Bären zeigt Ressourcen und Fluss; der Bär auf Position 16 im Haus der Sterne verkörpert Haltung und Schutz im Blick auf Ziele; das Herz auf Position 17 trägt die Zuneigung; das Schiff auf Position 18 im Haus des Hundes verbindet Treue mit Ferne.\n\nDie dritte Reihe vertieft die Blockade: Der Sarg auf Position 19 im Haus des Turms zeigt Rückzug und Abgrenzung; der Turm auf Position 20 im Haus des Gartens isoliert im öffentlichen Raum; die Mäuse auf Position 21 im Haus des Bergs nagen an einem Hindernis; der Schlüssel auf Position 22 im Haus der Wege bietet eine Lösung unter mehreren Optionen; die Schlange auf Position 23 bleibt die zentrale Störung; das Buch auf Position 24 im Haus des Herzens bedeutet, dass Gefühle noch nicht ausgesprochen oder bekannt sind; die Vögel auf Position 25 im Haus des Rings verweisen auf Gespräche über Verbindlichkeit; das Kleeblatt auf Position 26 im Haus des Buchs gibt eine kleine Chance im noch Ungeklärten; der Rider auf Position 27 im Haus des Briefs bringt Nachricht und Bewegung.\n\nDie vierte Reihe zeigt die Entscheidungsebene: Die Sense auf Position 28 im Haus des Mannes verlangt von Mahican einen klaren Schnitt; der Hund auf Position 29 im Haus der Frau steht für Loyalität gegenüber der Fragenden; der Berg auf Position 30 im Haus der Lilie blockiert die Reife; der Storch auf Position 31 im Haus der Sonne trägt Veränderung mit Erfolgspotenzial; der Brief auf Position 32 im Haus des Mondes macht Gefühle mitteilbar; das Kreuz auf Position 33 im Haus des Schlüssels belastet die Lösung; der Fuchs auf Position 34 im Haus des Fisches mahnt bei Ressourcen zur Strategie; der Anker auf Position 35 im eigenen Haus steht für Stabilität; der Baum auf Position 36 im Haus des Kreuzes zeigt langsames Wachstum unter Last.\n\nDie Spalten bündeln die Themen: Bouquet, Ring, Sarg und Sense verbinden Geste, Bindung, Ende und Entscheidung; Sonne, Wege, Turm und Hund verbinden Gelegenheit, Richtung, Abgrenzung und Treue; Haus, Wolken, Mäuse und Berg verbinden Zuhause, Unklarheit, Verlust und Hindernis; Sterne, Lilie, Schlüssel und Storch verbinden Hoffnung, Reife, Lösung und Wandel; Frau, Kind, Schlange und Brief verbinden die Fragende mit Neuanfang, Komplikation und Mitteilung; Peitsche, Fisch, Buch und Kreuz verbinden Konflikt, Ressourcen, Unbekanntes und Bürde; Garten, Bär, Vögel und Fuchs verbinden Öffentlichkeit, Haltung, Gespräch und Vorsicht; Mann, Herz, Kleeblatt und Anker verbinden Mahican mit Zuneigung, kleiner Chance und Stabilität; Mond, Schiff, Rider und Baum verbinden Stimmung, Ferne, Nachricht und langsames Wachstum. Die Mittelachse mit Kind und Schlange zeigt, dass jeder Neuanfang durch die Verstrickung läuft.\n\nInsgesamt stützt die Legung die Annahme, dass Ruhe allein Liebe weckt, nicht. Zuneigung und Loyalität sind da, doch Mahican steht im Feld des Abschlusses, die Verbindung ist durch die Schlange belastet, und die Lösung trägt das Kreuz. Mehr Ruhe kann Klärung und ein Gespräch ermöglichen – entscheidend ist, ob Mahican den Schnitt der Sense bewusst vollzieht und das Buch öffnet.",
+      "wordCount": 983,
+      "cardNamesMentioned": 36,
+      "missingCardNames": [],
+      "usage": {
+        "inputTokens": 2201,
+        "cachedInputTokens": 2048,
+        "uncachedInputTokens": 153,
+        "outputTokens": 1667
+      },
+      "finishReason": "stop",
+      "latencyMs": 8474,
+      "costPeakUsd": 0.002058588,
+      "costOffpeakUsd": 0.001029294,
+      "costPer10000PeakUsd": 20.5859,
+      "costPer10000OffpeakUsd": 10.2929
+    },
+    {
+      "id": "real-world-es",
+      "status": "completed",
+      "promptVersion": "lenormand.interpretation.v13",
+      "questionLanguage": "es",
+      "targetWords": 900,
+      "maxOutputTokens": 3200,
+      "answer": "No de forma segura ni por sí sola. La calma relacional aparece como condición favorable —la Mujer ocupa la casa del Árbol, con Estrellas y Casa cerca, y el Corazón está en la casa del cambio—, pero el Hombre está en la casa del Ataúd, junto a Jardín y Luna, y el eje central (Niño–Serpiente) más el Ancla en su propia casa indican que el vínculo está fijado en su forma actual. La calma puede suavizar el trato y abrir conversación (Pájaros en la casa del Anillo), no reavivar el enamoramiento por sí misma; lo que decide es si hay un gesto nuevo y explícito, no solo menos conflicto.",
+      "reading": "El tablero se organiza alrededor de dos significadores muy separados en la primera fila: la Mujer en la posición 5, dentro de la casa del Árbol (5), y el Hombre en la posición 8, dentro de la casa del Ataúd (8). Esa colocación ya marca la asimetría de la pregunta: ella está en el terreno del crecimiento, la salud y lo duradero, con Estrellas (16) y Casa (4) a su lado en la misma fila, lo que describe una posición de esperanza, deseo de hogar y voluntad de que algo arraigue. Él, en cambio, ocupa la casa del final y del reposo, flanqueado por Jardín (20) y Luna (32): su vida emocional se mueve entre lo público y lo social y un registro de humor, imaginación y reconocimiento, no entre la intimidad declarada. La Luna está además en la casa del Ramo (9), de modo que el afecto que se muestra es más de agrado y reconocimiento que de entrega.\n\nLa primera fila, leída como narrativa, va del Ramo y el Sol —una apertura amable, incluso luminosa, en la casa del Jinete (1) y de la Trébol (2)— al Hogar y las Estrellas, luego a la Mujer, y después al Látigo, el Jardín, el Hombre y la Luna. Es decir: hay una base de buena disposición y claridad (Sol en la casa de la Trébol sugiere una oportunidad breve y favorable), pero el tramo que conduce al Hombre pasa por el Látigo, que ocupa la casa de las Nubes (6): la relación con él está teñida de discusión, repetición y confusión. La calma que se propone como condición es precisamente lo que ese Látigo contradice en el estado actual.\n\nLa segunda fila (Anillo, Caminos, Nubes, Lirio, Niño, Pez, Oso, Corazón, Barco) muestra el terreno del vínculo: el Anillo en la casa de la Guadaña (10) indica un compromiso o ciclo marcado por un corte o una decisión pendiente; los Caminos en la casa del Látigo (11) hablan de alternativas abiertas por el conflicto; las Nubes en la casa de los Pájaros (12) confirman que la conversación está cargada de duda. El Corazón, en cambio, está en la casa de la Cigüeña (17): el afecto existe, pero está en fase de cambio, no de retorno. El Niño en la casa del Zorro (14) y el Pez en la casa del Oso (15) añaden un matiz de estrategia y de recursos: hay cálculo y gestión, no solo sentimiento.\n\nLa tercera fila (Ataúd, Torre, Ratones, Llave, Serpiente, Libro, Pájaros, Trébol, Jinete) es la más dura: el Ataúd en la casa de la Torre (19) y la Torre en la casa del Jardín (20) describen distancia institucional y aislamiento dentro de lo social; los Ratones en la casa de la Montaña (21) señalan un desgaste lento del obstáculo; la Llave en la casa de los Caminos (22) indica que la solución pasa por elegir dirección, y la Serpiente en la casa de los Ratones (23) advierte de complicación y de un desgaste que se enrosca. El Libro en la casa del Corazón (24) es central para la pregunta: lo que él siente no está dicho ni escrito; los Pájaros en la casa del Anillo (25) sugieren que la conversación sobre el compromiso es posible pero nerviosa, y el Trébol en la casa del Libro (26) y el Jinete en la de la Carta (27) indican que un mensaje breve y claro podría abrir algo que hoy está oculto.\n\nLa cuarta fila (Guadaña, Perro, Montaña, Cigüeña, Carta, Cruz, Zorro, Ancla, Árbol) cierra con el Ancla en su propia casa (35), que es la evidencia más fuerte de estabilidad fija: el vínculo permanece donde está. El Árbol en la casa de la Cruz (36) habla de una carga duradera, y la Cruz en la casa de la Llave (33) de que el acceso a la solución tiene costo. La Guadaña en la casa del Hombre (28) es un aviso directo: él está asociado a un corte o a una decisión tajante, y el Perro en la casa de la Mujer (29) muestra que ella es vista como apoyo leal, no necesariamente como objeto de deseo renovado. La Montaña en la casa del Lirio (30) y la Cigüeña en la casa del Sol (31) indican que el cambio deseado choca con un bloqueo maduro.\n\nEl eje central Niño–Serpiente (14 y 23) resume la tensión: un comienzo pequeño e inexperto frente a una complicación enredada. Las columnas refuerzan el diagnóstico: la de la Mujer (Mujer–Niño–Serpiente–Carta) mezcla deseo, novedad y mensaje; la del Hombre (Hombre–Corazón–Trébol–Ancla) muestra afecto con oportunidad breve pero anclado en lo establecido. En conjunto, la calma relacional es condición necesaria pero no suficiente: suaviza el Látigo y las Nubes, y permite que los Pájaros y la Carta hagan su trabajo, pero no revierte por sí sola el Ataúd del Hombre ni el Ancla. Lo que decidiría el resultado es un gesto explícito y nuevo —Carta, Jinete, Llave— más que la simple ausencia de conflicto.",
+      "wordCount": 937,
+      "cardNamesMentioned": 36,
+      "missingCardNames": [],
+      "usage": {
+        "inputTokens": 2201,
+        "cachedInputTokens": 2048,
+        "uncachedInputTokens": 153,
+        "outputTokens": 1530
+      },
+      "finishReason": "stop",
+      "latencyMs": 7408,
+      "costPeakUsd": 0.001894188,
+      "costOffpeakUsd": 0.000947094,
+      "costPer10000PeakUsd": 18.9419,
+      "costPer10000OffpeakUsd": 9.4709
+    },
+    {
+      "id": "reg-d-divorce-restore",
+      "status": "completed",
+      "promptVersion": "lenormand.interpretation.v13",
+      "questionLanguage": "en",
+      "targetWords": 900,
+      "maxOutputTokens": 3200,
+      "answer": "The cards do not support a clean verdict of divorce or restoration. Maintaining the boundary is shown as a real, workable act of self-protection — the Woman sits in the house of Whip, and the Key falls in the house of Stork — but the marriage itself is under strain: the Ring occupies the house of Coffin, and the Man stands in the house of Anchor beside the Cross. The likeliest tendency is a prolonged, effortful standoff in which the boundary holds the line rather than resolving the question, with restoration possible only if the boundary is paired with direct, documented communication rather than silence.",
+      "reading": "The spread's centre of gravity is the Fish at position 14, flanked by the Clover at 23 on the central axis — resources and small, brief openings running through the middle of the matter. Around this, the Woman at 11 sits in the house of Whip, with the Garden at 10 and the Letter at 12 beside her: her boundary is expressed publicly and in words, and it is a boundary drawn in the middle of conflict and repeated exchange. That is the strongest single piece of support for the question's premise — the boundary is not passive withdrawal but an active, spoken limit. Yet the Woman's own house, the house of Woman at 29, is occupied by the Clouds, so her position carries doubt and unclear self-perception; she is not certain the line she is holding is the right one.\n\nThe Man at 35 stands in the house of Anchor, next to the Sun at 34 and the Cross at 36. This is the heaviest cluster in the reading: stability and endurance (Anchor) pressed against burden and duty (Cross), with the Sun's vitality caught between them. He is not depicted as leaving; he is depicted as bearing weight. But the Cross occupying the house of Cross at 36 is the spread's hardest card, and its placement at the end of the Man's row suggests the cost of endurance rather than its reward.\n\nThe marriage card itself is the Ring at 8, and it sits in the house of Coffin — the clearest signal of threat to the union. The Coffin at 2, in turn, occupies the house of Clover, so the ending is tied to a short-lived chance rather than a settled decision. The Ring's neighbours are the Dog at 7 and the Moon at 9: loyalty and emotional recognition on either side, which is the counter-evidence against divorce. The bond is not shown as dead; it is shown as grieving and uncertain. The Whip at 25 occupies the house of Ring, meaning conflict is now lodged inside the commitment itself — the argument has become the relationship's structure.\n\nThe rows tell a connected story. The first row (Snake, Coffin, Paths, Stork, Lily, Anchor, Dog, Ring, Moon) moves from complication and loss through choices and change to maturity, stability, loyalty, commitment and feeling — a narrative of damage followed by a slow, mature attempt to hold. The second row (Garden, Woman, Letter, Mice, Fish, Mountain, Heart, Key, Birds) places the Woman in public conversation, with erosion (Mice) and money (Fish) meeting an obstacle (Mountain) before the Heart, the Key and talk (Birds) — affection and a solution are present but blocked and verbal. The third row (Rider, House, Bear, Ship, Clover, Book, Whip, Scythe, Child) brings news into the home, power and resources, departure, a brief opening, something unspoken (Book), conflict, a sudden cut (Scythe) and a new beginning (Child) — the row of decision. The fourth row (Bouquet, Clouds, Stars, Tree, Fox, Tower, Sun, Man, Cross) runs from pleasantness and confusion through hope, health and strategy, past institutional distance (Tower) to success, the Man and the Cross — the row of the husband's endurance.\n\nThe columns reinforce this. The Woman's column (Coffin, Woman, House, Clouds) links her directly to loss, home and confusion — she is standing at the household's uncertain edge. The Man's column (Ring, Key, Scythe, Man) is the most decisive in the spread: commitment, solution, a sudden cut and the Man himself, meaning the marriage's fate turns on a sharp decision he is party to. The Key at 17 in the house of Stork is the strongest restorative card — a solution tied to change and return — while the Scythe at 26 in the house of Book suggests a cut that has not yet been spoken aloud. The Tower at 33 in the house of Key and the Mountain at 15 in the house of Bear show institutional distance and blocked authority: outside structures and stubborn power are delaying resolution.\n\nThe tension is genuine. Supporting restoration: the Dog beside the Ring, the Heart at 16 in the house of Stars, the Key in the house of Stork, the Lily in the house of Tree, and the Man anchored rather than departed. Supporting divorce or at least rupture: the Ring in the house of Coffin, the Cross at 36, the Scythe in the house of Book, the Whip in the house of Ring, and the Mountain blocking the Bear. The boundary itself is neither the cause of divorce nor the guarantee of restoration; it is the Whip the Woman is holding. What decides the outcome, symbolically, is whether the Letter at 12 and the Birds at 18 — direct, spoken, documented communication — are used alongside the boundary, or whether the Book at 24 and the Scythe at 26 keep the decisive cut unspoken.",
+      "wordCount": 914,
+      "cardNamesMentioned": 36,
+      "missingCardNames": [],
+      "usage": {
+        "inputTokens": 2192,
+        "cachedInputTokens": 2048,
+        "uncachedInputTokens": 144,
+        "outputTokens": 1184
+      },
+      "finishReason": "stop",
+      "latencyMs": 5939,
+      "costPeakUsd": 0.001476288,
+      "costOffpeakUsd": 0.000738144,
+      "costPer10000PeakUsd": 14.7629,
+      "costPer10000OffpeakUsd": 7.3814
+    },
+    {
+      "id": "grand-tableau-finance",
+      "status": "completed",
+      "promptVersion": "lenormand.interpretation.v13",
+      "questionLanguage": "en",
+      "targetWords": 900,
+      "maxOutputTokens": 3200,
+      "answer": "The outlook is mixed but leans toward steady, resource-backed finances rather than a windfall. Fish in the house of Fish and Anchor in the house of Anchor point to money that is earned, held and endured; Key in the house of Key suggests a workable solution is available. Against this, Mice in the house of Mice and the Fox–Mice–Moon axis show leakage, worry and unclear figures, while Coffin and Cross mark real strain. Expect consolidation with pressure, not collapse — and not easy gain.",
+      "reading": "The spread opens with Rider, Clover, Ship, House, Tree, Clouds, Snake, Coffin and Bouquet filling the first row. Rider and Clover together suggest incoming news and a brief opening — a short-lived chance rather than a settled improvement. Ship and House set movement against security: money that travels, trades or is committed to property and household needs. Tree gives this a long, rooted quality, but Clouds immediately clouds the picture, and Snake warns of complication or a figure that is not straightforward. Coffin then marks a genuine ending or loss in this sequence, softened only partly by Bouquet, which offers a pleasant but passing relief. The row reads as opportunity arriving, then being complicated, curtailed and partially compensated.\n\nThe second row — Scythe, Whip, Birds, Child, Fox, Bear, Stars, Stork, Dog — carries the working life of the finances. Scythe and Whip indicate a sharp decision and repeated friction, likely over money or terms; Birds adds discussion and anxiety around it. Child and Fox place a small, new or inexperienced element next to work and strategy, suggesting a new arrangement or side venture that needs careful handling. Bear is the strongest card here: resources, authority and protection are present, and Stars gives hope and direction. Stork and Dog close the row with change supported by loyalty — help, a companion or an ally easing a transition.\n\nThe third row — Tower, Garden, Mountain, Paths, Mice, Heart, Ring, Book, Letter — is where the tension concentrates. Tower and Garden set institutional or boundary matters against public and social ones; Mountain then blocks the way, and Paths shows a decision still to be made. Mice is the clearest warning in the spread: gradual erosion, leakage or worry eating at resources. Heart and Ring show that emotional commitment and agreements are entangled with the money question, while Book and Letter point to records, documents and information not yet fully known — paperwork that matters.\n\nThe fourth row — Man, Woman, Lily, Sun, Moon, Key, Fish, Anchor, Cross — is the most favourable. Man and Woman sit together, suggesting the two parties or the querent's own position is central and aligned. Lily brings maturity and patience; Sun brings clarity and success; Moon adds recognition and emotional fluctuation. Key is a strong solution card, and Fish and Anchor together are the classic money-and-stability pairing: resources that flow and resources that hold. Cross closes the row as a burden or duty that must still be carried.\n\nThe centre axis is decisive. Fox at 14 and Mice at 23 sit on the central line: work and strategy above, loss and worry below. This is the core tension of the reading — effort and cunning are required precisely because something is being depleted. The columns reinforce it: the Fish–Anchor column (Snake, Stars, Ring, Fish) links complication and hope to commitment and money, while the Coffin–Stork–Book–Anchor column ties endings and change to records and stability. The Key column (Clouds, Bear, Heart, Key) shows that clarity comes through resources and emotional commitment rather than luck.\n\nOverall, the cards support a conditional outlook: finances can be stabilised and even improved through disciplined work, clear agreements and attention to paperwork, but the spread does not promise easy gain. The strongest supporting evidence is Fish, Anchor, Key, Bear and Sun; the strongest challenge is Mice, Coffin, Mountain and Cross. The deciding factor is whether the leakage and unclear figures represented by Mice and Clouds are addressed before commitments in Ring and Letter are finalised.",
+      "wordCount": 665,
+      "cardNamesMentioned": 36,
+      "missingCardNames": [],
+      "usage": {
+        "inputTokens": 2186,
+        "cachedInputTokens": 2048,
+        "uncachedInputTokens": 138,
+        "outputTokens": 841
+      },
+      "finishReason": "stop",
+      "latencyMs": 5073,
+      "costPeakUsd": 0.001062888,
+      "costOffpeakUsd": 0.000531444,
+      "costPer10000PeakUsd": 10.6289,
+      "costPer10000OffpeakUsd": 5.3144
+    }
+  ]
+}

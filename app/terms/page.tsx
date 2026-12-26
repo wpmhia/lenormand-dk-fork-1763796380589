@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "19 December 2026";
+const UPDATED = "25 December 2026";
 
 export default function TermsPage() {
   return (
@@ -41,9 +41,14 @@ export default function TermsPage() {
               <p>
                 By using Lenormand at lenormand.dk, you agree to these terms. The
                 service provides traditional Lenormand card readings, card meanings and learning
-                content. Readings are generated on your device by a deterministic native engine;
-                a lightweight question-understanding call may convert a non-empty question into
-                structured English context.
+                content. Cards are drawn in your browser. Native facts and traditional meanings
+                are used by Lenormand.dk&apos;s deterministic engine. For a website question-based
+                reading, the original question, card names, optional subject gender and
+                significators are sent to DeepSeek in one call for a concise English Answer, while the deterministic
+                English Reading is generated on our server by native NLG. MCP readings use the
+                same native engine on our server for an external AI assistant, without calling
+                DeepSeek or another paid LLM. Daily cards use local editorial content and make
+                no provider call.
               </p>
               <p>
                 You must be at least 18 years old, or have permission from a parent or guardian,
@@ -110,7 +115,7 @@ export default function TermsPage() {
                 <li>Do not attempt to disrupt, overload, scrape or bypass security controls or rate limits.</li>
                 <li>Do not resell or redistribute the service or its content without permission.</li>
                 <li>
-                  The card artwork, knowledge bank, interpretation engine, text and branding are
+                  The card artwork, knowledge bank, deterministic reading text, application text and branding are
                   protected by applicable intellectual-property laws. You may use your own
                   generated readings for personal purposes.
                 </li>

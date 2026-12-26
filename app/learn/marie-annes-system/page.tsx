@@ -24,7 +24,7 @@ export default function MarieAnnesSystemPage() {
         </CardHeader>
         <CardContent className="space-y-4 text-muted-foreground">
           <p>
-            Marie-Anne Adelaide Lenormand (1772–1843) was a well-known French
+            Marie-Anne Adelaide Lenormand (1772-1843) was a well-known French
             fortune-teller. The 36-card Petit Lenormand deck that later bore her
             name is not securely documented as a deck she designed or as a
             system whose instructions she authored.
@@ -87,8 +87,7 @@ export default function MarieAnnesSystemPage() {
               rel="noreferrer"
             >
               Humoristische Blätter für Kopf und Herz (1799), Internet Archive
-            </a>{" "}
-            — historical game publication.
+            </a>: historical game publication.
           </p>
           <p>
             <a
@@ -98,8 +97,7 @@ export default function MarieAnnesSystemPage() {
               rel="noreferrer"
             >
               The Game of Hope, Lenormand Reader
-            </a>{" "}
-            — discussion of the surviving game instructions and later meanings.
+            </a>: discussion of the surviving game instructions and later meanings.
           </p>
           <p>
             <a
@@ -109,8 +107,7 @@ export default function MarieAnnesSystemPage() {
               rel="noreferrer"
             >
               Who Was Mlle Lenormand?, Lenormand Reader
-            </a>{" "}
-            — overview of attribution uncertainty.
+            </a>: overview of attribution uncertainty.
           </p>
         </CardContent>
       </Card>

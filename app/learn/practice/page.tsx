@@ -381,12 +381,13 @@ export default function PracticeReadingsPage() {
                 open={analysis.notes.length <= 6}
               >
                 <summary className="focus-ring cursor-pointer text-sm font-medium text-foreground">
-                  Engine-derived relationship notes ({analysis.notes.length})
+                  Contextual reference notes ({analysis.notes.length})
                 </summary>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  These notes come from the same native engine used in readings.
-                  They are contextual interpretations, not source-reviewed pair
-                  doctrine.
+                  These notes come from the shared contextual reference bank for
+                  study. They are original contextual writing, not source-reviewed
+                  pair doctrine, and they do not use the production reading
+                  model.
                 </p>
                 <div className="mt-3 space-y-3">
                   {analysis.notes.map((note) => (
@@ -398,9 +399,6 @@ export default function PracticeReadingsPage() {
                         <p className="text-xs font-medium text-foreground">
                           {note.label}
                         </p>
-                        <Badge variant="outline" className="text-[10px]">
-                          {note.relationLabel}
-                        </Badge>
                       </div>
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         {note.text}

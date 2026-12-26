@@ -1,12 +1,5 @@
 "use client";
 
-import {
-  Clock,
-  Target,
-  Brain,
-  Eye,
-  Zap,
-} from "lucide-react";
 import { SPREAD_DEFINITIONS, type SpreadDefinition } from "@/lib/spread-definitions";
 
 export interface PositionInfo {
@@ -44,25 +37,4 @@ export const getPositionInfo = (position: number, spreadId?: string): PositionIn
     label: "Position " + (position + 1),
     meaning: "",
   };
-};
-
-export const getZoneIcon = (zone: string) => {
-  const className = "h-3 w-3";
-  switch (zone) {
-    case "left":
-      return <Clock className={className} />;
-    case "right":
-      return <Target className={className} />;
-    case "above":
-      return <Brain className={className} />;
-    case "below":
-      return <Eye className={className} />;
-    case "top-left":
-    case "top-right":
-    case "bottom-left":
-    case "bottom-right":
-      return <Zap className={className} />;
-    default:
-      return null;
-  }
 };

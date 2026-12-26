@@ -9,18 +9,6 @@ import {
   buildRelationGraph,
   type RelationGraph,
 } from "@/lib/interpretation/relation-graph";
-import {
-  classifyPairRelation,
-  classifyTriple,
-  RELATION_DIRECTION,
-} from "@/lib/interpretation/engine-relations";
-import {
-  interpretPairContext,
-  interpretTripleContext,
-} from "@/lib/interpretation/contextual";
-import type { MeaningDomain } from "@/lib/interpretation/knowledge/context";
-import type { QuestionSubject } from "@/lib/interpretation/schema";
-import { getRelationLabel } from "@/lib/learn/combinations";
 
 export interface PracticeExercise {
   id: string;
@@ -28,8 +16,6 @@ export interface PracticeExercise {
   spreadId: SpreadId;
   question: string;
   cardIds: readonly number[];
-  domain: MeaningDomain;
-  subjects: QuestionSubject[];
   focusCardId?: number;
   hints: string[];
   sampleInterpretation: string;
@@ -38,9 +24,6 @@ export interface PracticeExercise {
 export interface PracticeRelationNote {
   key: string;
   label: string;
-  relation: string;
-  relationLabel: string;
-  direction: string;
   text: string;
   cardIds: number[];
   positions: number[];
@@ -61,8 +44,6 @@ export const PRACTICE_EXERCISES: readonly PracticeExercise[] = [
     spreadId: "single-card",
     question: "What deserves my attention today?",
     cardIds: [31],
-    domain: "general",
-    subjects: [],
     hints: [
       "A single card is read directly against the question.",
       "Stick to the card's core theme instead of inventing a concrete event.",
@@ -77,8 +58,6 @@ export const PRACTICE_EXERCISES: readonly PracticeExercise[] = [
     spreadId: "sentence-3",
     question: "Should I take the new job offer?",
     cardIds: [3, 21, 33],
-    domain: "career",
-    subjects: ["career", "decisions"],
     hints: [
       "Keep the order and positions clear.",
       "Read the three cards left to right as one connected line.",
@@ -93,8 +72,6 @@ export const PRACTICE_EXERCISES: readonly PracticeExercise[] = [
     spreadId: "sentence-5",
     question: "What should I weigh about accepting a promotion that requires relocating?",
     cardIds: [3, 21, 33, 4, 31],
-    domain: "career",
-    subjects: ["career", "decisions"],
     hints: [
       "Keep the five cards in drawn order and read the whole line first.",
       "The third card, Key, is the central focal point, not a verdict.",
@@ -109,8 +86,6 @@ export const PRACTICE_EXERCISES: readonly PracticeExercise[] = [
     spreadId: "comprehensive",
     question: "What is shaping the situation around my home at the moment?",
     cardIds: [4, 17, 34, 25, 24, 6, 3, 21, 31],
-    domain: "housing",
-    subjects: ["housing", "family"],
     focusCardId: 24,
     hints: [
       "This is a 3×3 grid: the centre Heart is a geometric focal point.",
@@ -126,8 +101,6 @@ export const PRACTICE_EXERCISES: readonly PracticeExercise[] = [
     spreadId: "grand-tableau",
     question: "What should I understand about a partnership decision?",
     cardIds: GRAND_TABLEAU_CARDS,
-    domain: "business",
-    subjects: ["business", "decisions"],
     focusCardId: 28,
     hints: [
       "All 36 cards are drawn in a 4×9 grid; rows, columns and positions are geometry.",
@@ -158,105 +131,55 @@ function relationNote(
   label: string,
   cardIds: number[],
   positions: number[],
-  relation: string,
   text: string,
 ): PracticeRelationNote {
-  return {
-    key,
-    label,
-    relation,
-    relationLabel: getRelationLabel(relation),
-    direction: RELATION_DIRECTION[relation] ?? "unclear",
-    text,
-    cardIds,
-    positions,
-  };
+  return { key, label, text, cardIds, positions };
 }
 
 /**
- * Derive position relationships and combination explanations from the same
- * native engine primitives used by readings. No network or AI calls.
+ * Derive geometry and knowledge-bank notes from the same native facts used by readings.
+ * No network or AI calls, no relation classes or direction verdicts.
  */
 export function getPracticeAnalysis(
   exercise: PracticeExercise,
 ): PracticeAnalysis {
   const facts = buildSpreadFacts(exercise.spreadId, [...exercise.cardIds]);
+  const relations = buildRelationGraph(facts);
   const notes: PracticeRelationNote[] = [];
+  const edgeMap = new Map(
+    relations.edges.map((edge) => [
+      `${Math.min(edge.pair.positionA, edge.pair.positionB)}-${Math.max(edge.pair.positionA, edge.pair.positionB)}`,
+      edge,
+    ]),
+  );
 
-  if (facts.layout === "line" && facts.cardCount > 1) {
-    for (const pair of facts.pairs) {
-      const relation = classifyPairRelation(
-        pair.cardA,
-        pair.cardB,
-        exercise.subjects,
-      );
-      const interpretation = interpretPairContext(
-        pair.cardA,
-        pair.cardB,
-        relation,
-        exercise.domain,
-      );
+  if (facts.layout === "line") {
+    for (const edge of relations.edges) {
       notes.push(
         relationNote(
-          `pair-${pair.positionA}-${pair.positionB}`,
-          `Positions ${pair.positionA} + ${pair.positionB}: ${getCardName(pair.cardA)} + ${getCardName(pair.cardB)}`,
-          [pair.cardA, pair.cardB],
-          [pair.positionA, pair.positionB],
-          relation,
-          interpretation.text,
+          `pair-${edge.pair.positionA}-${edge.pair.positionB}`,
+          `Positions ${edge.pair.positionA} + ${edge.pair.positionB}: ${getCardName(edge.pair.cardA)} + ${getCardName(edge.pair.cardB)}`,
+          [edge.pair.cardA, edge.pair.cardB],
+          [edge.pair.positionA, edge.pair.positionB],
+          edge.meaning,
         ),
       );
     }
-    if (facts.cardCount >= 3) {
-      const centralPosition = facts.centre?.position ?? Math.ceil(facts.cardCount / 2);
-      const centralTriple = facts.triples.find(
-        (triple) => triple.positions[1] === centralPosition,
+  } else if (facts.layout === "grid" && facts.spreadId === "comprehensive") {
+    for (const triple of facts.triples) {
+      const first = edgeMap.get(
+        `${Math.min(triple.positions[0]!, triple.positions[1]!)}-${Math.max(triple.positions[0]!, triple.positions[1]!)}`,
       );
-      if (centralTriple) {
-        const semantics = classifyTriple(centralTriple.cardIds, exercise.subjects);
-        const interpretation = interpretTripleContext(
-          centralTriple.cardIds,
-          semantics,
-          exercise.domain,
-        );
-        notes.push(
-          relationNote(
-            `triple-${centralTriple.positions.join("-")}`,
-            `Central three-card window: positions ${centralTriple.positions.join(", ")}`,
-            centralTriple.cardIds,
-            centralTriple.positions,
-            semantics.relation,
-            interpretation.text,
-          ),
-        );
-      }
-    }
-  }
-
-  if (facts.layout === "grid" && facts.spreadId === "comprehensive") {
-    for (const triple of facts.triples.slice(0, 8)) {
-      const semantics = classifyTriple(triple.cardIds, exercise.subjects);
-      const interpretation = interpretTripleContext(
-        triple.cardIds,
-        semantics,
-        exercise.domain,
-        "grid",
+      const second = edgeMap.get(
+        `${Math.min(triple.positions[1]!, triple.positions[2]!)}-${Math.max(triple.positions[1]!, triple.positions[2]!)}`,
       );
-      const kind = triple.positions
-        .map((position) => {
-          const row = Math.floor((position - 1) / 3) + 1;
-          const col = ((position - 1) % 3) + 1;
-          return `r${row}c${col}`;
-        })
-        .join(" · ");
       notes.push(
         relationNote(
           `grid-${triple.positions.join("-")}`,
-          `Line at positions ${triple.positions.join(", ")} (${kind})`,
+          `Line at positions ${triple.positions.join(", ")}`,
           triple.cardIds,
           triple.positions,
-          semantics.relation,
-          interpretation.text,
+          [first?.meaning, second?.meaning].filter(Boolean).join(" "),
         ),
       );
     }
@@ -264,10 +187,7 @@ export function getPracticeAnalysis(
 
   let focusPosition: number | null = null;
   let houseNote: string | null = null;
-  let relations: RelationGraph | null = null;
-
   if (facts.spreadId === "grand-tableau") {
-    relations = buildRelationGraph(facts, exercise.subjects);
     const focus =
       (exercise.focusCardId
         ? facts.cards.find((card) => card.cardId === exercise.focusCardId)
@@ -275,68 +195,23 @@ export function getPracticeAnalysis(
       facts.significator ??
       null;
     focusPosition = focus?.position ?? null;
-
     if (focusPosition !== null) {
-      const focusPos = focusPosition;
-      const focusNeighbourPairs = facts.pairs.filter(
-        (pair) =>
-          pair.positionA === focusPos || pair.positionB === focusPos,
-      );
-      for (const pair of focusNeighbourPairs) {
-        const relation = classifyPairRelation(
-          pair.cardA,
-          pair.cardB,
-          exercise.subjects,
-        );
-        const interpretation = interpretPairContext(
-          pair.cardA,
-          pair.cardB,
-          relation,
-          exercise.domain,
-        );
+      for (const edge of relations.edges) {
+        if (edge.pair.positionA !== focusPosition && edge.pair.positionB !== focusPosition) continue;
         const otherPosition =
-          pair.positionA === focusPos ? pair.positionB : pair.positionA;
+          edge.pair.positionA === focusPosition ? edge.pair.positionB : edge.pair.positionA;
         notes.push(
           relationNote(
-            `grand-neighbour-${pair.positionA}-${pair.positionB}`,
-            `Neighbouring pair around position ${focusPos} (position ${otherPosition})`,
-            [pair.cardA, pair.cardB],
-            [pair.positionA, pair.positionB],
-            relation,
-            interpretation.text,
+            `grand-neighbour-${edge.pair.positionA}-${edge.pair.positionB}`,
+            `Neighbouring pair around position ${focusPosition} (position ${otherPosition})`,
+            [edge.pair.cardA, edge.pair.cardB],
+            [edge.pair.positionA, edge.pair.positionB],
+            edge.meaning,
           ),
         );
       }
-
-      const windows = facts.triples.filter((triple) =>
-        triple.positions.includes(focusPos),
-      );
-      for (const window of windows.slice(0, 4)) {
-        const semantics = classifyTriple(window.cardIds, exercise.subjects);
-        const interpretation = interpretTripleContext(
-          window.cardIds,
-          semantics,
-          exercise.domain,
-          "grid",
-        );
-        notes.push(
-          relationNote(
-            `grand-window-${window.positions.join("-")}`,
-            `Three-card window through the focus: positions ${window.positions.join(", ")}`,
-            window.cardIds,
-            window.positions,
-            semantics.relation,
-            interpretation.text,
-          ),
-        );
-      }
-
-      const focusHouse = relations.houses.find(
-        (house) => house.position === focusPos,
-      );
-      if (focusHouse) {
-        houseNote = focusHouse.text;
-      }
+      const focusHouse = relations.houses.find((house) => house.position === focusPosition);
+      if (focusHouse) houseNote = focusHouse.meaning;
     }
   }
 

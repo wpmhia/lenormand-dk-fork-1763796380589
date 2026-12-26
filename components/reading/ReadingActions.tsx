@@ -8,7 +8,7 @@ import { trackEvent } from "@/lib/analytics";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 import { buildReadingPlainText, type ExportCard, type ReadingExportData } from "@/lib/reading-export";
-import type { SignificatorPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { ReadingCard } from "@/lib/types";
 import {
   READING_ACTION_ICON_CLASS,
@@ -22,22 +22,13 @@ export interface ReadingActionsProps {
   spreadId: SpreadId;
   question: string;
   drawn: ReadingCard[];
-  significatorPreference?: SignificatorPreference;
+  subjectGender?: SubjectGender;
   reading: {
     answer: string;
     reading: string;
-    narrativeSource?: "native" | "ai";
-    answerSource?: "native" | "ai";
-    explanationSource?: "native-deterministic";
-    narrativeFallbackReason?: string | null;
   };
-  technical?: string[];
   followUpQuestion?: string | null;
   cards?: ExportCard[];
-  analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
-  plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
-  facts?: import("@/lib/interpretation/structured-facts").SpreadFacts | null;
-  relationGraph?: import("@/lib/interpretation/relation-graph").RelationGraph | null;
   compact?: boolean;
 }
 
@@ -46,9 +37,8 @@ export function buildReadingExportData({
   question,
   drawn,
   reading,
-  technical,
   cards,
-}: Pick<ReadingActionsProps, "spreadId" | "question" | "drawn" | "reading" | "technical" | "cards">): ReadingExportData {
+}: Pick<ReadingActionsProps, "spreadId" | "question" | "drawn" | "reading" | "cards">): ReadingExportData {
   const exportCards =
     cards && cards.length > 0
       ? cards
@@ -65,7 +55,6 @@ export function buildReadingExportData({
     cards: exportCards,
     answer: reading.answer,
     reading: reading.reading,
-    technical,
   };
 }
 
@@ -73,15 +62,10 @@ export function ReadingActions({
   spreadId,
   question,
   drawn,
-  significatorPreference = "both",
+  subjectGender = DEFAULT_SUBJECT_GENDER,
   reading,
-  technical,
   followUpQuestion = null,
   cards,
-  analysis = null,
-  plan = null,
-  facts = null,
-  relationGraph = null,
 }: ReadingActionsProps) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [pdfStatus, setPdfStatus] = useState<"idle" | "working" | "failed">("idle");
@@ -92,8 +76,8 @@ export function ReadingActions({
   }, []);
 
   const exportData = useMemo(
-    () => buildReadingExportData({ spreadId, question, drawn, reading, technical, cards }),
-    [spreadId, question, drawn, reading, technical, cards],
+    () => buildReadingExportData({ spreadId, question, drawn, reading, cards }),
+    [spreadId, question, drawn, reading, cards],
   );
 
   const handleCopy = async () => {
@@ -139,17 +123,9 @@ export function ReadingActions({
         spreadId={spreadId}
         question={question}
         drawn={drawn}
-        significatorPreference={significatorPreference}
+        subjectGender={subjectGender}
         followUpQuestion={followUpQuestion}
-        nativeReading={{ answer: reading.answer, reading: reading.reading }}
-        analysis={analysis}
-        plan={plan}
-        facts={facts}
-        relationGraph={relationGraph}
-        narrativeSource={reading.narrativeSource}
-        answerSource={reading.answerSource}
-        explanationSource={reading.explanationSource}
-        narrativeFallbackReason={reading.narrativeFallbackReason}
+        modelReading={{ answer: reading.answer, reading: reading.reading }}
         compact
       />
 

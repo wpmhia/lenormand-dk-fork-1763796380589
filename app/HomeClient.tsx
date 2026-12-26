@@ -274,11 +274,6 @@ export function HomeClient({
         </div>
       </section>
 
-      {/* Astrodroid Banner */}
-      <div className="container-section !py-0">
-        <AstrodroidBanner />
-      </div>
-
       {/* Choose a Spread */}
       <div className="container-section">
         <h2 className="mb-6 font-display text-2xl font-medium text-foreground sm:text-3xl">
@@ -327,21 +322,66 @@ export function HomeClient({
         </div>
       </div>
 
-      <div className="border-y border-border/40 bg-muted/20">
-        <div className="container-section !py-8 md:!py-10">
-          <div className="mx-auto max-w-3xl space-y-3 text-sm leading-relaxed text-muted-foreground">
-            <p>
-              Your cards, spread and reading are interpreted on your own device.
-              A non-empty question is sent only to the question-understanding
-              service so it can be understood in any language; cards, positions
-              and readings are never sent.
-            </p>
-            <p>
-              To bring a reading with you,{" "}
-              <span className="text-foreground">Copy for AI</span> exports your
-              question, cards, positions and interpretation.
+      {/* MCP Feature */}
+      <section
+        className="border-y border-border/40"
+        aria-labelledby="home-mcp-title"
+      >
+        <div className="container py-7 md:py-9">
+          <p className="text-[0.68rem] font-medium uppercase tracking-[0.2em] text-primary/80">
+            MODEL CONTEXT PROTOCOL
+          </p>
+          <h2
+            id="home-mcp-title"
+            className="mt-2 font-display text-2xl font-medium leading-tight tracking-[-0.01em] text-ivory sm:text-3xl"
+          >
+            Your AI. <span className="text-primary/95">Our cards.</span>
+          </h2>
+          <p className="mt-2 font-display text-base italic leading-snug text-foreground/80 sm:text-lg">
+            Traditional Lenormand readings in your favourite AI assistant.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button
+              asChild
+              className="h-10 rounded-full px-4 text-sm font-medium tracking-wide shadow-none"
+            >
+              <Link href="/mcp">
+                Connect your AI
+                <ArrowRight
+                  className="ml-1.5 h-4 w-4"
+                  aria-hidden="true"
+                />
+              </Link>
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Free · No account required
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Privacy and Interpretation */}
+      <div className="border-b border-border/40 bg-muted/20">
+        <div className="container py-6 md:py-7">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Traditional card meanings. Intelligent interpretations.
+            Privacy-conscious by design.
+          </p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <Link
+              href="/how-readings-work"
+              className="underline-offset-4 transition-colors hover:text-primary hover:underline"
+            >
+              How readings work
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link
+              href="/privacy"
+              className="underline-offset-4 transition-colors hover:text-primary hover:underline"
+            >
+              Privacy
+            </Link>
+          </p>
         </div>
       </div>
 
@@ -406,6 +446,11 @@ export function HomeClient({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Astrodroid Banner */}
+      <div className="container-section !py-0">
+        <AstrodroidBanner />
       </div>
 
       {/* Support / Footer CTA */}

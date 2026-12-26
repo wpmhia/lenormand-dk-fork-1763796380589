@@ -176,15 +176,8 @@ describe("completion source wiring covers native, physical and daily cards only 
     expect(page).toContain("handleVirtualDraw");
 
     const shared = read("app/read/shared/[encoded]/SharedReadingClient.tsx");
-    expect(shared).toContain("countCompletion={false}");
-    expect(shared).toContain("completionId={null}");
-  });
-
-  it("shared/reopened readings never trigger reading_completed", () => {
-    const classic = read("components/ClassicAnalysisPanel.tsx");
-    expect(classic).not.toContain('trackEvent("reading_completed"');
-    expect(classic).toContain("if (!countCompletion || !completionId) return;");
-    expect(classic).toContain("void reportCompletion(completionId, {");
+    expect(shared).not.toContain("reportCompletion(");
+    expect(shared).not.toContain('trackEvent("reading_completed"');
   });
 
   it("daily cards report a newly drawn card once and never on cached reopens", () => {

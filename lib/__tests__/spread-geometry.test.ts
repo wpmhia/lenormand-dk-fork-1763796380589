@@ -58,7 +58,7 @@ describe("grid relations: the model-facing text is literal", () => {
   it("describes each card with one literal line of its direct neighbours", () => {
     const lines = describeRelations(gridRelations(ids36.map((id) => `C${id}`), 4, 9), (p) => `C${p}`);
     expect(lines).toHaveLength(36);
-    expect(lines[22]).toContain("C23 (position 23, row 3, column 5) — left: C22; right: C24");
+    expect(lines[22]).toContain("C23 (position 23, row 3, column 5); left: C22; right: C24");
   });
 
   it("uses a single literal word per direction, never a facing claim", () => {
@@ -82,7 +82,7 @@ describe("Grand Tableau structured facts: 4x9 rows and houses", () => {
   });
 
   it("lists all 36 houses: position N carries the card with deck number N", () => {
-    expect(facts.hasHouses).toBe(true);
+    expect(facts.houses.length).toBeGreaterThan(0);
     facts.houses.forEach((house, index) => {
       expect(house.house).toBe(index + 1);
       expect(house.cardId).toBe(index + 1);
@@ -143,10 +143,10 @@ describe("Linear spreads: drawn order", () => {
     }
   });
 
-  it("keeps directional pairs in draw order for lines", () => {
+  it("keeps ordered pairs in draw order for lines", () => {
     const facts = buildSpreadFacts("sentence-3", [24, 21, 33]);
-    expect(facts.pairs[0]).toMatchObject({ positionA: 1, positionB: 2, direction: "forward" });
-    expect(facts.pairs[1]).toMatchObject({ positionA: 2, positionB: 3, direction: "forward" });
+    expect(facts.pairs[0]).toMatchObject({ positionA: 1, positionB: 2 });
+    expect(facts.pairs[1]).toMatchObject({ positionA: 2, positionB: 3 });
   });
 });
 

@@ -22,13 +22,11 @@
     "test:e2e:smoke": "playwright test --project=chromium --grep @smoke --workers=1",
     "test:e2e:ui": "playwright test --ui",
     "check-language": "tsx scripts/check-language.ts",
-    "benchmark:architecture": "tsx scripts/benchmark-architecture.ts",
-    "release-audit": "tsx scripts/release-audit.ts",
-    "smoke:question-understanding": "bun scripts/smoke-question-understanding.ts",
-    "smoke:deployment": "bun scripts/smoke-question-understanding.ts",
-    "measure:cost": "bun scripts/measure-cost.ts"
+    "smoke:deployment": "bun scripts/smoke-interpretation.ts",
+    "smoke:interpretation": "bun scripts/smoke-interpretation.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@radix-ui/react-dialog": "^1.1.1",
     "@radix-ui/react-label": "^2.1.0",
     "@radix-ui/react-progress": "^1.1.0",
@@ -48,7 +46,6 @@
     "react-markdown": "^10.1.0",
     "sharp": "^0.35.6",
     "tailwind-merge": "^2.5.4",
-    "ts-pattern": "^5.9.2",
     "typescript": "^5.5.4",
     "zod": "^4.6.7"
   },
@@ -62,7 +59,6 @@
     "eslint": "^8.56.0",
     "eslint-config-next": "^15.5.31",
     "eslint-plugin-tailwindcss": "^3.18.2",
-    "fast-check": "^4.11.0",
     "postcss": "^8.5.35",
     "prettier": "^3.1.1",
     "prettier-plugin-tailwindcss": "^0.7.2",

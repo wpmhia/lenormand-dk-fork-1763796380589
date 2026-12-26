@@ -1,14 +1,5 @@
 import { expect, test } from "@playwright/test";
-
-const FALLBACK_BODY = JSON.stringify({
-  source: "native-neutral",
-  fallback: true,
-  degraded: true,
-  retryable: true,
-  error: "Question understanding is temporarily unavailable. Please try again.",
-  failureKind: "provider",
-  reason: "provider-unavailable",
-});
+import { mockInterpretation } from "./support/interpretation";
 
 const MOBILE_VIEWPORTS = [
   { width: 320, height: 568 },
@@ -22,6 +13,7 @@ test("mobile homepage keeps the compact hero and Start a reading action in view"
   for (const viewport of MOBILE_VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".lenormand-hero__media")).toBeVisible();
     const image = page.locator(".lenormand-hero__image");
     await expect
       .poll(async () => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
@@ -52,10 +44,7 @@ test("mobile homepage keeps the compact hero and Start a reading action in view"
 });
 
 test("mobile preparation uses the landscape artwork and stays compact in the viewport", async ({ page }) => {
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 750));
-    await route.fulfill({ status: 200, contentType: "application/json", body: FALLBACK_BODY });
-  });
+  await mockInterpretation(page, { delayMs: 750 });
   for (const viewport of MOBILE_VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page.goto("/read/new");

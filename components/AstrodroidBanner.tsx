@@ -7,7 +7,7 @@ const BANNER_HREF = "https://astrodroid.net/";
 const BANNER_LOGO = "/images/astrodroid/astrodroid-logo.png";
 const BANNER_BRAND = "AstroDroid";
 const BANNER_SUBTITLE = "Your personal astrology companion";
-const BANNER_LABEL = `${BANNER_BRAND} — ${BANNER_SUBTITLE}`;
+const BANNER_LABEL = `${BANNER_BRAND}: ${BANNER_SUBTITLE}`;
 
 export function AstrodroidBanner() {
   return (

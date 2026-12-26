@@ -9,13 +9,20 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+function parseCardId(value: string): number | null {
+  if (!/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id >= 1 && id <= 36 ? id : null;
+}
+
 export async function generateStaticParams() {
   return getCards().map((card) => ({ id: card.id.toString() }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const card = getCardById(getCards(), parseInt(id, 10));
+  const cardId = parseCardId(id);
+  const card = cardId === null ? undefined : getCardById(getCards(), cardId);
   if (!card) {
     return {
       title: "Card Not Found | Lenormand",
@@ -30,7 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: `/cards/${card.id}`,
     },
     openGraph: {
-      title: `${card.name} — Lenormand Card #${card.id}`,
+      title: `${card.name}: Lenormand Card #${card.id}`,
       description,
       type: "article",
       url: `/learn/card-meanings/${card.id}`,
@@ -40,9 +47,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CardMeaningPage({ params }: PageProps) {
   const { id } = await params;
-  const cardId = parseInt(id, 10);
+  const cardId = parseCardId(id);
   const allCards = getCards();
-  const card = getCardById(allCards, cardId);
+  const card = cardId === null ? undefined : getCardById(allCards, cardId);
   if (!card) notFound();
 
   return (

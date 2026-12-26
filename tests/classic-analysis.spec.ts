@@ -1,111 +1,52 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockInterpretation } from "./support/interpretation";
 
 const QUESTION = "Will this situation move forward?";
-const UNDERSTANDING = {
-  source: "ai",
-  originalQuestion: QUESTION,
-  normalizedQuestion: QUESTION,
-  language: "English",
-  isEnglish: true,
-  semanticTarget: "situation",
-  propositionText: "the situation will move forward",
-  propositionKind: "event",
-  subject: "general",
-  subjects: [],
-  intent: "future",
-  intents: ["future"],
-  requestedAnswerType: "prediction",
-  temporalOrientation: "future",
-  temporalContext: null,
-  timeframe: null,
-  temporalAspect: "unspecified",
-  referencedEvents: [],
-  reportedFacts: [],
-  implicitSubjects: [],
-  embeddedAssumptions: [],
-  unresolvedAmbiguities: [],
-  missingInformation: [],
-  semanticConfidence: 0.9,
-  uncertain: false,
-  negation: false,
-  negationScope: "none",
-  conditional: false,
-  modality: "prediction",
-  stakes: null,
-  alternatives: [],
-  entities: [],
-  geographicConstraints: [],
-  assumption: null,
-  isProposition: false,
-  propositionDesirability: "neutral",
-  propositionConcepts: [],
-  actionPhrase: null,
-  actionStance: "none",
-  semanticRoles: null,
-  cached: false,
-  fallback: false,
-};
+const ANSWER = "The cards support a measured move forward.";
+const READING = "Rider, Clover and Ship are read together in their positions.";
 
-async function mockQuestionUnderstanding(page: Page) {
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(UNDERSTANDING),
-    });
-  });
-}
-
-/**
- * Native interpretation flow. The engine runs on the device, so no interpretation or rewrite
- * request is ever made: the test proves that a completed spread is interpreted automatically
- * once question understanding is available and that no interpretation endpoint exists to call.
- */
-test("@smoke the native interpretation appears automatically after the cards are drawn", async ({ page }) => {
-  let interpretCalls = 0;
-  await page.route("**/api/readings/**", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname.includes("interpret") || url.pathname.includes("followup")) {
-      interpretCalls += 1;
-      await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
-      return;
-    }
-    await route.continue();
-  });
-  await mockQuestionUnderstanding(page);
-
+async function openThreeCardReading(page: Page) {
   await page.goto("/read/new");
-  await page.getByLabel("Your Question").fill("Will this situation move forward?");
+  await page.getByLabel("Your Question").fill(QUESTION);
   await page.getByRole("combobox").first().click();
-  const threeCard = page.getByRole("option", { name: /^3-Card Sentence/ });
-  await threeCard.waitFor({ state: "visible", timeout: 10_000 });
-  await threeCard.click();
+  await page.getByRole("option", { name: /^3-Card Sentence/ }).click();
   await page.getByRole("button", { name: "Draw the Cards" }).click();
   await page.getByRole("button", { name: "Draw 3 cards", exact: true }).click();
+}
 
-  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("native-reading-body")).toBeVisible();
-  await expect(page.getByText("Full traditional card meanings")).toBeVisible();
-  expect(interpretCalls).toBe(0);
+test("@smoke one interpretation call appears automatically after the cards are drawn", async ({ page }) => {
+  let interpretationCalls = 0;
+  await mockInterpretation(page, {
+    answer: ANSWER,
+    reading: READING,
+    onRequest: () => {
+      interpretationCalls += 1;
+    },
+  });
+
+  await openThreeCardReading(page);
+
+  await expect(page.getByTestId("native-answer")).toContainText(ANSWER, { timeout: 15_000 });
+  await expect(page.getByTestId("native-reading-body")).toContainText(READING);
+  expect(interpretationCalls).toBe(1);
 });
 
-test("@smoke shared link interprets locally and shows the answer first", async ({ page }) => {
-  let interpretCalls = 0;
-  await page.route("**/api/readings/**", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname.includes("interpret") || url.pathname.includes("followup")) {
-      interpretCalls += 1;
-      await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
-      return;
-    }
-    await route.continue();
+test("@smoke shared link requests one interpretation and shows Answer first", async ({ page }) => {
+  let interpretationCalls = 0;
+  const bodies: Record<string, unknown>[] = [];
+  await mockInterpretation(page, {
+    answer: ANSWER,
+    reading: READING,
+    onRequest: (body) => {
+      interpretationCalls += 1;
+      bodies.push(body);
+    },
   });
-  await mockQuestionUnderstanding(page);
 
   const share = await page.request.post("/api/readings/share", {
     data: {
       t: "Lenormand Reading",
-      q: "Will this situation move forward?",
+      q: QUESTION,
       l: 3,
       c: [
         { i: 1, p: 0, n: "Rider", cn: "Rider" },
@@ -120,20 +61,41 @@ test("@smoke shared link interprets locally and shows the answer first", async (
   const { encoded } = await share.json();
 
   await page.goto(`/read/shared/${encodeURIComponent(encoded)}`);
-  await expect(page.getByText("Full traditional card meanings")).toBeVisible();
   await page.getByRole("button", { name: "Interpret these cards", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Shared reading" })).toBeVisible();
-  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
-  expect(interpretCalls).toBe(0);
+  await expect(page.getByTestId("native-answer")).toContainText(ANSWER, { timeout: 15_000 });
+  await expect(page.getByTestId("native-reading-body")).toContainText(READING);
+  await expect(page.getByTestId("follow-up-block")).toHaveCount(0);
+  expect(interpretationCalls).toBe(1);
+  expect(bodies[0]?.significatorPreference).toBe("both");
 });
 
-test("shared link with a completed reading reuses its stored Answer and Reading without provider calls", async ({ page }) => {
-  let providerCalls = 0;
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    providerCalls += 1;
-    await route.fulfill({ status: 500, body: "{}" });
+
+test("follow-up sends one additional call with the original question and fixed cards", async ({ page }) => {
+  const bodies: Record<string, unknown>[] = [];
+  await mockInterpretation(page, {
+    answer: (body) => (body.originalQuestion ? "Follow-up answer on the same cards." : "Initial answer."),
+    reading: "Initial reading.",
+    onRequest: (body) => {
+      bodies.push(body);
+    },
   });
-  await page.route("**/api/readings/narrative", async (route) => {
+
+  await openThreeCardReading(page);
+  await expect(page.getByTestId("native-answer")).toContainText("Initial answer.", { timeout: 15_000 });
+  await page.getByText("Ask a follow-up question").click();
+  await page.getByLabel("Follow-up question").fill("What should I watch for next?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByTestId("follow-up-answer")).toContainText("Follow-up answer on the same cards.", { timeout: 15_000 });
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]?.originalQuestion).toBe(QUESTION);
+  expect(bodies[1]?.question).toBe("What should I watch for next?");
+  expect(bodies[1]?.cardIds).toEqual(bodies[0]?.cardIds);
+  expect(bodies[1]?.spreadId).toBe(bodies[0]?.spreadId);
+});
+
+test("shared link with stored Answer and Reading makes no interpretation call", async ({ page }) => {
+  let providerCalls = 0;
+  await page.route("**/api/readings/interpretation", async (route) => {
     providerCalls += 1;
     await route.fulfill({ status: 500, body: "{}" });
   });
@@ -141,7 +103,7 @@ test("shared link with a completed reading reuses its stored Answer and Reading 
   const share = await page.request.post("/api/readings/share", {
     data: {
       t: "Lenormand Reading",
-      q: "Will this situation move forward?",
+      q: QUESTION,
       l: 3,
       c: [
         { i: 1, p: 0 },
@@ -149,22 +111,17 @@ test("shared link with a completed reading reuses its stored Answer and Reading 
         { i: 3, p: 2 },
       ],
       s: "sentence-3",
-      a: "Stored native answer about the opening ahead.",
-      r: "Stored native reading text about Rider, Clover and Ship.",
-      v: "native",
-      u: {
-        normalizedQuestion: "Will this situation move forward?",
-        subject: "general",
-        intent: "yes-no",
-      },
+      a: "Stored answer about the opening ahead.",
+      r: "Stored reading text about Rider, Clover and Ship.",
+      v: "ai",
+      u: { normalizedQuestion: "Legacy shared understanding field" },
     },
   });
   expect(share.ok()).toBeTruthy();
   const { encoded } = await share.json();
 
   await page.goto(`/read/shared/${encodeURIComponent(encoded)}`);
-  await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("native-answer")).toContainText("Stored native answer about the opening ahead.");
-  await expect(page.getByTestId("native-reading-body")).toContainText("Stored native reading text about Rider, Clover and Ship.");
+  await expect(page.getByTestId("native-answer")).toContainText("Stored answer about the opening ahead.", { timeout: 15_000 });
+  await expect(page.getByTestId("native-reading-body")).toContainText("Stored reading text about Rider, Clover and Ship.");
   expect(providerCalls).toBe(0);
 });

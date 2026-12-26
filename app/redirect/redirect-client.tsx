@@ -30,8 +30,9 @@ function RedirectContent({ searchParams }: RedirectClientProps) {
   const [error, setError] = useState<string | null>(null);
   const params = useSearchParams();
   const rawDestination = params.get("to");
+  const codeDestination = redirectMap[params.get("code") ?? ""] ?? null;
   const sanitized = rawDestination ? sanitizeRedirectDestination(rawDestination) : null;
-  const destination = sanitized?.ok ? sanitized.path : null;
+  const destination = codeDestination ?? (sanitized?.ok ? sanitized.path : null);
   const isPermanent = params.get("permanent");
 
   useEffect(() => {

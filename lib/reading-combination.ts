@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { isValidElement } from "react";
 
-const COMBINATION_PATTERN = /^\s*(?:\*\*\s*)?([A-Za-z][A-Za-z ]+?\s+\+\s+[A-Za-z][A-Za-z ]+?)\s*(?:\*\*)?\s*:\s*(.+)$/;
+const COMBINATION_PATTERN = /^\s*(?:\*\*\s*)?([A-Za-z][A-Za-z ]+?\s+(?:\+|with)\s+[A-Za-z][A-Za-z ]+?)\s*(?:\*\*)?\s*:\s*(.+)$/;
 
 function nodeToString(node: ReactNode): string {
   if (node == null || typeof node === "boolean") return "";

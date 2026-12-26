@@ -4,6 +4,7 @@
  * Resolves to false only when both paths fail, so callers can show a manual-copy fallback.
  */
 export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof document === "undefined") return false;
   try {
     if (typeof navigator !== "undefined" && navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);

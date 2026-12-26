@@ -20,18 +20,31 @@ function defToSpread(id: string): Spread {
   return { id: d.id, cards: d.cardCount, label: d.label, description: d.description, tradition: d.tradition };
 }
 
-/** Spreads with established Lenormand usage, as opposed to house constructs. */
-export const TRADITIONAL_SPREADS: Spread[] = [
-  "single-card", "sentence-5", "sentence-3", "comprehensive", "grand-tableau",
-].map(defToSpread);
+/** Spreads with established Lenormand usage, as opposed to modern constructs. */
+export const TRADITIONAL_SPREADS: Spread[] = Object.values(SPREAD_DEFINITIONS)
+  .filter((definition) => definition.tradition === "traditional")
+  .sort((a, b) => a.order - b.order)
+  .map((definition) => defToSpread(definition.id));
 
-export const COMPREHENSIVE_SPREADS: Spread[] = [
-  "single-card", "sentence-3", "sentence-5", "comprehensive", "grand-tableau",
-].map(defToSpread);
+/** Every selectable reading spread, excluding the standalone Daily Card flow. */
+export const COMPREHENSIVE_SPREADS: Spread[] = Object.values(SPREAD_DEFINITIONS)
+  .filter((definition) => definition.id !== "daily-card")
+  .sort((a, b) => a.order - b.order)
+  .map((definition) => defToSpread(definition.id));
 
+/** Shared website default for initial setup and explicit reading reset. */
+export const DEFAULT_SPREAD_ID = "sentence-5" as const;
 
+export function getSpreadById(id: string): Spread | undefined {
+  return COMPREHENSIVE_SPREADS.find((spread) => spread.id === id);
+}
 
-export type SignificatorType = "anima" | "animus" | "none";
+const defaultSpread = getSpreadById(DEFAULT_SPREAD_ID);
+if (!defaultSpread) {
+  throw new Error(`Default spread ${DEFAULT_SPREAD_ID} is not available.`);
+}
+
+export const DEFAULT_SPREAD: Spread = defaultSpread;
 
 export interface GrandTableauPosition {
   index: number;
@@ -106,7 +119,7 @@ export const DIRECTIONAL_ZONES: Record<string, DirectionalZone> = {
   },
 };
 
-export { SIGNIFICATOR_CARDS } from "@/lib/interpretation/card-subjects";
+export const SIGNIFICATOR_CARDS = { anima: 29, animus: 28 } as const;
 
 export function getGrandTableauPosition(index: number): GrandTableauPosition {
   const row = Math.floor(index / GRAND_TABLEAU_COLUMNS);
@@ -149,8 +162,8 @@ export function getPositionZone(
   if (colDiff < 0) direction += "left";
   else if (colDiff > 0) direction += "right";
 
-  if (rowDiff < 0) direction += "-above";
-  else if (rowDiff > 0) direction += "-below";
+  if (rowDiff < 0) direction += direction ? "-above" : "above";
+  else if (rowDiff > 0) direction += direction ? "-below" : "below";
 
   if (isDiagonal) {
     zone = rowDiff < 0

@@ -26,7 +26,7 @@ describe("Learn visual and accessibility guardrails", () => {
     expect(practice).toContain("aria-pressed={currentExercise === index}");
     expect(practice).toContain("aria-expanded={showInterpretation}");
     expect(practice).toContain("Your interpretation (optional)");
-    expect(practice).toContain("Engine-derived relationship notes");
+    expect(practice).toContain("Contextual reference notes");
   });
 
   it("keeps flashcard shortcuts from hijacking focused controls", () => {
@@ -40,16 +40,15 @@ describe("Learn visual and accessibility guardrails", () => {
     expect(flashcards).toContain("Difficult");
   });
 
-  it("provides an accessible explorer with labels and a reversal comparison", () => {
+  it("provides an accessible unordered reference explorer", () => {
     const explorer = read("app/learn/combinations/page.tsx");
     expect(explorer).toContain('htmlFor="combination-first"');
     expect(explorer).toContain('htmlFor="combination-second"');
     expect(explorer).toContain('htmlFor="combination-context"');
-    expect(explorer).toContain("Reverse order");
-    expect(explorer).toContain("If the order is reversed");
-    expect(explorer).toContain("Native knowledge bank");
-    expect(explorer).toContain("original contextual interpretation");
+    expect(explorer).toContain("Unordered pair reference note");
+    expect(explorer).toContain("original-contextual pair note");
     expect(explorer).toMatch(/no AI request is made/i);
+    expect(explorer).not.toMatch(/reverse order|same native engine/i);
   });
 
   it("keeps the desktop and mobile module grids free of fixed overflow widths", () => {

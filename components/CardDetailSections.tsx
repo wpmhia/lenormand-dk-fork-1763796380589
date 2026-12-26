@@ -320,16 +320,17 @@ export function ComboSection({ combos, getCardName, cardName }: ComboSectionProp
         <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl font-medium text-foreground">
-              Native engine-derived interpretations
+              Contextual pair reference
             </h2>
             <Badge variant="secondary">Contextual</Badge>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            In a reading, the native engine interprets pairs from the actual
-            cards, order, spread and question. Those results are contextual
-            interpretations derived from the reviewed core meanings &mdash; not
-            source-reviewed historical definitions &mdash; and are labelled that
-            way wherever they appear.
+            In a production reading, the concise English Answer comes from one
+            DeepSeek call using the question and card themes, while the local
+            deterministic Reading explains the cards, positions and geometry.
+            This study reference lists original contextual writing from the shared
+            pair bank; it is not source-reviewed historical doctrine and does not
+            assign direction.
           </p>
           <Button asChild variant="outline" size="sm" className="mt-3 rounded-full">
             <Link href="/learn/card-combinations">How combinations are read</Link>

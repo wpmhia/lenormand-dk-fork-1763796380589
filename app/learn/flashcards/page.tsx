@@ -224,25 +224,25 @@ export default function FlashcardsPage() {
         <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border border-border/60 bg-card/45 p-3">
             <p className="text-lg font-semibold tabular-nums text-foreground">
-              {mounted ? stats.reviewed : "—"}
+              {mounted ? stats.reviewed : "-"}
             </p>
             <p className="text-[11px] text-muted-foreground">Reviewed</p>
           </div>
           <div className="rounded-lg border border-border/60 bg-card/45 p-3">
             <p className="text-lg font-semibold tabular-nums text-foreground">
-              {mounted ? stats.mastered : "—"}
+              {mounted ? stats.mastered : "-"}
             </p>
             <p className="text-[11px] text-muted-foreground">Mastered</p>
           </div>
           <div className="rounded-lg border border-border/60 bg-card/45 p-3">
             <p className="text-lg font-semibold tabular-nums text-foreground">
-              {mounted ? stats.difficult : "—"}
+              {mounted ? stats.difficult : "-"}
             </p>
             <p className="text-[11px] text-muted-foreground">Difficult</p>
           </div>
           <div className="rounded-lg border border-border/60 bg-card/45 p-3">
             <p className="text-lg font-semibold tabular-nums text-foreground">
-              {mounted ? stats.due : "—"}
+              {mounted ? stats.due : "-"}
             </p>
             <p className="text-[11px] text-muted-foreground">Due now</p>
           </div>
@@ -521,10 +521,10 @@ export default function FlashcardsPage() {
             Keyboard shortcuts
           </h2>
           <div className="grid grid-cols-1 gap-1.5 text-sm text-muted-foreground sm:grid-cols-2">
-            <div>Space / Enter — Flip card</div>
-            <div>← Left Arrow — Still learning</div>
-            <div>→ Right Arrow — I know this</div>
-            <div>↑ / ↓ — Reveal meaning</div>
+            <div>Space / Enter: Flip card</div>
+            <div>← Left Arrow: Still learning</div>
+            <div>→ Right Arrow: I know this</div>
+            <div>↑ / ↓: Reveal meaning</div>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground/85">
             Shortcuts are paused while a link, button or form control has focus,

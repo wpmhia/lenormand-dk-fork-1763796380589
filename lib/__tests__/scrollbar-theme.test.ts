@@ -41,7 +41,6 @@ describe("dark themed scrollbars", () => {
 
   it("themes internal scrollable menus, modals, galleries and horizontal spread regions", () => {
     expect(read("components/CardLightbox.tsx")).toMatch(/scrollbar-themed[^"]*overflow-auto/);
-    expect(read("components/ReadingDiagnostics.tsx")).toMatch(/scrollbar-themed[^"]*overflow-auto/);
     expect(read("app/learn/error.tsx")).toMatch(/scrollbar-themed[^"]*overflow-auto/);
     expect(read("components/DailyCardModal.tsx")).toMatch(/scrollbar-themed[^"]*overflow-y-auto/);
     expect(read("components/ReadingViewer.tsx")).toMatch(/scrollbar-themed[^"]*overflow-y-auto/);

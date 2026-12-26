@@ -2,11 +2,11 @@
 
 ## Interpretation inputs and independence
 
-Each generation is independent. Its only interpretive inputs are the current question, the cards actually drawn, their order/positions/spread geometry, and an explicitly selected reading focus. The primary request has no situation-context field. Reading history remains a user-facing feature but is not sent to generation. Follow-ups receive the fixed spread, original question, and active follow-up question; previous turns remain client-side display state only.
+Each generation is independent. Its only interpretive inputs are the current question, the cards actually drawn, their order/positions/spread geometry, exact house and significator facts where applicable, and the source-compared card cores. Reading history remains a user-facing feature but is not sent to generation. Follow-ups receive the fixed spread, original question and active follow-up question; previous turns remain client-side display state only.
 
-Generated readings are written in English only. The app has no translation layer or non-English UI/output.
+For a question-based reading, one concise DeepSeek Flash call understands the original question (in any language) and returns an English Answer using unordered card names, significators and traditional card cores. A deterministic English NLG Reading is generated locally from the full native spread facts and traditional knowledge. There is no language detection, translation, locale pack, second model call, semantic classifier or rewrite call.
 
-Do not infer that two readings concern the same person or event. Do not use prior predictions, outcomes, notes, profiles, or relationship history. No individual outcome is learned back into the system.
+Do not infer that two readings concern the same person or event. Do not use prior predictions, outcomes, notes, profiles or relationship history. No individual outcome is learned back into the system.
 
 ## Card-meaning provenance
 
@@ -22,37 +22,35 @@ Core distinctions include:
 - Lily (#30): maturity, experience, peace, harmony, virtue, longevity. Sexuality is a documented but tradition-dependent secondary sense and does not establish sexual conduct.
 - Fish (#34): money, business, commerce, resources, abundance, flow. Some readings extend this to independence, but that is secondary and not a default romantic meaning.
 
-## Pair meanings
+## Pair meanings and educational reference material
 
-`public/data/canonical-pairs.json` is the canonical registry. It currently contains **zero** source-reviewed pair entries. The former highly specific pair text is preserved only in `lib/legacy-cards-unreviewed.json`; it is not served in the public catalog, included in prompts, or used by pair lookup. Card pages and the combination lesson say this plainly.
+`public/data/canonical-pairs.json` is the canonical source-reviewed registry and currently contains **zero** entries. The 630-authored original-contextual pair bank in `lib/interpretation/knowledge/pairs/` and the 36 authored house prose entries are retained for Learn and reference display only. They are not inputs to production generation.
 
-An uncatalogued pair is unknown as established doctrine. The model may synthesize the reviewed core meanings in the current question and spread, but it must call that a contextual reading rather than a source-reviewed traditional pair. Pair keys preserve order; reverse order is separate when a cited method supports a distinct interpretation. Do not add entries without a source, a scope note, and a review status.
+An uncatalogued pair is unknown as established doctrine. In a production reading, DeepSeek may synthesize the supplied card cores in the current question and spread, but it must present that as a contextual reading rather than a source-reviewed traditional pair. Reverse order matters when the spread's method uses order. Do not add entries to the canonical registry without a source, a scope note and a review status.
 
 ## Question, symbolism, and claims
 
-The question sets the topic, not the facts. Its assumptions are not established merely because they appear in the question. Read the cards symbolically, distinguish suggestions from unknowns, and do not turn missing confirmation into the opposite or a continuation. Do not assign a named person, motive, or event unless the current question/focus supports it. A card pairing is not proof that a real person acted in a particular way.
+The question sets the topic, not the facts. Its assumptions are not established merely because they appear in the question. Read the cards symbolically, distinguish suggestions from unknowns, and do not turn missing confirmation into the opposite or a continuation. Do not assign a named person, motive or event unless the current question/focus supports it. A card pairing is not proof that a real person acted in a particular way.
 
-For line spreads, preserve order and read left-to-right; do not assume a pair is reversible. Choose the strongest contextual interpretation, explain its supporting combinations, and mention materially conflicting indications. Do not mechanically list every pair, flatten the cards into keywords, or use generic coaching in place of a forecast. Predictive answers may state the strongest symbolic tendency, without guarantees or invented probabilities/timing.
+For line spreads, preserve order and read left-to-right. Choose the strongest contextual interpretation, explain its supporting combinations and mention materially conflicting indications. Do not mechanically list every pair, flatten the cards into keywords, or use generic coaching in place of a forecast. Predictive answers may state the strongest symbolic tendency, without guarantees or invented probabilities/timing.
 
 ## Spread-specific structure
 
-- **Single/linear:** preserve the exact draw order and documented neutral position labels. A last card is not a universal outcome law.
-- **Nine-card Petit Tableau:** provide the centre, rows, columns, and both diagonals as geometry. Treat the centre as a focal influence; select relevant lines for the question rather than mechanically interpreting all of them. No artificial chronology or outcome position is imposed.
-- **Grand Tableau:** preserve the 4×9 grid, all houses, and bounded immediate neighbours for Man/Woman. House occupancy and adjacency are distinct. A selected reading focus does not identify a person. Left/right/above/below are positional descriptions only. Mirrors, knight moves, and other advanced techniques are not used as established app methods until sourced and regression-tested.
+- **Single/linear:** preserve the exact draw order and neutral position labels. A last card is not a universal outcome law.
+- **Nine-card Petit Tableau:** supply the centre, rows, columns and both diagonals as geometry. Treat the centre as a focal influence; select relevant lines for the question rather than mechanically interpreting all of them. No artificial chronology or outcome position is imposed.
+- **Grand Tableau:** preserve the 4×9 grid, all houses, and bounded immediate neighbours for Man/Woman. A Grand Tableau is a complete 36-card reading: the Answer stays concise, while the Reading covers the overarching structure, both significators, all four rows, all nine columns, relevant diagonals, meaningful card-house interactions, supporting/challenging evidence and an integrated synthesis. Every one of the 36 cards must be named and contribute meaningfully; do not turn the Reading into a list of card definitions or mechanically enumerate every combination. House facts are supplied as `House N (definition: house-card) — occupant: card`; house occupancy and adjacency are distinct. A selected reading focus does not identify a person. Left/right/above/below are positional descriptions only. Mirrors, knight moves and other advanced techniques are not used as established app methods until sourced and regression-tested.
 
 ## Output and validation boundary
 
-The primary output is `{ reading, answer }`, generated in that order: the reading is worked out from the spread first, and the answer is drawn from it. The interface renders Answer above Reading. Request normalization enforces canonical drawn-card labels; output validation only requires that `answer` and `reading` are non-empty. It does not prove the prose spatially or semantically correct. The source-reviewed geometry tests and independent quality review are therefore separate. No second interpretation engine or regex-based relationship/affair detector is used.
+The production endpoint returns `{ answer, reading }`. The Answer is a concise English DeepSeek response; the Reading is deterministic English NLG. The interface renders Answer above Reading. The server validates transport success, non-truncation and a non-empty Answer, then generates the Reading locally. It performs no repair call, semantic regex check or second validation model.
 
-Primary readings and follow-ups separate question understanding from card interpretation. Any non-empty question is normalised by the single server-side DeepSeek Flash question-understanding call into validated structured English context; blank questions and daily cards stay entirely native. If the provider is unavailable, the reading request surfaces a retryable error instead of a fallback interpretation. Contextual card and pair semantics then feed a local whole-spread planner and English prose realiser. A separate optional call may send only the completed native short Answer as plain text for a fluency rewrite; cards, question details, plan and extended reading are never sent to it.
-
-Exact actions, people, temporal context and whether a yes/no answer was requested are kept as independent dimensions. The question influences which contextual meaning is selected for each card and combination; it never invents evidence not present in the spread.
+Provider failure, timeout, disabled configuration or incomplete output returns a retryable error. There is no fallback interpretation engine and no silent switch to an older reading. The temporary kill switch is `INTERPRETATION_KILL_SWITCH=true` (legacy alias supported).
 
 ## Editorial and quality review
 
-`scripts/reading-quality-review.ts` generates complete readings across every spread and life domain, controlled comparisons (same cards with different questions, same question with different cards, reversed sequences, different centres, positive/negative formulations, ambiguous/unseen-name questions and follow-ups), before/after examples from the pre-rewrite baseline and the narrative limitations. See `docs/interpretation/quality-report.md`, `quality-corpus.md`, `controlled-comparisons.md` and `before-after-readings.md`.
+The candidate D comparison and live production validation are documented in `experiments/shadow/report.md` and `experiments/shadow/migration-report.md`. Live validation covers all supported spreads, multilingual traffic, follow-ups, concurrency, cold/warm cache observations and provider failure behavior. Human-blind material and the final four-regression review packet remain available under `experiments/shadow/`.
 
-Editorial checks cover banned generic phrases, internal machinery terms, undrawn cards, duplicate readings and template variation. Technical tests grepping prose are necessary but not sufficient; the generated corpus is read as complete readings for directness, card fidelity, contextual relevance, coherence and natural language.
+Technical tests grepping prose are necessary but not sufficient; complete readings must be reviewed for directness, card fidelity, contextual relevance, coherent sequence, appropriate uncertainty and natural language.
 
 ## Source ledger
 
@@ -65,25 +63,3 @@ Editorial checks cover banned generic phrases, internal machinery terms, undrawn
 - [Lenormand Reader: The Fish](https://www.lenormandreader.com/the-fish) — money/business/resources and secondary flow/independence readings.
 
 These are source comparisons, not proof of a single universal school. No source is claimed for an individual pair unless recorded in `canonical-pairs.json`.
-
-
-## Canonical semantic model (refactor 2026-12-20)
-
-- **Established core:** the 36 Lenormand card cores, line reading order and the documented
-  Grand Tableau geometry (rows, columns, houses, significators, centre axis).
-- **Optional traditions:** source-varied details such as secondary card meanings are marked as
-  such and never presented as universal doctrine.
-- **Application-authored contextual composition:** life-domain expressions, pair/triple
-  composition, narrative grammar and verdict wording are authored for this application. They
-  are not historical source claims.
-- **Separate dimensions:** symbolic direction describes the movement of the evidence for the
-  subject; proposition desirability/polarity describes what the user asked; proposition support
-  describes whether the evidence supports that literal proposition. Favourable does not
-  automatically mean yes, and unfavourable does not automatically mean no.
-- **Distinct qualities:** obstruction, mitigation (partial relief), renewal (new opening) and
-  resolution (an opening that meets the obstruction) stay distinct through classification,
-  evidence selection, plan and rendering.
-- **Houses are context:** a card in a house describes the life area it acts in. Thematic
-  alignment is not automatically a favourable verdict.
-- **Geometry, order and time:** line adjacency is read in draw order; grid adjacency is spatial;
-  neither geometry nor position number automatically asserts temporal progression.

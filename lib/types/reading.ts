@@ -1,4 +1,4 @@
-import type { InterpretationPlan, PlanQuestionAnalysis } from "@/lib/interpretation/schema";
+import type { SubjectGender } from "@/lib/subject-gender";
 
 export interface SavedReading {
   id: string;
@@ -15,12 +15,7 @@ export interface SavedReading {
   interpretationFull?: string;
   /** Whether an AI interpretation was generated for this reading. Older entries predate the flag. */
   hasAIInterpretation?: boolean;
-  /** Authoritative effective question analysis and plan used for this reading (when saved). */
-  analysis?: PlanQuestionAnalysis;
-  plan?: InterpretationPlan;
-  readingSource?: "native" | "ai";
-  answerSource?: "native" | "ai";
-  explanationSource?: "native-deterministic";
-  narrativeFallbackReason?: string;
+  /** Optional pronoun preference for the person asked about. Older entries default to unspecified. */
+  subjectGender?: SubjectGender;
   notes?: string;
 }

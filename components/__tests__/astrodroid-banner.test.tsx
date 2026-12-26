@@ -10,13 +10,22 @@ const banner = readFileSync(resolve(root, "components/AstrodroidBanner.tsx"), "u
 const home = readFileSync(resolve(root, "app/HomeClient.tsx"), "utf8");
 
 describe("homepage AstroDroid cross-promotion", () => {
-  it("sits directly below the hero and before the spread selection", () => {
+  it("sits after the Learn section and before the support CTA", () => {
     const hero = home.indexOf("{/* Hero Section */}");
-    const bannerUsage = home.indexOf("<AstrodroidBanner />");
     const chooseSpread = home.indexOf("{/* Choose a Spread */}");
+    const mcp = home.indexOf("{/* MCP Feature */}");
+    const privacy = home.indexOf("{/* Privacy and Interpretation */}");
+    const learn = home.indexOf("{/* Learn Section */}");
+    const bannerUsage = home.indexOf("<AstrodroidBanner />");
+    const support = home.indexOf("{/* Support / Footer CTA */}");
     expect(hero).toBeGreaterThan(-1);
-    expect(bannerUsage).toBeGreaterThan(hero);
-    expect(chooseSpread).toBeGreaterThan(bannerUsage);
+    expect(chooseSpread).toBeGreaterThan(hero);
+    expect(mcp).toBeGreaterThan(chooseSpread);
+    expect(privacy).toBeGreaterThan(mcp);
+    expect(learn).toBeGreaterThan(privacy);
+    expect(bannerUsage).toBeGreaterThan(learn);
+    expect(support).toBeGreaterThan(bannerUsage);
+    expect(home.slice(chooseSpread, mcp)).not.toContain("<AstrodroidBanner />");
   });
 
   it("keeps the existing destination as a whole-card external link", () => {
@@ -69,7 +78,7 @@ describe("homepage AstroDroid cross-promotion", () => {
     expect(markup).toContain('href="https://astrodroid.net/"');
     expect(markup).toContain('target="_blank"');
     expect(markup).toContain('rel="noopener noreferrer"');
-    expect(markup).toContain('aria-label="AstroDroid — Your personal astrology companion (opens in a new tab)"');
+    expect(markup).toContain('aria-label="AstroDroid: Your personal astrology companion (opens in a new tab)"');
     expect(markup).toContain('src="/images/astrodroid/astrodroid-logo.png"');
     expect(markup).toContain('alt=""');
     expect(markup).toContain('aria-hidden="true"');

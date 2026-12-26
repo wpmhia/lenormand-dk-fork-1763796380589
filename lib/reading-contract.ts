@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Card } from "@/lib/types";
 import { MAX_QUESTION_LENGTH } from "@/lib/constants";
 import { SPREAD_DEFINITIONS, SpreadId } from "@/lib/spread-definitions";
+import type { SubjectGender } from "@/lib/subject-gender";
 
 export type { SpreadId };
 
@@ -22,7 +23,7 @@ function buildValidSpreads(): Record<string, number> {
 
 const spreadIdSchema = z
   .string()
-  .refine((val) => val in SPREAD_DEFINITIONS, {
+  .refine((val) => Object.prototype.hasOwnProperty.call(SPREAD_DEFINITIONS, val), {
     message: `Invalid spreadId. Must be one of: ${Object.keys(SPREAD_DEFINITIONS).join(", ")}`,
   })
   .transform((val) => val as SpreadId);
@@ -37,6 +38,7 @@ const bodySchema = z.object({
   spreadId: spreadIdSchema,
   cards: z.array(rawCardSchema).min(1),
   significatorPreference: z.enum(["woman", "man", "both"]).optional().default("both"),
+  subjectGender: z.enum(["male", "female", "unspecified"]).optional().default("unspecified"),
 });
 
 export const VALID_SPREADS = buildValidSpreads();
@@ -58,6 +60,7 @@ interface NormalizedReadingRequest {
   spreadId: SpreadId;
   cards: NormalizedCard[];
   significatorPreference: SignificatorPreference;
+  subjectGender: SubjectGender;
 }
 
 function normalizeQuestion(str: string): string {
@@ -148,5 +151,6 @@ export function normalizeReadingRequest(
     spreadId: data.spreadId,
     cards,
     significatorPreference,
+    subjectGender: data.subjectGender,
   };
 }

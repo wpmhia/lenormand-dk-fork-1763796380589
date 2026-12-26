@@ -51,7 +51,7 @@ export function normalizeFlashcardProgress(
     reviews: numberOr("reviews"),
     correct: numberOr("correct"),
     incorrect: numberOr("incorrect"),
-    difficult: Boolean(raw.difficult),
+    difficult: raw.difficult === true,
     lastReviewedAt:
       typeof raw.lastReviewedAt === "number" && Number.isFinite(raw.lastReviewedAt)
         ? raw.lastReviewedAt

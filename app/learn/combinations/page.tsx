@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, BookOpen, Info, RefreshCw, Shuffle } from "lucide-react";
+import { BookOpen, Info, RefreshCw } from "lucide-react";
 import { CardImage } from "@/components/CardImage";
 import { CardArtworkButton } from "@/components/CardArtworkButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -93,11 +93,6 @@ export default function CombinationsPage() {
     [firstId, secondId, contextId],
   );
 
-  const swap = () => {
-    setFirstId(secondId);
-    setSecondId(firstId);
-  };
-
   const randomize = () => {
     const shuffled = [...ALL_CARD_IDS].sort(() => Math.random() - 0.5);
     setFirstId(shuffled[0]!);
@@ -128,9 +123,9 @@ export default function CombinationsPage() {
             Combination Explorer
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Choose two cards and a context, then reverse their order. The
-            ordered relationship comes from the same native engine used in
-            readings; no AI request is made.
+            Choose two cards to read their original-contextual reference note.
+            The shared bank stores one unordered note per pair; it does not
+            assign direction or filter by life area. No AI request is made.
           </p>
         </header>
 
@@ -193,7 +188,7 @@ export default function CombinationsPage() {
                   htmlFor="combination-context"
                   className="mb-1.5 block text-xs font-medium text-foreground"
                 >
-                  Life context
+                  Study lens (does not filter the reference note)
                 </label>
                 <select
                   id="combination-context"
@@ -208,27 +203,19 @@ export default function CombinationsPage() {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:flex">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={swap}
-                  className="gap-2"
-                >
-                  <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-                  Reverse order
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={randomize}
-                  className="gap-2"
-                >
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  Random pair
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={randomize}
+                className="gap-2"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Random pair
+              </Button>
             </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Study lens: {reading?.context.description ?? "Use the lens to frame your own reflection."} The reference note below is unordered and is not changed by the lens.
+            </p>
           </CardContent>
         </Card>
 
@@ -239,16 +226,6 @@ export default function CombinationsPage() {
                 <h2 className="font-display text-2xl font-medium text-foreground">
                   {reading.first.name} + {reading.second.name}
                 </h2>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={swap}
-                  className="gap-1.5 rounded-full"
-                >
-                  <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Show {reading.second.name} + {reading.first.name}
-                </Button>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <CardMeaningPanel cardId={reading.first.id} />
@@ -256,59 +233,18 @@ export default function CombinationsPage() {
               </div>
             </section>
 
-            <section aria-label="Ordered contextual interpretation">
-              <Card className="border-primary/25 bg-primary/5 shadow-none">
-                <CardHeader className="pb-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="section-kicker mb-0">Native engine reading</p>
-                    <Badge variant="outline">{reading.relationLabel}</Badge>
-                    <Badge variant="secondary">{reading.directionLabel}</Badge>
-                  </div>
-                  <CardTitle className="text-xl">
-                    {reading.first.name} → {reading.second.name}
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    Context: {reading.context.label}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-base leading-relaxed text-foreground/90">
-                    {reading.interpretation}
-                  </p>
-                  <div className="rounded-lg border border-border/60 bg-card/55 p-4">
-                    <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-primary/80">
-                      If the order is reversed
-                    </p>
-                    <p className="text-sm font-medium text-foreground">
-                      {reading.second.name} → {reading.first.name}:{" "}
-                      {reading.reversed.relationLabel} ·{" "}
-                      {reading.reversed.directionLabel}
-                    </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                      {reading.reversed.interpretation}
-                    </p>
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      {reading.reversed.differs
-                        ? "The order changes the relationship or emphasis in this context."
-                        : "This pair keeps the same relationship class in this context, though the wording still begins from the other card."}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </section>
-
             {reading.knowledgeBank ? (
-              <section aria-label="Native knowledge bank note">
+              <section aria-label="Unordered pair reference note">
                 <Card className="border-border/60 bg-card/45 shadow-none">
                   <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="section-kicker mb-0">Reference note</p>
+                      <p className="section-kicker mb-0">Unordered pair reference note</p>
                       <Badge variant="secondary">
-                        Lenormand.dk original contextual interpretation
+                        original-contextual pair note
                       </Badge>
                     </div>
                     <CardTitle className="text-lg">
-                      Native knowledge bank: {reading.knowledgeBank.firstCard.name}{" "}
+                      Knowledge bank: {reading.knowledgeBank.firstCard.name}{" "}
                       + {reading.knowledgeBank.secondCard.name}
                     </CardTitle>
                   </CardHeader>
@@ -321,10 +257,10 @@ export default function CombinationsPage() {
                       source-reviewed historical doctrine. The bank stores each
                       pair once with the lower card number first
                       ({reading.knowledgeBank.firstCard.id} +{" "}
-                      {reading.knowledgeBank.secondCard.id}), so it is a
-                      reference note rather than a directed reading. Ordered
-                      emphasis above comes from the engine&apos;s relationship
-                      logic.
+                      {reading.knowledgeBank.secondCard.id}), so this is an
+                      unordered reference note, not a directed reading. Order
+                      and question context matter in an actual reading, where
+                      the production reading model interprets the complete spread.
                     </p>
                   </CardContent>
                 </Card>
@@ -336,11 +272,11 @@ export default function CombinationsPage() {
                 <CardContent className="flex items-start gap-3 p-4 text-sm text-muted-foreground">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <p className="leading-relaxed">
-                    The relationship class is calculated from the directed card
-                    order and reviewed core concepts; the contextual wording is
-                    built from the same native interpretation functions used in
-                    readings. Nothing here is sent to an AI provider. Read more
-                    about method and provenance in{" "}
+                    This explorer reads the shared contextual reference bank; it
+                    does not classify or direct the pair and nothing here is sent
+                    to an AI provider. In production readings, one production reading call
+                    interprets card order, spread positions and the actual
+                    question together. Read more about method and provenance in{" "}
                     <Link
                       href="/learn/card-combinations"
                       className="text-primary underline underline-offset-4 hover:text-primary/80"

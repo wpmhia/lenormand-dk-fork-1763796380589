@@ -1,56 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { mockInterpretation } from "./support/interpretation";
 
 async function openThreeCardReading(page: import("@playwright/test").Page, question: string) {
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        source: "ai",
-        originalQuestion: question,
-        normalizedQuestion: "Will my relationship improve?",
-        language: "English",
-        isEnglish: true,
-        semanticTarget: "relationship",
-        propositionText: "my relationship will improve",
-        propositionKind: "state",
-        subject: "love",
-        subjects: ["love"],
-        intent: "yes-no",
-        intents: ["yes-no"],
-        requestedAnswerType: "yes-no",
-        temporalOrientation: "future",
-        temporalContext: null,
-        timeframe: null,
-        temporalAspect: "transition",
-        referencedEvents: [],
-        reportedFacts: [],
-        implicitSubjects: [],
-        embeddedAssumptions: [],
-        unresolvedAmbiguities: [],
-        missingInformation: [],
-        semanticConfidence: 0.9,
-        uncertain: false,
-        negation: false,
-        negationScope: "none",
-        conditional: false,
-        modality: "prediction",
-        stakes: null,
-        alternatives: [],
-        entities: [],
-        geographicConstraints: [],
-        assumption: null,
-        isProposition: true,
-        propositionDesirability: "desirable",
-        propositionConcepts: ["relationship", "improvement"],
-        actionPhrase: null,
-        actionStance: "none",
-        semanticRoles: null,
-        cached: false,
-        fallback: false,
-        meta: { providerCalled: true, model: "deepseek-flash", inputTokens: 300, outputTokens: 80, latencyMs: 120, estimatedCostUsd: 0.001, cacheHit: false, reason: "normalized" },
-      }),
-    });
+  await mockInterpretation(page, {
+    answer: "The cards favour steady improvement.",
+    reading: "The Key opens the line after Mountain, with Heart at its source.",
   });
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill(question);
@@ -80,8 +34,7 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
     const reading = document.querySelector('[data-testid="native-reading-body"]');
     const actions = document.querySelector('[data-testid="reading-actions"]');
     const followUp = document.querySelector('[data-testid="follow-up-block"]');
-    const technical = document.querySelector('[data-testid="classic-analysis-disclosure"]');
-    const elements = { question, cards, answer, reading, actions, followUp, technical };
+    const elements = { question, cards, answer, reading, actions, followUp };
     const positions = Object.fromEntries(Object.entries(elements).map(([key, el]) => [key, el ? el.getBoundingClientRect().top + window.scrollY : null]));
     const inOrder = (before: Element | null, after: Element | null) =>
       Boolean(before && after && (before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -93,7 +46,6 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
         answerBeforeReading: inOrder(answer, reading),
         readingBeforeActions: inOrder(reading, actions),
         actionsBeforeFollowUp: inOrder(actions, followUp),
-        followUpBeforeTechnical: inOrder(followUp, technical),
       },
     };
   });
@@ -104,8 +56,10 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
     answerBeforeReading: true,
     readingBeforeActions: true,
     actionsBeforeFollowUp: true,
-    followUpBeforeTechnical: true,
   });
+  await expect(page.getByTestId("classic-analysis-disclosure")).toHaveCount(0);
+  await expect(page.getByText("Reading details")).toHaveCount(0);
+  await expect(page.getByText("Full traditional card meanings")).toHaveCount(0);
 
   const actions = page.getByTestId("reading-actions");
   await expect(actions).toHaveClass(/justify-end/);
@@ -173,14 +127,15 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const aiCopied = await page.evaluate(() => navigator.clipboard.readText());
   expect(aiCopied).toContain("LENORMAND INTELLIGENCE");
+  expect(aiCopied).toContain("lenormand.context.v6");
   expect(aiCopied).toContain("Will my relationship improve?");
   expect(aiCopied).toContain("Heart");
   expect(aiCopied).toContain(displayedAnswer);
-  expect(aiCopied).toContain("Interpretation plan (actual native plan)");
-  expect(aiCopied).toMatch(/Short Answer source: (DeepSeek Flash plain-text rewrite of the native deterministic answer|native deterministic answer)/);
-  expect(aiCopied).toContain("Extended explanation source: native deterministic Lenormand engine (never generated by DeepSeek).");
-  expect(aiCopied).toContain("The Key opens");
-  expect(aiCopied).toContain("Geometrical relationships (valid directed pairs only)");
+  expect(aiCopied).toContain("Answer: The cards favour steady improvement.");
+  expect(aiCopied).toContain("The Key opens the line after Mountain, with Heart at its source.");
+  expect(aiCopied).not.toContain("Interpretation plan (actual native plan)");
+  expect(aiCopied).not.toContain("native deterministic");
+  expect(aiCopied).toContain("Geometrical relationships (valid pairs only)");
   expect(externalModelRequests).toBe(0);
   await expect(aiTrigger).toHaveAttribute("aria-label", "Copied for AI");
   await expect(aiTrigger).toBeFocused();
@@ -198,12 +153,5 @@ test("reading DOM order, compact icon actions, clipboard, PDF and native-only ex
   expect(pdf.startsWith("%PDF-1.4")).toBe(true);
   expect(pdf).toContain("Will my relationship improve?");
 
-  // Development-only diagnostics are present and report the rendered source.
-  if (process.env.E2E_PRODUCTION !== "1") {
-    const diagnostics = page.getByTestId("reading-diagnostics");
-    await expect(diagnostics).toBeVisible();
-    await expect(diagnostics).toContainText('"finalRenderedSource": "native"');
-    await expect(diagnostics).toContainText('"providerInvocations": 1');
-  }
   expect(externalModelRequests).toBe(0);
 });

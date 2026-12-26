@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://lenormand.dk"),
   title: "Lenormand | Every card tells a story",
   description:
-    "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
+    "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Traditional card meanings, exact spread facts and one clear reading.",
   keywords: [
     "Lenormand cards",
     "Lenormand readings",
@@ -138,7 +138,7 @@ const structuredData = {
   "@type": "WebApplication",
   name: "Lenormand",
   description:
-    "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Interpreted on your device.",
+    "Discover traditional Lenormand through thoughtful interpretations of your cards, their combinations and connections. Traditional card meanings, exact spread facts and one clear reading.",
   url: "https://lenormand.dk",
   applicationCategory: "Lifestyle",
   isAccessibleForFree: true,

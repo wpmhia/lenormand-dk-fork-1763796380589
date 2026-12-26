@@ -1,50 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockInterpretation } from "./support/interpretation";
 
 const QUESTION = "Will this move forward?";
-const STRUCTURED = {
-  source: "ai",
-  originalQuestion: QUESTION,
-  normalizedQuestion: QUESTION,
-  language: "English",
-  isEnglish: true,
-  semanticTarget: "situation",
-  propositionText: "it will move forward",
-  propositionKind: "state",
-  subject: null,
-  subjects: [],
-  intent: "yes-no",
-  intents: ["yes-no"],
-  requestedAnswerType: "yes-no",
-  temporalOrientation: "future",
-  temporalContext: null,
-  timeframe: null,
-  temporalAspect: "transition",
-  referencedEvents: [],
-  reportedFacts: [],
-  implicitSubjects: [],
-  embeddedAssumptions: [],
-  unresolvedAmbiguities: [],
-  missingInformation: [],
-  semanticConfidence: 0.9,
-  uncertain: false,
-  negation: false,
-  negationScope: "none",
-  conditional: false,
-  modality: "prediction",
-  stakes: null,
-  alternatives: [],
-  entities: [],
-  geographicConstraints: [],
-  assumption: null,
-  isProposition: true,
-  propositionDesirability: "desirable",
-  propositionConcepts: ["progress"],
-  actionPhrase: null,
-  actionStance: "none",
-  semanticRoles: null,
-  cached: false,
-  fallback: false,
-};
 
 async function expectOpenOriginal(
   page: Page,
@@ -142,14 +99,7 @@ test("ask, draw and preparation portraits open their own originals with keyboard
   await expect(lightbox).toHaveCount(0);
   await expect.poll(async () => drawTrigger.evaluate((el) => document.activeElement === el)).toBe(true);
 
-  await page.route("**/api/readings/question-understanding", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 850));
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(STRUCTURED),
-    });
-  });
+  await mockInterpretation(page, { delayMs: 850 });
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill(QUESTION);
   await page.getByRole("combobox").first().click();

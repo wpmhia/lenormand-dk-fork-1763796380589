@@ -24,8 +24,8 @@ describe("handoff: the full context is copied, never truncated, never put in a U
 
   it("the copied context carries the interpretation instructions and the version marker", () => {
     const text = buildCopyForAIText("sentence-3", QUESTION, drawn(3));
-    expect(text).toContain("Interpretation instructions");
-    expect(text).toContain("lenormand.ai-context");
+    expect(text).toContain("Interpretation rules for the external assistant");
+    expect(text).toContain("lenormand.context.v6");
   });
 
   it("a failed clipboard keeps the user on the page and shows the manual-copy fallback", () => {
@@ -33,16 +33,16 @@ describe("handoff: the full context is copied, never truncated, never put in a U
     expect(copyButton).toContain("Copy the reading manually");
   });
 
-  it("the copied context is self-contained: geometry, houses and native reading all travel", () => {
+  it("the copied context is self-contained: geometry, houses and the completed reading all travel", () => {
     const drawn36 = CARD_CATALOG.map((c, i) => ({ id: c.id, position: i }));
     const text = buildCopyForAIText("grand-tableau", "Full picture?", drawn36, "both", {
-      nativeReading: { answer: "Native answer text.", reading: "Native reading text." },
+      modelReading: { answer: "Model answer text.", reading: "Model reading text." },
     });
     expect(text).toContain("Geometrical relationships");
     expect(text).toContain("Houses (Grand Tableau)");
-    expect(text).toContain("The application's own interpretation");
-    expect(text).toContain("Native answer text.");
-    expect(text).toContain("Native reading text.");
+    expect(text).toContain("Answer: Model answer text.");
+    expect(text).toContain("Model answer text.");
+    expect(text).toContain("Model reading text.");
   });
 
   it("a follow-up question travels in the context when present", () => {

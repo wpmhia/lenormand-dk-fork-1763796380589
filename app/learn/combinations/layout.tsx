@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Lenormand Combination Explorer | Learn with Élise Laurent",
   description:
-    "Choose two Lenormand cards, reverse their order and explore the contextual relationship from the native interpretation engine.",
+    "Choose two Lenormand cards and study their shared contextual reference note, with provenance and limits kept clear.",
   alternates: {
     canonical: "/learn/combinations",
   },

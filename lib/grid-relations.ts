@@ -75,6 +75,6 @@ export function describeRelations(relations: CellRelations[], nameOf: (position:
     const parts = order
       .filter((direction) => cell.neighbours[direction])
       .map((direction) => `${direction}: ${nameOf(cell.neighbours[direction]!.position)}`);
-    return `${nameOf(cell.position)} (position ${cell.position}, row ${cell.row}, column ${cell.column}) — ${parts.join("; ") || "no adjacent cards"}`;
+    return `${nameOf(cell.position)} (position ${cell.position}, row ${cell.row}, column ${cell.column}); ${parts.join("; ") || "no adjacent cards"}`;
   });
 }

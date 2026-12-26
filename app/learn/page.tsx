@@ -29,7 +29,7 @@ const PRACTICE_LINKS = [
     href: "/learn/combinations",
     title: "Combination explorer",
     description:
-      "Choose two cards, reverse their order and see how the native engine reads the relationship.",
+      "Compare two cards and study their shared contextual reference note, with order and provenance kept clear.",
     icon: Shuffle,
   },
   {
@@ -251,8 +251,7 @@ export default function LearnPage() {
               className="focus-ring rounded-sm underline underline-offset-4 hover:text-primary"
             >
               Ethics &amp; reading limits
-            </Link>{" "}
-            — responsible practice and the boundaries of a symbolic spread.
+            </Link>: responsible practice and the boundaries of a symbolic spread.
           </p>
         </section>
       </div>

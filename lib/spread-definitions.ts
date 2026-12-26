@@ -132,7 +132,9 @@ export const SPREAD_DEFINITIONS = {
 export const SPREAD_IDS: SpreadId[] = Object.keys(SPREAD_DEFINITIONS) as SpreadId[];
 
 export function getDefinition(id: string): SpreadDefinition | undefined {
-  return SPREAD_DEFINITIONS[id as SpreadId] as SpreadDefinition | undefined;
+  return Object.prototype.hasOwnProperty.call(SPREAD_DEFINITIONS, id)
+    ? (SPREAD_DEFINITIONS[id as SpreadId] as SpreadDefinition)
+    : undefined;
 }
 
 export function getCardCount(id: string): number | undefined {

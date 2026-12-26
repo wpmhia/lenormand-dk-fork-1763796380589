@@ -4,41 +4,35 @@ import { useRef, useState } from "react";
 import { Card } from "@/lib/types";
 import {
   getGrandTableauPosition,
-  getPositionZone,
   GRAND_TABLEAU_CORNERS,
   GRAND_TABLEAU_CENTER_CARDS,
-  DIRECTIONAL_ZONES,
 } from "@/lib/spreads";
 import { CardCell } from "./CardCell";
-import { getZoneIcon } from "./SpreadPositions";
-import { ChevronDown, ChevronUp, Target } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 interface GrandTableauLayoutProps {
   validCards: Array<{ card: Card; index: number }>;
   showAdvancedAnalysis: boolean;
-  significatorIndex: number;
+  significatorIndices: number[];
   onToggleAnalysis: () => void;
   onCardClick: (card: Card) => void;
-  diagonals: {
-    topLeft: number[];
-    bottomLeft: number[];
-    topRight: number[];
-    bottomRight: number[];
-  } | null;
   selectedCardId?: number | null;
 }
 
 export function GrandTableauLayout({
   validCards,
   showAdvancedAnalysis,
-  significatorIndex,
+  significatorIndices,
   onToggleAnalysis,
   onCardClick,
-  diagonals,
   selectedCardId = null,
 }: GrandTableauLayoutProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [activeRow, setActiveRow] = useState<number | null>(null);
+  const significatorSet = new Set(significatorIndices);
+  const significators = significatorIndices
+    .map((index) => ({ index, card: validCards[index]?.card }))
+    .filter((entry): entry is { index: number; card: Card } => Boolean(entry.card));
 
   const jumpToRow = (row: number) => {
     setActiveRow(row);
@@ -58,7 +52,7 @@ export function GrandTableauLayout({
           aria-expanded={showAdvancedAnalysis}
         >
           {showAdvancedAnalysis ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          Reading focus and grid geometry
+          Grid geometry
         </button>
         <div className="segmented grid-cols-4 rounded-full sm:hidden" role="group" aria-label="Jump to row">
           {[1, 2, 3, 4].map((row) => (
@@ -76,13 +70,6 @@ export function GrandTableauLayout({
         </div>
       </div>
 
-      {showAdvancedAnalysis && significatorIndex !== -1 && (
-        <div className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-          <Target className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>Relative directions describe grid position only; they do not assign chronology or known/hidden facts.</span>
-        </div>
-      )}
-
       <p className="text-center text-[11px] text-muted-foreground sm:hidden" role="note">
         Swipe sideways to explore all 36 cards
       </p>
@@ -95,14 +82,9 @@ export function GrandTableauLayout({
           {validCards.map(({ card, index }) => {
             const pos = getGrandTableauPosition(index);
             const row = pos.row + 1;
-            const isSignificator = index === significatorIndex;
+            const isSignificator = significatorSet.has(index);
             const isCorner = GRAND_TABLEAU_CORNERS.includes(index);
             const isCenter = GRAND_TABLEAU_CENTER_CARDS.includes(index);
-            const zoneInfo =
-              significatorIndex !== -1
-                ? getPositionZone(significatorIndex, index)
-                : { zone: "general", distance: 0, direction: "" };
-            const zone = DIRECTIONAL_ZONES[zoneInfo.zone];
 
             let borderClass = "border-transparent";
             if (isSignificator) borderClass = "border-primary/70 bg-primary/[0.06]";
@@ -113,48 +95,36 @@ export function GrandTableauLayout({
             return (
               <div
                 key={index}
-               
                 data-gt-row={row}
                 className={`flex flex-col items-center rounded-lg border p-0.5 transition-colors sm:p-1 ${borderClass}`}
               >
-                  {showAdvancedAnalysis ? (
-                    <div className="flex w-full items-center justify-between px-0.5 pb-0.5 text-[9px] leading-none text-muted-foreground">
-                      <span>{row}-{pos.col + 1}</span>
-                      {isCorner || isCenter ? (
-                        <span
-                          aria-label={isCorner ? "Corner card" : "Centre card"}
-                          title={isCorner ? "Corner card" : "Centre card"}
-                          className={`h-1.5 w-1.5 rounded-full ${isCorner ? "bg-primary/50" : "bg-primary/80"}`}
-                        />
-                      ) : null}
-                    </div>
-                  ) : null}
+                {showAdvancedAnalysis ? (
+                  <div className="flex w-full items-center justify-between px-0.5 pb-0.5 text-[9px] leading-none text-muted-foreground">
+                    <span>{row}-{pos.col + 1}</span>
+                    {isCorner || isCenter ? (
+                      <span
+                        aria-label={isCorner ? "Corner card" : "Centre card"}
+                        title={isCorner ? "Corner card" : "Centre card"}
+                        className={`h-1.5 w-1.5 rounded-full ${isCorner ? "bg-primary/50" : "bg-primary/80"}`}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
 
-                  {showAdvancedAnalysis && zone && significatorIndex !== -1 && !isSignificator && (
-                    <div className={`flex w-full items-center justify-center gap-0.5 pb-0.5 text-[9px] ${zone.color}`}>
-                      {getZoneIcon(zoneInfo.zone)}
-                      <span>{zoneInfo.distance}</span>
-                    </div>
-                  )}
-
-                  <CardCell
-                    card={card!}
-                    onCardClick={onCardClick}
-                    size="responsive"
-                    className="w-full cursor-pointer"
-                    selected={selectedCardId === card!.id}
-                    revealDelay={index * 16}
-                    positionLabel={isSignificator ? `Reading focus (${card!.name})` : zone?.name || undefined}
-                    positionDescription={
-                      isSignificator
-                        ? "Selected focus only; no person identity is assigned"
-                        : zone
-                          ? `${zone.description}; distance ${zoneInfo.distance}`
-                          : zoneInfo.direction
-                            ? `Distance ${zoneInfo.distance} from the reading focus`
-                            : undefined
-                    }
-                  />
+                <CardCell
+                  card={card!}
+                  onCardClick={onCardClick}
+                  size="responsive"
+                  className="w-full cursor-pointer"
+                  selected={selectedCardId === card!.id}
+                  revealDelay={index * 16}
+                  positionLabel={isSignificator ? `Significator (${card!.name})` : undefined}
+                  positionDescription={
+                    isSignificator
+                      ? "Significator in the drawn cards; no person identity is assigned"
+                      : undefined
+                  }
+                />
               </div>
             );
           })}
@@ -162,45 +132,31 @@ export function GrandTableauLayout({
       </div>
 
       {showAdvancedAnalysis && (
-      <div className="grid gap-2 sm:grid-cols-2">
-        {significatorIndex !== -1 && validCards[significatorIndex] && (
-          <div className="rounded-lg border border-primary/30 bg-primary/[0.03] px-3 py-2.5">
-            <h4 className="text-xs font-medium text-primary">Significator</h4>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {significators.length > 0 && (
+            <div className="rounded-lg border border-primary/30 bg-primary/[0.03] px-3 py-2.5">
+              <h4 className="text-xs font-medium text-primary">
+                {significators.length === 1 ? "Significator" : "Significators"}
+              </h4>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {significators
+                  .map(({ index, card }) => `${card.name} at position ${index + 1}`)
+                  .join(", ")}
+              </p>
+            </div>
+          )}
+          <div className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5">
+            <h4 className="text-xs font-medium text-muted-foreground">Corners</h4>
             <p className="mt-1 text-xs text-muted-foreground">
-              {validCards[significatorIndex].card.name} at position {significatorIndex + 1}
+              {GRAND_TABLEAU_CORNERS.map((i) => validCards[i]?.card.name).filter(Boolean).join(", ")}
             </p>
           </div>
-        )}
-        <div className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5">
-          <h4 className="text-xs font-medium text-muted-foreground">Corners</h4>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {GRAND_TABLEAU_CORNERS.map((i) => validCards[i]?.card.name).filter(Boolean).join(", ")}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5 sm:col-span-2">
-          <h4 className="text-xs font-medium text-muted-foreground">Centre four</h4>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {GRAND_TABLEAU_CENTER_CARDS.map((i) => validCards[i]?.card.name).filter(Boolean).join(", ")}
-          </p>
-        </div>
-      </div>
-      )}
-
-      {showAdvancedAnalysis && diagonals && (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { key: "topLeft", label: "Visible influences", cards: diagonals.topLeft },
-            { key: "bottomLeft", label: "Hidden influences", cards: diagonals.bottomLeft },
-            { key: "topRight", label: "Visible possibilities", cards: diagonals.topRight },
-            { key: "bottomRight", label: "Hidden possibilities", cards: diagonals.bottomRight },
-          ].map((diag) => (
-            <div key={diag.key} className="rounded-lg border border-border/50 bg-card/30 p-3">
-              <div className="text-xs font-medium text-foreground">{diag.label}</div>
-              <div className="mt-1 text-[11px] text-muted-foreground">
-                {diag.cards.length} card{diag.cards.length !== 1 ? "s" : ""}
-              </div>
-            </div>
-          ))}
+          <div className="rounded-lg border border-border/50 bg-card/30 px-3 py-2.5 sm:col-span-2">
+            <h4 className="text-xs font-medium text-muted-foreground">Centre four</h4>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {GRAND_TABLEAU_CENTER_CARDS.map((i) => validCards[i]?.card.name).filter(Boolean).join(", ")}
+            </p>
+          </div>
         </div>
       )}
     </div>

@@ -1,0 +1,122 @@
+[
+  {
+    "blindId": "H00-1",
+    "caseId": "whip-fox-relationship",
+    "architecture": "candidate-D"
+  },
+  {
+    "blindId": "H01-2",
+    "caseId": "whip-fox-relationship",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H02-3",
+    "caseId": "whip-fox-relationship",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H03-1",
+    "caseId": "love-distant",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H04-2",
+    "caseId": "love-distant",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H05-3",
+    "caseId": "love-distant",
+    "architecture": "candidate-D"
+  },
+  {
+    "blindId": "H06-1",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H07-2",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "candidate-D"
+  },
+  {
+    "blindId": "H08-3",
+    "caseId": "reg-b-happy-divorce",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H09-1",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H10-2",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "candidate-D"
+  },
+  {
+    "blindId": "H11-3",
+    "caseId": "reg-d-divorce-restore",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H12-1",
+    "caseId": "grand-tableau-finance",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H13-2",
+    "caseId": "grand-tableau-finance",
+    "architecture": "candidate-D"
+  },
+  {
+    "blindId": "H14-3",
+    "caseId": "grand-tableau-finance",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H15-1",
+    "caseId": "multilingual-dutch",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H16-2",
+    "caseId": "multilingual-dutch",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H17-3",
+    "caseId": "multilingual-dutch",
+    "architecture": "candidate-D"
+  },
+  {
+    "blindId": "H18-1",
+    "caseId": "multilingual-spanish",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H19-2",
+    "caseId": "multilingual-spanish",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H20-3",
+    "caseId": "multilingual-spanish",
+    "architecture": "candidate-D"
+  },
+  {
+    "blindId": "H21-1",
+    "caseId": "multilingual-japanese",
+    "architecture": "hybrid"
+  },
+  {
+    "blindId": "H22-2",
+    "caseId": "multilingual-japanese",
+    "architecture": "original-nlg"
+  },
+  {
+    "blindId": "H23-3",
+    "caseId": "multilingual-japanese",
+    "architecture": "candidate-D"
+  }
+]

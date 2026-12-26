@@ -54,7 +54,6 @@ describe("Élise Laurent editorial About page", () => {
       "A moment for yourself",
       "All you need is a little curiosity.",
       "Make yourself comfortable, and let&apos;s see what the cards have to",
-      "— Élise Laurent",
     ]) {
       expect(about, phrase).toContain(phrase);
     }
@@ -90,13 +89,14 @@ describe("Élise Laurent editorial About page", () => {
   });
 
   it("keeps detailed reading architecture on How Readings Work and preserves legal/privacy links", () => {
-    const how = read("app/how-readings-work/page.tsx");
+    const how = read("app/how-readings-work/page.tsx").replace(/\s+/g, " ");
     for (const phrase of [
-      "AI question understanding",
-      "Deterministic Lenormand interpretation",
-      "AI-assisted Answer polish",
-      "never the question",
-      "DeepSeek",
+      "Native facts and traditional knowledge",
+      "One DeepSeek Answer call and a server-side Reading",
+      "no separate understanding",
+      "concise English Answer",
+      "MCP: the same native engine without DeepSeek",
+      "without calling DeepSeek or any other paid LLM",
       "Copy for AI",
       "Daily Card",
     ]) {

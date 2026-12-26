@@ -85,15 +85,15 @@ describe("card detail layout and pair information", () => {
     expect(detail).not.toContain("card.combos || []");
   });
 
-  it("uses the canonical source-reviewed pair registry and labels native-derived readings separately", () => {
+  it("uses the canonical source-reviewed pair registry and labels contextual references separately", () => {
     expect(CANONICAL_PAIRS).toEqual([]);
     expect(detail).toContain("CANONICAL_PAIRS");
     expect(detail).toContain("sourceReviewedCombos");
     expect(detail).toContain("cardName={card.name}");
     expect(sections).toContain("Source-reviewed combinations");
     expect(sections).toContain("0 recorded");
-    expect(sections).toContain("Native engine-derived interpretations");
-    expect(sections).toContain("not\n            source-reviewed historical definitions");
+    expect(sections).toContain("Contextual pair reference");
+    expect(sections).toContain("source-reviewed historical doctrine");
     expect(sections).not.toContain("CURATED_PAIR_MEANINGS = [");
   });
 });

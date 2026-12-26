@@ -5,8 +5,9 @@ import { Check, Copy, AlertCircle, Sparkles } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { buildCopyForAIText } from "@/lib/copy-for-ai";
+import type { FollowUpContextEntry, FollowUpExchange } from "@/lib/interpretation/types";
 import type { ReadingCard } from "@/lib/types";
-import type { SignificatorPreference } from "@/lib/significator";
+import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { SpreadId } from "@/lib/spread-definitions";
 import {
   READING_ACTION_ICON_CLASS,
@@ -18,17 +19,14 @@ interface CopyForAIButtonProps {
   spreadId: SpreadId;
   question: string;
   drawn: ReadingCard[];
-  significatorPreference?: SignificatorPreference;
+  subjectGender?: SubjectGender;
   followUpQuestion?: string | null;
-  nativeReading?: { answer: string; reading: string } | null;
-  analysis?: import("@/lib/interpretation/schema").InterpretationPlan["analysis"] | null;
-  plan?: import("@/lib/interpretation/schema").InterpretationPlan | null;
-  facts?: import("@/lib/interpretation/structured-facts").SpreadFacts | null;
-  relationGraph?: import("@/lib/interpretation/relation-graph").RelationGraph | null;
-  narrativeSource?: "native" | "ai";
-  answerSource?: "native" | "ai";
-  explanationSource?: "native-deterministic";
-  narrativeFallbackReason?: string | null;
+  followUpAnswer?: string | null;
+  currentFollowUp?: FollowUpExchange | null;
+  followUps?: readonly FollowUpContextEntry[] | null;
+  previousFollowUps?: readonly FollowUpContextEntry[] | null;
+  followUpHistory?: readonly FollowUpContextEntry[] | null;
+  modelReading?: { answer: string; reading: string } | null;
   compact?: boolean;
 }
 
@@ -43,17 +41,14 @@ export function CopyForAIButton({
   spreadId,
   question,
   drawn,
-  significatorPreference = "both",
+  subjectGender = DEFAULT_SUBJECT_GENDER,
   followUpQuestion = null,
-  nativeReading = null,
-  analysis = null,
-  plan = null,
-  facts = null,
-  relationGraph = null,
-  narrativeSource,
-  answerSource,
-  explanationSource,
-  narrativeFallbackReason,
+  followUpAnswer = null,
+  currentFollowUp = null,
+  followUps = null,
+  previousFollowUps = null,
+  followUpHistory = null,
+  modelReading = null,
 }: CopyForAIButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [manualText, setManualText] = useState<string | null>(null);
@@ -65,17 +60,15 @@ export function CopyForAIButton({
 
   const handleCopy = async () => {
     // Build the export at activation time so it always mirrors the currently displayed reading.
-    const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
+    const text = buildCopyForAIText(spreadId, question, drawn, "both", {
       followUpQuestion,
-      nativeReading,
-      analysis,
-      plan,
-      facts,
-      relationGraph,
-      narrativeSource,
-      answerSource,
-      explanationSource,
-      narrativeFallbackReason,
+      followUpAnswer,
+      currentFollowUp,
+      followUps,
+      previousFollowUps,
+      followUpHistory,
+      modelReading,
+      subjectGender,
     });
     trackEvent("reading_copy_for_ai", { spreadId, cardCount: drawn.length });
     const ok = await copyTextToClipboard(text);
