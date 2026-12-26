@@ -1,3 +1,5 @@
+import { markdownToPlainText, stripRedundantReadingHeading } from "@/lib/reading-presentation";
+
 export interface ExportCard {
   id: number;
   name: string;
@@ -24,10 +26,10 @@ export function buildReadingPlainText(data: ReadingExportData): string {
   }
   lines.push("");
   lines.push("Answer");
-  lines.push(data.answer.trim());
+  lines.push(markdownToPlainText(data.answer));
   lines.push("");
   lines.push("Your Reading");
-  lines.push(data.reading.trim());
+  lines.push(markdownToPlainText(data.reading));
   return lines.join("\n");
 }
 
@@ -45,7 +47,7 @@ export function buildReadingMarkdown(data: ReadingExportData): string {
   lines.push("");
   lines.push("## Your Reading");
   lines.push("");
-  lines.push(data.reading.trim());
+  lines.push(stripRedundantReadingHeading(data.reading));
   lines.push("");
   return lines.join("\n");
 }

@@ -41,10 +41,12 @@ async function expectConsistentSections(page: Page) {
   expect(parseFloat(reading.dividerTopWidth)).toBeGreaterThan(0);
 }
 
-async function openReading(page: Page) {
+async function openReading(page: Page, reading?: string) {
   await mockInterpretation(page, {
     answer: "The cards favour measured progress.",
-    reading: "The Key opens the line after Mountain, with Heart at its source.",
+    reading:
+      reading ??
+      "- **Heart with Mountain**: An obstacle before the heart.\n- **Mountain with Key**: A way past the obstacle.",
   });
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill("Will this move forward?");
@@ -56,6 +58,21 @@ async function openReading(page: Page) {
   await page.getByRole("button", { name: "Start Reading", exact: true }).click();
   await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
 }
+
+const STRUCTURED_READING = [
+  "### Horizontal lines",
+  "",
+  "#### Top row",
+  "",
+  "- **Letter with Heart**: A written message of affection.",
+  "- **Heart with Key**: A heartfelt answer.",
+  "",
+  "### Vertical lines",
+  "",
+  "#### Left column",
+  "",
+  "- **Letter with Moon**: A message that stirs feeling.",
+].join("\n");
 
 test("Answer and Reading sections share identical presentation on desktop and mobile", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -70,8 +87,64 @@ test("Answer and Reading sections share identical presentation on desktop and mo
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test("Answer and Reading sections share identical presentation in saved history", async ({ page }) => {
-  await page.addInitScript(() => {
+test("Reading subsections have one clear hierarchy, muted gold headings and emphasised combination names", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openReading(page, STRUCTURED_READING);
+
+  const body = page.getByTestId("native-reading-body");
+  await expect(body.locator("h3")).toHaveText(["Horizontal lines", "Vertical lines"]);
+  await expect(body.locator("h4")).toHaveText(["Top row", "Left column"]);
+  await expect(body.locator("h2")).toHaveCount(0);
+  const display = page.getByTestId("native-reading");
+  await expect(display.getByRole("heading", { name: "Your reading", exact: true })).toHaveCount(1);
+  await expect(display.getByRole("heading", { name: "Reading", exact: true })).toHaveCount(0);
+  await expect(body.getByText("Reading", { exact: true })).toHaveCount(0);
+
+  const hierarchy = await body.evaluate((node) => {
+    const h3 = node.querySelector("h3")!;
+    const h4 = node.querySelector("h4")!;
+    const li = node.querySelector("li")!;
+    const strong = li.querySelector("strong")!;
+    const h3Style = getComputedStyle(h3);
+    const h4Style = getComputedStyle(h4);
+    return {
+      h3Font: h3Style.fontFamily,
+      h3Size: parseFloat(h3Style.fontSize),
+      h4Size: parseFloat(h4Style.fontSize),
+      h3Color: h3Style.color,
+      h4Color: h4Style.color,
+      bodyColor: getComputedStyle(node).color,
+      liWeight: getComputedStyle(li).fontWeight,
+      strongWeight: getComputedStyle(strong).fontWeight,
+      liBorder: getComputedStyle(li).borderTopWidth,
+      liLineHeight: parseFloat(getComputedStyle(li).lineHeight),
+      liFontSize: parseFloat(getComputedStyle(li).fontSize),
+    };
+  });
+  expect(hierarchy.h3Font).toContain("Cormorant Garamond");
+  expect(hierarchy.h4Size).toBeLessThan(hierarchy.h3Size);
+  expect(hierarchy.h3Color).not.toBe(hierarchy.bodyColor);
+  expect(hierarchy.h4Color).not.toBe(hierarchy.bodyColor);
+  expect(Number(hierarchy.strongWeight)).toBeGreaterThan(Number(hierarchy.liWeight));
+  expect(hierarchy.strongWeight).toBe("600");
+  expect(hierarchy.liBorder).toBe("0px");
+  expect(hierarchy.liLineHeight / hierarchy.liFontSize).toBeGreaterThanOrEqual(1.5);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(body.locator("h3")).toHaveText(["Horizontal lines", "Vertical lines"]);
+  const mobile = await body.evaluate((node) => ({
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    bodyWidth: node.getBoundingClientRect().width,
+    maxChildWidth: Math.max(...Array.from(node.children).map((child) => child.getBoundingClientRect().width)),
+  }));
+  expect(mobile.overflow).toBeLessThanOrEqual(1);
+  expect(mobile.maxChildWidth).toBeLessThanOrEqual(mobile.bodyWidth + 1);
+  await expectConsistentSections(page);
+});
+
+test("Answer and Reading sections share identical presentation in saved history and strip legacy Reading headings", async ({ page }) => {
+  const storedFull = `## Answer\nCommunication opens through a heartfelt message.\n\n## Reading\n\nReading\n\n${STRUCTURED_READING}`;
+  await page.addInitScript((interpretationFull) => {
     localStorage.setItem(
       "lenormand_readings",
       JSON.stringify([
@@ -85,19 +158,29 @@ test("Answer and Reading sections share identical presentation in saved history"
             { id: 24, name: "Heart", position: "Card 2" },
             { id: 33, name: "Key", position: "Card 3" },
           ],
-          interpretationFull:
-            "## Answer\nCommunication opens through a heartfelt message.\n\n## Reading\nThe saved reading body remains unchanged.",
+          interpretationFull,
         },
       ]),
     );
-  });
+  }, storedFull);
 
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/history");
   await page.getByRole("button", { name: /How will communication develop\?/ }).click();
+  const body = page.getByTestId("saved-reading-body");
+  await expect(body).toContainText("A written message of affection.");
+  await expect(body.locator("h3")).toHaveText(["Horizontal lines", "Vertical lines"]);
+  await expect(body.locator("h4")).toHaveText(["Top row", "Left column"]);
+  await expect(page.getByRole("heading", { name: "Reading", exact: true })).toHaveCount(0);
+  await expect(body.getByText("Reading", { exact: true })).toHaveCount(0);
   await expectConsistentSections(page);
+
+  const stored = await page.evaluate(() => localStorage.getItem("lenormand_readings"));
+  expect(JSON.parse(stored!)[0].interpretationFull).toBe(storedFull);
 });
 
 test("Answer and Reading sections share identical presentation in shared readings", async ({ page }) => {
+  const storedReading = `Reading\n\n${STRUCTURED_READING}`;
   const share = await page.request.post("/api/readings/share", {
     data: {
       t: "Lenormand Reading",
@@ -110,7 +193,7 @@ test("Answer and Reading sections share identical presentation in shared reading
       ],
       s: "sentence-3",
       a: "A measured yes.",
-      r: "The saved shared reading body.",
+      r: storedReading,
       v: "ai",
       subjectGender: "unspecified",
     },
@@ -118,8 +201,10 @@ test("Answer and Reading sections share identical presentation in shared reading
   expect(share.ok()).toBeTruthy();
   const { encoded } = (await share.json()) as { encoded: string };
   await page.goto(`/read/shared/${encodeURIComponent(encoded)}`);
-  await expect(page.getByTestId("native-reading-body")).toContainText(
-    "The saved shared reading body.",
-  );
+  const body = page.getByTestId("native-reading-body");
+  await expect(body).toContainText("A written message of affection.");
+  await expect(body.locator("h3")).toHaveText(["Horizontal lines", "Vertical lines"]);
+  await expect(page.getByRole("heading", { name: "Reading", exact: true })).toHaveCount(0);
+  await expect(body.getByText("Reading", { exact: true })).toHaveCount(0);
   await expectConsistentSections(page);
 });

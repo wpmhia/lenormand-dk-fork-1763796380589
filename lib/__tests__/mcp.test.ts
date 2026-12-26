@@ -307,8 +307,10 @@ describe("MCP native engine adapter", () => {
       true,
     );
     expect(output.reading).toContain(
-      "House 11: Woman (significator) in the house of Whip",
+      "**House 11**: Woman (significator) in the house of Whip",
     );
+    expect(output.reading).toContain("### Houses");
+    expect(output.reading).toMatch(/^#### Row 1$/m);
   });
 
   it("rejects invalid card counts, identifiers, duplicates and unknown spreads", () => {

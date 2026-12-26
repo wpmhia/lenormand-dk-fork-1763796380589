@@ -62,6 +62,34 @@ describe("authoritative reading export, copy and PDF", () => {
     expect(text).not.toContain("Reading Details");
   });
 
+  it("removes markdown syntax and redundant Reading headings from plain text and PDF exports", () => {
+    const structured = {
+      ...DATA,
+      reading: "Reading\n\n### Horizontal lines\n\n#### Top row\n\n- **Letter with Heart**: A written message of affection.\n- **Heart with Key**: A heartfelt answer.\n\n### Houses\n\n- **House 1**: Rider in its own house: News, messages, arrival, movement.",
+    };
+    const plain = buildReadingPlainText(structured);
+    expect(plain.match(/^Your Reading$/gm)).toHaveLength(1);
+    expect(plain).not.toContain("Reading\n\nReading");
+    expect(plain).not.toContain("**");
+    expect(plain).not.toMatch(/^#{1,6}\s/m);
+    expect(plain).not.toMatch(/^- /m);
+    expect(plain).toContain("Horizontal lines");
+    expect(plain).toContain("Top row");
+    expect(plain).toContain("Letter with Heart: A written message of affection.");
+    expect(plain).toContain("House 1: Rider in its own house");
+
+    const markdown = buildReadingMarkdown(structured);
+    expect(markdown.match(/^#{1,2} Your Reading$/gm)).toHaveLength(1);
+    expect(markdown).not.toMatch(/^## Your Reading\n\nReading/m);
+    expect(markdown.match(/^#{1,2} Reading$/gm)).toBeNull();
+
+    const pdf = new TextDecoder().decode(buildReadingPdf(structured));
+    expect(pdf).not.toMatch(/\*\*|###/);
+    expect(pdf).not.toContain("Reading\n\nReading");
+    expect(pdf).toContain("Horizontal lines");
+    expect(pdf).toContain("Letter with Heart: A written message of affection.");
+  });
+
   it("handles a long Grand Tableau export across pages without throwing", () => {
     const long = {
       ...DATA,

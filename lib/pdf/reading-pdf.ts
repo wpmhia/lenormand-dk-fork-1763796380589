@@ -1,5 +1,6 @@
 import type { ReadingExportData } from "@/lib/reading-export";
 import { readingFileName } from "@/lib/reading-export";
+import { markdownToPlainLines } from "@/lib/reading-presentation";
 
 export interface PdfLine {
   text: string;
@@ -57,6 +58,16 @@ function wrapLine(text: string, size: number, bold: boolean): string[] {
   return lines;
 }
 
+function pdfContentLines(source: string): PdfLine[] {
+  return markdownToPlainLines(source).map((line) => {
+    if (line.kind === "blank") return { text: "", size: 5 };
+    if (line.kind === "heading") return { text: line.text, bold: true, size: 12, gapBefore: 3 };
+    if (line.kind === "subheading") return { text: line.text, bold: true, size: 10.5, gapBefore: 2 };
+    if (line.kind === "item") return { text: line.text, size: 10.5 };
+    return { text: line.text, size: 11 };
+  });
+}
+
 export function readingPdfLines(data: ReadingExportData): PdfLine[] {
   const lines: PdfLine[] = [
     { text: "LENORMAND INTELLIGENCE", bold: true, size: 16 },
@@ -69,15 +80,10 @@ export function readingPdfLines(data: ReadingExportData): PdfLine[] {
     { text: data.cards.map((card) => `${card.position}. ${card.name} (#${card.id})`).join("   "), size: 10 },
     { text: "", size: 8 },
     { text: "Answer", bold: true, size: 13, gapBefore: 8 },
-    ...data.answer.trim().split(/\n{2,}/).flatMap((paragraph) => [
-      { text: paragraph, size: 11 },
-      { text: "", size: 5 },
-    ]),
+    ...pdfContentLines(data.answer),
+    { text: "", size: 5 },
     { text: "Your Reading", bold: true, size: 13, gapBefore: 8 },
-    ...data.reading.trim().split(/\n{2,}/).flatMap((paragraph) => [
-      { text: paragraph, size: 11 },
-      { text: "", size: 5 },
-    ]),
+    ...pdfContentLines(data.reading),
   ];
   return lines;
 }

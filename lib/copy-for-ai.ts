@@ -1,5 +1,6 @@
 import { getCardCatalogMap } from "@/lib/card-catalog";
 import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
+import { stripRedundantReadingHeading } from "@/lib/reading-presentation";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 import {
   normalizeFollowUpContext,
@@ -198,8 +199,9 @@ export function buildCopyForAiContext(
     if (options.modelReading.answer) {
       lines.push("", `Answer: ${options.modelReading.answer}`);
     }
-    if (options.modelReading.reading) {
-      lines.push("", options.modelReading.reading);
+    const readingBody = stripRedundantReadingHeading(options.modelReading.reading);
+    if (readingBody) {
+      lines.push("", readingBody);
     }
   }
   return lines.join("\n");

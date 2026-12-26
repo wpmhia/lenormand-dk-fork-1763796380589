@@ -97,6 +97,15 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(readingSection).toContain("sm:pt-6");
   });
 
+  it("strips a legacy leading Reading heading from the displayed reading without duplicating Your reading", () => {
+    const html = render({
+      reading: { ...READING, reading: "Reading\n\n### Horizontal lines\n\n- **Heart with Mountain**: An obstacle before the heart." },
+    });
+    expect(html.match(/<h2[^>]*>Your reading<\/h2>/g)).toHaveLength(1);
+    expect(html).not.toMatch(/<h1[^>]*>Reading<\/h1>|<h2[^>]*>Reading<\/h2>|<h3[^>]*>Reading<\/h3>/);
+    expect(html).toContain("An obstacle before the heart.");
+  });
+
   it("has no manual classification controls in the D reading view", () => {
     const html = render({ reading: READING });
     expect(html).not.toContain("correct reading focus");

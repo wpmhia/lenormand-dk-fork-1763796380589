@@ -13,6 +13,7 @@ import { ReadingPreparation } from "@/components/ReadingPreparation";
 import { CopyForAIButton } from "@/components/CopyForAIButton";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { buildFollowUpCopyText } from "@/lib/copy-for-ai";
+import { stripRedundantReadingHeading } from "@/lib/reading-presentation";
 import {
   READING_ACTION_ICON_CLASS,
   READING_ACTION_ICON_STROKE,
@@ -374,7 +375,8 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
 
   if (!reading) return null;
 
-  const mainReading = { answer: reading.answer, reading: reading.reading };
+  const readingBody = stripRedundantReadingHeading(reading.reading);
+  const mainReading = { answer: reading.answer, reading: readingBody };
 
   return (
     <div className="reading-crossfade-in space-y-4 sm:space-y-6" data-testid="native-reading">
@@ -388,7 +390,7 @@ export const NativeReadingDisplay = memo(function NativeReadingDisplay({
           testId="native-reading-body"
           className="border-t border-border/40 pt-4 sm:pt-6"
         >
-          <ReadingMarkdown>{reading.reading}</ReadingMarkdown>
+          <ReadingMarkdown>{readingBody}</ReadingMarkdown>
         </AnswerSection>
       </article>
 

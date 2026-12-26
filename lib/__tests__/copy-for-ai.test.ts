@@ -73,6 +73,24 @@ describe("Copy for AI: self-contained context from native spread facts", () => {
     expect(text).toContain("Heart meets Mountain, then Key.");
   });
 
+  it("normalizes a legacy duplicated Reading heading in the copied reading body", () => {
+    const text = buildCopyForAiContext(
+      "sentence-3",
+      "Will my relationship improve?",
+      [24, 21, 33].map((id, position) => ({ id, position })),
+      "both",
+      {
+        modelReading: {
+          answer: "Yes, with conditions.",
+          reading: "Reading\n\n### Horizontal lines\n\n- **Heart with Mountain**: An obstacle before the heart.",
+        },
+      },
+    );
+    expect(text).toContain("## Reading");
+    expect(text).not.toContain("## Reading\n\nReading");
+    expect(text).toContain("### Horizontal lines");
+  });
+
   it("sends nothing anywhere: the context is only built for pasting", () => {
     expect(buildCopyForAiContext.toString()).not.toMatch(/fetch\(|XMLHttpRequest/);
   });

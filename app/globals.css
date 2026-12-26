@@ -1023,16 +1023,26 @@
     line-height: 1.85;
     letter-spacing: 0.003em;
   }
-  .reading-copy h2, .reading-copy h3 {
-    @apply mb-2 font-display text-primary;
-    font-size: 1.35rem;
-    line-height: 1.25;
+  .reading-copy h2,
+  .reading-copy h3 {
+    @apply mb-2 mt-6 font-display font-medium leading-snug text-primary/90 first:mt-0;
+    font-size: 1.2rem;
   }
-  .reading-copy p { @apply mb-4 last:mb-0; }
-  .reading-copy ul { @apply mb-4 space-y-2 pl-5; }
-  .reading-copy li { @apply list-disc marker:text-primary/70; }
+  .reading-copy h4 {
+    @apply mb-1.5 mt-4 font-display font-medium leading-snug text-primary/75 first:mt-0;
+    font-size: 1.03rem;
+  }
+  .reading-copy p {
+    @apply mb-3 last:mb-0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .reading-copy ul { @apply mb-3 space-y-1.5 pl-0 last:mb-0; }
+  .reading-copy li {
+    @apply marker:text-primary/60;
+    line-height: inherit;
+  }
   .reading-copy strong { @apply font-semibold text-foreground; }
-  .reading-copy > div > p:first-child { @apply text-[1.04rem] leading-[1.88]; }
 
   .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0); }
   .pt-safe { padding-top: env(safe-area-inset-top, 0); }

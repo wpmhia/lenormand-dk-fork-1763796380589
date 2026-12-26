@@ -98,6 +98,15 @@ describe("saved reading interpretation presentation", () => {
     );
   });
 
+  it("strips a redundant leading Reading heading without altering the stored source", () => {
+    const full = "## Answer\nNews arrives soon.\n\n## Reading\n\nReading\n\n### Horizontal lines\n\n#### Top row\n\n- **Rider with Clover**: A small stroke of luck.";
+    const sections = splitSavedReadingInterpretation(full);
+    expect(sections.answer).toBe("News arrives soon.");
+    expect(sections.reading).not.toMatch(/^#*\s*Reading\b/i);
+    expect(sections.reading).toContain("### Horizontal lines");
+    expect(full).toContain("## Reading\n\nReading");
+  });
+
   it("handles answer-only and legacy plain-text saved interpretations", () => {
     expect(splitSavedReadingInterpretation("## Answer\nOnly the answer.")).toEqual({
       answer: "Only the answer.",
