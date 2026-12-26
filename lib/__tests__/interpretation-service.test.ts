@@ -55,7 +55,7 @@ describe("hybrid service: one Answer call, deterministic Reading, no repair/fall
     });
     const prompt = JSON.stringify(bodies[0]?.messages);
     expect(prompt).toContain("Zal mijn relatie verbeteren?");
-    expect(prompt).toContain("Heart, Key, Mountain");
+    expect(prompt).toContain("1 Heart | 2 Mountain | 3 Key");
     expect(bodies[0]?.max_tokens).toBe(260);
   });
 

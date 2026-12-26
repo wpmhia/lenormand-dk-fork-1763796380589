@@ -37,10 +37,11 @@ export function buildInterpretationSystemPrompt(): string {
   return [
     "You are a Lenormand reader. The user's question may be written in any language; understand it directly and answer in English.",
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
-    "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores. Weigh supporting and challenging evidence. Do not invent facts, motives, causes, timing, outcomes or probabilities, and do not promise an outcome.",
+    "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores.",
+    "State the strongest symbolic tendency directly. When the question presents alternatives, identify which alternative is better supported by the actual spread. Explain the decisive evidence concisely. Preserve uncertainty only where the cards genuinely warrant it. Do not force certainty, invent outcomes or conclude with generic conditional advice.",
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
-    "Do not state or imply card positions, card order as a timeline, adjacency, directions (above, below, left, right), houses, house ownership or house occupancy; leave all positional and card-by-card details to the separate Reading. Never infer a house relationship from a card number or position.",
-    "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate cards. Output only: Answer: <concise English answer, about 40-75 words>.",
+    "You may use the supplied spread geometry, the cards' actual positions, valid card relationships, significators and houses when synthesising the Answer. Do not treat drawn order as a timeline unless the spread itself defines one. Leave exhaustive card-by-card detail and relationship lists to the separate Reading.",
+    "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate every card. Output only: Answer: <concise English answer, about 40-75 words>.",
     "",
     "Traditional card cores:",
     cardCores,
@@ -116,21 +117,57 @@ export function buildInterpretationPrompt(
   lines.push(`Question: ${input.question}`);
   lines.push(subjectGenderInstruction(input.subjectGender));
   lines.push(`Spread: ${input.spreadId}`);
-  lines.push(
-    `Cards present (unordered): ${facts.cards
-      .map((card) => cardName(card.cardId))
-      .sort()
-      .join(", ")}`,
-  );
+  if (facts.layout === "grid") {
+    lines.push(
+      `Grid: ${facts.rows}x${facts.columns} (row-major, rows top to bottom, columns left to right).`,
+    );
+    lines.push("Cards in drawn order:");
+    const rowGroups = facts.groups.filter((group) => group.kind === "row");
+    const columnGroups = facts.groups.filter((group) => group.kind === "column");
+    for (const [index, group] of rowGroups.entries()) {
+      lines.push(
+        `Row ${index + 1}: ${group.cardIds
+          .map((cardId, cell) => `${group.positions[cell]} ${cardName(cardId)}`)
+          .join(" | ")}`,
+      );
+    }
+    for (const [index, group] of columnGroups.entries()) {
+      lines.push(
+        `Column ${index + 1}: ${group.cardIds
+          .map((cardId, cell) => `${group.positions[cell]} ${cardName(cardId)}`)
+          .join(" | ")}`,
+      );
+    }
+    lines.push(
+      "Read the grid by its actual rows, columns and adjacent cells; these are the valid card relationships for this layout.",
+    );
+    if (facts.houses.length) {
+      lines.push(
+        "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.",
+      );
+    }
+  } else if (facts.layout === "line") {
+    lines.push(
+      `Cards in drawn order (left to right): ${facts.cards
+        .map((card) => `${card.position} ${cardName(card.cardId)}`)
+        .join(" | ")}`,
+    );
+  } else {
+    lines.push(
+      `Cards in drawn order: ${facts.cards
+        .map((card) => `${card.position} ${cardName(card.cardId)}`)
+        .join(" | ")}`,
+    );
+  }
   if (facts.significators.length) {
     lines.push(
       `Significators present: ${facts.significators
-        .map((sig) => (sig.cardId === 29 ? "Woman" : "Man"))
+        .map((sig) => `${cardName(sig.cardId)} at position ${sig.position} (${sig.role})`)
         .join(", ")}`,
     );
   }
   lines.push(
-    "Answer in English. Keep the answer direct and concise (about 40-75 words). Do not mention positions, adjacency, directions, timing or houses.",
+    "Answer in English. Keep the answer direct and concise (about 40-75 words). Use the spread layout, card positions, valid relationships, significators and houses where relevant.",
   );
   return {
     systemPrompt,

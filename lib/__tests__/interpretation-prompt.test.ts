@@ -9,7 +9,7 @@ import {
 const GT_CARDS = [7, 8, 22, 17, 30, 35, 18, 25, 32, 20, 29, 27, 23, 34, 21, 24, 33, 12, 1, 4, 15, 3, 2, 26, 11, 10, 13, 9, 6, 16, 5, 14, 19, 31, 28, 36];
 
 describe("hybrid Answer prompt", () => {
-  it("sends the unchanged question, unordered cards and English-only answer instructions", () => {
+  it("sends the unchanged question, drawn card order and English-only answer instructions", () => {
     const question = "Zal mijn relatie verbeteren?";
     const prompt = buildInterpretationPrompt({
       spreadId: "sentence-3",
@@ -17,31 +17,41 @@ describe("hybrid Answer prompt", () => {
       cardIds: [24, 21, 33],
     });
     expect(prompt.userPrompt).toContain(`Question: ${question}`);
-    expect(prompt.userPrompt).toContain("Cards present (unordered): Heart, Key, Mountain");
+    expect(prompt.userPrompt).toContain("Cards in drawn order (left to right): 1 Heart | 2 Mountain | 3 Key");
+    expect(prompt.userPrompt).not.toContain("Cards present (unordered)");
+    expect(prompt.userPrompt).not.toContain("Heart, Key, Mountain");
     expect(prompt.userPrompt).toContain("Answer in English");
-    expect(prompt.userPrompt).not.toMatch(/position order|Cards 1-|Houses:|Grid|Reading:/);
     expect(prompt.promptVersion).toBe(INTERPRETATION_PROMPT_VERSION);
     expect(prompt.maxOutputTokens).toBe(ANSWER_MAX_OUTPUT_TOKENS);
-    expect(prompt.systemPrompt).toContain("Do not state or imply card positions");
+    expect(prompt.systemPrompt).toContain(
+      "State the strongest symbolic tendency directly. When the question presents alternatives, identify which alternative is better supported by the actual spread. Explain the decisive evidence concisely. Preserve uncertainty only where the cards genuinely warrant it. Do not force certainty, invent outcomes or conclude with generic conditional advice.",
+    );
+    expect(prompt.systemPrompt).toContain("valid card relationships, significators and houses");
+    expect(prompt.systemPrompt).not.toContain("Do not state or imply card positions");
     expect(prompt.systemPrompt).toContain("Do not write a Reading");
     expect(prompt.systemPrompt).toContain(
       "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
     );
   });
 
-  it("does not send positions, houses, grid geometry or contextual pair narratives for Grand Tableau", () => {
+  it("sends compact Grand Tableau rows, columns, significators and house convention", () => {
     const prompt = buildInterpretationPrompt({
       spreadId: "grand-tableau",
       question: "Should I stay or go?",
       cardIds: GT_CARDS,
     });
-    expect(prompt.userPrompt).toContain("Cards present (unordered):");
-    expect(prompt.userPrompt).not.toContain("Houses:");
-    expect(prompt.userPrompt).not.toContain("Grid 4x9");
-    expect(prompt.userPrompt).not.toMatch(/Cards in position order|Woman at \d/);
-    expect(prompt.userPrompt).not.toContain("Woman at");
-    expect(prompt.userPrompt).toContain("Significators present: Woman, Man");
+    expect(prompt.userPrompt).toContain("Grid: 4x9");
+    expect(prompt.userPrompt).toContain("Cards in drawn order:");
+    expect(prompt.userPrompt).toMatch(/Row 1: 1 Snake \|/);
+    expect(prompt.userPrompt).toContain("Column 1: 1 Snake |");
+    expect(prompt.userPrompt).toContain(
+      "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.",
+    );
+    expect(prompt.userPrompt).toContain("Significators present: Woman at position 11 (anima), Man at position 35 (animus)");
+    expect(prompt.userPrompt).not.toContain("Cards present (unordered)");
     expect(prompt.userPrompt).not.toContain("Conflict at work");
+    expect(prompt.systemPrompt).not.toContain("Do not state or imply card positions");
+    expect(prompt.systemPrompt).toContain("You may use the supplied spread geometry");
   });
 
   it("accepts one concise Answer and rejects model-generated Reading/Explanation output", () => {
@@ -67,7 +77,7 @@ describe("hybrid Answer prompt", () => {
     expect(parseInterpretationOutput("Answer: \u2014 Yes.")).toBe("Yes.");
   });
 
-  it("handles the real-world Dutch question without supplying positional facts or reading instructions", () => {
+  it("handles the real-world Dutch question with positional evidence allowed", () => {
     const question = "Zal meer relationele rust Mahican weer verliefd op me maken?";
     const prompt = buildInterpretationPrompt({
       spreadId: "grand-tableau",
@@ -75,10 +85,28 @@ describe("hybrid Answer prompt", () => {
       cardIds: GT_CARDS,
     });
     expect(prompt.userPrompt).toContain(`Question: ${question}`);
-    expect(prompt.systemPrompt).toContain("Do not state or imply card positions");
+    expect(prompt.systemPrompt).toContain("valid card relationships, significators and houses");
     expect(prompt.systemPrompt).toContain("Answer the actual question directly");
+    expect(prompt.systemPrompt).not.toContain("Do not state or imply card positions");
     expect(prompt.systemPrompt).not.toContain("all four rows");
     expect(prompt.systemPrompt).not.toContain("Reading: <");
+  });
+
+  it("produces different interpretation prompts for different Grand Tableau arrangements", () => {
+    const question = "Should I stay or go?";
+    const first = buildInterpretationPrompt({
+      spreadId: "grand-tableau",
+      question,
+      cardIds: GT_CARDS,
+    });
+    const reversed = buildInterpretationPrompt({
+      spreadId: "grand-tableau",
+      question,
+      cardIds: [...GT_CARDS].reverse(),
+    });
+    expect(first.userPrompt).not.toBe(reversed.userPrompt);
+    expect(first.userPrompt).toContain("Row 1: 1 Snake");
+    expect(reversed.userPrompt).toContain("Row 1: 1 Cross");
   });
 
   it("carries subject gender for pronouns only and keeps card facts and significators unchanged", () => {
@@ -100,9 +128,9 @@ describe("hybrid Answer prompt", () => {
     expect(male.userPrompt).toContain("he/him");
     expect(unspecified.userPrompt).toContain("unspecified");
     expect(unspecified.userPrompt).toMatch(/do not guess/i);
-    expect(female.userPrompt).toContain("Significators present: Woman");
-    expect(female.userPrompt).toContain("Cards present (unordered): Heart, Key, Mountain, Stars, Woman");
-    expect(female.userPrompt).not.toMatch(/position order|Houses:|Grid/);
+    expect(female.userPrompt).toContain("Significators present: Woman at position 2 (anima)");
+    expect(female.userPrompt).toContain("Cards in drawn order (left to right): 1 Heart | 2 Woman | 3 Mountain | 4 Key | 5 Stars");
+    expect(female.userPrompt).not.toContain("Cards present (unordered)");
   });
 
   it("carries subject gender into follow-up prompts too", () => {
