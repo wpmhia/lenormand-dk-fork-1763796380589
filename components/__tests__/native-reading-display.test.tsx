@@ -133,21 +133,53 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).not.toContain("deepseek");
   });
 
-  it("offers the follow-up block", () => {
+  it("offers a minimal follow-up input with the shortened placeholder", () => {
     const html = render({ reading: READING });
     expect(html).toContain("Ask a follow-up question");
-    expect(html).toContain("Same cards");
+    expect(html).toContain('placeholder="Ask a follow-up question…"');
+    expect(html).not.toContain("Same cards");
+    expect(html).not.toContain("interactive-card");
+    const inputTag = html.slice(html.indexOf("<input"), html.indexOf("/>", html.indexOf("<input")));
+    expect(inputTag).toContain('data-rr-is-password="true"');
+    expect(inputTag).toContain("rr-mask");
+    expect(inputTag).toContain("focus-visible:ring-2");
+    expect(inputTag).not.toContain("ring-offset-2");
   });
 
-  it("renders the follow-up answer when one exists", () => {
+  it("renders follow-up exchanges as reading prose without nested cards or repeated labels", () => {
     const html = render({
       reading: READING,
       followUpReading: { ...READING, answer: "The follow-up answer." },
       followUpHistory: [{ role: "user", content: "And later?" }],
     });
-    expect(html).toContain("Follow-up answer");
     expect(html).toContain("The follow-up answer.");
     expect(html).toContain("And later?");
+    expect(html).not.toMatch(/>Follow-up (?:question|answer)</);
+    expect(html).not.toContain("rounded-xl border border-selected-border");
+    expect(html).toContain("reading-copy min-w-0 flex-1 text-[1rem] text-foreground sm:text-[1.06rem]");
+    expect(html).toContain("font-medium leading-relaxed");
+  });
+
+  it("separates multiple follow-up exchanges with a subtle divider", () => {
+    const html = render({
+      reading: READING,
+      followUpHistory: [
+        { question: "First question?", answer: "First answer." },
+        { question: "Second question?", answer: "Second answer." },
+      ],
+    });
+    expect(html).toContain("border-t border-border/30 pt-5");
+    expect(html.match(/data-testid="follow-up-answer"/g)).toHaveLength(2);
+  });
+
+  it("keeps the follow-up error retry action", () => {
+    const html = render({
+      reading: READING,
+      followUpError: "The follow-up could not be generated.",
+      onRetryFollowUp: () => {},
+    });
+    expect(html).toContain("The follow-up could not be generated.");
+    expect(html).toContain("Try again");
   });
   it("hides the Answer while the one interpretation call is pending", () => {
     const html = render({ isPending: true, reading: READING });

@@ -214,99 +214,111 @@ function FollowUpBlock({
   };
 
   return (
-    <div className="space-y-3" data-testid="follow-up-block">
+    <div data-testid="follow-up-block">
       <details
-        className="interactive-card px-4 py-3"
+        className="border-t border-border/40 pt-4"
         data-selected={open ? "true" : "false"}
         open={open}
         onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
       >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-foreground">
-          <span>Ask a follow-up question</span>
-          <span className="text-xs font-normal text-muted-foreground">Same cards</span>
+        <summary className="focus-ring cursor-pointer list-none rounded-sm text-sm font-medium text-foreground/90 transition-colors hover:text-primary">
+          Ask a follow-up question
         </summary>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input
-            type="text"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") submit();
-            }}
-            placeholder="Ask about the same cards from another angle"
-            aria-label="Follow-up question"
-            maxLength={500}
-            data-rr-is-password="true"
-            className="rr-mask h-11 w-full rounded-lg border border-input bg-card/55 px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground hover:border-selected-border/40 focus-visible:border-selected-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          />
-          <Button
-            onClick={submit}
-            disabled={followUpPending || !draft.trim()}
-            className="h-11 shrink-0 rounded-full px-5"
+        <div className="mt-4 space-y-5">
+          {entries.length > 0 && (
+            <div className="rr-mask space-y-5" data-testid="follow-up-history">
+              {entries.map((entry, index) => {
+                const previousFollowUps: FollowUpExchange[] = entries
+                  .slice(0, index)
+                  .filter((item): item is DisplayFollowUp & { answer: string } =>
+                    Boolean(item.question && item.answer),
+                  )
+                  .map((item) => ({ question: item.question, answer: item.answer }));
+                return (
+                  <article
+                    key={`${index}-${entry.question}`}
+                    className={index > 0 ? "border-t border-border/30 pt-5" : undefined}
+                    data-testid={entry.answer ? "follow-up-answer" : "follow-up-pending-question"}
+                  >
+                    {entry.question ? (
+                      <p
+                        className="text-[1rem] font-medium leading-relaxed text-foreground sm:text-[1.06rem]"
+                        data-testid="follow-up-question"
+                      >
+                        {entry.question}
+                      </p>
+                    ) : null}
+                    {entry.answer ? (
+                      <>
+                        <div
+                          className={`rr-mask reading-copy min-w-0 flex-1 text-[1rem] text-foreground sm:text-[1.06rem] ${
+                            entry.question ? "mt-1.5" : ""
+                          }`}
+                        >
+                          <ReadingMarkdown>{entry.answer}</ReadingMarkdown>
+                        </div>
+                        <div className="mt-1 flex justify-end">
+                          <FollowUpActions
+                            spreadId={spreadId}
+                            originalQuestion={originalQuestion}
+                            drawnCards={drawnCards}
+                            subjectGender={subjectGender}
+                            previousFollowUps={previousFollowUps}
+                            followUp={{ question: entry.question, answer: entry.answer }}
+                            mainReading={mainReading}
+                          />
+                        </div>
+                      </>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          {followUpPending ? (
+            <div data-testid="follow-up-preparing">
+              <ReadingPreparation />
+            </div>
+          ) : null}
+          {followUpError && (
+            <div className="flex flex-wrap items-center justify-between gap-2" role="status">
+              <p className="text-sm text-destructive">{followUpError}</p>
+              {onRetryFollowUp && (
+                <Button type="button" variant="outline" size="sm" onClick={onRetryFollowUp} className="rounded-full">
+                  Try again
+                </Button>
+              )}
+            </div>
+          )}
+          <div
+            className={
+              entries.length > 0
+                ? "flex flex-col gap-2 border-t border-border/30 pt-4 sm:flex-row"
+                : "flex flex-col gap-2 sm:flex-row"
+            }
           >
-            Ask
-          </Button>
+            <input
+              type="text"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") submit();
+              }}
+              placeholder="Ask a follow-up question…"
+              aria-label="Follow-up question"
+              maxLength={500}
+              data-rr-is-password="true"
+              className="rr-mask h-11 w-full flex-1 rounded-lg border border-input/70 bg-transparent px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground/80 hover:border-border focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/15 focus-visible:ring-offset-0"
+            />
+            <Button
+              onClick={submit}
+              disabled={followUpPending || !draft.trim()}
+              className="h-11 shrink-0 rounded-full px-5"
+            >
+              Ask
+            </Button>
+          </div>
         </div>
-        {followUpError && (
-          <div className="mt-2 space-y-2" role="status">
-            <p className="text-sm text-destructive">{followUpError}</p>
-            {onRetryFollowUp && (
-              <Button type="button" variant="outline" size="sm" onClick={onRetryFollowUp} className="rounded-full">
-                Try again
-              </Button>
-            )}
-          </div>
-        )}
-        {entries.length > 0 && (
-          <div className="rr-mask mt-4 space-y-4 border-t border-border/50 pt-3">
-            {entries.map((entry, index) => {
-              const previousFollowUps: FollowUpExchange[] = entries
-                .slice(0, index)
-                .filter((item): item is DisplayFollowUp & { answer: string } =>
-                  Boolean(item.question && item.answer),
-                )
-                .map((item) => ({ question: item.question, answer: item.answer }));
-              return (
-                <article
-                  key={`${index}-${entry.question}`}
-                  className="space-y-2"
-                  data-testid={entry.answer ? "follow-up-answer" : "follow-up-pending-question"}
-                >
-                  {entry.question ? (
-                    <div data-testid="follow-up-question">
-                      <p className="text-xs font-medium text-primary">Follow-up question</p>
-                      <p className="mt-0.5 text-sm font-medium text-foreground">{entry.question}</p>
-                    </div>
-                  ) : null}
-                  {entry.answer ? (
-                    <div className="space-y-2 rounded-xl border border-selected-border/40 bg-selected/35 px-4 py-3">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="text-xs font-medium text-primary">Follow-up answer</p>
-                        <FollowUpActions
-                          spreadId={spreadId}
-                          originalQuestion={originalQuestion}
-                          drawnCards={drawnCards}
-                          subjectGender={subjectGender}
-                          previousFollowUps={previousFollowUps}
-                          followUp={{ question: entry.question, answer: entry.answer }}
-                          mainReading={mainReading}
-                        />
-                      </div>
-                      <div className="reading-copy text-sm leading-relaxed text-foreground">
-                        <ReadingMarkdown>{entry.answer}</ReadingMarkdown>
-                      </div>
-                    </div>
-                  ) : null}
-                </article>
-              );
-            })}
-          </div>
-        )}
-        {followUpPending ? (
-          <div className="mt-3" data-testid="follow-up-preparing">
-            <ReadingPreparation />
-          </div>
-        ) : null}
       </details>
     </div>
   );
