@@ -68,6 +68,49 @@ function cardCore(id: number): string {
   return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
 }
 
+function appendSpreadGeometry(
+  lines: string[],
+  facts: ReturnType<typeof buildSpreadFacts>,
+  includeCardMeanings = false,
+): void {
+  const label = (id: number) =>
+    includeCardMeanings ? `${cardName(id)} (${cardCore(id)})` : cardName(id);
+  if (facts.layout === "grid") {
+    lines.push(
+      `Grid: ${facts.rows}x${facts.columns} (row-major, rows top to bottom, columns left to right).`,
+    );
+    lines.push("Cards in drawn order:");
+    const rowGroups = facts.groups.filter((group) => group.kind === "row");
+    for (const [index, group] of rowGroups.entries()) {
+      lines.push(
+        `Row ${index + 1}: ${group.cardIds
+          .map((cardId, cell) => `${group.positions[cell]} ${label(cardId)}`)
+          .join(" | ")}`,
+      );
+    }
+    lines.push(
+      "Read the grid by its actual rows, columns and adjacent cells; these are the valid card relationships for this layout.",
+    );
+    if (facts.houses.length) {
+      lines.push(
+        "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.",
+      );
+    }
+  } else if (facts.layout === "line") {
+    lines.push(
+      `Cards in drawn order (left to right): ${facts.cards
+        .map((card) => `${card.position} ${label(card.cardId)}`)
+        .join(" | ")}`,
+    );
+  } else {
+    lines.push(
+      `Cards in drawn order: ${facts.cards
+        .map((card) => `${card.position} ${label(card.cardId)}`)
+        .join(" | ")}`,
+    );
+  }
+}
+
 export function buildInterpretationPrompt(
   input: InterpretationPromptInput,
 ): BuiltInterpretationPrompt {
@@ -82,12 +125,7 @@ export function buildInterpretationPrompt(
     lines.push(`Original question: ${input.originalQuestion!.trim()}`);
     lines.push(subjectGenderInstruction(input.subjectGender));
     lines.push(`Spread: ${input.spreadId}`);
-    lines.push("Cards in position:");
-    for (const card of facts.cards) {
-      lines.push(
-        `- Position ${card.position}: ${cardName(card.cardId)}. ${cardCore(card.cardId)}`,
-      );
-    }
+    appendSpreadGeometry(lines, facts, true);
     if (facts.significators.length) {
       lines.push(
         `Significators: ${facts.significators
@@ -117,48 +155,7 @@ export function buildInterpretationPrompt(
   lines.push(`Question: ${input.question}`);
   lines.push(subjectGenderInstruction(input.subjectGender));
   lines.push(`Spread: ${input.spreadId}`);
-  if (facts.layout === "grid") {
-    lines.push(
-      `Grid: ${facts.rows}x${facts.columns} (row-major, rows top to bottom, columns left to right).`,
-    );
-    lines.push("Cards in drawn order:");
-    const rowGroups = facts.groups.filter((group) => group.kind === "row");
-    const columnGroups = facts.groups.filter((group) => group.kind === "column");
-    for (const [index, group] of rowGroups.entries()) {
-      lines.push(
-        `Row ${index + 1}: ${group.cardIds
-          .map((cardId, cell) => `${group.positions[cell]} ${cardName(cardId)}`)
-          .join(" | ")}`,
-      );
-    }
-    for (const [index, group] of columnGroups.entries()) {
-      lines.push(
-        `Column ${index + 1}: ${group.cardIds
-          .map((cardId, cell) => `${group.positions[cell]} ${cardName(cardId)}`)
-          .join(" | ")}`,
-      );
-    }
-    lines.push(
-      "Read the grid by its actual rows, columns and adjacent cells; these are the valid card relationships for this layout.",
-    );
-    if (facts.houses.length) {
-      lines.push(
-        "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.",
-      );
-    }
-  } else if (facts.layout === "line") {
-    lines.push(
-      `Cards in drawn order (left to right): ${facts.cards
-        .map((card) => `${card.position} ${cardName(card.cardId)}`)
-        .join(" | ")}`,
-    );
-  } else {
-    lines.push(
-      `Cards in drawn order: ${facts.cards
-        .map((card) => `${card.position} ${cardName(card.cardId)}`)
-        .join(" | ")}`,
-    );
-  }
+  appendSpreadGeometry(lines, facts);
   if (facts.significators.length) {
     lines.push(
       `Significators present: ${facts.significators

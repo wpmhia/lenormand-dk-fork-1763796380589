@@ -43,7 +43,10 @@ describe("hybrid Answer prompt", () => {
     expect(prompt.userPrompt).toContain("Grid: 4x9");
     expect(prompt.userPrompt).toContain("Cards in drawn order:");
     expect(prompt.userPrompt).toMatch(/Row 1: 1 Snake \|/);
-    expect(prompt.userPrompt).toContain("Column 1: 1 Snake |");
+    expect(prompt.userPrompt).toContain(
+      "Grid: 4x9 (row-major, rows top to bottom, columns left to right).",
+    );
+    expect(prompt.userPrompt).not.toContain("Column 1:");
     expect(prompt.userPrompt).toContain(
       "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.",
     );
@@ -144,5 +147,25 @@ describe("hybrid Answer prompt", () => {
     expect(prompt.userPrompt).toContain("Subject gender of the person asked about: female");
     expect(prompt.userPrompt).toContain("she/her");
     expect(prompt.userPrompt).toContain("Current follow-up question: And what about next month?");
+    expect(prompt.userPrompt).toContain("Cards in drawn order (left to right): 1 Heart");
+  });
+
+  it("reuses compact grid geometry, houses and drawn order for Grand Tableau follow-ups", () => {
+    const prompt = buildInterpretationPrompt({
+      spreadId: "grand-tableau",
+      question: "What about next month?",
+      originalQuestion: "Should I stay or go?",
+      cardIds: GT_CARDS,
+    });
+    expect(prompt.userPrompt).toContain(
+      "Grid: 4x9 (row-major, rows top to bottom, columns left to right).",
+    );
+    expect(prompt.userPrompt).toMatch(/Row 1: 1 Snake \(/);
+    expect(prompt.userPrompt).not.toContain("Column 1:");
+    expect(prompt.userPrompt).toContain(
+      "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.",
+    );
+    expect(prompt.userPrompt).toContain("Significators: Woman at position 11 (anima), Man at position 35 (animus)");
+    expect(prompt.userPrompt).not.toContain("Cards in position:");
   });
 });
