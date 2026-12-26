@@ -1,31 +1,53 @@
 import { describe, expect, it } from "vitest";
-import { significatorToPreference } from "@/lib/significator";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { buildCopyForAIText } from "@/lib/copy-for-ai";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 
-describe("significator choice: one mapping, carried into the copied prompt", () => {
-  it("maps the UI choice to the reading preference", () => {
-    expect(significatorToPreference("anima")).toBe("woman");
-    expect(significatorToPreference("animus")).toBe("man");
-    expect(significatorToPreference("none")).toBe("both");
-  });
+const root = resolve(__dirname, "../..");
+const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 
+describe("significators: both are included automatically", () => {
   const woman = CARD_CATALOG.find((c) => c.name === "Woman")!.id;
-  const rider = CARD_CATALOG.find((c) => c.name === "Rider")!.id;
-  const clover = CARD_CATALOG.find((c) => c.name === "Clover")!.id;
+  const man = CARD_CATALOG.find((c) => c.name === "Man")!.id;
   const cards = [
     { id: woman, position: 0 },
-    { id: rider, position: 1 },
-    { id: clover, position: 2 },
+    { id: man, position: 1 },
+    { id: 1, position: 2 },
   ];
 
-  it("includes the Woman significator position when the woman focus is chosen", () => {
-    const text = buildCopyForAIText("sentence-3", "Q", cards, significatorToPreference("anima"));
+  it("includes both Woman and Man in Copy for AI", () => {
+    const text = buildCopyForAIText("sentence-3", "Q", cards, "both");
     expect(text).toContain("Significator: Woman at position 1 (anima)");
+    expect(text).toContain("Significator: Man at position 2 (animus)");
   });
 
-  it("includes no Reading focus label when no significator is chosen", () => {
-    const text = buildCopyForAIText("sentence-3", "Q", cards, significatorToPreference("none"));
-    expect(text).not.toContain("Reading focus");
+  it("removes the focus selector and focus-specific UI wiring", () => {
+    const header = read("components/reading/ReadingHeader.tsx");
+    const viewer = read("components/ReadingViewer.tsx");
+    const layout = read("components/reading/GrandTableauLayout.tsx");
+    const page = read("app/read/new/page.tsx");
+    const hook = read("hooks/useReading.ts");
+    const copyButton = read("components/CopyForAIButton.tsx");
+    const actions = read("components/reading/ReadingActions.tsx");
+    const native = read("components/NativeReadingDisplay.tsx");
+
+    for (const source of [header, viewer, layout, page, hook, copyButton, actions, native]) {
+      expect(source).not.toContain("significatorType");
+      expect(source).not.toContain("onSignificatorChange");
+      expect(source).not.toContain("significatorToPreference");
+      expect(source).not.toMatch(/Reading focus/);
+    }
+    for (const source of [header, viewer, layout, page, copyButton, actions, native]) {
+      expect(source).not.toContain("significatorPreference");
+    }
+    expect(hook.match(/significatorPreference: "both"/g)).toHaveLength(2);
+    expect(header).not.toContain("Woman (29)");
+    expect(header).not.toContain("Man (28)");
+    expect(header).not.toContain("About reading focus");
+    expect(viewer).toContain("SIGNIFICATOR_CARDS");
+    expect(hook).toContain('significatorPreference: "both"');
+    expect(copyButton).toContain('buildCopyForAIText(spreadId, question, drawn, "both"');
+    expect(layout).toContain("Grid geometry");
   });
 });

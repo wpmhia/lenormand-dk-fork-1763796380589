@@ -8,7 +8,6 @@ import { trackEvent } from "@/lib/analytics";
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
 import { buildReadingPlainText, type ExportCard, type ReadingExportData } from "@/lib/reading-export";
-import type { SignificatorPreference } from "@/lib/significator";
 import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { ReadingCard } from "@/lib/types";
 import {
@@ -23,7 +22,6 @@ export interface ReadingActionsProps {
   spreadId: SpreadId;
   question: string;
   drawn: ReadingCard[];
-  significatorPreference?: SignificatorPreference;
   subjectGender?: SubjectGender;
   reading: {
     answer: string;
@@ -64,7 +62,6 @@ export function ReadingActions({
   spreadId,
   question,
   drawn,
-  significatorPreference = "both",
   subjectGender = DEFAULT_SUBJECT_GENDER,
   reading,
   followUpQuestion = null,
@@ -126,7 +123,6 @@ export function ReadingActions({
         spreadId={spreadId}
         question={question}
         drawn={drawn}
-        significatorPreference={significatorPreference}
         subjectGender={subjectGender}
         followUpQuestion={followUpQuestion}
         modelReading={{ answer: reading.answer, reading: reading.reading }}

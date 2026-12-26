@@ -9,7 +9,7 @@ import {
 import { getKnowledgeBankPairNote } from "@/lib/learn/combinations";
 import { getDefinition } from "@/lib/spread-definitions";
 import type { SpreadId } from "@/lib/spread-definitions";
-import { getDiagonalCards, SignificatorType, SIGNIFICATOR_CARDS } from "@/lib/spreads";
+import { SIGNIFICATOR_CARDS } from "@/lib/spreads";
 import { MemoizedCard } from "./Card";
 import { CardImage } from "./CardImage";
 import { CardArtworkButton } from "./CardArtworkButton";
@@ -32,8 +32,6 @@ interface ReadingViewerProps {
   showReadingHeader?: boolean;
   spreadId?: SpreadId;
   disableAnimations?: boolean;
-  significatorType: SignificatorType;
-  onSignificatorChange: (value: SignificatorType) => void;
 }
 
 export const ReadingViewer = memo(function ReadingViewer({
@@ -44,8 +42,6 @@ export const ReadingViewer = memo(function ReadingViewer({
   showReadingHeader = true,
   spreadId,
   disableAnimations = false,
-  significatorType,
-  onSignificatorChange,
 }: ReadingViewerProps) {
   const [selectedCard, setSelectedCard] = useState<CardType | null>(null);
   const [shareClicked, setShareClicked] = useState(false);
@@ -54,13 +50,12 @@ export const ReadingViewer = memo(function ReadingViewer({
   const cardIndex = useMemo(() => new Map(allCards.map((c) => [c.id, c])), [allCards]);
   const getCardByIdMemo = useCallback((id: number) => cardIndex.get(id), [cardIndex]);
 
-  const significatorCardId = significatorType !== "none" ? SIGNIFICATOR_CARDS[significatorType] : -1;
-  const significatorIndex = reading.cards.findIndex((c) => c.id === significatorCardId);
-
-  const diagonals = useMemo(() => {
-    if (reading.layoutType !== 36 || significatorIndex === -1) return null;
-    return getDiagonalCards(significatorIndex, reading.cards.map((c) => c.id));
-  }, [reading, significatorIndex]);
+  const significatorIndices = useMemo(() => {
+    if (reading.layoutType !== 36) return [];
+    return [SIGNIFICATOR_CARDS.anima, SIGNIFICATOR_CARDS.animus]
+      .map((cardId) => reading.cards.findIndex((card) => card.id === cardId))
+      .filter((index) => index >= 0);
+  }, [reading.cards, reading.layoutType]);
 
   const effectiveSpreadId = useMemo<SpreadId | null>(() => {
     if (spreadId && getDefinition(spreadId)) return spreadId;
@@ -99,10 +94,7 @@ export const ReadingViewer = memo(function ReadingViewer({
   return (
     <div className="space-y-3 sm:space-y-4">
       <ReadingHeader
-        reading={reading}
         spreadId={effectiveSpreadId ?? undefined}
-        significatorType={significatorType}
-        onSignificatorChange={onSignificatorChange}
         onShare={onShare}
         showShareButton={showShareButton}
         showReadingHeader={showReadingHeader}
@@ -117,12 +109,10 @@ export const ReadingViewer = memo(function ReadingViewer({
         <ReadingLayout
           reading={reading}
           spreadId={effectiveSpreadId ?? undefined}
-            showAdvancedAnalysis={showAdvancedAnalysis}
-          significatorType={significatorType}
+          showAdvancedAnalysis={showAdvancedAnalysis}
           onToggleAnalysis={() => setShowAdvancedAnalysis(!showAdvancedAnalysis)}
           onCardClick={setSelectedCard}
-          significatorIndex={significatorIndex}
-          diagonals={diagonals}
+          significatorIndices={significatorIndices}
           getCardByIdMemo={getCardByIdMemo}
           selectedCardId={selectedCard?.id ?? null}
         />

@@ -66,5 +66,10 @@ describe("subject gender selector", () => {
     expect(read("components/NativeReadingDisplay.tsx")).toContain("subjectGender={subjectGender}");
     expect(read("components/CopyForAIButton.tsx")).toContain("subjectGender,");
     expect(read("app/read/shared/[encoded]/SharedReadingClient.tsx")).toContain("subjectGender");
+    expect(page).not.toContain("significatorType");
+    expect(page).not.toContain("significatorToPreference");
+    expect(hook).not.toContain("significatorType");
+    expect(hook).toContain('significatorPreference: "both"');
+    expect(read("components/reading/ReadingHeader.tsx")).not.toContain("Reading focus");
   });
 });

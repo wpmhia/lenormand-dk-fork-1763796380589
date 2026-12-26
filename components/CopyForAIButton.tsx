@@ -7,7 +7,6 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 import { buildCopyForAIText } from "@/lib/copy-for-ai";
 import type { FollowUpContextEntry, FollowUpExchange } from "@/lib/interpretation/types";
 import type { ReadingCard } from "@/lib/types";
-import type { SignificatorPreference } from "@/lib/significator";
 import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { SpreadId } from "@/lib/spread-definitions";
 import {
@@ -20,7 +19,6 @@ interface CopyForAIButtonProps {
   spreadId: SpreadId;
   question: string;
   drawn: ReadingCard[];
-  significatorPreference?: SignificatorPreference;
   subjectGender?: SubjectGender;
   followUpQuestion?: string | null;
   followUpAnswer?: string | null;
@@ -43,7 +41,6 @@ export function CopyForAIButton({
   spreadId,
   question,
   drawn,
-  significatorPreference = "both",
   subjectGender = DEFAULT_SUBJECT_GENDER,
   followUpQuestion = null,
   followUpAnswer = null,
@@ -63,7 +60,7 @@ export function CopyForAIButton({
 
   const handleCopy = async () => {
     // Build the export at activation time so it always mirrors the currently displayed reading.
-    const text = buildCopyForAIText(spreadId, question, drawn, significatorPreference, {
+    const text = buildCopyForAIText(spreadId, question, drawn, "both", {
       followUpQuestion,
       followUpAnswer,
       currentFollowUp,

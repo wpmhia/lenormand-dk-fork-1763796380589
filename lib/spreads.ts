@@ -46,8 +46,6 @@ if (!defaultSpread) {
 
 export const DEFAULT_SPREAD: Spread = defaultSpread;
 
-export type SignificatorType = "anima" | "animus" | "none";
-
 export interface GrandTableauPosition {
   index: number;
   row: number;

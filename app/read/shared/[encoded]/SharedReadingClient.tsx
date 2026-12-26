@@ -271,8 +271,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
           showShareButton={true}
           onShare={handleShare}
           showReadingHeader={false}
-          significatorType="none"
-          onSignificatorChange={() => {}}
         />
 
         {/* Card meanings now accessed via hover on spread cards - removed redundant section */}
@@ -287,7 +285,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                     spreadId={getSpreadIdFromLayoutType(reading.layoutType)!}
                     question={reading.question ?? ""}
                     drawn={reading.cards}
-                    significatorPreference="both"
                     subjectGender={subjectGender}
                   />
                   <div className="flex items-center justify-center gap-1 pt-1">
@@ -328,7 +325,6 @@ export default function SharedReadingClient({ encoded }: { encoded: string }) {
                 spreadId={getSpreadIdFromLayoutType(reading.layoutType) ?? "sentence-3"}
                 question={reading.question ?? ""}
                 drawnCards={reading.cards}
-                significatorPreference="both"
                 subjectGender={subjectGender}
                 completionId={null}
                 showFollowUp={false}

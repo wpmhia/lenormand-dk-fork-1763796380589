@@ -33,11 +33,13 @@ test("@smoke one interpretation call appears automatically after the cards are d
 
 test("@smoke shared link requests one interpretation and shows Answer first", async ({ page }) => {
   let interpretationCalls = 0;
+  const bodies: Record<string, unknown>[] = [];
   await mockInterpretation(page, {
     answer: ANSWER,
     reading: READING,
-    onRequest: () => {
+    onRequest: (body) => {
       interpretationCalls += 1;
+      bodies.push(body);
     },
   });
 
@@ -64,6 +66,7 @@ test("@smoke shared link requests one interpretation and shows Answer first", as
   await expect(page.getByTestId("native-reading-body")).toContainText(READING);
   await expect(page.getByTestId("follow-up-block")).toHaveCount(0);
   expect(interpretationCalls).toBe(1);
+  expect(bodies[0]?.significatorPreference).toBe("both");
 });
 
 

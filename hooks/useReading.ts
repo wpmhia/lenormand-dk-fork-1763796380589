@@ -10,9 +10,7 @@ import {
   type InterpretationRequest,
   type ModelReading,
 } from "@/lib/interpretation/types";
-import type { SignificatorType } from "@/lib/spreads";
 import type { SpreadId } from "@/lib/spread-definitions";
-import { significatorToPreference } from "@/lib/significator";
 import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import type { ReadingCard } from "@/lib/types";
 
@@ -51,7 +49,6 @@ export function useReading(
   drawnCards: ReadingCard[],
   selectedSpreadId: SpreadId,
   enabled: boolean = true,
-  significatorType: SignificatorType = "none",
   subjectGender: SubjectGender = DEFAULT_SUBJECT_GENDER,
 ): UseReadingReturn {
   const [reading, setReading] = useState<ModelReading | null>(null);
@@ -92,11 +89,11 @@ export function useReading(
     setIsPending(true);
     setError(null);
     setReading(null);
-    const input = {
+    const input: InterpretationRequest = {
       spreadId: selectedSpreadId,
       question: trimmedQuestion,
       cardIds: drawnCards.map((card) => card.id),
-      significatorPreference: significatorToPreference(significatorType),
+      significatorPreference: "both",
       subjectGender,
     };
 
@@ -132,7 +129,7 @@ export function useReading(
       cancelled = true;
       controller.abort();
     };
-  }, [enabled, hasCards, drawnCards, selectedSpreadId, trimmedQuestion, significatorType, subjectGender, retryToken]);
+  }, [enabled, hasCards, drawnCards, selectedSpreadId, trimmedQuestion, subjectGender, retryToken]);
 
   const retry = useCallback(() => {
     setError(null);
@@ -170,7 +167,7 @@ export function useReading(
         question: trimmed,
         originalQuestion: trimmedQuestion,
         cardIds: drawnCards.map((card) => card.id),
-        significatorPreference: significatorToPreference(significatorType),
+        significatorPreference: "both",
         subjectGender,
         followUps: priorFollowUps,
       };
@@ -203,7 +200,7 @@ export function useReading(
           setFollowUpPending(false);
         });
     },
-    [reading, selectedSpreadId, trimmedQuestion, drawnCards, significatorType, subjectGender, followUpHistory],
+    [reading, selectedSpreadId, trimmedQuestion, drawnCards, subjectGender, followUpHistory],
   );
 
   const retryFollowUp = useCallback(() => {

@@ -91,6 +91,19 @@ describe("Copy for AI: self-contained context from native spread facts", () => {
     expect(text).toContain("### Horizontal lines");
   });
 
+  it("includes both significators and keeps subject gender for pronouns only", () => {
+    const text = buildCopyForAiContext(
+      "sentence-3",
+      "Q?",
+      [29, 28, 24].map((id, position) => ({ id, position })),
+      undefined,
+      { subjectGender: "female" },
+    );
+    expect(text).toContain("Significator: Woman at position 1 (anima)");
+    expect(text).toContain("Significator: Man at position 2 (animus)");
+    expect(text).toContain("Subject gender of the person asked about: female");
+  });
+
   it("sends nothing anywhere: the context is only built for pasting", () => {
     expect(buildCopyForAiContext.toString()).not.toMatch(/fetch\(|XMLHttpRequest/);
   });

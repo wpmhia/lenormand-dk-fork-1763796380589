@@ -43,6 +43,7 @@ for (const spread of SPREADS) {
     await expect(page.getByTestId("native-answer")).toBeVisible({ timeout: 15_000 });
     expect(bodies).toHaveLength(1);
     expect(bodies[0]?.subjectGender).toBe("female");
+    expect(bodies[0]?.significatorPreference).toBe("both");
   });
 }
 
@@ -103,6 +104,7 @@ test("virtual entry carries Female through history, follow-up, Copy for AI and S
 
   await expect(page.getByTestId("native-answer")).toContainText("Initial answer.", { timeout: 15_000 });
   expect(bodies[0]?.subjectGender).toBe("female");
+  expect(bodies[0]?.significatorPreference).toBe("both");
 
   const stored = await page.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem("lenormand_readings") ?? "[]") as { subjectGender?: string }[];
@@ -115,6 +117,7 @@ test("virtual entry carries Female through history, follow-up, Copy for AI and S
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByTestId("follow-up-answer")).toContainText("Follow-up answer.", { timeout: 15_000 });
   expect(bodies[1]?.subjectGender).toBe("female");
+  expect(bodies[1]?.significatorPreference).toBe("both");
 
   await page.getByTestId("reading-actions").getByRole("button", { name: "Copy for AI" }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());

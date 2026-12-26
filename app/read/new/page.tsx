@@ -9,13 +9,11 @@ import { BackLink } from "@/components/BackLink";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Spade } from "lucide-react";
 import { getCards } from "@/lib/data";
-import { significatorToPreference } from "@/lib/significator";
 import { DEFAULT_SUBJECT_GENDER, type SubjectGender } from "@/lib/subject-gender";
 import {
   DEFAULT_SPREAD,
   getSpreadById,
   Spread,
-  SignificatorType,
 } from "@/lib/spreads";
 import { useReading } from "@/hooks/useReading";
 import { useAutoSaveReading } from "@/hooks/useAutoSaveReading";
@@ -77,7 +75,6 @@ function NewReadingPageContent() {
   // Dialog state
   const [lastResetParam, setLastResetParam] = useState<string | null>(null);
   const [readingSaved, setReadingSaved] = useState(false);
-  const [significatorType, setSignificatorType] = useState<SignificatorType>("none");
   const [subjectGender, setSubjectGender] = useState<SubjectGender>(DEFAULT_SUBJECT_GENDER);
   const {
     reading: nativeReading,
@@ -95,7 +92,6 @@ function NewReadingPageContent() {
     drawnCards,
     selectedSpread.id,
     step === "results",
-    significatorType,
     subjectGender,
   );
 
@@ -144,7 +140,6 @@ function NewReadingPageContent() {
       setSelectedSpread(DEFAULT_SPREAD);
       setError("");
       setReadingSaved(false);
-      setSignificatorType("none");
       setSubjectGender(DEFAULT_SUBJECT_GENDER);
 
       resetNativeReading();
@@ -405,8 +400,6 @@ function NewReadingPageContent() {
                   reading={readingObj}
                   allCards={allCards}
                   spreadId={selectedSpread.id}
-                  significatorType={significatorType}
-                  onSignificatorChange={setSignificatorType}
                   onShare={nativeReading && !nativePending ? handleShare : undefined}
                 />
               ) : (
@@ -430,7 +423,6 @@ function NewReadingPageContent() {
                       spreadId={selectedSpread.id}
                       question={question}
                       drawnCards={drawnCards}
-                      significatorPreference={significatorToPreference(significatorType)}
                       subjectGender={subjectGender}
                       completionId={completionId}
                     />

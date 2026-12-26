@@ -32,7 +32,6 @@ const base: Record<string, unknown> = {
   spreadId: "sentence-3" as const,
   question: QUESTION,
   drawnCards: [1, 2, 3].map((id, position) => ({ id, position })),
-  significatorPreference: "both" as const,
   completionId: null,
 };
 
