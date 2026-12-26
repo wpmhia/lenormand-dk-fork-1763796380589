@@ -1,16 +1,31 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockInterpretation } from "./support/interpretation";
+import { buildDeterministicReading } from "../lib/interpretation/nlg";
+const GENERATED_LINE_READING = buildDeterministicReading({
+  spreadId: "sentence-3",
+  cardIds: [24, 21, 33],
+}).reading;
+const GENERATED_GRAND_TABLEAU_READING = buildDeterministicReading({
+  spreadId: "grand-tableau",
+  cardIds: [7, 8, 22, 17, 30, 35, 18, 25, 32, 20, 29, 27, 23, 34, 21, 24, 33, 12, 1, 4, 15, 3, 2, 26, 11, 10, 13, 9, 6, 16, 5, 14, 19, 31, 28, 36],
+}).reading;
+const REALISTIC_ANSWER =
+  "The cards point to a measured **step forward** rather than an immediate leap.\n\nA practical opening appears once the obstacle is named, and the way ahead becomes easier to read.";
+
 
 async function sectionStyles(page: Page, name: "Answer" | "Your reading") {
   const section = page.getByRole("region", { name, exact: true });
   await expect(section).toBeVisible();
   return section.evaluate((node) => {
+    const surface = node.closest("article.reading-surface") ?? node.parentElement!;
     const heading = node.querySelector("h2")!;
     const body = node.querySelector("[data-testid]")!;
     const paragraph = body.querySelector("p") ?? body;
     const headingStyle = getComputedStyle(heading);
     const bodyStyle = getComputedStyle(body);
     const paragraphStyle = getComputedStyle(paragraph);
+    const sectionStyle = getComputedStyle(node);
+    const surfaceLeft = surface.getBoundingClientRect().left;
     return {
       heading: {
         color: headingStyle.color,
@@ -20,14 +35,32 @@ async function sectionStyles(page: Page, name: "Answer" | "Your reading") {
         lineHeight: headingStyle.lineHeight,
       },
       body: {
-        color: bodyStyle.color,
-        fontFamily: bodyStyle.fontFamily,
+        color: paragraphStyle.color,
+        fontFamily: paragraphStyle.fontFamily,
         fontSize: paragraphStyle.fontSize,
         fontWeight: paragraphStyle.fontWeight,
         lineHeight: paragraphStyle.lineHeight,
+        letterSpacing: paragraphStyle.letterSpacing,
+        textAlign: paragraphStyle.textAlign,
       },
-      bodyGap: body.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
-      dividerTopWidth: getComputedStyle(node).borderTopWidth,
+      paragraphBox: {
+        marginTop: paragraphStyle.marginTop,
+        paddingLeft: paragraphStyle.paddingLeft,
+        borderLeftWidth: paragraphStyle.borderLeftWidth,
+        borderTopWidth: paragraphStyle.borderTopWidth,
+        indent: Math.round((paragraph.getBoundingClientRect().left - surfaceLeft) * 100) / 100,
+      },
+      section: {
+        borderLeftWidth: sectionStyle.borderLeftWidth,
+        paddingLeft: sectionStyle.paddingLeft,
+        borderTopWidth: sectionStyle.borderTopWidth,
+        borderTopColor: sectionStyle.borderTopColor,
+      },
+      bodyGap: Math.round((body.getBoundingClientRect().top - heading.getBoundingClientRect().bottom) * 100) / 100,
+      containerClass: surface.className,
+      surfaceCount: surface.querySelectorAll("article.reading-surface").length,
+      bodyRectLeft: Math.round((body.getBoundingClientRect().left - surfaceLeft) * 100) / 100,
+      bodyStyleLeft: bodyStyle.textAlign,
     };
   });
 }
@@ -37,16 +70,24 @@ async function expectConsistentSections(page: Page) {
   const reading = await sectionStyles(page, "Your reading");
   expect(reading.heading).toEqual(answer.heading);
   expect(reading.body).toEqual(answer.body);
-  expect(Math.abs(reading.bodyGap - answer.bodyGap)).toBeLessThanOrEqual(1);
-  expect(parseFloat(reading.dividerTopWidth)).toBeGreaterThan(0);
+  expect(reading.paragraphBox).toEqual(answer.paragraphBox);
+  expect(reading.bodyGap).toBeCloseTo(answer.bodyGap, 1);
+  expect(reading.bodyRectLeft).toBeCloseTo(answer.bodyRectLeft, 1);
+  expect(reading.bodyStyleLeft).toBe(answer.bodyStyleLeft);
+  expect(answer.section.borderLeftWidth).toBe("0px");
+  expect(reading.section.borderLeftWidth).toBe("0px");
+  expect(answer.section.paddingLeft).toBe("0px");
+  expect(reading.section.paddingLeft).toBe("0px");
+  expect(answer.section.borderTopWidth).toBe("0px");
+  expect(parseFloat(reading.section.borderTopWidth)).toBeGreaterThan(0);
+  expect(parseFloat(reading.section.borderTopWidth)).toBeLessThanOrEqual(1.5);
+  expect(reading.containerClass).toBe(answer.containerClass);
+  expect(reading.surfaceCount).toBe(answer.surfaceCount);
 }
-
-async function openReading(page: Page, reading?: string) {
+async function openReading(page: Page, reading?: string, answer?: string) {
   await mockInterpretation(page, {
-    answer: "The cards favour measured progress.",
-    reading:
-      reading ??
-      "- **Heart with Mountain**: An obstacle before the heart.\n- **Mountain with Key**: A way past the obstacle.",
+    answer: answer ?? REALISTIC_ANSWER,
+    reading: reading ?? GENERATED_LINE_READING,
   });
   await page.goto("/read/new");
   await page.getByLabel("Your Question").fill("Will this move forward?");
@@ -60,6 +101,8 @@ async function openReading(page: Page, reading?: string) {
 }
 
 const STRUCTURED_READING = [
+  "The reading opens with a written message of affection and a measured answer.",
+  "",
   "### Horizontal lines",
   "",
   "#### Top row",
@@ -77,6 +120,7 @@ const STRUCTURED_READING = [
 test("Answer and Reading sections share identical presentation on desktop and mobile", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openReading(page);
+  await expect(page.locator("article.reading-surface")).toHaveCount(1);
   await expectConsistentSections(page);
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -241,5 +285,64 @@ test("Grand Tableau evidence stays in one compact expandable section on desktop 
   );
   expect(overflow).toBeLessThanOrEqual(1);
   await expectConsistentSections(page);
+});
+
+test("realistic generated prose shares paragraph rhythm, inline weights, indentation, borders and spacing", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openReading(page, GENERATED_GRAND_TABLEAU_READING, REALISTIC_ANSWER);
+  await expectConsistentSections(page);
+
+  const answer = page.getByTestId("native-answer");
+  const reading = page.getByTestId("native-reading-body");
+  const answerStrong = answer.locator("strong").first();
+  await expect(answerStrong).toHaveText("step forward");
+  const readingStrong = reading.locator("details strong").first();
+  const strongStyles = await Promise.all([answerStrong, readingStrong].map((locator) =>
+    locator.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {
+        fontWeight: style.fontWeight,
+        color: style.color,
+        fontFamily: style.fontFamily,
+        fontSize: style.fontSize,
+      };
+    }),
+  ));
+  expect(strongStyles[0]).toEqual(strongStyles[1]);
+  expect(strongStyles[0]!.fontWeight).toBe("600");
+
+  const mainBoldCount = await reading.locator(":scope > p strong").count();
+  expect(mainBoldCount).toBe(0);
+
+  const paragraphSpacing = await page.evaluate(() => {
+    const read = (testId: string) => {
+      const body = document.querySelector(`[data-testid="${testId}"]`)!;
+      const paragraphs = Array.from(body.querySelectorAll(":scope > p"));
+      const first = getComputedStyle(paragraphs[0]!);
+      const second = getComputedStyle(paragraphs[1]!);
+      return {
+        marginBottom: first.marginBottom,
+        marginTop: second.marginTop,
+        gap: Math.round(
+          (paragraphs[1]!.getBoundingClientRect().top - paragraphs[0]!.getBoundingClientRect().bottom) * 100,
+        ) / 100,
+      };
+    };
+    return { answer: read("native-answer"), reading: read("native-reading-body") };
+  });
+  expect(paragraphSpacing.answer.marginBottom).toBe("12px");
+  expect(paragraphSpacing.reading).toEqual(paragraphSpacing.answer);
+
+  const details = reading.getByTestId("reading-evidence");
+  await details.locator("summary").click();
+  await expect(details).toHaveJSProperty("open", true);
+  await expect(readingStrong).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectConsistentSections(page);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
 });
 

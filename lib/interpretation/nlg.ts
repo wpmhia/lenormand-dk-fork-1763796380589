@@ -24,7 +24,7 @@ function cardName(id: number): string {
   return cardMap.get(id)?.name ?? `Card ${id}`;
 }
 
-function cardRef(id: number): string {
+function boldCard(id: number): string {
   return `**${cardName(id)}**`;
 }
 
@@ -38,16 +38,7 @@ function ensureSentence(text: string): string {
   return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
-function emphasizeFirstCardName(text: string, id: number): string {
-  const name = cardName(id);
-  const withArticle = `The ${name}`;
-  if (text.startsWith(withArticle)) {
-    return `The **${name}**${text.slice(withArticle.length)}`;
-  }
-  const index = text.toLowerCase().indexOf(name.toLowerCase());
-  if (index === -1) return `**${name}** ${lowerFirst(text)}`;
-  return `${text.slice(0, index)}**${text.slice(index, index + name.length)}**${text.slice(index + name.length)}`;
-}
+
 
 export function getNativeCardMeaning(id: number): string {
   return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
@@ -63,22 +54,26 @@ export function getNativeHouseMeaning(cardId: number, house: number): string {
 
 function authoredCardNarrative(cardId: number): string {
   const authored = getCardInterpretation(cardId);
-  if (authored) return emphasizeFirstCardName(authored, cardId);
-  return `${cardRef(cardId)} brings ${lowerFirst(cardMeaning(cardId))}.`;
+  if (authored) return authored;
+  return `${cardName(cardId)} brings ${lowerFirst(cardMeaning(cardId))}.`;
 }
 
 /** Use the authored interpretive sentence, not the short combination title repeated before it. */
+function smoothExplanation(text: string): string {
+  return text.replace(/\bis the (?:situation|matter) at hand\b/gi, "is what is at stake");
+}
+
 function pairExplanation(cardA: number, cardB: number): string {
   const authored = getCombinationInterpretation(cardA, cardB);
   if (!authored) return ensureSentence(getCombinationMeaning(cardA, cardB));
   const firstSentence = authored.match(/^[^.]+\.\s*/)?.[0] ?? "";
-  return ensureSentence(authored.slice(firstSentence.length).trim() || authored);
+  return ensureSentence(smoothExplanation(authored.slice(firstSentence.length).trim() || authored));
 }
 
 const PAIR_PATTERNS = [
-  (a: number, b: number, note: string) => `With ${cardRef(a)} and ${cardRef(b)}, ${lowerFirst(note)}`,
-  (a: number, b: number, note: string) => `${cardRef(a)} and ${cardRef(b)} suggest that ${lowerFirst(note)}`,
-  (a: number, b: number, note: string) => `Between ${cardRef(a)} and ${cardRef(b)}, ${lowerFirst(note)}`,
+  (a: number, b: number, note: string) => `With ${cardName(a)} and ${cardName(b)}, ${lowerFirst(note)}`,
+  (a: number, b: number, note: string) => `${cardName(a)} and ${cardName(b)} suggest that ${lowerFirst(note)}`,
+  (a: number, b: number, note: string) => `Between ${cardName(a)} and ${cardName(b)}, ${lowerFirst(note)}`,
 ];
 
 function pairSentence(cardA: number, cardB: number, variant = 0, lead = ""): string {
@@ -108,7 +103,7 @@ function renderPetitLineParagraph(group: GroupFact, pairOffset: number): string 
     const next = group.cardIds[index + 1]!;
     return pairSentence(id, next, pairOffset + index);
   });
-  return `**${label}.** ${sentences.join(" ")}`;
+  return `${label}. ${sentences.join(" ")}`;
 }
 
 function renderPetitNarrative(facts: SpreadFacts): DeterministicReading["sections"] {
@@ -148,7 +143,7 @@ function renderPetitNarrative(facts: SpreadFacts): DeterministicReading["section
 function renderGroupBlock(group: GroupFact): string {
   const lines = group.cardIds.slice(0, -1).map((id, index) => {
     const next = group.cardIds[index + 1]!;
-    return `- ${cardRef(id)} and ${cardRef(next)}: ${getCombinationMeaning(id, next).replace(/\.+$/, "")}.`;
+    return `- ${boldCard(id)} and ${boldCard(next)}: ${getCombinationMeaning(id, next).replace(/\.+$/, "")}.`;
   });
   const label = group.label.charAt(0).toUpperCase() + group.label.slice(1);
   return `#### ${label}\n\n${lines.join("\n")}`;
@@ -168,11 +163,11 @@ function renderGrandTableauSignificators(facts: SpreadFacts): string {
   const sentences = facts.significators.map((significator) => {
     const isWoman = significator.role === "anima";
     const role = isWoman
-      ? `The ${cardRef(significator.cardId)} is a female person in the situation, her identity dependent on the question.`
-      : `The ${cardRef(significator.cardId)} is a male person in the situation, his identity dependent on the question.`;
+      ? `The ${cardName(significator.cardId)} is a female person in the situation, her identity dependent on the question.`
+      : `The ${cardName(significator.cardId)} is a male person in the situation, his identity dependent on the question.`;
     const house = facts.houses.find((item) => item.position === significator.position);
     if (!house) return role;
-    const placement = `${isWoman ? "She" : "He"} falls in the house of ${cardRef(house.house)}. ${ensureSentence(getHouseInterpretation(house.house))}`;
+    const placement = `${isWoman ? "She" : "He"} falls in the house of ${cardName(house.house)}. ${ensureSentence(getHouseInterpretation(house.house))}`;
     return `${role} ${placement}`;
   });
   return sentences.join(" ");
@@ -202,8 +197,7 @@ function renderGrandTableauNeighbours(facts: SpreadFacts): string[] {
 
 function cardOpening(cardId: number): string {
   const authored = getCardInterpretation(cardId);
-  const first = authored.match(/^[^.]+\./)?.[0] ?? `${cardRef(cardId)} ${lowerFirst(cardMeaning(cardId))}.`;
-  return emphasizeFirstCardName(first, cardId);
+  return authored.match(/^[^.]+\./)?.[0] ?? `${cardName(cardId)} ${lowerFirst(cardMeaning(cardId))}.`;
 }
 
 function renderGrandTableauCorners(facts: SpreadFacts): string {
@@ -228,7 +222,7 @@ function renderGrandTableauWider(facts: SpreadFacts): string[] {
   for (const house of facts.houses) {
     if (house.cardId !== house.house) continue;
     sentences.push(
-      `${cardRef(house.cardId)} rests in its own house, House ${house.house}. ${ensureSentence(getHouseInterpretation(house.house))}`,
+      `${cardName(house.cardId)} rests in its own house, House ${house.house}. ${ensureSentence(getHouseInterpretation(house.house))}`,
     );
   }
   if (sentences.length) paragraphs.push(sentences.join(" "));

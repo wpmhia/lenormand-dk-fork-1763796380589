@@ -86,9 +86,8 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
       ),
     ].map((match) => match[1]);
     expect(bodyClasses).toHaveLength(2);
-    expect(bodyClasses[0]).toBe(bodyClasses[1]);
-    expect(bodyClasses[0]).toContain("text-foreground");
-    expect(bodyClasses[0]).toContain("text-[1rem]");
+    expect(bodyClasses[0]).toBe("rr-mask reading-copy");
+    expect(bodyClasses[1]).toBe(bodyClasses[0]);
 
     const readingSection = html.slice(html.indexOf('aria-label="Your reading"'));
     expect(readingSection).toContain("border-t");
@@ -156,7 +155,7 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).toContain("And later?");
     expect(html).not.toMatch(/>Follow-up (?:question|answer)</);
     expect(html).not.toContain("rounded-xl border border-selected-border");
-    expect(html).toContain("reading-copy min-w-0 flex-1 text-[1rem] text-foreground sm:text-[1.06rem]");
+    expect(html).toContain('class="rr-mask reading-copy mt-1.5"');
     expect(html).toContain("font-medium leading-relaxed");
   });
 

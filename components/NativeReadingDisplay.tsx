@@ -251,9 +251,9 @@ function FollowUpBlock({
                     {entry.answer ? (
                       <>
                         <div
-                          className={`rr-mask reading-copy min-w-0 flex-1 text-[1rem] text-foreground sm:text-[1.06rem] ${
-                            entry.question ? "mt-1.5" : ""
-                          }`}
+                          className={
+                            entry.question ? "rr-mask reading-copy mt-1.5" : "rr-mask reading-copy"
+                          }
                         >
                           <ReadingMarkdown>{entry.answer}</ReadingMarkdown>
                         </div>

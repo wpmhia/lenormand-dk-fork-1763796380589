@@ -184,7 +184,9 @@ describe("Answer implementation remains preserved", () => {
     const avatar = read("components/ReaderAvatar.tsx");
     expect(answer).not.toContain("<ReaderAvatar");
     expect(answer).toContain("<h2");
-    expect(answer).toContain("reading-answer space-y-1.5 sm:space-y-2.5");
+    expect(answer).toContain('cn("space-y-1.5 sm:space-y-2.5", className)');
+    expect(answer).toContain('className="rr-mask reading-copy"');
+    expect(answer).not.toContain("reading-answer");
     expect(avatar).toContain('import readerAvatar from "@/assets/avatar/lenormand-reader-avatar.webp"');
     expect(avatar).toContain("unoptimized");
     expect(read("components/NativeReadingDisplay.tsx")).toContain("<AnswerSection");

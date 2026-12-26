@@ -15,13 +15,14 @@ const DETAILS_TITLE = "Explore all card combinations and houses";
 
 function explanation(cardA: number, cardB: number): string {
   const full = getCombinationInterpretation(cardA, cardB);
-  return (full.match(/^[^.]+\.\s*(.*)$/)?.[1] ?? full).trim();
+  const text = (full.match(/^[^.]+\.\s*(.*)$/)?.[1] ?? full).trim();
+  return text.replace(/\bis the (?:situation|matter) at hand\b/gi, "is what is at stake");
 }
 
 describe("deterministic English NLG Reading", () => {
   it("writes a natural single-card Reading from the authored card knowledge", () => {
     const result = buildDeterministicReading({ spreadId: "single-card", cardIds: [16] });
-    expect(result.reading).toContain("The **Stars** point upward.");
+    expect(result.reading).toContain("The Stars point upward.");
     expect(result.reading).toContain("Hope, goals, guidance and clarity belong to it.");
     expect(result.reading).toContain("direction is visible");
     expect(result.reading).not.toContain("Reading");
@@ -40,8 +41,9 @@ describe("deterministic English NLG Reading", () => {
   it("writes a 3-card line as concise prose without repeated title fragments or filler transitions", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [24, 21, 33] });
     expect(result.reading).toBe(
-      "With **Heart** and **Mountain**, feelings are blocked or delayed, and the emotional way forward is temporarily shut. **Mountain** and **Key** suggest that a solution may exist for the obstacle, and an opening can appear in what seemed immovable.",
+      "With Heart and Mountain, feelings are blocked or delayed, and the emotional way forward is temporarily shut. Mountain and Key suggest that a solution may exist for the obstacle, and an opening can appear in what seemed immovable.",
     );
+    expect(result.reading).not.toContain("**");
     expect(result.reading).not.toContain("An obstacle before the heart.");
     expect(result.reading).not.toContain("A way past the obstacle.");
     expect(result.reading).not.toContain("Read from left to right");
@@ -77,7 +79,8 @@ describe("deterministic English NLG Reading", () => {
   it("opens the Petit Tableau with the central card and develops short row, column and diagonal paragraphs", () => {
     const result = buildDeterministicReading({ spreadId: "comprehensive", cardIds: PETIT_CARDS });
     const facts = buildSpreadFacts("comprehensive", PETIT_CARDS);
-    expect(result.reading.startsWith(`The **${cardName(facts.centre!.cardId)}**`)).toBe(true);
+    expect(result.reading.startsWith(`The ${cardName(facts.centre!.cardId)}`)).toBe(true);
+    expect(result.reading).not.toContain("**");
     expect(result.reading).not.toContain("established relationships");
     expect(result.sections.map((section) => section.title)).toEqual(["", "Horizontal lines", "Vertical lines", "Diagonals"]);
     expect(result.sections[1]!.paragraphs).toHaveLength(3);
@@ -88,7 +91,7 @@ describe("deterministic English NLG Reading", () => {
         expect(paragraph.split(/\s+/).length).toBeLessThan(80);
       }
     }
-    for (const label of ["**Top row.**", "**Middle row.**", "**Bottom row.**", "**Left column.**", "**Middle column.**", "**Right column.**", "**Diagonal from top left to bottom right.**", "**Diagonal from top right to bottom left.**"]) {
+    for (const label of ["Top row.", "Middle row.", "Bottom row.", "Left column.", "Middle column.", "Right column.", "Diagonal from top left to bottom right.", "Diagonal from top right to bottom left."]) {
       expect(result.reading).toContain(label);
     }
     for (const group of facts.groups) {
@@ -119,24 +122,25 @@ describe("deterministic English NLG Reading", () => {
       expect(paragraph.split(/\s+/).length).toBeLessThan(110);
     }
 
-    expect(main).toContain("The **Woman** is a female person in the situation, her identity dependent on the question.");
-    expect(main).toContain("The **Man** is a male person in the situation, his identity dependent on the question.");
-    expect(main).toContain("She falls in the house of **Whip**.");
-    expect(main).toContain("He falls in the house of **Anchor**.");
+    expect(main).not.toContain("**");
+    expect(main).toContain("The Woman is a female person in the situation, her identity dependent on the question.");
+    expect(main).toContain("The Man is a male person in the situation, his identity dependent on the question.");
+    expect(main).toContain("She falls in the house of Whip.");
+    expect(main).toContain("He falls in the house of Anchor.");
     for (const pair of facts.pairs) {
       if (!facts.significators.some((sig) => pair.positionA === sig.position || pair.positionB === sig.position)) continue;
       expect(main!.toLowerCase()).toContain(explanation(pair.cardA, pair.cardB).toLowerCase());
     }
     const centralPair = facts.centreAxis;
     expect(main!.toLowerCase()).toContain(explanation(centralPair[0]!.cardId, centralPair[1]!.cardId).toLowerCase());
-    expect(main).toContain("At the outer corners, the **Snake** winds, the **Moon** recognises");
-    expect(main).toContain("**Cross** rests in its own house, House 36.");
+    expect(main).toContain("At the outer corners, the Snake winds, the Moon recognises");
+    expect(main).toContain("Cross rests in its own house, House 36.");
     expect(main).not.toContain("A woman and a winding path.");
     expect(main).not.toContain("Conflict involving a man.");
     expect(main).not.toContain("closest");
-    expect(main).not.toContain("Beside **");
+    expect(main).not.toContain("Beside ");
     expect(main).not.toContain("on the grid");
-    expect(main).not.toContain("**House 20**");
+    expect(main).not.toContain("House 20");
 
     for (let house = 1; house <= 36; house += 1) {
       expect(evidence).toContain(`**House ${house}**:`);
@@ -180,6 +184,15 @@ describe("deterministic English NLG Reading", () => {
     expect(result.reading).not.toContain("Friction with strategy.");
     expect(result.reading).not.toContain("Conflict at work");
     expect(result.reading).not.toContain("employment matters");
+  });
+
+  it("removes repeated situation-at-hand phrasing from generated prose", () => {
+    const womanGarden = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [29, 20, 1] }).reading;
+    const foxMan = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [14, 28, 1] }).reading;
+    expect(womanGarden).toContain("her social presence is what is at stake");
+    expect(womanGarden).not.toContain("situation at hand");
+    expect(foxMan).toContain("his effort or caution is what is at stake");
+    expect(foxMan).not.toContain("matter at hand");
   });
 
   it("keeps ambiguous combination wording instead of categorical outcomes", () => {

@@ -740,7 +740,7 @@ describe("MCP Streamable HTTP endpoint", () => {
       "Mountain",
       "Key",
     ]);
-    expect(payload.reading).toContain("**Heart** and **Mountain**");
+    expect(payload.reading).toContain("With Heart and Mountain");
     expect(payload.reading).toMatch(/a solution may exist for the obstacle, and an opening can appear/i);
     expect(fetchSpy).not.toHaveBeenCalled();
     await client.close();

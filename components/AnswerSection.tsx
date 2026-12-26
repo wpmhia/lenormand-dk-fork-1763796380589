@@ -15,14 +15,11 @@ export function AnswerSection({
   className,
 }: AnswerSectionProps) {
   return (
-    <section aria-label={heading} className={cn("reading-answer space-y-1.5 sm:space-y-2.5", className)}>
+    <section aria-label={heading} className={cn("space-y-1.5 sm:space-y-2.5", className)}>
       <h2 className="font-display text-xl font-medium leading-none text-primary sm:text-2xl">
         {heading}
       </h2>
-      <div
-        className="rr-mask reading-copy min-w-0 flex-1 text-[1rem] text-foreground sm:text-[1.06rem]"
-        data-testid={testId}
-      >
+      <div className="rr-mask reading-copy" data-testid={testId}>
         {children}
       </div>
     </section>
