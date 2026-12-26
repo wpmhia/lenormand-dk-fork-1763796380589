@@ -6,6 +6,7 @@ import {
   type ReadingExportData,
 } from "@/lib/reading-export";
 import { buildReadingPdf } from "@/lib/pdf/reading-pdf";
+import { buildDeterministicReading } from "@/lib/interpretation/nlg";
 
 const DATA: ReadingExportData = {
   question: "Will communication improve?",
@@ -88,6 +89,33 @@ describe("authoritative reading export, copy and PDF", () => {
     expect(pdf).not.toContain("Reading\n\nReading");
     expect(pdf).toContain("Horizontal lines");
     expect(pdf).toContain("Letter with Heart: A written message of affection.");
+  });
+
+  it("exports generated narrative readings without markdown while keeping all evidence accessible", () => {
+    const gtCards = [7, 8, 22, 17, 30, 35, 18, 25, 32, 20, 29, 27, 23, 34, 21, 24, 33, 12, 1, 4, 15, 3, 2, 26, 11, 10, 13, 9, 6, 16, 5, 14, 19, 31, 28, 36];
+    const generated = buildDeterministicReading({ spreadId: "grand-tableau", cardIds: gtCards });
+    const narrative: ReadingExportData = {
+      ...DATA,
+      spreadLabel: "Grand Tableau",
+      cards: gtCards.map((id, index) => ({ id, name: `Card ${id}`, position: index + 1 })),
+      reading: generated.reading,
+    };
+    const plain = buildReadingPlainText(narrative);
+    expect(plain).toContain("Explore all card combinations and houses");
+    expect(plain).toContain("House 36: Cross in its own house");
+    expect(plain).toContain("The Woman is a female person");
+    expect(plain).not.toContain("**");
+    expect(plain).not.toMatch(/^#{1,6}\s/m);
+    expect(plain).not.toMatch(/^- /m);
+    expect(plain.match(/^Explore all card combinations and houses$/gm)).toHaveLength(1);
+    expect(plain.match(/^Your Reading$/gm)).toHaveLength(1);
+
+    const pdf = new TextDecoder().decode(buildReadingPdf(narrative));
+    expect(pdf).toContain("Explore all card combinations and houses");
+    expect(pdf).toContain("The Woman is a female person");
+    expect(pdf).not.toContain("**");
+    expect(pdf).not.toContain("###");
+    expect(pdf).not.toContain("Reading\n\nReading");
   });
 
   it("handles a long Grand Tableau export across pages without throwing", () => {

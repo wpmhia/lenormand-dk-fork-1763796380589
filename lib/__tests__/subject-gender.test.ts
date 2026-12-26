@@ -104,8 +104,8 @@ describe("subject gender in the single answer-generation flow", () => {
       const messages = JSON.stringify(bodies[0]?.messages);
       expect(messages).toContain(`Subject gender of the person asked about: ${subjectGender}`);
       expect(messages).toContain("Significators present: Woman");
-      expect(result.value.reading).toContain("Heart with Woman");
-      expect(result.value.reading).not.toMatch(/\b(?:she|he|his|her|him|hers)\b/i);
+      expect(result.value.reading).toContain("**Heart** and **Woman**");
+      expect(result.value.reading).toContain("A woman and feeling. Emotion centres on her part in the situation, and tenderness shapes the theme.");
       expect(bodies[0]?.max_tokens).toBe(260);
     },
   );

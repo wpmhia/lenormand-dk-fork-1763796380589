@@ -65,9 +65,24 @@ export const KNOWLEDGE_BANK: KnowledgeBank = {
   ...DAILY_TEXTS,
 };
 
+function pairKey(cardA: number, cardB: number): string {
+  return cardA < cardB ? `${cardA}.${cardB}` : `${cardB}.${cardA}`;
+}
+
 export function getCombinationMeaning(cardA: number, cardB: number): string {
-  const key = cardA < cardB ? `${cardA}.${cardB}` : `${cardB}.${cardA}`;
-  const note = KNOWLEDGE_BANK[`pair.${key}`] ?? "";
+  const note = KNOWLEDGE_BANK[`pair.${pairKey(cardA, cardB)}`] ?? "";
   const title = note.match(/^[^.]+/)?.[0]?.trim() ?? "";
   return title || "No universal note is recorded for this pairing";
+}
+
+export function getCombinationInterpretation(cardA: number, cardB: number): string {
+  return (KNOWLEDGE_BANK[`pair.${pairKey(cardA, cardB)}`] ?? "").trim();
+}
+
+export function getCardInterpretation(cardId: number): string {
+  return (KNOWLEDGE_BANK[`card.${cardId}`] ?? "").trim();
+}
+
+export function getHouseInterpretation(house: number): string {
+  return (KNOWLEDGE_BANK[`house.${house}`] ?? "").trim();
 }

@@ -208,3 +208,38 @@ test("Answer and Reading sections share identical presentation in shared reading
   await expect(body.getByText("Reading", { exact: true })).toHaveCount(0);
   await expectConsistentSections(page);
 });
+
+test("Grand Tableau evidence stays in one compact expandable section on desktop and mobile", async ({ page }) => {
+  const reading = [
+    "At the centre stands **Heart**, with **Letter** beside it.",
+    "",
+    "### Explore all card combinations and houses",
+    "",
+    "#### Houses",
+    "",
+    "- **House 1**: Rider in its own house: News, messages, arrival, movement.",
+  ].join("\n");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openReading(page, reading);
+
+  const body = page.getByTestId("native-reading-body");
+  const details = body.getByTestId("reading-evidence");
+  await expect(details).toHaveCount(1);
+  await expect(details.locator("summary")).toHaveText("Explore all card combinations and houses");
+  await expect(details).toHaveJSProperty("open", false);
+  await expect(body.getByText("Explore all card combinations and houses", { exact: true })).toHaveCount(1);
+  await expect(body.getByRole("heading", { name: "Explore all card combinations and houses", exact: true })).toHaveCount(0);
+  await expect(details.getByText("Rider in its own house")).not.toBeVisible();
+
+  await details.locator("summary").click();
+  await expect(details).toHaveJSProperty("open", true);
+  await expect(details.getByText("Rider in its own house")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+  await expectConsistentSections(page);
+});
+

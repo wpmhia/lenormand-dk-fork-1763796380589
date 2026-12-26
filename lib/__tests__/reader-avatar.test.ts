@@ -107,6 +107,16 @@ describe("saved reading interpretation presentation", () => {
     expect(full).toContain("## Reading\n\nReading");
   });
 
+  it("preserves a saved narrative evidence section while stripping only the duplicate Reading heading", () => {
+    const full = "## Answer\nDirect answer.\n\n## Reading\n\nReading\n\nMain narrative.\n\n### Explore all card combinations and houses\n\n#### Houses\n\n- **House 1**: Rider in its own house.";
+    const sections = splitSavedReadingInterpretation(full);
+    expect(sections.answer).toBe("Direct answer.");
+    expect(sections.reading).toContain("Main narrative.");
+    expect(sections.reading).toContain("### Explore all card combinations and houses");
+    expect(sections.reading).toContain("**House 1**");
+    expect(sections.reading).not.toMatch(/^Reading\b/);
+  });
+
   it("handles answer-only and legacy plain-text saved interpretations", () => {
     expect(splitSavedReadingInterpretation("## Answer\nOnly the answer.")).toEqual({
       answer: "Only the answer.",

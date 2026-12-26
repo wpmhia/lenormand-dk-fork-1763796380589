@@ -106,6 +106,20 @@ describe("NativeReadingDisplay: answer first, reading below, states honest", () 
     expect(html).toContain("An obstacle before the heart.");
   });
 
+  it("renders Grand Tableau evidence in one compact expandable section without a duplicate heading", () => {
+    const html = render({
+      reading: {
+        ...READING,
+        reading: "Main narrative with **Heart** at the centre.\n\n### Explore all card combinations and houses\n\n#### Houses\n\n- **House 1**: Rider in its own house.",
+      },
+    });
+    expect(html.match(/Explore all card combinations and houses/g)).toHaveLength(1);
+    expect(html).toContain("<details");
+    expect(html).toContain("<summary");
+    expect(html).not.toMatch(/<h3[^>]*>Explore all card combinations and houses<\/h3>/);
+    expect(html).toContain("Rider in its own house.");
+  });
+
   it("has no manual classification controls in the D reading view", () => {
     const html = render({ reading: READING });
     expect(html).not.toContain("correct reading focus");

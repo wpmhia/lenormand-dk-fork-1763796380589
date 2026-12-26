@@ -740,8 +740,8 @@ describe("MCP Streamable HTTP endpoint", () => {
       "Mountain",
       "Key",
     ]);
-    expect(payload.reading).toContain("Heart with Mountain");
-    expect(payload.reading).toContain("Mountain with Key");
+    expect(payload.reading).toContain("**Heart** and **Mountain**");
+    expect(payload.reading).toContain("A way past the obstacle.");
     expect(fetchSpy).not.toHaveBeenCalled();
     await client.close();
   });
