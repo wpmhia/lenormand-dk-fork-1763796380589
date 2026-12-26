@@ -1,6 +1,6 @@
 # Native reading narrative: before and after
 
-Representative deterministic readings generated from the same cards before and after the narrative NLG update. The Reading is question-independent by design; the question shows the intended context. The previous presentation exposed only concise combination titles in lists; the new main narrative uses the existing fuller pair notes, authored card knowledge, structural spread facts and concise references for the expandable evidence.
+Representative deterministic readings generated from the same cards before and after the narrative NLG refinement. The Reading is question-independent by design; the question shows the intended context. The earlier presentation exposed only concise combination titles in lists. The refined narrative uses the authored explanatory sentences, integrates card names into concise prose, avoids filler transitions and repeated short titles, uses short paragraphs, and keeps complete evidence in the expandable section.
 
 ## Single Card — General
 
@@ -40,7 +40,7 @@ The **Ship** speaks of distance, journeys and trade. Something in the situation 
 
 ### After
 
-Read from left to right, the line opens with **Heart** and **Mountain**. An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut. From **Mountain**, the movement passes to **Key**. A way past the obstacle. A solution may exist for the obstacle, and an opening can appear in what seemed immovable.
+With **Heart** and **Mountain**, feelings are blocked or delayed, and the emotional way forward is temporarily shut. **Mountain** and **Key** suggest that a solution may exist for the obstacle, and an opening can appear in what seemed immovable.
 
 ## 5-Card Sentence — Career
 
@@ -56,7 +56,9 @@ Read from left to right, the line opens with **Heart** and **Mountain**. An obst
 
 ### After
 
-Read from left to right, the line opens with **Fox** and **Bear**. Strategy backed by strength. Effort or purpose is supported by resources or authority, and the position is solid. From **Bear**, the movement passes to **Anchor**. Enduring strength. Authority is anchored, and the stable position holds. Further along, **Anchor** meets **Stars**. A vision anchored. Hope is stable rather than flighty, and the goal is built to last. **Stars** and **Sun** bring the line to its close. A vision realised. Hope and success meet, and the goal is reached in brightness.
+With **Fox** and **Bear**, effort or purpose is supported by resources or authority, and the position is solid. **Bear** and **Anchor** suggest that authority is anchored, and the stable position holds.
+
+Between **Anchor** and **Stars**, hope is stable rather than flighty, and the goal is built to last. With **Stars** and **Sun**, hope and success meet, and the goal is reached in brightness.
 
 ## Petit Tableau — Financial
 
@@ -113,19 +115,29 @@ Read from left to right, the line opens with **Fox** and **Bear**. Strategy back
 
 ### After
 
-The **Key** opens. Solutions, certainty and access belong to it. Where it stands, the answer exists, the door unlocks, and what seemed settled-in becomes movable. From the centre, its established relationships reach toward **Fish**, **Bear**, **Anchor**, **Stork**, **Lily**, **Heart**, **Clouds** and **Whip**.
+The **Key** opens. Solutions, certainty and access belong to it. Where it stands, the answer exists, the door unlocks, and what seemed settled-in becomes movable.
 
 ### Horizontal lines
 
-In the top row, **Fish**, **Bear** and **Anchor** open the arrangement. **Fish** meets **Bear**. Resources flow. Strength and money reinforce each other, and abundance is protected by power. From **Bear**, the reading moves to **Anchor**. Enduring strength. Authority is anchored, and the stable position holds. Across the middle row, **Stork**, **Key** and **Lily** sit side by side. Beside **Stork** stands **Key**. A change that solves. Movement unlocks the situation, and the shift is the answer waited for. The thread continues from **Key** to **Lily**. Peace as a way through. The solution may lie in calm acceptance, and clarity can arrive with serenity. The bottom row gathers **Clouds**, **Heart** and **Whip** together. Next, **Heart** follows **Clouds**. Emotional uncertainty. Doubt settles over matters of the heart, and feelings are hard to read while the fog lasts. **Heart** and **Whip** sit close together. Conflict of the heart. Love and friction mix, and the emotional bond is tested by repeated sharp exchanges.
+**Top row.** With **Fish** and **Bear**, strength and money reinforce each other, and abundance is protected by power. **Bear** and **Anchor** suggest that authority is anchored, and the stable position holds.
+
+**Middle row.** Between **Stork** and **Key**, movement unlocks the situation, and the shift is the answer waited for. With **Key** and **Lily**, the solution may lie in calm acceptance, and clarity can arrive with serenity.
+
+**Bottom row.** **Clouds** and **Heart** suggest that doubt settles over matters of the heart, and feelings are hard to read while the fog lasts. Between **Heart** and **Whip**, love and friction mix, and the emotional bond is tested by repeated sharp exchanges.
 
 ### Vertical lines
 
-Down the left column, **Fish**, **Stork** and **Clouds** fall into line. Between **Fish** and **Stork**, another note forms. A change that pays. Movement improves flow, and the transition brings resources with it. **Stork** leads on to **Clouds**. Uncertainty during change. A shift or move is underway while its meaning is still unclear, and doubt is a natural passenger. The middle column links **Bear**, **Key** and **Heart** from top to bottom. **Bear** meets **Key**. The strength to unlock. Power finds the solution, and what was shut opens to force applied rightly. From **Key**, the reading moves to **Heart**. The heart's answer. Love provides the certainty, and the emotional question resolves. In the right column, **Anchor**, **Lily** and **Whip** stand in sequence. Beside **Anchor** stands **Lily**. Lasting peace and stability. Maturity and steadiness support each other, and calm has room to settle. The thread continues from **Lily** to **Whip**. Peace eventually outlasts the dispute. Maturity quiets the friction, and experience finds the way past repetition.
+**Left column.** With **Fish** and **Stork**, movement improves flow, and the transition brings resources with it. **Stork** and **Clouds** suggest that a shift or move is underway while its meaning is still unclear, and doubt is a natural passenger.
+
+**Middle column.** Between **Bear** and **Key**, power finds the solution, and what was shut opens to force applied rightly. With **Key** and **Heart**, love provides the certainty, and the emotional question resolves.
+
+**Right column.** **Anchor** and **Lily** suggest that maturity and steadiness support each other, and calm has room to settle. Between **Lily** and **Whip**, maturity quiets the friction, and experience finds the way past repetition.
 
 ### Diagonals
 
-Along the diagonal from top left to bottom right, **Fish**, **Key** and **Whip** cross the tableau. Next, **Key** follows **Fish**. A solution that flows. The answer opens abundance, and certainty unlocks resources. **Key** and **Whip** sit close together. Conflict seeking a way through. Friction may ease into clarity, and a dispute can find its opening. The diagonal from top right to bottom left draws **Anchor**, **Key** and **Clouds** together. Between **Anchor** and **Key**, another note forms. A lasting solution. The answer is anchored, and certainty endures. **Key** leads on to **Clouds**. A way through confusion. A solution may exist for the doubt, and finding it can turn fog into firmer ground.
+**Diagonal from top left to bottom right.** With **Fish** and **Key**, the answer opens abundance, and certainty unlocks resources. **Key** and **Whip** suggest that friction may ease into clarity, and a dispute can find its opening.
+
+**Diagonal from top right to bottom left.** Between **Anchor** and **Key**, the answer is anchored, and certainty endures. With **Key** and **Clouds**, a solution may exist for the doubt, and finding it can turn fog into firmer ground.
 
 ## Grand Tableau — General
 
@@ -166,10 +178,20 @@ Along the diagonal from top left to bottom right, **Fish**, **Key** and **Whip**
 
 ### After (main narrative)
 
-The **Woman** is a female person in the situation. Her identity depends entirely on the question and the focus chosen: she may be the querent, the partner, a relative or a stranger. Her presence makes the situation personal. She stands at position 11, in the house of **Whip**. Friction repeats here. Whatever falls here is contested or rehearsed. The **Man** is a male person in the situation. His identity depends entirely on the question and the focus chosen: he may be the querent, the partner, a colleague or a stranger. His presence makes the situation personal. He stands at position 35, in the house of **Anchor**. Endurance anchors here. Whatever falls here holds fast.
+The **Woman** is a female person in the situation, her identity dependent on the question. She falls in the house of **Whip**. Friction repeats here. Whatever falls here is contested or rehearsed. The **Man** is a male person in the situation, his identity dependent on the question. He falls in the house of **Anchor**. Endurance anchors here. Whatever falls here holds fast.
 
-**Snake** lies closest to **Woman**. A woman and a winding path. Her part in the situation is indirect, and her motives or route deserve attention. Beside **Woman**, **Coffin** adds its own note. A woman in a heavy pause. Her part of the situation rests or withdraws, and her chapter here is closing. **Woman** meets **Paths** on the grid. A woman at the crossroads. Her decision of direction is the situation at hand. Near **Woman** stands **Garden**. A woman in company. Her social presence is the situation at hand. The next neighbour of **Woman** is **Letter**. A woman and a message. She sends, receives or is described in writing, and the communication involves her directly. **Woman** and **House** sit side by side. A woman connected to home or security. Her part in the situation touches belonging, stability or the family base. Alongside **Woman** lies **Rider**. News concerning a woman arrives. What is communicated involves or comes from her, and her side of the situation is now in motion. The grid places **Bear** next to **Woman**. A woman of substance. Her strength, resources or authority is the situation at hand. **Whip** lies closest to **Man**. Conflict involving a man. He is in the friction, either causing or facing it. Beside **Man**, **Scythe** adds its own note. A sudden decision involving a man. He cuts, or is cut, and his part in the sharp change is central. **Man** meets **Child** on the grid. A man connected to a beginning. He is part of, or faces, something new and small. Near **Man** stands **Sun**. A man in his strength. Success or vitality surrounds him, and his side of the situation is bright. The next neighbour of **Man** is **Cross**. A man under a burden. Hardship involves him, and his part of the situation is heavy.
+With **Woman** and **Snake**, her part in the situation is indirect, and her motives or route deserve attention. **Woman** and **Coffin** suggest that her part of the situation rests or withdraws, and her chapter here is closing. Between **Woman** and **Paths**, her decision of direction is the situation at hand.
 
-In the house of **Woman** (House 29), where the theme is a woman in the situation, lies **Clouds**. Uncertainty around a woman. Her side of the situation is clouded, and her intentions or position are hard to read. The house of **Man** (House 28) holds **Bouquet**, under the theme of a man in the situation. A man shows graciousness. He brings appreciation or a gift, and his gesture warms the situation. **Cross** rests in its own house, House 36. Weight is carried here. Whatever falls here bears a load that cannot be put down. On the central axis, **Fish** at position 14 carries money, business, commerce, resources, abundance and flow, while **Clover** at position 23 carries small luck, opportunity, brief relief, a short-lived chance.
+With **Woman** and **Garden**, her social presence is the situation at hand. **Woman** and **Letter** suggest that she sends, receives or is described in writing, and the communication involves her directly. Between **Woman** and **House**, her part in the situation touches belonging, stability or the family base.
+
+With **Woman** and **Rider**, what is communicated involves or comes from her, and her side of the situation is now in motion. **Woman** and **Bear** suggest that her strength, resources or authority is the situation at hand.
+
+With **Man** and **Whip**, he is in the friction, either causing or facing it. **Man** and **Scythe** suggest that he cuts, or is cut, and his part in the sharp change is central. Between **Man** and **Child**, he is part of, or faces, something new and small.
+
+With **Man** and **Sun**, success or vitality surrounds him, and his side of the situation is bright. **Man** and **Cross** suggest that hardship involves him, and his part of the situation is heavy.
+
+At the outer corners, the **Snake** winds, the **Moon** recognises, the **Bouquet** gives graciously, and the **Cross** weighs.
+
+On the central axis, **Fish** and **Clover** suggest that luck touches money or trade, and a small, easy improvement in resources appears. **Cross** rests in its own house, House 36. Weight is carried here. Whatever falls here bears a load that cannot be put down.
 
 _Evidence is collapsed in the app under “Explore all card combinations and houses”, containing every horizontal line, vertical line and all 36 houses._

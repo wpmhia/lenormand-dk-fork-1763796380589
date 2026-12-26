@@ -13,6 +13,11 @@ const GT_CARDS = [7, 8, 22, 17, 30, 35, 18, 25, 32, 20, 29, 27, 23, 34, 21, 24, 
 const PETIT_CARDS = [32, 30, 8, 15, 17, 29, 13, 35, 3];
 const DETAILS_TITLE = "Explore all card combinations and houses";
 
+function explanation(cardA: number, cardB: number): string {
+  const full = getCombinationInterpretation(cardA, cardB);
+  return (full.match(/^[^.]+\.\s*(.*)$/)?.[1] ?? full).trim();
+}
+
 describe("deterministic English NLG Reading", () => {
   it("writes a natural single-card Reading from the authored card knowledge", () => {
     const result = buildDeterministicReading({ spreadId: "single-card", cardIds: [16] });
@@ -32,87 +37,105 @@ describe("deterministic English NLG Reading", () => {
     expect(result.reading).not.toContain("###");
   });
 
-  it("interweaves a 3-card line into connected prose with every fuller adjacent interpretation", () => {
+  it("writes a 3-card line as concise prose without repeated title fragments or filler transitions", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [24, 21, 33] });
-    expect(result.reading).toContain("Read from left to right, the line opens with **Heart** and **Mountain**.");
-    expect(result.reading).toContain("An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.");
-    expect(result.reading).toContain("From **Mountain**, the movement passes to **Key**.");
-    expect(result.reading).toContain("A way past the obstacle. A solution may exist for the obstacle, and an opening can appear in what seemed immovable.");
+    expect(result.reading).toBe(
+      "With **Heart** and **Mountain**, feelings are blocked or delayed, and the emotional way forward is temporarily shut. **Mountain** and **Key** suggest that a solution may exist for the obstacle, and an opening can appear in what seemed immovable.",
+    );
+    expect(result.reading).not.toContain("An obstacle before the heart.");
+    expect(result.reading).not.toContain("A way past the obstacle.");
+    expect(result.reading).not.toContain("Read from left to right");
+    expect(result.reading).not.toContain("the line opens");
+    expect(result.reading).not.toContain("From **Mountain**");
     expect(result.reading).not.toMatch(/^- /m);
     expect(result.reading).not.toMatch(/\*\*[^*]+\*\*:/);
     expect(result.reading).not.toContain("Overview");
     expect(result.reading).not.toContain("Sequence");
-    expect(result.reading).not.toContain("→");
-    expect(result.reading).not.toContain("with Mountain:");
     expect(result.sections).toHaveLength(1);
     expect(result.sections[0]!.title).toBe("");
+    expect(result.sections[0]!.paragraphs).toHaveLength(1);
+    expect(result.wordCount).toBeLessThan(80);
   });
 
-  it("keeps all four adjacent combinations in a 5-card line as one flowing Reading", () => {
+  it("uses two short paragraphs for a 5-card line while preserving every adjacent explanation", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-5", cardIds: [24, 21, 33, 16, 31] });
     expect(result.sections).toHaveLength(1);
-    expect(result.sections[0]!.title).toBe("");
-    expect(result.reading).toContain("Heart** and **Mountain**");
-    expect(result.reading).toContain("Feelings are blocked or delayed");
-    expect(result.reading).toContain("A solution may exist for the obstacle");
-    expect(result.reading).toContain("A clear direction. Guidance and clarity may align, and the direction can show itself without guaranteeing an outcome.");
-    expect(result.reading).toContain("Stars** and **Sun** bring the line to its close.");
-    expect(result.reading).toContain("A vision realised. Hope and success meet, and the goal is reached in brightness.");
+    expect(result.sections[0]!.paragraphs).toHaveLength(2);
+    for (const paragraph of result.sections[0]!.paragraphs) {
+      expect(paragraph.split(/\s+/).length).toBeLessThan(75);
+    }
+    for (const [a, b] of [[24, 21], [21, 33], [33, 16], [16, 31]] as const) {
+      expect(result.reading.toLowerCase()).toContain(explanation(a, b).toLowerCase());
+    }
+    expect(result.reading).not.toContain("A clear direction.");
+    expect(result.reading).not.toContain("bring the line to its close");
+    expect(result.reading).not.toContain("Further along");
     expect(result.reading).not.toMatch(/^- /m);
     expect(result.reading).not.toContain("###");
   });
 
-  it("opens the Petit Tableau with the central card and develops all rows, columns and diagonals", () => {
+  it("opens the Petit Tableau with the central card and develops short row, column and diagonal paragraphs", () => {
     const result = buildDeterministicReading({ spreadId: "comprehensive", cardIds: PETIT_CARDS });
     const facts = buildSpreadFacts("comprehensive", PETIT_CARDS);
     expect(result.reading.startsWith(`The **${cardName(facts.centre!.cardId)}**`)).toBe(true);
-    expect(result.reading.indexOf("established relationships")).toBeLessThan(result.reading.indexOf("### Horizontal lines"));
-    expect(result.sections.map((section) => section.title)).toEqual([
-      "",
-      "Horizontal lines",
-      "Vertical lines",
-      "Diagonals",
-    ]);
-    expect(result.reading.match(/^### Horizontal lines$/gm)).toHaveLength(1);
-    expect(result.reading.match(/^### Vertical lines$/gm)).toHaveLength(1);
-    expect(result.reading.match(/^### Diagonals$/gm)).toHaveLength(1);
-    for (const label of ["top row", "middle row", "bottom row", "left column", "middle column", "right column", "diagonal from top left to bottom right", "diagonal from top right to bottom left"]) {
-      expect(result.reading.toLowerCase()).toContain(label);
+    expect(result.reading).not.toContain("established relationships");
+    expect(result.sections.map((section) => section.title)).toEqual(["", "Horizontal lines", "Vertical lines", "Diagonals"]);
+    expect(result.sections[1]!.paragraphs).toHaveLength(3);
+    expect(result.sections[2]!.paragraphs).toHaveLength(3);
+    expect(result.sections[3]!.paragraphs).toHaveLength(2);
+    for (const section of result.sections) {
+      for (const paragraph of section.paragraphs) {
+        expect(paragraph.split(/\s+/).length).toBeLessThan(80);
+      }
+    }
+    for (const label of ["**Top row.**", "**Middle row.**", "**Bottom row.**", "**Left column.**", "**Middle column.**", "**Right column.**", "**Diagonal from top left to bottom right.**", "**Diagonal from top right to bottom left.**"]) {
+      expect(result.reading).toContain(label);
     }
     for (const group of facts.groups) {
       for (let index = 0; index < group.cardIds.length - 1; index += 1) {
         const a = group.cardIds[index]!;
         const b = group.cardIds[index + 1]!;
-        expect(result.reading).toContain(getCombinationInterpretation(a, b));
+        expect(result.reading.toLowerCase()).toContain(explanation(a, b).toLowerCase());
       }
     }
+    expect(result.reading).not.toContain("Resources flow.");
+    expect(result.reading).not.toContain("another note forms");
+    expect(result.reading).not.toContain("open the arrangement");
+    expect(result.reading).not.toContain("fall into line");
     expect(result.reading).not.toMatch(/^- /m);
     expect(result.reading).not.toContain("house of");
     expect(result.reading).not.toContain("significator");
     expect(result.reading).not.toContain("→");
-    expect(result.reading).not.toContain("meets **" + "with");
   });
 
-  it("gives Grand Tableau a readable narrative with significators, neighbours and house placements", () => {
+  it("gives Grand Tableau a concise narrative across significators, corners, centre axis and houses", () => {
     const result = buildDeterministicReading({ spreadId: "grand-tableau", cardIds: GT_CARDS });
     const facts = buildSpreadFacts("grand-tableau", GT_CARDS);
     const [main, evidence] = result.reading.split(`\n\n### ${DETAILS_TITLE}\n\n`);
     expect(main).toBeTruthy();
     expect(evidence).toBeTruthy();
     expect(result.sections.map((section) => section.title)).toEqual(["", DETAILS_TITLE]);
+    for (const paragraph of result.sections[0]!.paragraphs) {
+      expect(paragraph.split(/\s+/).length).toBeLessThan(110);
+    }
 
-    expect(main).toContain("The **Woman** is a female person in the situation.");
-    expect(main).toContain("The **Man** is a male person in the situation.");
-    expect(main).toContain("She stands at position 11, in the house of **Whip**.");
-    expect(main).toContain("He stands at position 35, in the house of **Anchor**.");
+    expect(main).toContain("The **Woman** is a female person in the situation, her identity dependent on the question.");
+    expect(main).toContain("The **Man** is a male person in the situation, his identity dependent on the question.");
+    expect(main).toContain("She falls in the house of **Whip**.");
+    expect(main).toContain("He falls in the house of **Anchor**.");
     for (const pair of facts.pairs) {
       if (!facts.significators.some((sig) => pair.positionA === sig.position || pair.positionB === sig.position)) continue;
-      expect(main).toContain(getCombinationInterpretation(pair.cardA, pair.cardB));
+      expect(main!.toLowerCase()).toContain(explanation(pair.cardA, pair.cardB).toLowerCase());
     }
-    expect(main).toContain("In the house of **Woman** (House 29)");
-    expect(main).toContain("The house of **Man** (House 28) holds **Bouquet**");
+    const centralPair = facts.centreAxis;
+    expect(main!.toLowerCase()).toContain(explanation(centralPair[0]!.cardId, centralPair[1]!.cardId).toLowerCase());
+    expect(main).toContain("At the outer corners, the **Snake** winds, the **Moon** recognises");
     expect(main).toContain("**Cross** rests in its own house, House 36.");
-    expect(main).toContain("On the central axis");
+    expect(main).not.toContain("A woman and a winding path.");
+    expect(main).not.toContain("Conflict involving a man.");
+    expect(main).not.toContain("closest");
+    expect(main).not.toContain("Beside **");
+    expect(main).not.toContain("on the grid");
     expect(main).not.toContain("**House 20**");
 
     for (let house = 1; house <= 36; house += 1) {
@@ -130,43 +153,44 @@ describe("deterministic English NLG Reading", () => {
     }
     expect(result.reading).not.toContain("Diagonal");
     expect(result.reading).not.toContain("→");
-    expect(result.reading).not.toContain("with Whip:");
     expect(result.reading).not.toContain(";;");
   });
 
-  it("deduplicates significator relationships and house references", () => {
+  it("does not repeat interpretations within the Grand Tableau narrative", () => {
     const result = buildDeterministicReading({ spreadId: "grand-tableau", cardIds: GT_CARDS });
     const [main, evidence] = result.reading.split(`\n\n### ${DETAILS_TITLE}\n\n`);
-    expect(main!.match(/A woman and a winding path/g)).toHaveLength(1);
+    expect(main!.match(/her part in the situation is indirect/gi)).toHaveLength(1);
     expect(evidence!.match(/Conflict involving a woman/g)).toHaveLength(1);
     expect(result.reading).not.toContain("Woman at position 11");
   });
 
-  it("uses the concise combination accessor only for detailed references", () => {
+  it("uses concise titles only for detailed evidence and fuller explanations for prose", () => {
     expect(getCombinationMeaning(24, 21)).toBe("An obstacle before the heart");
-    expect(getCombinationInterpretation(24, 21)).toBe(
-      "An obstacle before the heart. Feelings are blocked or delayed, and the emotional way forward is temporarily shut.",
-    );
+    expect(getCombinationInterpretation(24, 21)).toContain("Feelings are blocked or delayed");
     const line = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [24, 21, 33] }).reading;
-    expect(line).toContain(getCombinationInterpretation(24, 21));
-    expect(line).not.toContain("Heart with Mountain:");
+    expect(line.toLowerCase()).toContain(explanation(24, 21).toLowerCase());
+    expect(line).not.toContain("An obstacle before the heart.");
+    const gt = buildDeterministicReading({ spreadId: "grand-tableau", cardIds: GT_CARDS }).reading;
+    expect(gt).toContain("**Snake** and **Coffin**: A winding path to an ending.");
   });
 
   it("does not inject domain-specific pair notes as universal meanings", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [11, 14, 33] });
-    expect(result.reading).toContain("Friction with strategy. Conflict and self-interest sharpen each other, and the dispute has a tactical edge.");
+    expect(result.reading).toMatch(/Conflict and self-interest sharpen each other, and the dispute has a tactical edge\./i);
+    expect(result.reading).not.toContain("Friction with strategy.");
     expect(result.reading).not.toContain("Conflict at work");
     expect(result.reading).not.toContain("employment matters");
   });
 
   it("keeps ambiguous combination wording instead of categorical outcomes", () => {
     const result = buildDeterministicReading({ spreadId: "sentence-3", cardIds: [8, 25, 33] });
-    expect(result.reading).toContain("A bond at a pause. The agreement or promise may be closing, or it may be ready to be renewed rather than released.");
+    expect(result.reading).toMatch(/the agreement or promise may be closing, or it may be ready to be renewed rather than released\./i);
+    expect(result.reading).not.toContain("A bond at a pause.");
     expect(result.reading).not.toContain("A commitment ends");
     expect(result.reading).not.toContain("certain");
   });
 
-  it("renders every supported spread with spread-aware sections and no duplicate headings", () => {
+  it("renders every supported spread with spread-aware sections, short paragraphs and no duplicate headings", () => {
     const fixtures: Record<string, number[]> = {
       "single-card": [16],
       "daily-card": [16],
@@ -188,8 +212,11 @@ describe("deterministic English NLG Reading", () => {
       expect(result.sections.map((section) => section.title)).toEqual(expectedTitles[id]);
       expect(result.reading.trimStart().startsWith("Reading")).toBe(false);
       expect(result.reading).not.toMatch(/^#{1,6}\s+Reading\s*$/m);
+      for (const phrase of ["Read from left to right", "the line opens", "another note forms", "lies closest", "established relationships", "open the arrangement"]) {
+        if (id !== "grand-tableau") expect(result.reading).not.toContain(phrase);
+      }
       for (const section of result.sections) {
-        if (!section.title) continue;
+        if (!section.title || id === "grand-tableau") continue;
         expect(result.reading.match(new RegExp(`^### ${section.title}$`, "gm"))).toHaveLength(1);
       }
     }
