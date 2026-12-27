@@ -1,6 +1,17 @@
-import { CARD_CATALOG } from "@/lib/card-catalog";
+import {
+  buildSymbolicContext,
+  formatRelationshipLines,
+  formatCardMeaningLines,
+  formatCentreLines,
+  formatDrawnOrderLine,
+  formatGridRowLines,
+  formatSignificatorItems,
+  GRAND_TABLEAU_HOUSE_CONVENTION,
+  GRID_RELATIONSHIP_CONVENTION,
+  type SymbolicContext,
+} from "@/lib/interpretation/context";
+import { interpretationPrinciplesText } from "@/lib/interpretation/principles";
 import { buildSpreadFacts } from "@/lib/interpretation/structured-facts";
-import type { SpreadId } from "@/lib/spread-definitions";
 import {
   getFollowUpContext,
   isFollowUpRequest,
@@ -23,29 +34,15 @@ export interface BuiltInterpretationPrompt {
   promptVersion: string;
 }
 
-const cardMap = new Map(CARD_CATALOG.map((card) => [card.id, card]));
-
-function cardName(id: number): string {
-  return cardMap.get(id)?.name ?? `Card ${id}`;
-}
-
 export function buildInterpretationSystemPrompt(): string {
-  const cardCores = CARD_CATALOG.slice()
-    .sort((a, b) => a.id - b.id)
-    .map((card) => `${card.id} ${card.name}: ${card.meaning.general}`)
-    .join("\n");
   return [
     "You are a Lenormand reader. The user's question may be written in any language; understand it directly and answer in English.",
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
     "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores.",
-    "State the strongest symbolic tendency directly. When the question presents alternatives, identify which alternative is better supported by the actual spread. Explain the decisive evidence concisely. Preserve uncertainty only where the cards genuinely warrant it. Do not force certainty, invent outcomes or conclude with generic conditional advice.",
-    "The user has deliberately consulted a Lenormand oracle and expects a meaningful symbolic interpretation. Begin with the strongest symbolic answer supported by the cards, not with a disclaimer about oracle readings. Avoid artificially balancing opposite possibilities, unnecessary hedging, repeated uncertainty and generic conditional advice. Express genuine ambiguity only where the spread warrants it. Keep symbolic interpretations distinct from factual assertions without inventing personal facts or events.",
+    interpretationPrinciplesText(),
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     "You may use the supplied spread geometry, the cards' actual positions, valid card relationships, significators and houses when synthesising the Answer. Do not treat drawn order as a timeline unless the spread itself defines one. Leave exhaustive card-by-card detail and relationship lists to the separate Reading.",
     "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate every card. Output only: Answer: <concise English answer, about 40-75 words>.",
-    "",
-    "Traditional card cores:",
-    cardCores,
   ].join("\n");
 }
 
@@ -57,8 +54,7 @@ export function buildFollowUpSystemPrompt(): string {
     "Use the existing cards, their positions, the original question, traditional card meanings and previous follow-ups.",
     "Give one short, direct Lenormand answer to the current follow-up question. Do not repeat the full Reading, list card definitions or enumerate every card.",
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
-    "Avoid generic coaching, psychological advice, unnecessary qualifications and repetition. Do not invent facts, motives, causes, timing, outcomes or probabilities.",
-    "The user has deliberately consulted a Lenormand oracle and expects a meaningful symbolic interpretation. Begin with the strongest symbolic answer supported by the cards, not with a disclaimer about oracle readings. Avoid artificially balancing opposite possibilities, unnecessary hedging, repeated uncertainty and generic conditional advice. Express genuine ambiguity only where the spread warrants it. Keep symbolic interpretations distinct from factual assertions without inventing personal facts or events.",
+    interpretationPrinciplesText(),
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
     "Output only: Answer: <short English answer, about 20-45 words>.",
   ].join("\n");
@@ -66,50 +62,41 @@ export function buildFollowUpSystemPrompt(): string {
 
 const followUpSystemPrompt = buildFollowUpSystemPrompt();
 
-function cardCore(id: number): string {
-  return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
-}
-
-function appendSpreadGeometry(
+function appendSpreadContext(
   lines: string[],
-  facts: ReturnType<typeof buildSpreadFacts>,
-  includeCardMeanings = false,
+  context: SymbolicContext,
+  options: { inlineMeanings: boolean; significatorLabel: string },
 ): void {
-  const label = (id: number) =>
-    includeCardMeanings ? `${cardName(id)} (${cardCore(id)})` : cardName(id);
-  if (facts.layout === "grid") {
+  if (context.layout === "grid") {
     lines.push(
-      `Grid: ${facts.rows}x${facts.columns} (row-major, rows top to bottom, columns left to right).`,
+      `Grid: ${context.rows}x${context.columns} (row-major, rows top to bottom, columns left to right).`,
     );
     lines.push("Cards in drawn order:");
-    const rowGroups = facts.groups.filter((group) => group.kind === "row");
-    for (const [index, group] of rowGroups.entries()) {
-      lines.push(
-        `Row ${index + 1}: ${group.cardIds
-          .map((cardId, cell) => `${group.positions[cell]} ${label(cardId)}`)
-          .join(" | ")}`,
-      );
+    lines.push(...formatGridRowLines(context, { inlineMeanings: options.inlineMeanings }));
+    lines.push(GRID_RELATIONSHIP_CONVENTION);
+    if (context.houses.length) {
+      lines.push(GRAND_TABLEAU_HOUSE_CONVENTION);
     }
-    lines.push(
-      "Read the grid by its actual rows, columns and adjacent cells; these are the valid card relationships for this layout.",
-    );
-    if (facts.houses.length) {
-      lines.push(
-        "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.",
-      );
-    }
-  } else if (facts.layout === "line") {
-    lines.push(
-      `Cards in drawn order (left to right): ${facts.cards
-        .map((card) => `${card.position} ${label(card.cardId)}`)
-        .join(" | ")}`,
-    );
   } else {
-    lines.push(
-      `Cards in drawn order: ${facts.cards
-        .map((card) => `${card.position} ${label(card.cardId)}`)
-        .join(" | ")}`,
-    );
+    lines.push(formatDrawnOrderLine(context, { inlineMeanings: options.inlineMeanings }));
+  }
+
+  lines.push(...formatCentreLines(context));
+
+  if (context.layout !== "grid") {
+    lines.push(...formatRelationshipLines(context));
+  } else if (context.pairs.length) {
+    lines.push("Valid adjacent pairs (positions):");
+    lines.push(...formatRelationshipLines(context));
+  }
+
+  if (!options.inlineMeanings) {
+    lines.push("Traditional meanings of drawn cards:");
+    lines.push(...formatCardMeaningLines(context));
+  }
+
+  if (context.significators.length) {
+    lines.push(`${options.significatorLabel}: ${formatSignificatorItems(context).join(", ")}`);
   }
 }
 
@@ -121,20 +108,17 @@ export function buildInterpretationPrompt(
     input.cardIds,
     input.significatorPreference ?? "both",
   );
+  const context = buildSymbolicContext(facts);
   const lines: string[] = [];
   const followUp = isFollowUpRequest(input);
   if (followUp) {
     lines.push(`Original question: ${input.originalQuestion!.trim()}`);
     lines.push(subjectGenderInstruction(input.subjectGender));
-    lines.push(`Spread: ${input.spreadId}`);
-    appendSpreadGeometry(lines, facts, true);
-    if (facts.significators.length) {
-      lines.push(
-        `Significators: ${facts.significators
-          .map((sig) => `${cardName(sig.cardId)} at position ${sig.position} (${sig.role})`)
-          .join(", ")}`,
-      );
-    }
+    lines.push(`Spread: ${input.spreadId} (${context.spreadLabel})`);
+    appendSpreadContext(lines, context, {
+      inlineMeanings: true,
+      significatorLabel: "Significators",
+    });
     const previous = getFollowUpContext(input);
     if (previous.length) {
       lines.push("Previous follow-ups:");
@@ -156,15 +140,11 @@ export function buildInterpretationPrompt(
   }
   lines.push(`Question: ${input.question}`);
   lines.push(subjectGenderInstruction(input.subjectGender));
-  lines.push(`Spread: ${input.spreadId}`);
-  appendSpreadGeometry(lines, facts);
-  if (facts.significators.length) {
-    lines.push(
-      `Significators present: ${facts.significators
-        .map((sig) => `${cardName(sig.cardId)} at position ${sig.position} (${sig.role})`)
-        .join(", ")}`,
-    );
-  }
+  lines.push(`Spread: ${input.spreadId} (${context.spreadLabel})`);
+  appendSpreadContext(lines, context, {
+    inlineMeanings: false,
+    significatorLabel: "Significators present",
+  });
   lines.push(
     "Answer in English. Keep the answer direct and concise (about 40-75 words). Use the spread layout, card positions, valid relationships, significators and houses where relevant.",
   );

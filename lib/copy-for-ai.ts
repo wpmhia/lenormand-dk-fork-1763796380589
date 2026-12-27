@@ -1,4 +1,15 @@
-import { getCardCatalogMap } from "@/lib/card-catalog";
+import {
+  buildSymbolicContext,
+  cardMeaning,
+  cardName,
+  formatCentreLines,
+  formatHouseLines,
+  formatRelationshipLines,
+  formatSignificatorItems,
+  GRAND_TABLEAU_HOUSE_CONVENTION_BODY,
+  type SymbolicContext,
+} from "@/lib/interpretation/context";
+import { INTERPRETATION_PRINCIPLES } from "@/lib/interpretation/principles";
 import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 import { stripRedundantReadingHeading } from "@/lib/reading-presentation";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
@@ -36,16 +47,6 @@ export function buildFollowUpCopyText(question: string, answer: string): string 
 
 export const AI_CONTEXT_VERSION = "lenormand.context.v6";
 
-const cardMap = getCardCatalogMap();
-
-function cardName(id: number): string {
-  return cardMap.get(id)?.name ?? `Card ${id}`;
-}
-
-function cardCore(id: number): string {
-  return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
-}
-
 function orderedDrawnCards(drawn: RawDrawnCard[]): RawDrawnCard[] {
   if (!drawn.every((card) => typeof card.position === "number" && Number.isFinite(card.position))) {
     return drawn;
@@ -60,12 +61,14 @@ function buildContext(
   spreadId: SpreadId,
   drawn: RawDrawnCard[],
   significatorPreference: "woman" | "man" | "both",
-): SpreadFacts | null {
+): SymbolicContext | null {
   try {
-    return buildSpreadFacts(
-      spreadId,
-      orderedDrawnCards(drawn).map((card) => card.id),
-      significatorPreference,
+    return buildSymbolicContext(
+      buildSpreadFacts(
+        spreadId,
+        orderedDrawnCards(drawn).map((card) => card.id),
+        significatorPreference,
+      ),
     );
   } catch {
     return null;
@@ -80,7 +83,7 @@ export function buildCopyForAiContext(
   options: CopyForAiOptions = {},
 ): string {
   const ordered = orderedDrawnCards(drawn);
-  const facts = buildContext(spreadId, ordered, significatorPreference);
+  const context = buildContext(spreadId, ordered, significatorPreference);
   const spreadLabel = getDefinition(spreadId)?.label ?? spreadId;
   const subjectGender = normalizeSubjectGender(options.subjectGender ?? DEFAULT_SUBJECT_GENDER);
   const lines: string[] = [
@@ -125,69 +128,52 @@ export function buildCopyForAiContext(
     "## Spread",
     `${spreadLabel} (${spreadId}): ${drawn.length} cards`,
   );
-  if (facts?.rows && facts?.columns) {
-    lines.push(`Grid: ${facts.rows} rows × ${facts.columns} columns, row-major positions.`);
+  if (context?.rows && context?.columns) {
+    lines.push(`Grid: ${context.rows} rows × ${context.columns} columns, row-major positions.`);
   }
   lines.push("", "## Cards in position");
-  if (facts) {
-    for (const card of facts.cards) {
+  if (context) {
+    for (const card of context.cards) {
       lines.push(
-        `- Position ${card.position}: ${card.name} (card ${card.cardId}). ${cardCore(card.cardId)}`,
+        `- Position ${card.position}: ${card.name} (card ${card.cardId}). ${card.meaning}`,
       );
     }
-    if (facts.significators.length) {
-      for (const sig of facts.significators) {
-        lines.push(
-          `- Significator: ${cardName(sig.cardId)} at position ${sig.position} (${sig.role})`,
-        );
+    if (context.significators.length) {
+      for (const sig of formatSignificatorItems(context)) {
+        lines.push(`- Significator: ${sig}`);
       }
     }
   } else {
     for (const [index, card] of ordered.entries()) {
       lines.push(
-        `- Position ${index + 1}: ${cardName(card.id)} (card ${card.id}). ${cardCore(card.id)}`,
+        `- Position ${index + 1}: ${cardName(card.id)} (card ${card.id}). ${cardMeaning(card.id)}`,
       );
     }
   }
 
-  if (facts) {
+  if (context) {
+    const centreLines = formatCentreLines(context);
+    if (centreLines.length) {
+      lines.push("", "## Centre");
+      lines.push(...centreLines);
+    }
+
     lines.push("", "## Geometrical relationships (valid pairs only)");
-    for (const pair of facts.pairs) {
-      lines.push(
-        `- Positions ${pair.positionA}-${pair.positionB}: ${cardName(pair.cardA)} → ${cardName(pair.cardB)}`,
-      );
-    }
-    if (facts.groups.length) {
-      lines.push("", "## Spread lines and groups");
-      for (const group of facts.groups) {
-        lines.push(
-          `- ${group.label} [${group.kind}] positions ${group.positions.join("-")}: ${group.cardIds
-            .map(cardName)
-            .join(" → ")}`,
-        );
-      }
-    }
-    if (facts.houses.length) {
+    lines.push(...formatRelationshipLines(context));
+
+    if (context.houses.length) {
       lines.push("", "## Houses (Grand Tableau)");
-      lines.push(
-        "House P is the domain of card P's core meaning; the card at position P occupies house P.",
-      );
-      for (const house of facts.houses) {
-        lines.push(
-          `- House ${house.house} (${cardName(house.house)}): ${cardName(house.cardId)}`,
-        );
-      }
+      lines.push(GRAND_TABLEAU_HOUSE_CONVENTION_BODY);
+      lines.push(...formatHouseLines(context));
     }
   }
 
   lines.push(
     "",
     "## Interpretation rules for the external assistant",
-    "- Answer the actual question using the cards, positions and spread method above.",
-    "- The question sets the subject, not facts; do not state assumed motives or events as fact.",
-    "- Card cores are the traditional reference. Combining cards is contextual synthesis, not a fixed pair doctrine.",
+    ...INTERPRETATION_PRINCIPLES.map((principle) => `- ${principle}`),
     "- Mention only cards present in this spread. Do not invent positions, houses, people or events.",
-    "- Give the strongest symbolic tendency, preserve uncertainty when the evidence is mixed, and avoid guarantees or invented timing.",
+    "- Card cores are the traditional reference. Combining cards is contextual synthesis, not a fixed pair doctrine.",
   );
 
   if (options.modelReading?.answer || options.modelReading?.reading) {

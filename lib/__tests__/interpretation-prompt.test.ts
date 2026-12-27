@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ANSWER_MAX_OUTPUT_TOKENS,
   INTERPRETATION_PROMPT_VERSION,
+  buildFollowUpSystemPrompt,
   buildInterpretationPrompt,
   parseInterpretationOutput,
 } from "@/lib/interpretation/prompt";
@@ -55,6 +56,35 @@ describe("hybrid Answer prompt", () => {
     expect(prompt.userPrompt).not.toContain("Conflict at work");
     expect(prompt.systemPrompt).not.toContain("Do not state or imply card positions");
     expect(prompt.systemPrompt).toContain("You may use the supplied spread geometry");
+  });
+
+
+  it("shares the contextual principles and sends only drawn card meanings plus spread geometry", () => {
+    const prompt = buildInterpretationPrompt({
+      spreadId: "sentence-3",
+      question: "Is my partner deliberately testing me?",
+      cardIds: [24, 21, 33],
+    });
+    expect(prompt.systemPrompt).toContain(
+      "Do not infer deliberate intentions, deception, manipulation or private activities simply because the question suggests them.",
+    );
+    expect(buildFollowUpSystemPrompt()).toContain(
+      "The question establishes the subject and context, not the truth of its assumptions.",
+    );
+    expect(prompt.userPrompt).toContain("1 Heart:");
+    expect(prompt.userPrompt).toContain("Centre: 2 Mountain");
+    expect(prompt.userPrompt).toContain("Adjacent pairs: 1-2, 2-3");
+    expect(prompt.userPrompt).not.toContain("36 Cross:");
+    expect(prompt.userPrompt).not.toContain("Cross: ");
+
+    const reframed = buildInterpretationPrompt({
+      spreadId: "sentence-3",
+      question: "Are we drifting apart?",
+      cardIds: [24, 21, 33],
+    });
+    expect(reframed.userPrompt.replace(/^Question:.*$/m, "Question: <Q>")).toBe(
+      prompt.userPrompt.replace(/^Question:.*$/m, "Question: <Q>"),
+    );
   });
 
   it("accepts one concise Answer and rejects model-generated Reading/Explanation output", () => {

@@ -41,6 +41,21 @@ describe("Copy for AI: self-contained context from native spread facts", () => {
     expect(text).not.toContain("Positions 6-7");
   });
 
+
+  it("shares the core interpretation principles and compact grid context", () => {
+    const text = buildCopyForAiContext(
+      "comprehensive",
+      "Q?",
+      Array.from({ length: 9 }, (_, i) => ({ id: i + 1, position: i })),
+    );
+    expect(text).toContain(
+      "Do not automatically attribute every card to the person being asked about.",
+    );
+    expect(text).toContain("## Centre");
+    expect(text).toContain("Centre: 5 ");
+    expect(text).not.toContain("Spread lines and groups");
+  });
+
   it("carries exact Grand Tableau houses without authored house prose", () => {
     const text = buildCopyForAiContext(
       "grand-tableau",
