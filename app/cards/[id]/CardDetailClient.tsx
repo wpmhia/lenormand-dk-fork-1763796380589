@@ -96,8 +96,8 @@ export default function CardDetailClient({
   );
 
   return (
-    <div className="page-layout">
-      <div className="mx-auto max-w-6xl">
+    <div className={isLearn ? "page-layout educational-layout" : "page-layout"}>
+      <div className={isLearn ? "lesson-layout mx-auto max-w-6xl" : "mx-auto max-w-6xl"}>
         {isLearn ? (
           <div className="mb-3">
             <BreadcrumbNav
@@ -159,7 +159,7 @@ export default function CardDetailClient({
               {card.name}
             </h1>
             <div className="mt-2 max-w-2xl">
-              <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary/80">
+              <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary/80">
                 General Meaning
               </h2>
               <p className="text-base leading-relaxed text-foreground/90 sm:text-lg">
@@ -168,7 +168,7 @@ export default function CardDetailClient({
             </div>
 
             <div className="mt-4">
-              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary/80">
+              <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary/80">
                 Core keywords
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -237,7 +237,7 @@ export default function CardDetailClient({
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="mt-0 space-y-4">
+          <TabsContent value="overview" className="mt-0 lesson-flow">
             <section className="rounded-xl border border-border/60 bg-card/40 p-4 sm:p-5">
               <h2 className="flex items-center gap-2 font-display text-xl font-medium text-foreground">
                 <Grid3X3 className="h-5 w-5 text-primary" aria-hidden="true" />
@@ -319,7 +319,7 @@ export default function CardDetailClient({
             </p>
           </TabsContent>
 
-          <TabsContent value="meanings" className="mt-0 space-y-4">
+          <TabsContent value="meanings" className="mt-0 lesson-flow">
             {!hasAdditionalMeanings ? (
               <p className="rounded-xl border border-border/60 bg-card/40 p-4 text-sm leading-relaxed text-muted-foreground">
                 No additional context-specific meanings have been recorded for{" "}

@@ -66,7 +66,7 @@ export default function CardMeaningsPage() {
         </div>
       </div>
 
-      <div className="container-narrow py-6 md:py-8">
+      <div className="educational-layout lesson-layout container-narrow py-6 md:py-8">
         <header className="mb-6 border-b border-border/60 pb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl">
@@ -146,7 +146,7 @@ export default function CardMeaningsPage() {
         </div>
 
         {viewMode === "grid" ? (
-          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="lesson-section grid grid-cols-1 gap-4 md:gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredCards.map((card, cardIndex) => (
               <div key={card.id} className="relative">
                 <Link
@@ -205,7 +205,7 @@ export default function CardMeaningsPage() {
             ))}
           </div>
         ) : (
-          <div className="mb-8 space-y-2.5">
+          <div className="lesson-section space-y-4 md:space-y-6">
             {filteredCards.map((card) => (
               <div key={card.id} className="relative">
                 <Link
@@ -265,13 +265,13 @@ export default function CardMeaningsPage() {
         )}
 
         {debouncedSearchTerm && filteredCards.length === 0 && (
-          <div className="status-warning mb-8 text-center text-sm">
+          <div className="status-warning text-center text-sm">
             No cards found matching &ldquo;{debouncedSearchTerm}&rdquo;. Try a
             different search term.
           </div>
         )}
 
-        <Card className="surface mb-6 border-border/60 bg-card/45 shadow-none">
+        <Card className="surface border-border/60 bg-card/45 shadow-none">
           <CardHeader>
             <CardTitle id="learning-the-cards" className="text-2xl">
               Learning the cards
@@ -318,9 +318,7 @@ export default function CardMeaningsPage() {
           </CardContent>
         </Card>
 
-        <div className="mb-8">
-          <LearningProgressTracker moduleId="card-meanings" />
-        </div>
+        <LearningProgressTracker moduleId="card-meanings" />
 
         <div className="flex flex-col gap-3 border-t border-border/60 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <Link href="/learn/history-basics">

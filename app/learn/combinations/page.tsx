@@ -113,7 +113,7 @@ export default function CombinationsPage() {
         </div>
       </div>
 
-      <div className="container-narrow py-6 md:py-8">
+      <div className="educational-layout lesson-layout container-narrow py-6 md:py-8">
         <header className="mb-6 border-b border-border/60 pb-5">
           <BackLink href="/learn" className="mb-1.5">
             Back to Course
@@ -220,7 +220,7 @@ export default function CombinationsPage() {
         </Card>
 
         {reading ? (
-          <div className="space-y-6" aria-live="polite">
+          <div className="lesson-section lesson-sections" aria-live="polite">
             <section aria-label="Selected cards and core meanings">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-2xl font-medium text-foreground">

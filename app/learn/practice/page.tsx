@@ -208,7 +208,7 @@ export default function PracticeReadingsPage() {
         </div>
       </div>
 
-      <div className="container-narrow py-6 md:py-8">
+      <div className="educational-layout lesson-layout container-narrow py-6 md:py-8">
         <header className="mb-6 border-b border-border/60 pb-5">
           <BackLink href="/learn" className="mb-1.5">
             Back to Course
@@ -438,7 +438,7 @@ export default function PracticeReadingsPage() {
           </Button>
         </div>
 
-        <div className="surface-muted mt-8 p-4">
+        <div className="surface-muted lesson-panel p-4">
           <h2 className="mb-2 text-sm font-medium text-foreground">How to practice</h2>
           <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
             <li>Read the question and note the spread shape.</li>

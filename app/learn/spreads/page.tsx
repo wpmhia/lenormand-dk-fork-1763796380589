@@ -124,7 +124,7 @@ export default function SpreadsPage() {
       moduleId="spreads"
       icon={<Compass className="h-8 w-8 text-primary" />}
     >
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle
             id="popular-spreads"
@@ -140,7 +140,7 @@ export default function SpreadsPage() {
             use. Every example below is a shuffled draw shown with card artwork;
             the numbers on the cards are their deck numbers, not position labels.
           </p>
-          <div className="space-y-8">
+          <div className="lesson-sections">
             {SPREAD_GROUPS.map((group) => (
               <section key={group.category} id={group.category.toLowerCase().replace(/\s+/g, "-")}>
                 <div className="mb-4">
@@ -151,7 +151,7 @@ export default function SpreadsPage() {
                     {group.description}
                   </p>
                 </div>
-                <div className="space-y-5">
+                <div className="lesson-flow">
                   {group.spreads.map((item) => {
                     const definition = SPREAD_DEFINITIONS[item.id];
                     const positions =
@@ -251,7 +251,7 @@ export default function SpreadsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Target className="mr-3 h-6 w-6 text-primary" />
@@ -285,7 +285,7 @@ export default function SpreadsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <MapPin className="mr-3 h-6 w-6 text-primary" />
@@ -369,7 +369,7 @@ export default function SpreadsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Info className="mr-3 h-6 w-6 text-primary" />

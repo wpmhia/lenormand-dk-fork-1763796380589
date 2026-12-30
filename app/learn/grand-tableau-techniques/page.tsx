@@ -21,7 +21,7 @@ export default function GrandTableauTechniquesPage() {
       moduleId="grand-tableau-techniques"
       icon={<Compass className="h-8 w-8 text-primary" />}
     >
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
             <Grid3X3 className="h-6 w-6 text-primary" />
@@ -55,7 +55,7 @@ export default function GrandTableauTechniquesPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
             <Layers className="h-6 w-6 text-primary" />
@@ -83,7 +83,7 @@ export default function GrandTableauTechniquesPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
             <Users className="h-6 w-6 text-primary" />
@@ -109,7 +109,7 @@ export default function GrandTableauTechniquesPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-muted/30">
+      <Card className="border-border bg-muted/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Info className="h-5 w-5 text-primary" />

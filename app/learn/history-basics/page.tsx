@@ -23,7 +23,7 @@ export default function HistoryBasicsPage() {
       moduleId="history-basics"
       icon={<BookOpen className="h-8 w-8 text-primary" />}
     >
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle
             id="what-is-lenormand"
@@ -52,7 +52,7 @@ export default function HistoryBasicsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle
             id="origins-history"
@@ -111,7 +111,7 @@ export default function HistoryBasicsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Star className="mr-3 h-6 w-6 text-primary" />
@@ -161,7 +161,7 @@ export default function HistoryBasicsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Heart className="mr-3 h-6 w-6 text-primary" />
@@ -184,7 +184,7 @@ export default function HistoryBasicsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Lightbulb className="mr-3 h-6 w-6 text-primary" />
@@ -250,7 +250,7 @@ export default function HistoryBasicsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Target className="mr-3 h-6 w-6 text-primary" />

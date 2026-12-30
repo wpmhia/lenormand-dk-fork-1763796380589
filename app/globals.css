@@ -83,12 +83,27 @@
     --space-2xl: 3rem;
     --section-space: 2.75rem;
 
+    /* Shared lesson and educational layout rhythm. */
+    --lesson-panel-gap: 1.5rem; /* 24px between consecutive content panels */
+    --lesson-section-gap: 2rem; /* 32px from a content panel to the next article section */
+    --lesson-heading-gap: 0.75rem; /* 12px heading to body on compact layouts */
+    --lesson-heading-gap-wide: 1rem; /* 16px heading to body on larger layouts */
+
     --shadow-elevation-1: 0 1px 2px 0 rgb(2 8 14 / 0.3);
     --shadow-elevation-2: 0 8px 22px -8px rgb(2 8 14 / 0.5), 0 2px 5px -2px rgb(2 8 14 / 0.35);
     --shadow-elevation-3: 0 18px 38px -16px rgb(2 8 14 / 0.66), 0 5px 12px -5px rgb(2 8 14 / 0.4);
     --shadow-elevation-4: 0 32px 64px -24px rgb(2 8 14 / 0.76), 0 12px 24px -10px rgb(2 8 14 / 0.45);
 
     color-scheme: dark;
+  }
+
+  @media (max-width: 767px) {
+    :root {
+      --lesson-panel-gap: 1rem; /* 16px on mobile */
+      --lesson-section-gap: 1.5rem; /* 24px on mobile */
+      --lesson-heading-gap: 0.75rem; /* 12px */
+      --lesson-heading-gap-wide: 0.875rem; /* 14px */
+    }
   }
 
   * {
@@ -279,6 +294,120 @@
   }
   .page-layout {
     @apply container py-8 md:py-12;
+  }
+
+  /* Shared educational spacing system (used by every lesson and study layout). */
+  .lesson-layout,
+  .lesson-flow {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lesson-panel-gap);
+  }
+
+  .lesson-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lesson-section-gap);
+  }
+
+  .educational-layout.lesson-layout > *,
+  .educational-layout .lesson-layout > *,
+  .educational-layout.lesson-flow > *,
+  .educational-layout .lesson-flow > *,
+  .educational-layout.lesson-sections > *,
+  .educational-layout .lesson-sections > * {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .educational-layout.lesson-layout > .lesson-section,
+  .educational-layout .lesson-layout > .lesson-section {
+    margin-top: calc(var(--lesson-section-gap) - var(--lesson-panel-gap));
+  }
+
+  .educational-layout .lesson-intro-panel {
+    margin-bottom: calc(var(--lesson-section-gap) - var(--lesson-panel-gap));
+  }
+
+  .educational-layout .lesson-panel > :is(h2, h3, h4) {
+    margin-bottom: var(--lesson-heading-gap);
+  }
+
+  .educational-layout .lesson-section-divider {
+    margin-top: var(--lesson-section-gap);
+    padding-top: var(--lesson-section-gap);
+  }
+
+  /* Card primitives inside educational layouts share one heading/body rhythm. */
+  .educational-layout .ui-card-header {
+    gap: var(--lesson-heading-gap);
+  }
+
+  .educational-layout .ui-card:has(> .ui-card-content) > .ui-card-header,
+  .educational-layout .ui-card:has(> .ui-card-content) .ui-card-header {
+    padding-bottom: var(--lesson-heading-gap);
+  }
+
+  .educational-layout .ui-card-header > * {
+    margin-top: 0;
+  }
+
+  .educational-layout .ui-card-header :is(h2, h3, h4) {
+    margin-bottom: 0;
+  }
+
+  .educational-layout .ui-card-header :is(div, section) > :is(h2, h3, h4):not(:last-child) {
+    margin-bottom: var(--lesson-heading-gap);
+  }
+
+  .educational-layout .ui-card-content :is(h2, h3, h4),
+  .educational-layout .ui-card > :is(h2, h3, h4) {
+    margin-bottom: var(--lesson-heading-gap);
+  }
+
+  .educational-layout .ui-card-content .flex > :is(h2, h3, h4) {
+    margin-bottom: 0;
+  }
+
+  .educational-layout .ui-card-content .flex + p {
+    margin-top: var(--lesson-heading-gap);
+  }
+
+  .educational-layout .interactive-card :is(h2, h3, h4) + p,
+  .educational-layout .interactive-card > p:first-of-type,
+  .educational-layout .interactive-card > div > p:first-of-type {
+    margin-top: var(--lesson-heading-gap);
+  }
+
+  @media (min-width: 768px) {
+    .educational-layout .ui-card-header {
+      gap: var(--lesson-heading-gap-wide);
+    }
+
+    .educational-layout .ui-card:has(> .ui-card-content) > .ui-card-header,
+    .educational-layout .ui-card:has(> .ui-card-content) .ui-card-header {
+      padding-bottom: var(--lesson-heading-gap-wide);
+    }
+
+    .educational-layout .ui-card-header :is(div, section) > :is(h2, h3, h4):not(:last-child) {
+      margin-bottom: var(--lesson-heading-gap-wide);
+    }
+
+    .educational-layout .lesson-panel > :is(h2, h3, h4) {
+      margin-bottom: var(--lesson-heading-gap-wide);
+    }
+
+    .educational-layout .interactive-card :is(h2, h3, h4) + p,
+    .educational-layout .interactive-card > p:first-of-type,
+    .educational-layout .interactive-card > div > p:first-of-type,
+    .educational-layout .ui-card-content .flex + p {
+      margin-top: var(--lesson-heading-gap-wide);
+    }
+
+    .educational-layout .ui-card-content :is(h2, h3, h4),
+    .educational-layout .ui-card > :is(h2, h3, h4) {
+      margin-bottom: var(--lesson-heading-gap-wide);
+    }
   }
 
   .bg-ambience {

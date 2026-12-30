@@ -62,8 +62,8 @@ export function ModulePageClient({
         </div>
       </div>
 
-      <div className="container-narrow py-6 md:py-8">
-        <header className="mb-6 border-b border-border/60 pb-5">
+      <div className="educational-layout lesson-layout container-narrow py-6 md:py-8">
+        <header className="lesson-header border-b border-border/60 pb-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl">
               <BackLink
@@ -100,7 +100,7 @@ export function ModulePageClient({
 
         <section
           aria-label="Learning objectives"
-          className="surface-muted mb-6 p-4 sm:p-5"
+          className="surface-muted lesson-panel lesson-intro-panel p-4 sm:p-5"
         >
           <h2 className="mb-2 text-sm font-medium text-foreground">
             In this module
@@ -118,11 +118,11 @@ export function ModulePageClient({
           </ul>
         </section>
 
-        <div className="space-y-6 [&_.rounded-lg]:rounded-xl [&_.bg-muted]:bg-muted/40 [&_.bg-muted\\/50]:bg-muted/35 [&_.font-bold]:font-semibold">
+        <div className="lesson-flow [&_.rounded-lg]:rounded-xl [&_.bg-muted]:bg-muted/40 [&_.bg-muted\\/50]:bg-muted/35 [&_.font-bold]:font-semibold">
           {children}
         </div>
 
-        <div className="mb-8 mt-8">
+        <div className="lesson-progress">
           <LearningProgressTracker moduleId={courseModule.id} />
         </div>
 

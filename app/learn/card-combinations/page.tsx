@@ -23,7 +23,7 @@ export default function CardCombinationsPage() {
       moduleId="card-combinations"
       icon={<Combine className="h-8 w-8 text-primary" />}
     >
-      <Card className="mb-8 border-primary/20 bg-card">
+      <Card className="border-primary/20 bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Combine className="h-5 w-5 text-primary" />
@@ -65,7 +65,7 @@ export default function CardCombinationsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-muted/20">
+      <Card className="border-border bg-muted/20">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <HelpCircle className="h-5 w-5 text-primary" />
@@ -96,7 +96,7 @@ export default function CardCombinationsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle>How the reference layers differ</CardTitle>
         </CardHeader>

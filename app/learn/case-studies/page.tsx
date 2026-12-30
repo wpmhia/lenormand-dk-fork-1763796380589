@@ -149,7 +149,7 @@ export default function CaseStudiesPage() {
         </div>
       </div>
 
-      <div className="container-narrow py-6 md:py-8">
+      <div className="educational-layout lesson-layout container-narrow py-6 md:py-8">
         <div className="mb-7">
           <BackLink href="/learn" className="mb-2">
             Back to Course
@@ -166,7 +166,7 @@ export default function CaseStudiesPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="lesson-flow">
           {CASE_STUDIES.map((study) => {
             const Icon = study.icon;
             const isExpanded = expandedCase === study.id;
@@ -330,7 +330,7 @@ export default function CaseStudiesPage() {
           })}
         </div>
 
-        <Card className="mt-8">
+        <Card>
           <CardHeader>
             <CardTitle>How to learn from case studies</CardTitle>
           </CardHeader>

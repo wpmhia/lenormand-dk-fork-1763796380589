@@ -26,7 +26,7 @@ export default function ReadingFundamentalsPage() {
       moduleId="reading-fundamentals"
       icon={<Target className="h-8 w-8 text-primary" />}
     >
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <MessageSquare className="mr-3 h-6 w-6 text-primary" />
@@ -66,7 +66,7 @@ export default function ReadingFundamentalsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <MessageSquare className="mr-3 h-6 w-6 text-primary" />
@@ -135,7 +135,7 @@ export default function ReadingFundamentalsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <Shuffle className="mr-3 h-6 w-6 text-primary" />
@@ -194,7 +194,7 @@ export default function ReadingFundamentalsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <BookOpen className="mr-3 h-6 w-6 text-primary" />
@@ -261,7 +261,7 @@ export default function ReadingFundamentalsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center text-2xl text-foreground">
             <HelpCircle className="mr-3 h-6 w-6 text-primary" />

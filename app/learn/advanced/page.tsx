@@ -15,7 +15,7 @@ export default function AdvancedPage() {
       moduleId="advanced"
       icon={<Grid3X3 className="h-8 w-8 text-primary" />}
     >
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             <Layers className="h-5 w-5 text-primary" />
@@ -49,7 +49,7 @@ export default function AdvancedPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             <Clock className="h-5 w-5 text-primary" />
@@ -76,7 +76,7 @@ export default function AdvancedPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             <Spade className="h-5 w-5 text-primary" />
@@ -97,7 +97,7 @@ export default function AdvancedPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             <Globe className="h-5 w-5 text-primary" />

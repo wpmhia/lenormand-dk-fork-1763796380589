@@ -15,7 +15,7 @@ export default function MarieAnnesSystemPage() {
       moduleId="marie-annes-system"
       icon={<History className="h-8 w-8 text-primary" />}
     >
-      <Card className="mb-8 border-border bg-card">
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BookOpen className="h-5 w-5 text-primary" />
@@ -47,7 +47,7 @@ export default function MarieAnnesSystemPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-8 border-border bg-muted/30">
+      <Card className="border-border bg-muted/30">
         <CardHeader>
           <CardTitle>How this course describes its method</CardTitle>
         </CardHeader>

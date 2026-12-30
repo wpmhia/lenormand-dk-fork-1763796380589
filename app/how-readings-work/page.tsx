@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function HowReadingsWorkPage() {
   return (
-    <div className="page-layout">
+    <div className="educational-layout page-layout">
       <div className="container mx-auto max-w-4xl px-4 py-16">
         <h1 className="mb-4 font-display text-3xl font-medium text-foreground sm:text-4xl">
           How Readings Work
@@ -37,7 +37,7 @@ export default function HowReadingsWorkPage() {
           editorial content.
         </p>
 
-        <div className="space-y-12">
+        <div className="space-y-8">
           <section>
             <div className="mb-4 flex items-center gap-3">
               <Layers className="h-6 w-6 text-primary" />
@@ -86,7 +86,7 @@ export default function HowReadingsWorkPage() {
             </div>
             <div className="space-y-8 leading-relaxed text-muted-foreground">
               <div>
-                <h3 className="mb-2 text-lg font-medium text-foreground">
+                <h3 className="mb-3 text-lg font-medium text-foreground">
                   1. Native facts and traditional knowledge
                 </h3>
                 <p>
@@ -109,7 +109,7 @@ export default function HowReadingsWorkPage() {
               </div>
 
               <div>
-                <h3 className="mb-2 text-lg font-medium text-foreground">
+                <h3 className="mb-3 text-lg font-medium text-foreground">
                   2. One DeepSeek Answer call and a server-side Reading
                 </h3>
                 <p>
@@ -135,7 +135,7 @@ export default function HowReadingsWorkPage() {
               </div>
 
               <div>
-                <h3 className="mb-2 text-lg font-medium text-foreground">
+                <h3 className="mb-3 text-lg font-medium text-foreground">
                   MCP: the same native engine without DeepSeek
                 </h3>
                 <p>
@@ -157,7 +157,7 @@ export default function HowReadingsWorkPage() {
               </div>
 
               <div>
-                <h3 className="mb-2 text-lg font-medium text-foreground">
+                <h3 className="mb-3 text-lg font-medium text-foreground">
                   Optional: Copy for AI
                 </h3>
                 <p>

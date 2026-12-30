@@ -206,7 +206,7 @@ export default function FlashcardsPage() {
         </div>
       </div>
 
-      <div className="container-narrow max-w-3xl py-6 md:py-8">
+      <div className="educational-layout lesson-layout container-narrow max-w-3xl py-6 md:py-8">
         <header className="mb-5 border-b border-border/60 pb-4">
           <BackLink href="/learn" className="mb-1.5">
             Back to Course
@@ -516,7 +516,7 @@ export default function FlashcardsPage() {
           </>
         ) : null}
 
-        <div className="surface-muted mt-8 p-4">
+        <div className="surface-muted lesson-panel p-4">
           <h2 className="mb-2 text-sm font-medium text-foreground">
             Keyboard shortcuts
           </h2>

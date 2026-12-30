@@ -39,9 +39,9 @@ export default function EthicsPage() {
         </div>
       </div>
 
-      <div className="container mx-auto max-w-4xl px-4 py-6">
+      <div className="educational-layout lesson-layout container mx-auto max-w-4xl px-4 py-6">
         {/* Header */}
-        <div className="mb-10">
+        <div>
           <BackLink href="/learn" className="mb-3">
             Back to Course
           </BackLink>
@@ -61,7 +61,7 @@ export default function EthicsPage() {
         </div>
 
         {/* Important Disclaimer */}
-        <Card className="mb-8 border-warning/35 bg-warning/10">
+        <Card className="border-warning/35 bg-warning/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-warning">
               <AlertTriangle className="h-5 w-5" />
@@ -88,9 +88,9 @@ export default function EthicsPage() {
         </Card>
 
         {/* Ethical Guidelines */}
-        <div className="mb-8 space-y-6">
-          <h2 className="font-display text-2xl font-medium text-foreground">Ethical Guidelines for Readers</h2>
-
+        <section className="lesson-section">
+          <h2 className="mb-4 font-display text-2xl font-medium text-foreground">Ethical Guidelines for Readers</h2>
+          <div className="lesson-flow">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -208,10 +208,11 @@ export default function EthicsPage() {
               </div>
             </CardContent>
           </Card>
-        </div>
+          </div>
+        </section>
 
         {/* Self-Reading Guidelines */}
-        <Card className="mb-8">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5 text-success" />
@@ -245,7 +246,7 @@ export default function EthicsPage() {
         </Card>
 
         {/* Final Thoughts */}
-        <Card className="mb-8 border-primary/20 bg-primary/5">
+        <Card className="border-primary/20 bg-primary/5">
           <CardContent className="p-6 text-center">
             <p className="mb-4 text-lg font-medium text-foreground">
               &ldquo;With knowledge comes responsibility.&rdquo;

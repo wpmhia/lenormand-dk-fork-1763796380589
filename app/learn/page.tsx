@@ -76,7 +76,7 @@ export default function LearnPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="educational-layout min-h-screen bg-background">
       <section className="relative overflow-hidden border-b border-border/50">
         <div
           aria-hidden="true"
@@ -184,7 +184,7 @@ export default function LearnPage() {
             </Link>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 md:gap-6">
             {COURSE_MODULES.map((module) => {
               const isComplete =
                 mounted && Boolean(moduleProgress[module.id]?.completed);
@@ -202,7 +202,7 @@ export default function LearnPage() {
 
         <section
           aria-label="Practice with Élise"
-          className="mt-10 border-t border-border/50 pt-8"
+          className="lesson-section-divider border-t border-border/50"
         >
           <div className="mb-5">
             <p className="section-kicker mb-1.5">Practice with Élise</p>
@@ -210,7 +210,7 @@ export default function LearnPage() {
               Learn by doing
             </h2>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
             {PRACTICE_LINKS.map((resource) => (
               <Link
                 key={resource.href}

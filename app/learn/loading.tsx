@@ -25,9 +25,9 @@ export default function LearnLoading() {
         </div>
       </div>
 
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="educational-layout lesson-layout container mx-auto max-w-4xl px-4 py-8">
         {/* Module Header Skeleton */}
-        <div className="mb-12 text-center">
+        <div className="text-center">
           <Skeleton className="mx-auto mb-4 h-16 w-16 rounded-full" />
           <Skeleton className="mx-auto mb-4 h-10 w-64" />
           <Skeleton className="mx-auto mb-4 h-6 w-full max-w-2xl" />
@@ -38,8 +38,9 @@ export default function LearnLoading() {
         </div>
 
         {/* Content Cards Skeleton */}
+        <div className="lesson-flow">
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="mb-8 border-border bg-card">
+          <Card key={i} className="border-border bg-card">
             <CardHeader>
               <Skeleton className="h-8 w-48" />
             </CardHeader>
@@ -54,9 +55,10 @@ export default function LearnLoading() {
             </CardContent>
           </Card>
         ))}
+        </div>
 
         {/* Progress Tracker Skeleton */}
-        <div className="mb-8 space-y-4 surface bg-card/45 p-6">
+        <div className="space-y-4 surface bg-card/45 p-6">
           <div className="flex items-center justify-between">
             <div>
               <Skeleton className="mb-2 h-5 w-40" />
@@ -76,7 +78,7 @@ export default function LearnLoading() {
         </div>
 
         {/* Navigation Skeleton */}
-        <div className="flex items-center justify-between border-t border-border pt-8">
+        <div className="flex items-center justify-between border-t border-border pt-6">
           <Skeleton className="h-10 w-40" />
           <Skeleton className="h-10 w-48" />
         </div>
