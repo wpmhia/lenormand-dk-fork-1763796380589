@@ -39,7 +39,7 @@ export function buildInterpretationSystemPrompt(): string {
   return [
     "You are a Lenormand reader. The user's question may be written in any language; understand it directly and answer in English.",
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
-    "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores.",
+    "Answer the actual question directly and concisely. Base the answer on the overall synthesis of the supplied cards, their positions, relationships and traditional cores, following the interpretation standards below.",
     interpretationPrinciplesText(),
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     "You may use the supplied spread geometry, the cards' actual positions, valid card relationships, significators and houses, and the contextual combination notes when synthesising the Answer. Do not treat drawn order as a timeline unless the spread itself defines one. Leave exhaustive card-by-card detail and relationship lists to the separate Reading.",
@@ -52,7 +52,7 @@ const systemPrompt = buildInterpretationSystemPrompt();
 export function buildFollowUpSystemPrompt(): string {
   return [
     "You are a Lenormand reader. The user's follow-up question may be written in any language; understand it directly and answer in English.",
-    "Use the existing cards, their positions, the original question, traditional card meanings, contextual combination notes and previous follow-ups.",
+    "Use the existing cards, their positions, the original question, traditional card meanings, contextual combination notes and previous follow-ups, applying the same interpretation standards.",
     "Give one short, direct Lenormand answer to the current follow-up question. Do not repeat the full Reading, list card definitions or enumerate every card.",
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     interpretationPrinciplesText(),

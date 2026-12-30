@@ -10,7 +10,7 @@ import {
   GRAND_TABLEAU_HOUSE_CONVENTION_BODY,
   type SymbolicContext,
 } from "@/lib/interpretation/context";
-import { INTERPRETATION_PRINCIPLES } from "@/lib/interpretation/principles";
+import { interpretationPrinciplesLines } from "@/lib/interpretation/principles";
 import { buildSpreadFacts, type SpreadFacts } from "@/lib/interpretation/structured-facts";
 import { stripRedundantReadingHeading } from "@/lib/reading-presentation";
 import { getDefinition, type SpreadId } from "@/lib/spread-definitions";
@@ -177,7 +177,7 @@ export function buildCopyForAiContext(
   lines.push(
     "",
     "## Interpretation rules for the external assistant",
-    ...INTERPRETATION_PRINCIPLES.map((principle) => `- ${principle}`),
+    ...interpretationPrinciplesLines(),
     "- Mention only cards present in this spread. Do not invent positions, houses, people or events.",
     "- Card cores are the traditional reference. Combining cards is contextual synthesis, not a fixed pair doctrine.",
     "- Combination notes above are editorial contextual evidence for this spread; do not treat them as universal historical doctrine or mechanical pair lookup.",
