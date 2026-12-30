@@ -1,4 +1,5 @@
 import { getCardCatalogMap } from "@/lib/card-catalog";
+import { getCombinationInterpretation } from "@/lib/interpretation/knowledge/bank";
 import type {
   GroupFact,
   HouseFact,
@@ -37,6 +38,16 @@ export interface ContextGridRow {
   cards: ContextCard[];
 }
 
+export interface ContextCombination {
+  positionA: number;
+  positionB: number;
+  cardA: number;
+  cardB: number;
+  nameA: string;
+  nameB: string;
+  note: string;
+}
+
 export interface SymbolicContext {
   facts: SpreadFacts;
   spreadId: SpreadId;
@@ -49,9 +60,36 @@ export interface SymbolicContext {
   centre: ContextCard | null;
   centreAxis: ContextCard[];
   pairs: PairFact[];
+  combinations: ContextCombination[];
   groups: GroupFact[];
   significators: SignificatorFact[];
   houses: HouseFact[];
+}
+
+/**
+ * Supply editorial combination notes only for relationships that are valid in the
+ * selected spread. Linear and Petit Tableau readings receive every valid adjacent pair;
+ * the 36-card Grand Tableau receives the significator neighbourhood and the centre-axis
+ * pair, keeping the Answer context compact instead of pasting every possible pair note.
+ */
+function selectCombinationPairs(facts: SpreadFacts): PairFact[] {
+  if (facts.layout === "single" || !facts.pairs.length) return [];
+  if (facts.layout === "line") return facts.pairs;
+  const isGrandTableau = facts.houses.length > 0;
+  if (!isGrandTableau) return facts.pairs;
+
+  const significatorPositions = new Set(facts.significators.map((significator) => significator.position));
+  const centreAxisPositions = new Set(facts.centreAxis.map((card) => card.position));
+  return facts.pairs.filter((pair) => {
+    if (significatorPositions.has(pair.positionA) || significatorPositions.has(pair.positionB)) {
+      return true;
+    }
+    return (
+      centreAxisPositions.size > 1 &&
+      centreAxisPositions.has(pair.positionA) &&
+      centreAxisPositions.has(pair.positionB)
+    );
+  });
 }
 
 /**
@@ -80,6 +118,22 @@ export function buildSymbolicContext(facts: SpreadFacts): SymbolicContext {
   const mapPlaced = (card: PlacedCard | null): ContextCard | null =>
     card ? cardByPosition.get(card.position) ?? { ...card, meaning: cardMeaning(card.cardId) } : null;
 
+  const combinations = selectCombinationPairs(facts).flatMap((pair) => {
+    const cardA = cardByPosition.get(pair.positionA);
+    const cardB = cardByPosition.get(pair.positionB);
+    const note = getCombinationInterpretation(pair.cardA, pair.cardB);
+    if (!cardA || !cardB || !note) return [];
+    return [{
+      positionA: pair.positionA,
+      positionB: pair.positionB,
+      cardA: pair.cardA,
+      cardB: pair.cardB,
+      nameA: cardA.name,
+      nameB: cardB.name,
+      note,
+    }];
+  });
+
   return {
     facts,
     spreadId: facts.spreadId,
@@ -94,6 +148,7 @@ export function buildSymbolicContext(facts: SpreadFacts): SymbolicContext {
       .map((card) => cardByPosition.get(card.position))
       .filter((card): card is ContextCard => Boolean(card)),
     pairs: facts.pairs,
+    combinations,
     groups: facts.groups,
     significators: facts.significators,
     houses: facts.houses,
@@ -169,6 +224,13 @@ export function formatRelationshipLines(context: SymbolicContext): string[] {
   return [...pairsByPosition.entries()].map(
     ([position, others]) =>
       `- Positions ${others.map((other) => `${position}-${other}`).join(", ")}`,
+  );
+}
+
+export function formatCombinationLines(context: SymbolicContext): string[] {
+  return context.combinations.map(
+    (combination) =>
+      `- ${combination.positionA} ${combination.nameA} with ${combination.positionB} ${combination.nameB}: ${combination.note}`,
   );
 }
 

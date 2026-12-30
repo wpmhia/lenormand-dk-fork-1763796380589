@@ -3,6 +3,7 @@ import {
   cardMeaning,
   cardName,
   formatCentreLines,
+  formatCombinationLines,
   formatHouseLines,
   formatRelationshipLines,
   formatSignificatorItems,
@@ -161,6 +162,11 @@ export function buildCopyForAiContext(
     lines.push("", "## Geometrical relationships (valid pairs only)");
     lines.push(...formatRelationshipLines(context));
 
+    if (context.combinations.length) {
+      lines.push("", "## Contextual combination notes (editorial evidence, not universal pair rules)");
+      lines.push(...formatCombinationLines(context));
+    }
+
     if (context.houses.length) {
       lines.push("", "## Houses (Grand Tableau)");
       lines.push(GRAND_TABLEAU_HOUSE_CONVENTION_BODY);
@@ -174,6 +180,7 @@ export function buildCopyForAiContext(
     ...INTERPRETATION_PRINCIPLES.map((principle) => `- ${principle}`),
     "- Mention only cards present in this spread. Do not invent positions, houses, people or events.",
     "- Card cores are the traditional reference. Combining cards is contextual synthesis, not a fixed pair doctrine.",
+    "- Combination notes above are editorial contextual evidence for this spread; do not treat them as universal historical doctrine or mechanical pair lookup.",
   );
 
   if (options.modelReading?.answer || options.modelReading?.reading) {

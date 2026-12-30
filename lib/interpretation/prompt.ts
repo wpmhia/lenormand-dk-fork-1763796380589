@@ -3,6 +3,7 @@ import {
   formatRelationshipLines,
   formatCardMeaningLines,
   formatCentreLines,
+  formatCombinationLines,
   formatDrawnOrderLine,
   formatGridRowLines,
   formatSignificatorItems,
@@ -41,7 +42,7 @@ export function buildInterpretationSystemPrompt(): string {
     "Answer the actual question directly and concisely, focusing on the overall synthesis of the supplied cards and their traditional cores.",
     interpretationPrinciplesText(),
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
-    "You may use the supplied spread geometry, the cards' actual positions, valid card relationships, significators and houses when synthesising the Answer. Do not treat drawn order as a timeline unless the spread itself defines one. Leave exhaustive card-by-card detail and relationship lists to the separate Reading.",
+    "You may use the supplied spread geometry, the cards' actual positions, valid card relationships, significators and houses, and the contextual combination notes when synthesising the Answer. Do not treat drawn order as a timeline unless the spread itself defines one. Leave exhaustive card-by-card detail and relationship lists to the separate Reading.",
     "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate every card. Output only: Answer: <concise English answer, about 40-75 words>.",
   ].join("\n");
 }
@@ -51,7 +52,7 @@ const systemPrompt = buildInterpretationSystemPrompt();
 export function buildFollowUpSystemPrompt(): string {
   return [
     "You are a Lenormand reader. The user's follow-up question may be written in any language; understand it directly and answer in English.",
-    "Use the existing cards, their positions, the original question, traditional card meanings and previous follow-ups.",
+    "Use the existing cards, their positions, the original question, traditional card meanings, contextual combination notes and previous follow-ups.",
     "Give one short, direct Lenormand answer to the current follow-up question. Do not repeat the full Reading, list card definitions or enumerate every card.",
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     interpretationPrinciplesText(),
@@ -88,6 +89,13 @@ function appendSpreadContext(
   } else if (context.pairs.length) {
     lines.push("Valid adjacent pairs (positions):");
     lines.push(...formatRelationshipLines(context));
+  }
+
+  if (context.combinations.length) {
+    lines.push(
+      "Contextual combination notes (editorial evidence for these valid relationships, not universal pair rules):",
+    );
+    lines.push(...formatCombinationLines(context));
   }
 
   if (!options.inlineMeanings) {
