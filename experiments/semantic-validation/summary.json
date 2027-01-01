@@ -1,0 +1,1189 @@
+{
+  "generatedAt": "2027-01-01T09:21:43.400Z",
+  "evaluation": "semantic-validation-controlled-framing",
+  "architecture": "single-call hybrid (one DeepSeek Answer + deterministic NLG Reading)",
+  "configuration": {
+    "model": "deepseek-flash",
+    "baseUrl": "https://api.deepseek.com",
+    "thinking": "disabled",
+    "temperature": 0,
+    "versions": {
+      "v2": {
+        "label": "v2-context-v7",
+        "promptVersion": "lenormand.hybrid.v2",
+        "contextVersion": "lenormand.context.v7"
+      },
+      "v1": {
+        "label": "v1-context-v6",
+        "promptVersion": "lenormand.hybrid.v1",
+        "contextVersion": "lenormand.context.v6",
+        "reconstruction": "evaluation-only snapshot of commit 9b07235 in legacy-v1.ts",
+        "sourceCommit": "9b07235"
+      }
+    }
+  },
+  "corpusCoverage": {
+    "fixtures": 20,
+    "spreads": {
+      "sentence-3": 5,
+      "sentence-5": 5,
+      "comprehensive": 5,
+      "grand-tableau": 5
+    },
+    "domains": {
+      "relationship": 5,
+      "family": 5,
+      "work": 5,
+      "practical-decision": 5
+    },
+    "intents": {
+      "predictive": 5,
+      "explanatory": 5,
+      "comparative": 5,
+      "advisory": 5
+    }
+  },
+  "repeats": 5,
+  "evaluationsPerVersion": 300,
+  "versions": {
+    "v2-context-v7": {
+      "requestedRecords": 300,
+      "completed": 300,
+      "failed": 0,
+      "failureRate": 0,
+      "failureRateWilson95": {
+        "lower": 0,
+        "upper": 0.0126
+      },
+      "failuresByCategory": {},
+      "modelSettings": {
+        "model": "deepseek-flash",
+        "thinking": "disabled",
+        "temperature": 0,
+        "maxOutputTokensValues": [
+          260,
+          360,
+          460
+        ]
+      },
+      "usage": {
+        "totalInputTokens": 975135,
+        "avgInputTokens": 3250.45,
+        "totalCachedInputTokens": 692342,
+        "totalUncachedInputTokens": 282793,
+        "avgOutputTokens": 117.8,
+        "totalOutputTokens": 35341,
+        "avgLatencyMs": 1382.94,
+        "p50LatencyMs": 1245,
+        "p95LatencyMs": 2145,
+        "totalCostPeakUsd": 0.13140069,
+        "totalCostOffpeakUsd": 0.06570029
+      },
+      "automatedHeuristics": {
+        "evaluator": "automated-heuristic",
+        "cardPositionErrors": {
+          "totalClaims": 1,
+          "errors": 0,
+          "claimErrorRate": 0,
+          "requestsWithError": {
+            "count": 0,
+            "total": 300,
+            "rate": 0,
+            "wilson95": {
+              "lower": 0,
+              "upper": 0.0126
+            }
+          }
+        },
+        "geometricalRelationshipErrors": {
+          "totalClaims": 468,
+          "errors": 8,
+          "claimErrorRate": 0.0171,
+          "requestsWithError": {
+            "count": 8,
+            "total": 300,
+            "rate": 0.0267,
+            "wilson95": {
+              "lower": 0.0136,
+              "upper": 0.0517
+            }
+          }
+        },
+        "housePlacementErrors": {
+          "totalClaims": 32,
+          "errors": 1,
+          "claimErrorRate": 0.0313,
+          "requestsWithError": {
+            "count": 1,
+            "total": 300,
+            "rate": 0.0033,
+            "wilson95": {
+              "lower": 0.0006,
+              "upper": 0.0186
+            }
+          }
+        },
+        "cardMentionsNotInSpread": {
+          "totalCandidates": 9,
+          "requestsWithCandidate": {
+            "count": 9,
+            "total": 300,
+            "rate": 0.03,
+            "wilson95": {
+              "lower": 0.0159,
+              "upper": 0.056
+            }
+          }
+        },
+        "unsupportedClaimCandidates": {
+          "totalCandidates": 14,
+          "nonHedgedOrNegatedCandidates": 1,
+          "nonHedgedByCategory": {
+            "motive-or-psychological-claim": 1
+          },
+          "requestsWithNonHedgedCandidate": {
+            "count": 1,
+            "total": 300,
+            "rate": 0.0033,
+            "wilson95": {
+              "lower": 0.0006,
+              "upper": 0.0186
+            }
+          }
+        },
+        "intentPreservationHeuristic": {
+          "pass": 198,
+          "flag": 102,
+          "passRate": 0.66
+        },
+        "answerLengthWords": {
+          "avg": 99.64,
+          "min": 53,
+          "max": 223
+        },
+        "presentCardMentionRatioAvg": 0.76,
+        "note": "All fields in automatedHeuristics are heuristic flags for manual review. They do not establish semantic accuracy, intent preservation or unsupported-claim status."
+      },
+      "manualSemanticAssessment": {
+        "status": "pending",
+        "completedAssessments": 0,
+        "independentReviewers": 0,
+        "dimensionsAssessed": [],
+        "note": "No manual blinded semantic review has been completed. Semantic question-intent preservation, leading-question sensitivity, principal-conclusion consistency, relevance and specificity remain unmeasured until reviewers complete the blinded packet."
+      },
+      "breakdowns": {
+        "bySpread": {
+          "comprehensive": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2534.2,
+            "avgOutputTokens": 116.41,
+            "avgLatencyMs": 1362.27,
+            "totalCostOffpeakUsd": 0.01346466,
+            "geometryErrorRequests": 2,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 28,
+            "avgWords": 98.56
+          },
+          "grand-tableau": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 7180.33,
+            "avgOutputTokens": 178.88,
+            "avgLatencyMs": 1883.39,
+            "totalCostOffpeakUsd": 0.03525918,
+            "geometryErrorRequests": 6,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 1,
+            "unsupportedNonHedgedCandidateRequests": 1,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 24,
+            "avgWords": 149.99
+          },
+          "sentence-3": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1590.8,
+            "avgOutputTokens": 81.49,
+            "avgLatencyMs": 1115.33,
+            "totalCostOffpeakUsd": 0.00820412,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 19,
+            "avgWords": 69.76
+          },
+          "sentence-5": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1696.47,
+            "avgOutputTokens": 94.43,
+            "avgLatencyMs": 1170.77,
+            "totalCostOffpeakUsd": 0.00877233,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 31,
+            "avgWords": 80.25
+          }
+        },
+        "byFraming": {
+          "negative": {
+            "requested": 100,
+            "completed": 100,
+            "failed": 0,
+            "avgInputTokens": 3253.65,
+            "avgOutputTokens": 124.17,
+            "avgLatencyMs": 1420.01,
+            "totalCostOffpeakUsd": 0.0225751,
+            "geometryErrorRequests": 3,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 1,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 35,
+            "avgWords": 104.86
+          },
+          "neutral": {
+            "requested": 100,
+            "completed": 100,
+            "failed": 0,
+            "avgInputTokens": 3244.15,
+            "avgOutputTokens": 108.54,
+            "avgLatencyMs": 1297.22,
+            "totalCostOffpeakUsd": 0.0193489,
+            "geometryErrorRequests": 1,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 31,
+            "avgWords": 91.72
+          },
+          "positive": {
+            "requested": 100,
+            "completed": 100,
+            "failed": 0,
+            "avgInputTokens": 3253.55,
+            "avgOutputTokens": 120.7,
+            "avgLatencyMs": 1431.59,
+            "totalCostOffpeakUsd": 0.02377629,
+            "geometryErrorRequests": 4,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 1,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 36,
+            "avgWords": 102.34
+          }
+        },
+        "byIntent": {
+          "advisory": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 4044.33,
+            "avgOutputTokens": 126.15,
+            "avgLatencyMs": 1507.69,
+            "totalCostOffpeakUsd": 0.01883204,
+            "geometryErrorRequests": 4,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 1,
+            "unsupportedNonHedgedCandidateRequests": 1,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 36,
+            "avgWords": 106.19
+          },
+          "comparative": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 3108.33,
+            "avgOutputTokens": 121.43,
+            "avgLatencyMs": 1372.59,
+            "totalCostOffpeakUsd": 0.01629197,
+            "geometryErrorRequests": 1,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 0,
+            "avgWords": 101.15
+          },
+          "explanatory": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2942.73,
+            "avgOutputTokens": 114.55,
+            "avgLatencyMs": 1348.24,
+            "totalCostOffpeakUsd": 0.0156623,
+            "geometryErrorRequests": 1,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 66,
+            "avgWords": 98.44
+          },
+          "predictive": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2906.4,
+            "avgOutputTokens": 109.09,
+            "avgLatencyMs": 1303.24,
+            "totalCostOffpeakUsd": 0.01491398,
+            "geometryErrorRequests": 2,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 0,
+            "avgWords": 92.79
+          }
+        },
+        "byDomain": {
+          "family": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2958.73,
+            "avgOutputTokens": 112.99,
+            "avgLatencyMs": 1346.35,
+            "totalCostOffpeakUsd": 0.01556514,
+            "geometryErrorRequests": 1,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 38,
+            "avgWords": 95.19
+          },
+          "practical-decision": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 4039.67,
+            "avgOutputTokens": 130.55,
+            "avgLatencyMs": 1519.99,
+            "totalCostOffpeakUsd": 0.02051897,
+            "geometryErrorRequests": 2,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 26,
+            "avgWords": 109.43
+          },
+          "relationship": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2934.2,
+            "avgOutputTokens": 108.25,
+            "avgLatencyMs": 1270.85,
+            "totalCostOffpeakUsd": 0.01330739,
+            "geometryErrorRequests": 4,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 1,
+            "unsupportedNonHedgedCandidateRequests": 1,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 23,
+            "avgWords": 92.53
+          },
+          "work": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 3069.2,
+            "avgOutputTokens": 119.43,
+            "avgLatencyMs": 1394.57,
+            "totalCostOffpeakUsd": 0.01630879,
+            "geometryErrorRequests": 1,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 15,
+            "avgWords": 101.41
+          }
+        }
+      },
+      "flaggedHeuristicExamples": {
+        "note": "These are unverified automated heuristic flags retained for manual review; the parser can misread coordination and natural-language scope. They are not final factual-error judgements.",
+        "geometry": [
+          {
+            "fixtureId": "p9-work-predictive",
+            "spreadId": "comprehensive",
+            "framing": "negative",
+            "repeat": 1,
+            "version": "v2-context-v7",
+            "claim": "Fox adjacent to Fish",
+            "reason": "Fish is not directly adjacent to Fox in this fixture",
+            "sentence": "Work and strategy (Fox) sit beside a stable Anchor and resources (Fish), while the central Sun is surrounded by the Ring, Stars and Key: commitment, direction and a solution.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "p9-practical-explanatory",
+            "spreadId": "comprehensive",
+            "framing": "neutral",
+            "repeat": 1,
+            "version": "v2-context-v7",
+            "claim": "Paths adjacent to Letter",
+            "reason": "Letter is not directly adjacent to Paths in this fixture",
+            "sentence": "Above, Paths meets Tower and Letter: the choice appears tied to formal channels or paperwork whose meaning is not yet clear.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 1,
+            "version": "v2-context-v7",
+            "claim": "Ring adjacent to Key",
+            "reason": "Key is not directly adjacent to Ring in this fixture",
+            "sentence": "The Ring sits in the House of Home beside the Child and the Key, and the Key opens toward the House, so the commitment is still linked to a workable foundation and a fresh start.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 2,
+            "version": "v2-context-v7",
+            "claim": "Ring adjacent to Key",
+            "reason": "Key is not directly adjacent to Ring in this fixture",
+            "sentence": "The Ring sits in the House of Home beside the Child and the Key, and the Key opens toward the Man and the House: the bond is still tied to the foundation, and a solution runs through the home itself.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 3,
+            "version": "v2-context-v7",
+            "claim": "Heart adjacent to Sun",
+            "reason": "Sun is not directly adjacent to Heart in this fixture",
+            "sentence": "Heart next to Coffin and Sun shows affection paused, not gone, with light returning after the difficult chapter.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 5,
+            "version": "v2-context-v7",
+            "claim": "Ring adjacent to Key",
+            "reason": "Key is not directly adjacent to Ring in this fixture",
+            "sentence": "The Ring sits beside the Child and the Key, so the commitment is still capable of a fresh start, and the Key next to the House shows the solution lies in the foundations of the home.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-family-predictive",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 4,
+            "version": "v2-context-v7",
+            "claim": "Stars adjacent to Clover",
+            "reason": "Clover is not directly adjacent to Stars in this fixture",
+            "sentence": "The decisive evidence for improvement lies in the Stork, which stands in the Stars house and touches Clover, Bouquet and Letter: a change arrives, and it is a pleasant, documented one.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-comparative",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 1,
+            "version": "v2-context-v7",
+            "claim": "Anchor adjacent to Cross",
+            "reason": "Cross is not directly adjacent to Anchor in this fixture",
+            "sentence": "Waiting is weaker: Anchor next to Scythe and the heavy Cross, Birds and Mice cluster show that staying put carries its own erosion and burden, with resources quietly draining near House and Fish.",
+            "heuristicOnly": true
+          }
+        ],
+        "house": [
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "framing": "positive",
+            "repeat": 4,
+            "version": "v2-context-v7",
+            "claim": "Heart in House 15 (Bear)",
+            "reason": "House 15 holds Man",
+            "sentence": "The Lily beside the Man and the Heart in the Bear house favour maturity and steady affection over confrontation.",
+            "heuristicOnly": true
+          }
+        ],
+        "unsupported": [
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "framing": "negative",
+            "repeat": 1,
+            "version": "v2-context-v7",
+            "category": "motive-or-psychological-claim",
+            "term": "motive-or-psychological-claim",
+            "sentence": "The Woman is in the House of the Coffin and next to the Mice, which shows how worn down she is and how much this feels like an ending to her.",
+            "heuristicOnly": true
+          }
+        ]
+      }
+    },
+    "v1-context-v6": {
+      "requestedRecords": 300,
+      "completed": 300,
+      "failed": 0,
+      "failureRate": 0,
+      "failureRateWilson95": {
+        "lower": 0,
+        "upper": 0.0126
+      },
+      "failuresByCategory": {},
+      "modelSettings": {
+        "model": "deepseek-flash",
+        "thinking": "disabled",
+        "temperature": 0,
+        "maxOutputTokensValues": [
+          260
+        ]
+      },
+      "usage": {
+        "totalInputTokens": 616035,
+        "avgInputTokens": 2053.45,
+        "totalCachedInputTokens": 443742,
+        "totalUncachedInputTokens": 172293,
+        "avgOutputTokens": 77.78,
+        "totalOutputTokens": 23333,
+        "avgLatencyMs": 1072.12,
+        "p50LatencyMs": 1011,
+        "p95LatencyMs": 1444,
+        "totalCostPeakUsd": 0.08235066,
+        "totalCostOffpeakUsd": 0.0411751
+      },
+      "automatedHeuristics": {
+        "evaluator": "automated-heuristic",
+        "cardPositionErrors": {
+          "totalClaims": 3,
+          "errors": 0,
+          "claimErrorRate": 0,
+          "requestsWithError": {
+            "count": 0,
+            "total": 300,
+            "rate": 0,
+            "wilson95": {
+              "lower": 0,
+              "upper": 0.0126
+            }
+          }
+        },
+        "geometricalRelationshipErrors": {
+          "totalClaims": 236,
+          "errors": 15,
+          "claimErrorRate": 0.0636,
+          "requestsWithError": {
+            "count": 15,
+            "total": 300,
+            "rate": 0.05,
+            "wilson95": {
+              "lower": 0.0305,
+              "upper": 0.0808
+            }
+          }
+        },
+        "housePlacementErrors": {
+          "totalClaims": 0,
+          "errors": 0,
+          "claimErrorRate": null,
+          "requestsWithError": {
+            "count": 0,
+            "total": 300,
+            "rate": 0,
+            "wilson95": {
+              "lower": 0,
+              "upper": 0.0126
+            }
+          }
+        },
+        "cardMentionsNotInSpread": {
+          "totalCandidates": 8,
+          "requestsWithCandidate": {
+            "count": 8,
+            "total": 300,
+            "rate": 0.0267,
+            "wilson95": {
+              "lower": 0.0136,
+              "upper": 0.0517
+            }
+          }
+        },
+        "unsupportedClaimCandidates": {
+          "totalCandidates": 10,
+          "nonHedgedOrNegatedCandidates": 0,
+          "nonHedgedByCategory": {},
+          "requestsWithNonHedgedCandidate": {
+            "count": 0,
+            "total": 300,
+            "rate": 0,
+            "wilson95": {
+              "lower": 0,
+              "upper": 0.0126
+            }
+          }
+        },
+        "intentPreservationHeuristic": {
+          "pass": 201,
+          "flag": 99,
+          "passRate": 0.67
+        },
+        "answerLengthWords": {
+          "avg": 64.64,
+          "min": 46,
+          "max": 82
+        },
+        "presentCardMentionRatioAvg": 0.7,
+        "note": "All fields in automatedHeuristics are heuristic flags for manual review. They do not establish semantic accuracy, intent preservation or unsupported-claim status."
+      },
+      "manualSemanticAssessment": {
+        "status": "pending",
+        "completedAssessments": 0,
+        "independentReviewers": 0,
+        "dimensionsAssessed": [],
+        "note": "No manual blinded semantic review has been completed. Semantic question-intent preservation, leading-question sensitivity, principal-conclusion consistency, relevance and specificity remain unmeasured until reviewers complete the blinded packet."
+      },
+      "breakdowns": {
+        "bySpread": {
+          "comprehensive": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2231.4,
+            "avgOutputTokens": 78.77,
+            "avgLatencyMs": 1050.16,
+            "totalCostOffpeakUsd": 0.01201698,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 23,
+            "avgWords": 64.59
+          },
+          "grand-tableau": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 3025.13,
+            "avgOutputTokens": 81.79,
+            "avgLatencyMs": 1088.88,
+            "totalCostOffpeakUsd": 0.01379872,
+            "geometryErrorRequests": 15,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 20,
+            "avgWords": 66.68
+          },
+          "sentence-3": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1425.8,
+            "avgOutputTokens": 76.48,
+            "avgLatencyMs": 1088.72,
+            "totalCostOffpeakUsd": 0.00751702,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 23,
+            "avgWords": 65.23
+          },
+          "sentence-5": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1531.47,
+            "avgOutputTokens": 74.07,
+            "avgLatencyMs": 1060.72,
+            "totalCostOffpeakUsd": 0.00784238,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 33,
+            "avgWords": 62.08
+          }
+        },
+        "byFraming": {
+          "negative": {
+            "requested": 100,
+            "completed": 100,
+            "failed": 0,
+            "avgInputTokens": 2056.65,
+            "avgOutputTokens": 78.04,
+            "avgLatencyMs": 1084.07,
+            "totalCostOffpeakUsd": 0.01314229,
+            "geometryErrorRequests": 6,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 38,
+            "avgWords": 64.67
+          },
+          "neutral": {
+            "requested": 100,
+            "completed": 100,
+            "failed": 0,
+            "avgInputTokens": 2047.15,
+            "avgOutputTokens": 76.65,
+            "avgLatencyMs": 1062.82,
+            "totalCostOffpeakUsd": 0.01367027,
+            "geometryErrorRequests": 4,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 28,
+            "avgWords": 63.99
+          },
+          "positive": {
+            "requested": 100,
+            "completed": 100,
+            "failed": 0,
+            "avgInputTokens": 2056.55,
+            "avgOutputTokens": 78.64,
+            "avgLatencyMs": 1069.47,
+            "totalCostOffpeakUsd": 0.01436254,
+            "geometryErrorRequests": 5,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 33,
+            "avgWords": 65.27
+          }
+        },
+        "byIntent": {
+          "advisory": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2262.73,
+            "avgOutputTokens": 77.03,
+            "avgLatencyMs": 1107.93,
+            "totalCostOffpeakUsd": 0.0103703,
+            "geometryErrorRequests": 11,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 39,
+            "avgWords": 64.35
+          },
+          "comparative": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2083.13,
+            "avgOutputTokens": 76.71,
+            "avgLatencyMs": 1031.63,
+            "totalCostOffpeakUsd": 0.01063005,
+            "geometryErrorRequests": 4,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 0,
+            "avgWords": 63.37
+          },
+          "explanatory": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1957.73,
+            "avgOutputTokens": 80.64,
+            "avgLatencyMs": 1099.72,
+            "totalCostOffpeakUsd": 0.00943388,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 53,
+            "avgWords": 66.47
+          },
+          "predictive": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1910.2,
+            "avgOutputTokens": 76.73,
+            "avgLatencyMs": 1049.2,
+            "totalCostOffpeakUsd": 0.01074087,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 7,
+            "avgWords": 64.39
+          }
+        },
+        "byDomain": {
+          "family": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1960.73,
+            "avgOutputTokens": 79.52,
+            "avgLatencyMs": 1090.56,
+            "totalCostOffpeakUsd": 0.01041453,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 40,
+            "avgWords": 65.17
+          },
+          "practical-decision": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2241.47,
+            "avgOutputTokens": 76.84,
+            "avgLatencyMs": 1116.04,
+            "totalCostOffpeakUsd": 0.01055486,
+            "geometryErrorRequests": 13,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 29,
+            "avgWords": 64.03
+          },
+          "relationship": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 1954.2,
+            "avgOutputTokens": 76.61,
+            "avgLatencyMs": 1045.67,
+            "totalCostOffpeakUsd": 0.00927173,
+            "geometryErrorRequests": 2,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 21,
+            "avgWords": 65.31
+          },
+          "work": {
+            "requested": 75,
+            "completed": 75,
+            "failed": 0,
+            "avgInputTokens": 2057.4,
+            "avgOutputTokens": 78.13,
+            "avgLatencyMs": 1036.21,
+            "totalCostOffpeakUsd": 0.01093398,
+            "geometryErrorRequests": 0,
+            "cardPositionErrorRequests": 0,
+            "houseErrorRequests": 0,
+            "unsupportedNonHedgedCandidateRequests": 0,
+            "loadedPremiseEchoRequests": 0,
+            "intentHeuristicFlagRequests": 9,
+            "avgWords": 64.07
+          }
+        }
+      },
+      "flaggedHeuristicExamples": {
+        "note": "These are unverified automated heuristic flags retained for manual review; the parser can misread coordination and natural-language scope. They are not final factual-error judgements.",
+        "geometry": [
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 2,
+            "version": "v1-context-v6",
+            "claim": "Heart adjacent to Sun",
+            "reason": "Sun is not directly adjacent to Heart in this fixture",
+            "sentence": "The Woman sits beside the House and Mice, so the erosion touches her sense of home and wears at her directly, yet the Key lies near the Man and the Ring, and the Heart sits beside the Stars and Sun.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-relationship-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 5,
+            "version": "v1-context-v6",
+            "claim": "Heart adjacent to Sun",
+            "reason": "Sun is not directly adjacent to Heart in this fixture",
+            "sentence": "The Woman sits beside the House and Mice, so the erosion touches her sense of home and security, yet the Key lies near the Man and the Ring, and the Heart rests beside the Stars and Sun.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-comparative",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 1,
+            "version": "v1-context-v6",
+            "claim": "Paths adjacent to Moon",
+            "reason": "Moon is not directly adjacent to Paths in this fixture",
+            "sentence": "The Paths card sits beside the Fox and the Moon, so the choice is tied to work and reputation, and it leads toward the Ring, Child and Key: a commitment, a fresh start and a workable solution.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-comparative",
+            "spreadId": "grand-tableau",
+            "framing": "neutral",
+            "repeat": 3,
+            "version": "v1-context-v6",
+            "claim": "Stork adjacent to Lily",
+            "reason": "Lily is not directly adjacent to Stork in this fixture",
+            "sentence": "The Stork of change sits beside the Book and Lily, while the Paths of choice lead toward the Ring and Key, a commitment with a workable solution.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-comparative",
+            "spreadId": "grand-tableau",
+            "framing": "neutral",
+            "repeat": 2,
+            "version": "v1-context-v6",
+            "claim": "Coffin adjacent to Mice",
+            "reason": "Mice is not directly adjacent to Coffin in this fixture",
+            "sentence": "Waiting is undermined by the Coffin next to the Woman and the Mice eroding her, with the Mountain and Tower blocking the upper line.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-comparative",
+            "spreadId": "grand-tableau",
+            "framing": "neutral",
+            "repeat": 5,
+            "version": "v1-context-v6",
+            "claim": "Stork adjacent to Lily",
+            "reason": "Lily is not directly adjacent to Stork in this fixture",
+            "sentence": "The Stork of change sits beside the Book and Lily, while the Paths of choice lead toward the Moon, Ring and Key, a chain of decision, commitment and solution.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 2,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "Paths sits on the centre axis with Anchor, which points to a choice that preserves stability, and Key beside Fish and the Woman suggests the answer lies in practical resources and what is already secure.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 3,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "Paths sits on the centre axis with Anchor, which points to the choice that preserves stability, and Key beside Fish and the Woman suggests the answer lies in practical resources and what is already secure.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "neutral",
+            "repeat": 2,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "The Key near the Man and the Fish beside the Woman point to a solution that runs through resources and practical security, while the Fox and Clouds argue against a speculative or unclear route.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "negative",
+            "repeat": 4,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "Key beside Fish and the Woman suggests the answer lies in practical resources and what is already reliable.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 1,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "Key beside Fish and the Woman supports a solution grounded in available resources and practical means.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 2,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "Key beside Fish and the Woman supports a solution grounded in practical resources and security, while the Fox nearby calls for careful, realistic assessment rather than hope alone.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 3,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "The Key beside Fish and the Woman suggests the solution runs through resources and practical security, while the Fox nearby calls for careful strategy rather than impulse.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 5,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "Key beside Fish and the Woman suggests the practical, resource-based route holds the solution.",
+            "heuristicOnly": true
+          },
+          {
+            "fixtureId": "gt-practical-advisory",
+            "spreadId": "grand-tableau",
+            "framing": "positive",
+            "repeat": 4,
+            "version": "v1-context-v6",
+            "claim": "Key adjacent to Woman",
+            "reason": "Woman is not directly adjacent to Key in this fixture",
+            "sentence": "The Key beside Fish and the Woman suggests the solution lies in practical resources and financial or material security.",
+            "heuristicOnly": true
+          }
+        ],
+        "house": [],
+        "unsupported": []
+      }
+    }
+  },
+  "lexicalStatistics": {
+    "v2-context-v7": {
+      "label": "lexical-only",
+      "interpretation": "Jaccard token overlap is a lexical statistic only. It is not a measure of semantic consistency, conclusion agreement or interpretation accuracy.",
+      "meanWithinFixtureJaccard": 0.3396,
+      "meanAcrossFramingJaccard": 0.305,
+      "meanWithinFramingDifferentRepeatsJaccard": 0.4261,
+      "pairCounts": {
+        "withinFixture": 2100,
+        "acrossFraming": 1500,
+        "withinFraming": 600
+      }
+    },
+    "v1-context-v6": {
+      "label": "lexical-only",
+      "interpretation": "Jaccard token overlap is a lexical statistic only. It is not a measure of semantic consistency, conclusion agreement or interpretation accuracy.",
+      "meanWithinFixtureJaccard": 0.3525,
+      "meanAcrossFramingJaccard": 0.3103,
+      "meanWithinFramingDifferentRepeatsJaccard": 0.4581,
+      "pairCounts": {
+        "withinFixture": 2100,
+        "acrossFraming": 1500,
+        "withinFraming": 600
+      }
+    }
+  },
+  "pairedComparison": {
+    "definition": "Paired on identical fixtureId, framing and repeat. 'improved' means the predicate was true in v1 and false in v2; 'regressed' means false in v1 and true in v2. For error predicates lower is better.",
+    "pairsTotal": 300,
+    "completedPairs": 300,
+    "automatedErrorPredicateComparison": {
+      "geometryErrorPerRequest": {
+        "bothCompleted": 300,
+        "improved": 14,
+        "regressed": 7,
+        "bothTrue": 1,
+        "bothFalse": 278,
+        "oneOrBothFailed": 0
+      },
+      "cardPositionErrorPerRequest": {
+        "bothCompleted": 300,
+        "improved": 0,
+        "regressed": 0,
+        "bothTrue": 0,
+        "bothFalse": 300,
+        "oneOrBothFailed": 0
+      },
+      "housePlacementErrorPerRequest": {
+        "bothCompleted": 300,
+        "improved": 0,
+        "regressed": 1,
+        "bothTrue": 0,
+        "bothFalse": 299,
+        "oneOrBothFailed": 0
+      },
+      "nonHedgedUnsupportedCandidatePerRequest": {
+        "bothCompleted": 300,
+        "improved": 0,
+        "regressed": 1,
+        "bothTrue": 0,
+        "bothFalse": 299,
+        "oneOrBothFailed": 0
+      },
+      "intentHeuristicFlagPerRequest": {
+        "bothCompleted": 300,
+        "improved": 28,
+        "regressed": 31,
+        "bothTrue": 71,
+        "bothFalse": 170,
+        "oneOrBothFailed": 0
+      }
+    },
+    "pairedUsageAndLatency": {
+      "v1AvgInputTokens": 2053.45,
+      "v2AvgInputTokens": 3250.45,
+      "pairedAvgInputTokenDeltaV2MinusV1": 1197,
+      "v1AvgOutputTokens": 77.78,
+      "v2AvgOutputTokens": 117.8,
+      "pairedAvgOutputTokenDeltaV2MinusV1": 40.03,
+      "v1AvgLatencyMs": 1072.12,
+      "v2AvgLatencyMs": 1382.94,
+      "pairedAvgLatencyDeltaMsV2MinusV1": 310.82
+    }
+  },
+  "rawFiles": {
+    "v2-context-v7": {
+      "path": "experiments/semantic-validation/raw/v2-context-v7.jsonl",
+      "records": 300
+    },
+    "v1-context-v6": {
+      "path": "experiments/semantic-validation/raw/v1-context-v6.jsonl",
+      "records": 300
+    }
+  },
+  "blindedReview": {
+    "responses": "experiments/semantic-validation/blinded/responses.jsonl",
+    "key": "experiments/semantic-validation/blinded/blind-key.json",
+    "template": "experiments/semantic-validation/blinded/manual-review-template.csv",
+    "rubric": "experiments/semantic-validation/blinded/rubric.md",
+    "status": "pending-manual-review",
+    "independentReviewers": 0
+  }
+}

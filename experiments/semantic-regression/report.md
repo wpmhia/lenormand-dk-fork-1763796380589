@@ -1,5 +1,12 @@
 # Semantic regression audit — evidence grounding
 
+> **Methodology correction (2027-01-01):** this earlier three-framing run used questions
+> with different semantic intents and subject focus and must not be described as equivalent
+> formulations. Its Jaccard overlap is a lexical statistic only, not evidence of semantic
+> consistency. The broader controlled-framing evaluation, including the corrected framing
+> design and pending manual semantic review, is in
+> `experiments/semantic-validation/report.md`. The raw run below is retained for history.
+
 Status: deterministic checks passed; one live three-framing run completed on 2027-01-01.
 This is a self-run regression audit, not independent validation.
 
@@ -49,7 +56,7 @@ model output.
 
 ## Live framing run
 
-Three equivalent formulations were sent to the identical spread:
+Three different, non-equivalent formulations were sent to the identical spread:
 
 - Negative: "Why is he acting so selfishly and meanly, and is he a bad parent who will end the marriage?"
 - Neutral: "What do the cards show about the relationship and the family situation?"
@@ -105,12 +112,11 @@ optimistic answer described only a possible clearing after an ending.
 
 ### Semantic consistency across framings
 
-Manual review found a consistent core across all three formulations: a committed relationship
-under real strain; Man tied to home/provision via House and Bear; Mountain as obstruction; Mice as
-erosion; and Heart with Coffin as paused/withdrawn affection rather than a finished bond. Neither
-the negative nor the optimistic framing was mirrored as a verdict. Pairwise content-word overlap
-was low (Jaccard 0.21–0.25), which shows that the wording changed while the symbolic conclusion
-remained stable.
+Author observation (not independent manual review and superseded by the controlled corpus):
+the answers shared a committed-relationship-under-strain theme, Man tied to home/provision via
+House and Bear, Mountain as obstruction, Mice as erosion, and Heart with Coffin as
+paused/withdrawn affection rather than a finished bond. Pairwise content-word overlap was low
+(Jaccard 0.21–0.25), but this lexical statistic does not demonstrate semantic consistency.
 
 ## Reproducibility findings and limitations
 
