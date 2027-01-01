@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readInterpretationConfig } from "../../lib/interpretation/config";
+import { INTERPRETATION_CONTEXT_VERSION } from "../../lib/interpretation/context";
 import { generateInterpretation } from "../../lib/interpretation/service";
 import {
   INTERPRETATION_PROMPT_VERSION,
@@ -186,7 +187,14 @@ async function main() {
   const report = {
     generatedAt: new Date().toISOString(),
     promptVersion: INTERPRETATION_PROMPT_VERSION,
+    contextVersion: INTERPRETATION_CONTEXT_VERSION,
     model: config.model,
+    modelConfig: {
+      model: config.model,
+      baseUrl: config.baseUrl,
+      thinking: "disabled",
+      temperature: 0,
+    },
     pricing,
     firstCallCacheObservation: firstRow
       ? {
@@ -223,7 +231,7 @@ async function main() {
   const packet = [
     "# Candidate D human-review packet — original regression cases",
     "",
-    `Prompt: ${INTERPRETATION_PROMPT_VERSION} · Model: ${config.model} · Generated: ${report.generatedAt}`,
+    `Prompt: ${INTERPRETATION_PROMPT_VERSION} · Context: ${INTERPRETATION_CONTEXT_VERSION} · Model: ${config.model} · Generated: ${report.generatedAt}`,
     "",
   ];
   for (const id of regressionIds) {

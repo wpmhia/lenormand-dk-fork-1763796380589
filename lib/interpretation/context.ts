@@ -20,8 +20,10 @@ export function cardMeaning(id: number): string {
   return cardMap.get(id)?.meaning.general ?? cardMap.get(id)?.uprightMeaning ?? "";
 }
 
+export const INTERPRETATION_CONTEXT_VERSION = "lenormand.context.v7";
+
 export const GRID_RELATIONSHIP_CONVENTION =
-  "Read the grid by its actual rows, columns and adjacent cells; these are the valid card relationships for this layout.";
+  "Read the grid by its actual rows, columns and adjacent cells; these are the valid card relationships for this layout. Spatial proximity, house occupation and thematic combination notes are distinct kinds of evidence.";
 
 export const GRAND_TABLEAU_HOUSE_CONVENTION =
   "Grand Tableau houses: House P is the domain of card P's core meaning; the card at position P occupies house P.";
@@ -67,29 +69,14 @@ export interface SymbolicContext {
 }
 
 /**
- * Supply editorial combination notes only for relationships that are valid in the
- * selected spread. Linear and Petit Tableau readings receive every valid adjacent pair;
- * the 36-card Grand Tableau receives the significator neighbourhood and the centre-axis
- * pair, keeping the Answer context compact instead of pasting every possible pair note.
+ * Supply editorial combination notes for every relationship that is geometrically valid
+ * in the selected spread. No neighbourhood, axis or outcome-based filter is applied:
+ * significator relationships and every other valid adjacent pair receive the same
+ * evidence treatment across lines, Petit Tableau and Grand Tableau.
  */
 function selectCombinationPairs(facts: SpreadFacts): PairFact[] {
   if (facts.layout === "single" || !facts.pairs.length) return [];
-  if (facts.layout === "line") return facts.pairs;
-  const isGrandTableau = facts.houses.length > 0;
-  if (!isGrandTableau) return facts.pairs;
-
-  const significatorPositions = new Set(facts.significators.map((significator) => significator.position));
-  const centreAxisPositions = new Set(facts.centreAxis.map((card) => card.position));
-  return facts.pairs.filter((pair) => {
-    if (significatorPositions.has(pair.positionA) || significatorPositions.has(pair.positionB)) {
-      return true;
-    }
-    return (
-      centreAxisPositions.size > 1 &&
-      centreAxisPositions.has(pair.positionA) &&
-      centreAxisPositions.has(pair.positionB)
-    );
-  });
+  return facts.pairs;
 }
 
 /**
@@ -213,18 +200,23 @@ export function formatRelationshipLines(context: SymbolicContext): string[] {
         .join(", ")}`,
     ];
   }
-  // A grid is compact: group the valid adjacent pairs by their first position
-  // instead of repeating every row, column and pair separately.
+  const cardByPosition = new Map(context.cards.map((card) => [card.position, card]));
+  // A grid is compact: group the valid adjacent pairs by their first position and
+  // name both cards so the model never has to reconstruct relationships from numbers.
   const pairsByPosition = new Map<number, number[]>();
   for (const pair of context.pairs) {
     const current = pairsByPosition.get(pair.positionA) ?? [];
     current.push(pair.positionB);
     pairsByPosition.set(pair.positionA, current);
   }
-  return [...pairsByPosition.entries()].map(
-    ([position, others]) =>
-      `- Positions ${others.map((other) => `${position}-${other}`).join(", ")}`,
-  );
+  return [...pairsByPosition.entries()].map(([position, others]) => {
+    const card = cardByPosition.get(position);
+    const neighbours = others
+      .map((other) => `${other} ${cardByPosition.get(other)?.name ?? ""}`.trim())
+      .join(", ");
+    const subject = `${position} ${card?.name ?? ""}`.trim();
+    return `- Positions ${others.map((other) => `${position}-${other}`).join(", ")}: ${subject} adjacent to ${neighbours}`;
+  });
 }
 
 export function formatCombinationLines(context: SymbolicContext): string[] {

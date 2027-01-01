@@ -23,7 +23,8 @@
     "test:e2e:ui": "playwright test --ui",
     "check-language": "tsx scripts/check-language.ts",
     "smoke:deployment": "bun scripts/smoke-interpretation.ts",
-    "smoke:interpretation": "bun scripts/smoke-interpretation.ts"
+    "smoke:interpretation": "bun scripts/smoke-interpretation.ts",
+    "eval:semantic": "bun experiments/semantic-regression/run.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",

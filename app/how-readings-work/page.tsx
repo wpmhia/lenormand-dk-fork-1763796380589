@@ -92,14 +92,16 @@ export default function HowReadingsWorkPage() {
                 <p>
                   Your cards are drawn in your browser. The app holds the original
                   question, the drawn cards and their exact positions, the
-                  selected spread method and geometry, applicable houses and
-                  significator positions, and concise source-compared card
-                  meanings. These full facts drive the deterministic Reading
-                  generated on our server; only the question, card names,
+                  selected spread method and geometry, valid named relationships,
+                  applicable houses, significator positions, contextual
+                  combination notes and concise source-compared card meanings.
+                  These full facts drive the deterministic Reading generated on
+                  our server. For the Answer, DeepSeek receives the question, drawn
+                  cards and positions, named valid relationships, houses,
+                  significators, card cores, contextual combination notes and the
                   optional subject gender for pronouns about the person asked
-                  about, significators and card cores go to DeepSeek for the concise
-                  Answer. No question classification, polarity score, pair
-                  narrative or deterministic conclusion is sent.
+                  about. No question classification, polarity score or
+                  deterministic conclusion is sent.
                 </p>
                 <p className="mt-3">
                   Traditional card meanings and spread geometry remain available
@@ -113,13 +115,15 @@ export default function HowReadingsWorkPage() {
                   2. One DeepSeek Answer call and a server-side Reading
                 </h3>
                 <p>
-                  The server sends the original question, the card names,
-                  optional subject gender, significators and traditional card cores
-                  to DeepSeek Flash in one request. The subject gender only guides
-                  pronouns for the person asked about and never changes card
-                  meanings or significators. DeepSeek understands the question directly and
-                  returns a concise English Answer; no positions, geometry,
-                  houses or long card explanation are requested. A deterministic
+                  The server sends the original question, drawn cards and positions,
+                  named valid relationships, houses, optional subject gender,
+                  significators, traditional card cores and contextual combination
+                  notes to DeepSeek Flash in one request. The subject gender only
+                  guides pronouns for the person asked about and never changes card
+                  meanings or significators. DeepSeek understands the question
+                  directly and returns an English Answer whose length is
+                  proportionate to the spread and question; an exhaustive
+                  card-by-card explanation is not requested. A deterministic
                   English NLG Reading then explains the cards, rows, columns,
                   significators and house relationships on our server without a
                   provider call. There is no separate understanding, translation,

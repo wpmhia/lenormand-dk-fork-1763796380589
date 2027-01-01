@@ -56,18 +56,22 @@ Open http://localhost:4000
 - `bun run test:e2e:smoke` — focused Chromium smoke run
 - `bun run smoke:interpretation` — live one-call deployment smoke test
 - `bun run smoke:deployment` — alias for the deployment smoke test
+- `bun run eval:semantic` — live semantic regression run on the audited Grand Tableau fixture
 
 ## Architecture
 
 - `app/api/readings/interpretation/route.ts`: the single server route; validates request shape and maps failures to retryable errors.
 - `app/api/mcp/route.ts` + `lib/mcp/*`: stateless Streamable HTTP MCP endpoint and four thin tools over the existing native engine. No DeepSeek or other paid LLM call is made on this path.
 - `lib/interpretation/service.ts`: one provider call for the concise English Answer, then local deterministic Reading generation; no repair/fallback call.
-- `lib/interpretation/prompt.ts`: compact English Answer prompt using the original question, unordered card names, significators present and 36 card cores.
+- `lib/interpretation/context.ts`: evidence context with exact positions, named valid adjacencies, distinct houses and combination notes for every valid adjacency (context version `lenormand.context.v7`).
+- `lib/interpretation/principles.ts`: shared interpretation standard for Answer, follow-ups and Copy for AI.
+- `lib/interpretation/prompt.ts`: proportionate English Answer prompt (prompt version `lenormand.hybrid.v2`).
 - `lib/interpretation/nlg.ts`: deterministic English NLG Reading from native facts and traditional knowledge.
 - `lib/interpretation/config.ts`: provider/model/pricing/timeout configuration and kill switch.
 - `lib/interpretation/client.ts` + `hooks/useReading.ts`: browser client and reading/follow-up state.
 - `lib/interpretation/structured-facts.ts`: deterministic native geometry only.
-- `lib/interpretation/relation-graph.ts`, `knowledge/bank.ts`, `knowledge/houses.ts`, `pairs/*`: educational reference material for Learn; not inputs to production generation.
+- `lib/interpretation/knowledge/bank.ts`, `knowledge/houses.ts`, `knowledge/pairs/*`: application-authored contextual evidence used by prompts and Learn; `relation-graph.ts` remains study support.
+- `experiments/semantic-regression/`: deterministic fixture, live framing runner and recorded audit report.
 - `lib/copy-for-ai.ts`: local self-contained clipboard context; makes no network request.
 - `app/mcp/page.tsx`: public MCP landing page and generated tool reference.
 

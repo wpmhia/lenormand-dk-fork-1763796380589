@@ -144,16 +144,17 @@ export default function PrivacyPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-relaxed text-foreground">
               <p>
-                DeepSeek is used for one concise English Answer request on
+                DeepSeek is used for one English Answer request on
                 question-based readings. It receives the original question, drawn
-                card names, the optional subject gender selection, significator names and traditional card core meanings.
-                It does not receive positions, spread geometry, houses, the
-                deterministic Reading, account information, profiles, unrelated
-                reading history or other personal metadata. Its processing may take
-                place outside your country, including outside the European Economic
-                Area. Provider terms, data-residency options and appropriate
-                transfer safeguards must be confirmed by the service operator
-                before commercial launch.
+                card names and exact positions, named valid relationships, spread
+                geometry, houses, contextual combination notes, the optional
+                subject gender selection, significator names and traditional card
+                core meanings. It does not receive the deterministic Reading,
+                account information, profiles, unrelated reading history or other
+                personal metadata. Its processing may take place outside your
+                country, including outside the European Economic Area. Provider
+                terms, data-residency options and appropriate transfer safeguards
+                must be confirmed by the service operator before commercial launch.
               </p>
               <p>
                 MCP readings do not call DeepSeek or any other paid model provider.

@@ -6,9 +6,11 @@ import {
   formatCombinationLines,
   formatDrawnOrderLine,
   formatGridRowLines,
+  formatHouseLines,
   formatSignificatorItems,
   GRAND_TABLEAU_HOUSE_CONVENTION,
   GRID_RELATIONSHIP_CONVENTION,
+  INTERPRETATION_CONTEXT_VERSION,
   type SymbolicContext,
 } from "@/lib/interpretation/context";
 import { interpretationPrinciplesText } from "@/lib/interpretation/principles";
@@ -20,9 +22,13 @@ import {
 } from "@/lib/interpretation/types";
 import { subjectGenderInstruction } from "@/lib/subject-gender";
 
-export const INTERPRETATION_PROMPT_VERSION = "lenormand.hybrid.v1";
+export const INTERPRETATION_PROMPT_VERSION = "lenormand.hybrid.v2";
 export const ANSWER_MAX_OUTPUT_TOKENS = 260;
 export const FOLLOW_UP_MAX_OUTPUT_TOKENS = 160;
+export const GRAND_TABLEAU_ANSWER_MAX_OUTPUT_TOKENS = 360;
+export const GRAND_TABLEAU_COMPLEX_ANSWER_MAX_OUTPUT_TOKENS = 460;
+export const GRAND_TABLEAU_FOLLOW_UP_MAX_OUTPUT_TOKENS = 220;
+export const GRAND_TABLEAU_COMPLEX_FOLLOW_UP_MAX_OUTPUT_TOKENS = 260;
 
 export interface InterpretationPromptInput extends Omit<InterpretationRequest, "cardIds"> {
   cardIds: number[];
@@ -33,17 +39,85 @@ export interface BuiltInterpretationPrompt {
   userPrompt: string;
   maxOutputTokens: number;
   promptVersion: string;
+  contextVersion: string;
+}
+
+export interface AnswerLengthGuidance {
+  minWords: number;
+  maxWords: number;
+  maxOutputTokens: number;
+}
+
+function isMultiPartQuestion(question: string): boolean {
+  const text = question.trim();
+  if (!text) return false;
+  const questionMarks = (text.match(/\?/g) ?? []).length;
+  const phrases = text.split(/[?;.!]\s*/).filter((part) => part.trim().split(/\s+/).length > 2);
+  const conjunctions = (text.match(/\b(and|also|plus|while|whereas|but)\b/gi) ?? []).length;
+  const wordCount = text.split(/\s+/).filter(Boolean).length;
+  return questionMarks > 1 || phrases.length > 1 || (conjunctions >= 2 && wordCount >= 12) || wordCount > 35;
+}
+
+/** Answer length scales with the amount of evidence and the number of linked questions. */
+export function answerLengthGuidance(
+  context: SymbolicContext,
+  question: string,
+  followUp = false,
+): AnswerLengthGuidance {
+  const complex = isMultiPartQuestion(question);
+  if (followUp) {
+    if (context.layout === "grid" && context.houses.length > 0) {
+      return complex
+        ? {
+            minWords: 45,
+            maxWords: 85,
+            maxOutputTokens: GRAND_TABLEAU_COMPLEX_FOLLOW_UP_MAX_OUTPUT_TOKENS,
+          }
+        : {
+            minWords: 35,
+            maxWords: 60,
+            maxOutputTokens: GRAND_TABLEAU_FOLLOW_UP_MAX_OUTPUT_TOKENS,
+          };
+    }
+    return {
+      minWords: 20,
+      maxWords: 45,
+      maxOutputTokens: FOLLOW_UP_MAX_OUTPUT_TOKENS,
+    };
+  }
+  if (context.layout === "single") {
+    return { minWords: 25, maxWords: 45, maxOutputTokens: ANSWER_MAX_OUTPUT_TOKENS };
+  }
+  if (context.layout === "line") {
+    return context.cards.length <= 3
+      ? { minWords: 40, maxWords: 75, maxOutputTokens: ANSWER_MAX_OUTPUT_TOKENS }
+      : { minWords: 50, maxWords: 90, maxOutputTokens: ANSWER_MAX_OUTPUT_TOKENS };
+  }
+  if (context.houses.length > 0) {
+    return complex
+      ? {
+          minWords: 110,
+          maxWords: 170,
+          maxOutputTokens: GRAND_TABLEAU_COMPLEX_ANSWER_MAX_OUTPUT_TOKENS,
+        }
+      : {
+          minWords: 80,
+          maxWords: 125,
+          maxOutputTokens: GRAND_TABLEAU_ANSWER_MAX_OUTPUT_TOKENS,
+        };
+  }
+  return { minWords: 60, maxWords: 100, maxOutputTokens: ANSWER_MAX_OUTPUT_TOKENS };
 }
 
 export function buildInterpretationSystemPrompt(): string {
   return [
     "You are a Lenormand reader. The user's question may be written in any language; understand it directly and answer in English.",
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
-    "Answer the actual question directly and concisely. Base the answer on the overall synthesis of the supplied cards, their positions, relationships and traditional cores, following the interpretation standards below.",
+    "Answer the actual question directly. Base the answer on the complete supplied symbolic evidence: the cards, their positions, valid named relationships, houses and traditional cores, following the interpretation standards below.",
     interpretationPrinciplesText(),
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     "You may use the supplied spread geometry, the cards' actual positions, valid card relationships, significators and houses, and the contextual combination notes when synthesising the Answer. Do not treat drawn order as a timeline unless the spread itself defines one. Leave exhaustive card-by-card detail and relationship lists to the separate Reading.",
-    "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate every card. Output only: Answer: <concise English answer, about 40-75 words>.",
+    "A separate deterministic English Reading explains the cards and their relationships. Do not write a Reading, do not list card definitions and do not enumerate every card. Output only: Answer: <concise English answer whose length is proportionate to the spread and question as specified in the user prompt>.",
   ].join("\n");
 }
 
@@ -57,7 +131,7 @@ export function buildFollowUpSystemPrompt(): string {
     "When the user prompt supplies a subject gender for the person asked about, use it only for pronouns referring to that person; never apply it to other people, and when it is unspecified do not guess gender from names.",
     interpretationPrinciplesText(),
     "Never use en dashes or em dashes. Use natural punctuation such as commas, colons, parentheses or full stops instead.",
-    "Output only: Answer: <short English answer, about 20-45 words>.",
+    "Output only: Answer: <short English answer whose length is proportionate to the question and spread as specified in the user prompt>.",
   ].join("\n");
 }
 
@@ -103,6 +177,11 @@ function appendSpreadContext(
     lines.push(...formatCardMeaningLines(context));
   }
 
+  if (context.houses.length) {
+    lines.push("House placements (card occupying each house, distinct from spatial adjacency):");
+    lines.push(...formatHouseLines(context));
+  }
+
   if (context.significators.length) {
     lines.push(`${options.significatorLabel}: ${formatSignificatorItems(context).join(", ")}`);
   }
@@ -119,6 +198,7 @@ export function buildInterpretationPrompt(
   const context = buildSymbolicContext(facts);
   const lines: string[] = [];
   const followUp = isFollowUpRequest(input);
+  const length = answerLengthGuidance(context, input.question, followUp);
   if (followUp) {
     lines.push(`Original question: ${input.originalQuestion!.trim()}`);
     lines.push(subjectGenderInstruction(input.subjectGender));
@@ -137,13 +217,14 @@ export function buildInterpretationPrompt(
     }
     lines.push(`Current follow-up question: ${input.question}`);
     lines.push(
-      "Answer in English. Keep the answer short and direct (about 20-45 words), grounded in the cards, their positions and traditional meanings above. Do not repeat the full Reading.",
+      `Answer in English. Target length: about ${length.minWords}-${length.maxWords} words, scaled to this follow-up and spread. Keep it direct and grounded in the complete evidence above: the cards, their positions, named relationships, houses and traditional meanings. Do not repeat the full Reading.`,
     );
     return {
       systemPrompt: followUpSystemPrompt,
       userPrompt: lines.join("\n"),
-      maxOutputTokens: FOLLOW_UP_MAX_OUTPUT_TOKENS,
+      maxOutputTokens: length.maxOutputTokens,
       promptVersion: INTERPRETATION_PROMPT_VERSION,
+      contextVersion: INTERPRETATION_CONTEXT_VERSION,
     };
   }
   lines.push(`Question: ${input.question}`);
@@ -154,13 +235,14 @@ export function buildInterpretationPrompt(
     significatorLabel: "Significators present",
   });
   lines.push(
-    "Answer in English. Keep the answer direct and concise (about 40-75 words). Use the spread layout, card positions, valid relationships, significators and houses where relevant.",
+    `Answer in English. Target length: about ${length.minWords}-${length.maxWords} words, proportionate to the spread and to all linked parts of the question. Use the complete spread layout, card positions, named valid relationships, significators and houses where relevant, without an exhaustive card-by-card list.`,
   );
   return {
     systemPrompt,
     userPrompt: lines.join("\n"),
-    maxOutputTokens: ANSWER_MAX_OUTPUT_TOKENS,
+    maxOutputTokens: length.maxOutputTokens,
     promptVersion: INTERPRETATION_PROMPT_VERSION,
+    contextVersion: INTERPRETATION_CONTEXT_VERSION,
   };
 }
 

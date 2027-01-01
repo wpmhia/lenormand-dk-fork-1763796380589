@@ -131,8 +131,8 @@ describe("subject gender in the single answer-generation flow", () => {
     expect(new Set(readings).size).toBe(1);
   });
 
-  it("keeps the prompt version stable for backward-compatible callers", () => {
-    expect(INTERPRETATION_PROMPT_VERSION).toBe("lenormand.hybrid.v1");
+  it("exposes the current prompt version for reproducibility", () => {
+    expect(INTERPRETATION_PROMPT_VERSION).toBe("lenormand.hybrid.v2");
   });
 });
 

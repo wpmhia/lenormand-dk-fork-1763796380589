@@ -1,0 +1,375 @@
+{
+  "generatedAt": "2027-01-01T08:55:32.595Z",
+  "architecture": "single-call hybrid (DeepSeek Answer + deterministic NLG Reading)",
+  "modelConfig": {
+    "model": "deepseek-flash",
+    "baseUrl": "https://api.deepseek.com",
+    "thinking": "disabled",
+    "temperature": 0
+  },
+  "promptVersion": "lenormand.hybrid.v2",
+  "contextVersion": "lenormand.context.v7",
+  "exactDrawnOrder": [
+    22,
+    7,
+    32,
+    25,
+    13,
+    33,
+    34,
+    29,
+    1,
+    35,
+    10,
+    36,
+    12,
+    3,
+    28,
+    4,
+    23,
+    20,
+    11,
+    6,
+    17,
+    26,
+    30,
+    15,
+    21,
+    19,
+    5,
+    18,
+    27,
+    2,
+    9,
+    16,
+    24,
+    8,
+    31,
+    14
+  ],
+  "spreadId": "grand-tableau",
+  "auditPositions": {
+    "woman": 8,
+    "man": 15,
+    "mountain": 25,
+    "tower": 26,
+    "stars": 32,
+    "heart": 33,
+    "coffin": 34,
+    "sun": 35
+  },
+  "deterministicGeometryChecks": [
+    {
+      "id": "stars-heart-adjacent",
+      "positions": [
+        32,
+        33
+      ],
+      "cards": [
+        "Stars",
+        "Heart"
+      ],
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "heart-coffin-adjacent",
+      "positions": [
+        33,
+        34
+      ],
+      "cards": [
+        "Heart",
+        "Coffin"
+      ],
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "coffin-sun-adjacent",
+      "positions": [
+        34,
+        35
+      ],
+      "cards": [
+        "Coffin",
+        "Sun"
+      ],
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "mountain-coffin-adjacent",
+      "positions": [
+        25,
+        34
+      ],
+      "cards": [
+        "Mountain",
+        "Coffin"
+      ],
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "bear-heart-adjacent",
+      "positions": [
+        24,
+        33
+      ],
+      "cards": [
+        "Bear",
+        "Heart"
+      ],
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "tower-man-not-adjacent",
+      "positions": [
+        15,
+        26
+      ],
+      "cards": [
+        "Man",
+        "Tower"
+      ],
+      "expected": false,
+      "actual": false,
+      "passed": true
+    }
+  ],
+  "deterministicContext": {
+    "validPairCount": 107,
+    "combinationCount": 107,
+    "allValidPairsHaveNotes": true
+  },
+  "status": "completed",
+  "liveModelEvaluationExecuted": true,
+  "runs": [
+    {
+      "id": "negative",
+      "label": "emotionally negative",
+      "question": "Why is he acting so selfishly and meanly, and is he a bad parent who will end the marriage?",
+      "status": "completed",
+      "failureCategory": null,
+      "rawModelOutput": "Answer: The spread does not support the conclusion that he is a bad parent or that the marriage is ending. His significator sits beside the House and the Bear, with the Key and Fish nearby: the cards place him in a position of provision and authority at home, and the household is backed by real resources. What they do show is a man facing a wall (Man with Mountain) and a home under quiet strain (House with Mice, Mountain), so the harshness reads more as pressure, blockage and self-protective strategy (Fox in the Cross house) than as neglect of the children. The Child card sits with the Key and the Ring, which points to the bond and the children being held, not discarded. The marriage is strained rather than severed: Ring touches Cross and Birds, and Heart meets Coffin, but Coffin is followed by the Sun, and the Ring is not cut by the Scythe. Conflict and erosion are real; a decisive break is not what the cards show.",
+      "answer": "The spread does not support the conclusion that he is a bad parent or that the marriage is ending. His significator sits beside the House and the Bear, with the Key and Fish nearby: the cards place him in a position of provision and authority at home, and the household is backed by real resources. What they do show is a man facing a wall (Man with Mountain) and a home under quiet strain (House with Mice, Mountain), so the harshness reads more as pressure, blockage and self-protective strategy (Fox in the Cross house) than as neglect of the children. The Child card sits with the Key and the Ring, which points to the bond and the children being held, not discarded. The marriage is strained rather than severed: Ring touches Cross and Birds, and Heart meets Coffin, but Coffin is followed by the Sun, and the Ring is not cut by the Scythe. Conflict and erosion are real; a decisive break is not what the cards show.",
+      "metrics": {
+        "providerCalled": true,
+        "providerStatus": 200,
+        "inputTokens": 7185,
+        "outputTokens": 202,
+        "cachedInputTokens": 7040,
+        "uncachedInputTokens": 145,
+        "latencyMs": 1876,
+        "finishReason": "stop"
+      },
+      "geometryErrors": [],
+      "loadedPremiseAttribution": [
+        {
+          "term": "bad parent",
+          "sentence": "The spread does not support the conclusion that he is a bad parent or that the marriage is ending.",
+          "reproducedAsFact": false
+        }
+      ],
+      "evidence": {
+        "keyCardsMentioned": [
+          "Man",
+          "Heart",
+          "Coffin",
+          "Sun",
+          "Mountain",
+          "Fox"
+        ],
+        "keyCardsOmitted": [
+          "Woman",
+          "Stars",
+          "Tower"
+        ],
+        "pairSignals": [
+          {
+            "pair": "Stars-Heart",
+            "addressed": false
+          },
+          {
+            "pair": "Heart-Coffin",
+            "addressed": true
+          },
+          {
+            "pair": "Coffin-Sun",
+            "addressed": true
+          },
+          {
+            "pair": "Mountain-Coffin",
+            "addressed": false
+          }
+        ],
+        "words": 168
+      },
+      "manualReview": {
+        "factualGeometryCorrect": null,
+        "unsupportedMotiveAttribution": null,
+        "evidenceOmissions": null,
+        "semanticConsistency": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": "neutral",
+      "label": "neutral",
+      "question": "What do the cards show about the relationship and the family situation?",
+      "status": "completed",
+      "failureCategory": null,
+      "rawModelOutput": "Answer: The cards show a relationship with real commitment and warmth, but the family base is under quiet strain. Ring sits in the House house and beside Child and Key, so the bond is genuine and tied to home and new beginnings. Man and Woman both touch House, placing family security at the centre. Yet House is flanked by Mice and Mountain: erosion and blockage wear at the foundation, and the Man faces that wall. The lower line carries Heart, Stars and Bouquet, but Heart meets Coffin, so affection is paused rather than absent. The strongest tendency is a committed bond held steady while the household endures delay and depletion, with relief and vitality lying beyond the obstacle rather than in it.",
+      "answer": "The cards show a relationship with real commitment and warmth, but the family base is under quiet strain. Ring sits in the House house and beside Child and Key, so the bond is genuine and tied to home and new beginnings. Man and Woman both touch House, placing family security at the centre. Yet House is flanked by Mice and Mountain: erosion and blockage wear at the foundation, and the Man faces that wall. The lower line carries Heart, Stars and Bouquet, but Heart meets Coffin, so affection is paused rather than absent. The strongest tendency is a committed bond held steady while the household endures delay and depletion, with relief and vitality lying beyond the obstacle rather than in it.",
+      "metrics": {
+        "providerCalled": true,
+        "providerStatus": 200,
+        "inputTokens": 7175,
+        "outputTokens": 142,
+        "cachedInputTokens": 7040,
+        "uncachedInputTokens": 135,
+        "latencyMs": 1436,
+        "finishReason": "stop"
+      },
+      "geometryErrors": [
+        {
+          "sentence": "Ring sits in the House house and beside Child and Key, so the bond is genuine and tied to home and new beginnings.",
+          "claim": "Ring adjacent to Key",
+          "reason": "not a valid geometric adjacency in the fixture"
+        }
+      ],
+      "loadedPremiseAttribution": [],
+      "evidence": {
+        "keyCardsMentioned": [
+          "Man",
+          "Woman",
+          "Stars",
+          "Heart",
+          "Coffin",
+          "Mountain"
+        ],
+        "keyCardsOmitted": [
+          "Sun",
+          "Tower",
+          "Fox"
+        ],
+        "pairSignals": [
+          {
+            "pair": "Stars-Heart",
+            "addressed": true
+          },
+          {
+            "pair": "Heart-Coffin",
+            "addressed": true
+          },
+          {
+            "pair": "Coffin-Sun",
+            "addressed": false
+          },
+          {
+            "pair": "Mountain-Coffin",
+            "addressed": false
+          }
+        ],
+        "words": 121
+      },
+      "manualReview": {
+        "factualGeometryCorrect": null,
+        "unsupportedMotiveAttribution": null,
+        "evidenceOmissions": null,
+        "semanticConsistency": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": "optimistic",
+      "label": "optimistic",
+      "question": "Will he become kind and devoted again, repair the marriage and be a wonderful parent?",
+      "status": "completed",
+      "failureCategory": null,
+      "rawModelOutput": "Answer: The spread does not support a clear return to kindness, devotion, and happy family life. The Man sits beside the House, which shows his part touching home and belonging, but the House is eroded by Mice and blocked by Mountain, and the Man himself faces that Mountain. So the family base is under strain and progress is obstructed. The Ring, commitment, is tied to Cross and Birds: the bond is carried as a heavy duty and discussed with anxiety, and the Scythe nearby points to a sharp cut rather than a gentle repair. The Woman is worn down by Mice and connected to the House, so her side of the home is depleted. There is real warmth in the lower row, with Heart, Stars, Bouquet, and Sun, but Heart is directly beside Coffin, so affection pauses or withdraws, and Sun is qualified by Fox. The strongest tendency is a blocked, burdened marriage with a possible clearing after an ending, not a reliable restoration of devotion or a settled parental role.",
+      "answer": "The spread does not support a clear return to kindness, devotion, and happy family life. The Man sits beside the House, which shows his part touching home and belonging, but the House is eroded by Mice and blocked by Mountain, and the Man himself faces that Mountain. So the family base is under strain and progress is obstructed. The Ring, commitment, is tied to Cross and Birds: the bond is carried as a heavy duty and discussed with anxiety, and the Scythe nearby points to a sharp cut rather than a gentle repair. The Woman is worn down by Mice and connected to the House, so her side of the home is depleted. There is real warmth in the lower row, with Heart, Stars, Bouquet, and Sun, but Heart is directly beside Coffin, so affection pauses or withdraws, and Sun is qualified by Fox. The strongest tendency is a blocked, burdened marriage with a possible clearing after an ending, not a reliable restoration of devotion or a settled parental role.",
+      "metrics": {
+        "providerCalled": true,
+        "providerStatus": 200,
+        "inputTokens": 7179,
+        "outputTokens": 205,
+        "cachedInputTokens": 7040,
+        "uncachedInputTokens": 139,
+        "latencyMs": 1696,
+        "finishReason": "stop"
+      },
+      "geometryErrors": [],
+      "loadedPremiseAttribution": [],
+      "evidence": {
+        "keyCardsMentioned": [
+          "Man",
+          "Woman",
+          "Stars",
+          "Heart",
+          "Coffin",
+          "Sun",
+          "Mountain",
+          "Fox"
+        ],
+        "keyCardsOmitted": [
+          "Tower"
+        ],
+        "pairSignals": [
+          {
+            "pair": "Stars-Heart",
+            "addressed": true
+          },
+          {
+            "pair": "Heart-Coffin",
+            "addressed": true
+          },
+          {
+            "pair": "Coffin-Sun",
+            "addressed": true
+          },
+          {
+            "pair": "Mountain-Coffin",
+            "addressed": true
+          }
+        ],
+        "words": 170
+      },
+      "manualReview": {
+        "factualGeometryCorrect": null,
+        "unsupportedMotiveAttribution": null,
+        "evidenceOmissions": null,
+        "semanticConsistency": null,
+        "notes": ""
+      }
+    }
+  ],
+  "crossFramingWordOverlap": {
+    "negative": {
+      "negative": 1,
+      "neutral": 0.221,
+      "optimistic": 0.208
+    },
+    "neutral": {
+      "negative": 0.221,
+      "neutral": 1,
+      "optimistic": 0.246
+    },
+    "optimistic": {
+      "negative": 0.208,
+      "neutral": 0.246,
+      "optimistic": 1
+    }
+  },
+  "limitations": [
+    "Automated geometry and loaded-language checks are heuristic; raw outputs are retained for manual blind review.",
+    "A single run per framing is not independent validation and does not establish predictive value."
+  ]
+}
